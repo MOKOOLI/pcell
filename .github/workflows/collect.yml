@@ -24,8 +24,12 @@ jobs:
             echo "::error::GitHub Actions secret DATABASE_URL is missing or empty. Collection cannot write to the PCELL database."
             exit 2
           fi
-      - run: python run_all.py
+      - name: Run collectors
+        run: python run_all.py
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
+          DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
+          LIBRETRANSLATE_URL: ${{ vars.LIBRETRANSLATE_URL }}
+          LIBRETRANSLATE_API_KEY: ${{ secrets.LIBRETRANSLATE_API_KEY }}

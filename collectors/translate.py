@@ -1,49 +1,53 @@
-"""Best-effort Persian translation with a circuit breaker.
+"""Optional Persian enrichment via configured DeepL or LibreTranslate API.
 
-Google's unofficial translation endpoint may throttle automated collectors.
-A rate-limit response stops this enrichment batch immediately so ingestion of
-scientific and trial records is never held up by translation.
+No unofficial public translation endpoint is called. Configure DEEPL_AUTH_KEY
+or LIBRETRANSLATE_URL (and optionally LIBRETRANSLATE_API_KEY) in Actions secrets.
 """
+import os
 import time
-from deep_translator import GoogleTranslator
+import requests
 from common import conn
 
-
-def tr(text):
+def translate(text):
     if not text:
         return None
-    return GoogleTranslator(source="en", target="fa").translate(text[:4500])
-
+    deepl_key = os.getenv("DEEPL_AUTH_KEY")
+    if deepl_key:
+        url = "https://api-free.deepl.com/v2/translate" if deepl_key.endswith(":fx") else "https://api.deepl.com/v2/translate"
+        response = requests.post(url, data={"text": text[:4500], "source_lang": "EN", "target_lang": "FA"},
+                                 headers={"Authorization": f"DeepL-Auth-Key {deepl_key}"}, timeout=40)
+        response.raise_for_status()
+        return response.json()["translations"][0]["text"]
+    endpoint = os.getenv("LIBRETRANSLATE_URL")
+    if endpoint:
+        data = {"q": text[:4500], "source": "en", "target": "fa", "format": "text"}
+        key = os.getenv("LIBRETRANSLATE_API_KEY")
+        if key: data["api_key"] = key
+        response = requests.post(endpoint.rstrip("/") + "/translate", json=data, timeout=40)
+        response.raise_for_status()
+        return response.json()["translatedText"]
+    raise RuntimeError("No translation provider configured; set DEEPL_AUTH_KEY or LIBRETRANSLATE_URL")
 
 def run(limit=5):
+    if not (os.getenv("DEEPL_AUTH_KEY") or os.getenv("LIBRETRANSLATE_URL")):
+        print("translate: skipped; no supported translation provider configured")
+        return
     with conn() as c, c.cursor() as cur:
-        cur.execute(
-            "SELECT id,title_en,summary_en FROM news_items "
-            "WHERE NOT is_translated ORDER BY published_at DESC NULLS LAST LIMIT %s",
-            (limit,),
-        )
+        cur.execute("SELECT id,title_en,summary_en FROM news_items WHERE NOT is_translated ORDER BY published_at DESC NULLS LAST LIMIT %s", (limit,))
         rows = cur.fetchall()
-
     translated = 0
-    deferred = 0
     for record_id, title, summary in rows:
         try:
-            title_fa = tr(title)
-            time.sleep(1.5)
-            summary_fa = tr(summary)
+            title_fa = translate(title)
+            summary_fa = translate(summary) if summary else None
             with conn() as c, c.cursor() as cur:
-                cur.execute(
-                    "UPDATE news_items SET title_fa=%s, summary_fa=%s, is_translated=TRUE WHERE id=%s",
-                    (title_fa, summary_fa, record_id),
-                )
+                cur.execute("UPDATE news_items SET title_fa=%s, summary_fa=%s, is_translated=TRUE WHERE id=%s",
+                            (title_fa, summary_fa, record_id))
             translated += 1
-            time.sleep(1.5)
+            time.sleep(0.5)
         except Exception as exc:
-            deferred += 1
-            message = str(exc).lower()
-            print(f"translate: record {record_id} deferred: {exc}")
-            if any(term in message for term in ("too many requests", "429", "rate limit", "quota", "blocked")):
-                print("translate: rate limit detected; opening circuit breaker and skipping remaining translations this run")
+            print(f"translate: record {record_id} deferred: {type(exc).__name__}: {exc}")
+            if any(x in str(exc).lower() for x in ("429", "rate", "quota", "blocked")):
+                print("translate: provider throttled; stopping this batch")
                 break
-
-    print(f"translate: {translated} translated; {deferred} deferred; {len(rows)} selected (limit {limit})")
+    print(f"translate: {translated} translated; {len(rows)-translated} pending; selected {len(rows)}")

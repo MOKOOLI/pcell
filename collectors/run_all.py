@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 
 # Fail fast: psycopg2 otherwise silently falls back to a local PostgreSQL socket.
 if not os.getenv("DATABASE_URL", "").strip():
@@ -7,16 +8,21 @@ if not os.getenv("DATABASE_URL", "").strip():
     raise SystemExit(2)
 
 import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor
+from health import record
 
-# Keep independent providers running, but never report a green workflow if a
-# collector fails. USPTO itself remains optional when its API key is absent.
+# Each provider is isolated: one failing source must not prevent the others from running.
+modules = (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor)
 failures = []
-for module in (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor):
+for module in modules:
+    started = time.monotonic()
     try:
         module.run()
+        record(module.__name__, "success", time.monotonic() - started)
     except Exception as exc:
+        duration = time.monotonic() - started
         failures.append(module.__name__)
         print(f"{module.__name__} failed: {type(exc).__name__}: {exc}")
+        record(module.__name__, "failed", duration, f"{type(exc).__name__}: {exc}")
 
 if failures:
     print("Collector run completed with failures: " + ", ".join(failures))
