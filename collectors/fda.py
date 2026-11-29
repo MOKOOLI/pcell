@@ -1,0 +1,89 @@
+"""FDA official list of licensed cellular and gene therapy products.
+
+Records are sourced from the FDA CBER product list. The page does not expose a
+stable public JSON API, so this adapter parses its HTML table conservatively.
+No approval date is inferred when the source page does not provide one.
+"""
+from html.parser import HTMLParser
+import re
+import requests
+from common import clean, save
+
+URL = "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products"
+
+
+class ProductTableParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.row = None
+        self.cell = None
+        self.capture = False
+        self.link = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = {"text": "", "href": None}
+        elif tag == "a" and self.cell is not None:
+            self.link = attrs.get("href")
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell["text"] += " " + data
+            if self.link and self.cell["href"] is None:
+                self.cell["href"] = self.link
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None:
+            self.cell["text"] = clean(self.cell["text"])
+            self.row.append(self.cell)
+            self.cell = None
+            self.link = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append(self.row)
+            self.row = None
+
+
+def slug(value):
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def run():
+    response = requests.get(URL, headers={"User-Agent": "PCELL-Research-Index/1.0"}, timeout=60)
+    response.raise_for_status()
+    parser = ProductTableParser()
+    parser.feed(response.text)
+    items = []
+    for row in parser.rows:
+        cells = [cell for cell in row if cell.get("text")]
+        if len(cells) < 2:
+            continue
+        product = cells[0]["text"]
+        manufacturer = cells[1]["text"]
+        if not product or product.lower() in {"product & trade name", "product", "trade name"}:
+            continue
+        product_url = cells[0].get("href")
+        if product_url and product_url.startswith("/"):
+            product_url = "https://www.fda.gov" + product_url
+        if not product_url or not product_url.startswith("http"):
+            product_url = URL + "#" + slug(product)
+        summary = (
+            f"FDA CBER licensed cellular or gene therapy product. "
+            f"Manufacturer listed by FDA: {manufacturer}. "
+            "This is a regulatory listing, not a claim of efficacy beyond the FDA authorization."
+        )
+        items.append({
+            "title_en": product,
+            "summary_en": summary,
+            "original_url": product_url,
+            "source_name": "US FDA – CBER",
+            "source_type": "company",
+            "company": manufacturer,
+            "tags": ["regulatory", "fda", "licensed-product", "cell-gene-therapy"],
+        })
+    inserted = save(items)
+    print(f"FDA CBER: {inserted} licensed product records inserted from {len(items)} parsed rows")
