@@ -9,29 +9,10 @@ export type Item = {
 
 const sql = () => neon(process.env.DATABASE_URL!);
 
-export async function getItems(type?: string, limit = 60, search = ""): Promise<Item[]> {
-  const client = sql();
-  const term = `%${search.replace(/[%_\\]/g, "\\$&")}%`;
-  if (type && search) {
-    const rows = await client`SELECT * FROM news_items WHERE status='published' AND source_type=${type}
-      AND (title_en ILIKE ${term} OR title_fa ILIKE ${term} OR summary_en ILIKE ${term}
-      OR summary_fa ILIKE ${term} OR company ILIKE ${term} OR source_name ILIKE ${term})
-      ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
-    return rows as Item[];
-  }
-  if (type) {
-    const rows = await client`SELECT * FROM news_items WHERE status='published' AND source_type=${type}
-      ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
-    return rows as Item[];
-  }
-  if (search) {
-    const rows = await client`SELECT * FROM news_items WHERE status='published'
-      AND (title_en ILIKE ${term} OR title_fa ILIKE ${term} OR summary_en ILIKE ${term}
-      OR summary_fa ILIKE ${term} OR company ILIKE ${term} OR source_name ILIKE ${term})
-      ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
-    return rows as Item[];
-  }
-  const rows = await client`SELECT * FROM news_items WHERE status='published'
-    ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
+export async function getItems(type?: string, limit = 60): Promise<Item[]> {
+  const q = sql();
+  const rows = type
+    ? await q`SELECT * FROM news_items WHERE status='published' AND source_type=${type} ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`
+    : await q`SELECT * FROM news_items WHERE status='published' ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
   return rows as Item[];
 }
