@@ -12,7 +12,7 @@ const sql = () => neon(process.env.DATABASE_URL!);
 export async function getItems(type?: string, limit = 60): Promise<Item[]> {
   const q = sql();
   const rows = type
-    ? await q`SELECT * FROM news_items WHERE status='published' AND source_type=${type} ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`
-    : await q`SELECT * FROM news_items WHERE status='published' ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
+    ? await q`SELECT * FROM news_items WHERE status='published' AND source_type=${type} AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`
+    : await q`SELECT * FROM news_items WHERE status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
   return rows as Item[];
 }
