@@ -18,3 +18,44 @@ article h2 a:hover{color:var(--ac)}
 .badge{color:var(--ac)}
 p{margin:8px 0 0;color:var(--mut);font-size:.93rem}
 footer{color:var(--mut);font-size:.8rem;margin-top:24px}
+
+
+/* PCELL company and pipeline intelligence */
+.intel-wrap{max-width:1180px;margin:0 auto;padding:28px 22px 64px}
+.intel-header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:18px 0 28px;border-bottom:1px solid var(--bd)}
+.intel-header h1{font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.035em;margin:10px 0 4px}
+.intel-sub{font-size:.98rem;color:var(--mut);max-width:700px}
+.eyebrow{font-size:.7rem;letter-spacing:.15em;font-weight:800;color:var(--ac);margin:14px 0 0}
+.back-link,.intel-lang{color:var(--ac);text-decoration:none;font-size:.88rem;font-weight:700}
+.intel-lang{border:1px solid var(--bd);border-radius:10px;padding:7px 12px;white-space:nowrap}
+.intel-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 34px}
+.intel-stats>div{background:var(--card);border:1px solid var(--bd);border-radius:15px;padding:17px 19px;display:flex;flex-direction:column;gap:6px}
+.intel-stats span{font-size:.82rem;color:var(--mut)}
+.intel-stats strong{font-size:2rem;line-height:1.2;letter-spacing:-.04em}
+.intel-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 15px}
+.intel-section-head h2{font-size:1.3rem;margin:4px 0 0}
+.intel-section-head>span{font-size:.78rem;color:var(--mut)}
+.company-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.company-card{display:block;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;text-decoration:none;transition:transform .18s,border-color .18s}
+.company-card:hover{transform:translateY(-3px);border-color:var(--ac)}
+.company-card-top{display:flex;justify-content:space-between;color:var(--mut);font-size:.78rem}
+.company-rank{font-variant-numeric:tabular-nums}
+.company-arrow{font-size:1.1rem;color:var(--ac)}
+.company-card h3{font-size:1.12rem;margin:13px 0 14px;min-height:2.2em}
+.company-metrics{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:.74rem}
+.company-metrics b{color:var(--fg);margin-inline-end:3px}
+.company-latest{font-size:.8rem;min-height:3.8em;margin:15px 0 10px;line-height:1.55}
+.company-count{font-size:.75rem;color:var(--ac);font-weight:800}
+.intel-record{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:17px 19px;margin:10px 0}
+.intel-record h3{font-size:1rem;margin:8px 0}
+.intel-record h3 a{color:var(--fg);text-decoration:none}
+.intel-record h3 a:hover{color:var(--ac)}
+.intel-record-meta{display:flex;justify-content:space-between;gap:12px;color:var(--ac);font-size:.75rem;font-weight:700}
+.intel-record p{font-size:.85rem;line-height:1.65}
+.phase-strip{display:flex;gap:10px;flex-wrap:wrap}
+.phase-strip>div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 15px;display:flex;gap:9px;align-items:center}
+.phase-strip b{font-size:1.15rem}.phase-strip span{font-size:.8rem;color:var(--mut)}
+.intel-empty{padding:34px;text-align:center;border:1px dashed var(--bd);border-radius:16px;color:var(--mut);background:var(--card)}
+.intel-disclaimer{font-size:.76rem;color:var(--mut);margin-top:25px}
+@media(max-width:800px){.company-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.intel-wrap{padding:18px 14px 42px}.company-grid{grid-template-columns:1fr}.intel-stats{gap:7px}.intel-stats>div{padding:12px}.intel-stats strong{font-size:1.55rem}.intel-header{padding-top:8px}}

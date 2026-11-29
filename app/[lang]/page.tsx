@@ -37,6 +37,8 @@ export default async function Home({ params, searchParams }: {
         {types.map((k) => (
           <Link key={k} href={`/${l}?type=${k}`} className={active === k ? "on" : ""}>{L[k]}</Link>
         ))}
+        <Link href={`/${l}/companies`}>{fa?"هوش شرکت‌ها":"Company Intelligence"}</Link>
+        <Link href={`/${l}/pipeline`}>{fa?"خط توسعه بالینی":"Clinical Pipeline"}</Link>
       </nav>
       {items.length === 0 && <p>{L.empty}</p>}
       {items.map((i) => {
