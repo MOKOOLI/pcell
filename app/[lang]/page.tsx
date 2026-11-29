@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getItems } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
+import SiteNav from "@/components/SiteNav";
+import SiteNav from "@/components/SiteNav";
 
 export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
@@ -29,7 +31,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
   <header className="home-topbar">
    <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
-   <nav className="top-links"><Link href={`/${l}/intelligence`}>{fa?"هوش جهانی":"Intelligence"}</Link><Link href={`/${l}/pipeline`}>{fa?"خط توسعه":"Pipeline"}</Link><Link href={`/${l}/companies`}>{fa?"شرکت‌ها":"Companies"}</Link></nav>
+   <SiteNav lang={l} />
    <Link className="language-pill" href={`/${fa?"en":"fa"}`}>{fa?"EN":"فارسی"}</Link>
   </header>
   <section className="home-hero">
@@ -51,6 +53,8 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <div className="feed-filters"><Link className={!active?"filter-active":""} href={`/${l}`}>{fa?"همه":"All"}</Link>{types.map(k=><Link className={active===k?"filter-active":""} key={k} href={`/${l}?type=${k}`}>{labels[k]}</Link>)}</div>
    {items.length===0?<div className="empty-feed">{L.empty}</div>:<div className="feed-grid">{items.slice(0,12).map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum=fa&&i.summary_fa?i.summary_fa:i.summary_en;return <article className="feed-card" key={i.id}><div className="feed-meta"><span>{labels[i.source_type]||i.source_type}</span>{i.published_at&&<time>{fmt.format(new Date(i.published_at))}</time>}</div><h3><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h3>{sum&&<p>{sum.length>220?sum.slice(0,220)+"…":sum}</p>}<div className="feed-source">{i.source_name||"PCELL INDEX"}{i.trial_phase&&<span>{i.trial_phase}</span>}</div></article>})}</div>}
   </section>
+  <section className="partner-strip"><div><span className="section-overline">{fa?"همکاری با PCELL":"PARTNER WITH PCELL"}</span><h2>{fa?"به توسعه آینده سلول‌درمانی کمک کنید":"Support the future of cell therapy intelligence"}</h2><p>{fa?"برای اسپانسری، حمایت علمی یا تبلیغات هدفمند در پلتفرم با ما همکاری کنید.":"Reach a focused global audience across cell therapy research, clinical development and industry."}</p></div><Link href={`/${l}/sponsorship`} className="primary-cta">{fa?"فرصت‌های همکاری":"Sponsorship opportunities"} ↗</Link></section>
+  <section className="partner-strip"><div><span className="section-overline">{fa?"همکاری با PCELL":"PARTNER WITH PCELL"}</span><h2>{fa?"به توسعه آینده سلول‌درمانی کمک کنید":"Support the future of cell therapy intelligence"}</h2><p>{fa?"برای اسپانسری، حمایت علمی یا تبلیغات هدفمند در پلتفرم با ما همکاری کنید.":"Reach a focused global audience across cell therapy research, clinical development and industry."}</p></div><Link href={`/${l}/sponsorship`} className="primary-cta">{fa?"فرصت‌های همکاری":"Sponsorship opportunities"} ↗</Link></section>
   <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa?"داده‌ها از منابع عمومی گردآوری می‌شوند؛ پوشش پایگاه جامع و کامل نیست.":"Public-source intelligence. Coverage is evolving and is not exhaustive."}</span></footer>
  </main>;
 }
