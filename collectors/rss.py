@@ -4,12 +4,12 @@ from common import save, clean, relevant
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 FEEDS = [
-  # (name, url, type, company, must_filter)
   ("bioRxiv", "https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology", "journal", None, True),
   ("medRxiv", "https://connect.medrxiv.org/medrxiv_xml.php?subject=all", "journal", None, True),
   ("Nature News", "https://www.nature.com/nature.rss", "journal", None, True),
   ("Google News", GN + '"CAR-T"+OR+"cell therapy"+when:3d', "news", None, False),
-  ("Google News – Patents", GN + '"cell therapy"+patent+when:14d', "patent", None, False),
+  # News coverage is not a verified patent record; keep it out of the patent category.
+  ("Google News – Patent monitoring", GN + '"cell therapy"+patent+when:14d', "news", None, False),
   ("CRISPR Therapeutics", GN + '"CRISPR Therapeutics"+when:7d', "company", "CRISPR Therapeutics", False),
   ("Intellia", GN + '"Intellia Therapeutics"+when:7d', "company", "Intellia", False),
   ("Kite / Gilead", GN + '"Kite Pharma"+when:7d', "company", "Kite/Gilead", False),
