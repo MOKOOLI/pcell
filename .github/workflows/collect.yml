@@ -15,3 +15,6 @@ jobs:
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
+          EPO_OPS_KEY: ${{ secrets.EPO_OPS_KEY }}
+          EPO_OPS_SECRET: ${{ secrets.EPO_OPS_SECRET }}
