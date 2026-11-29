@@ -34,9 +34,12 @@ FEEDS = [
 
 def run():
     total = 0
+    failed = 0
     for name, url, typ, company, filt in FEEDS:
         try:
-            d = feedparser.parse(url)
+            # Google News query strings contain quoted phrases with spaces.
+            # urllib/feedparser rejects literal spaces in URLs.
+            d = feedparser.parse(url.replace(" ", "%20"))
             items = []
             for e in d.entries[:40]:
                 title, sm = clean(e.get("title")), clean(e.get("summary"))
@@ -51,5 +54,8 @@ def run():
             n = save(items); total += n
             print(f"{name}: {n}")
         except Exception as ex:
+            failed += 1
             print(f"{name} failed: {type(ex).__name__}: {ex}")
-    print("rss total:", total)
+    print(f"rss total: {total}; failed feeds: {failed}/{len(FEEDS)}")
+    if failed == len(FEEDS):
+        raise RuntimeError("all RSS feeds failed")
