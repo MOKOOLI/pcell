@@ -59,3 +59,18 @@ footer{color:var(--mut);font-size:.8rem;margin-top:24px}
 .intel-disclaimer{font-size:.76rem;color:var(--mut);margin-top:25px}
 @media(max-width:800px){.company-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.intel-wrap{padding:18px 14px 42px}.company-grid{grid-template-columns:1fr}.intel-stats{gap:7px}.intel-stats>div{padding:12px}.intel-stats strong{font-size:1.55rem}.intel-header{padding-top:8px}}
+
+
+/* Global intelligence search and competitive landscape */
+.intel-search{display:grid;grid-template-columns:minmax(220px,2fr) minmax(140px,1fr) minmax(140px,1fr) auto;gap:10px;align-items:end;margin:24px 0 32px;padding:17px;background:var(--card);border:1px solid var(--bd);border-radius:16px}
+.intel-search label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;color:var(--mut);font-weight:700}
+.intel-search input,.intel-search select{width:100%;min-height:43px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--fg);padding:8px 11px;font:inherit;font-size:.85rem}
+.intel-search button{min-height:43px;border:0;border-radius:9px;padding:0 20px;background:var(--ac);color:white;font:inherit;font-weight:800;cursor:pointer}
+.intel-table-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:14px;background:var(--card)}
+.intel-table{width:100%;border-collapse:collapse;text-align:start;min-width:540px}
+.intel-table th,.intel-table td{padding:12px 15px;border-bottom:1px solid var(--bd);font-size:.83rem;text-align:start}
+.intel-table th{color:var(--mut);font-weight:700;background:var(--bg)}
+.intel-table tr:last-child td{border-bottom:0}
+.intel-table td a{color:var(--ac);font-weight:700;text-decoration:none}
+@media(max-width:760px){.intel-search{grid-template-columns:1fr 1fr}.intel-search label:first-child{grid-column:1/-1}.intel-search button{grid-column:1/-1}}
+@media(max-width:460px){.intel-search{grid-template-columns:1fr}.intel-search label:first-child{grid-column:auto}}
