@@ -3,8 +3,16 @@ import Link from "next/link";
 import { getItems } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
 
-export const revalidate = 600;
+export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
+const modules = [
+ {href:"intelligence",en:"Global intelligence",fa:"هوش جهانی",descEn:"Search the indexed cell-therapy landscape",descFa:"جست‌وجوی یکپارچه اخبار، مقالات و مطالعات",icon:"⌕"},
+ {href:"pipeline",en:"Clinical pipeline",fa:"خط توسعه بالینی",descEn:"Track trials, phases and sponsors",descFa:"رصد کارآزمایی‌ها، فازها و حامیان",icon:"◫"},
+ {href:"companies",en:"Company intelligence",fa:"هوش شرکت‌ها",descEn:"Explore organizations and activity",descFa:"بررسی شرکت‌ها و فعالیت‌های آن‌ها",icon:"⌂"},
+ {href:"products",en:"Product registry",fa:"ثبت محصولات",descEn:"Review cell and gene therapy products",descFa:"مرور محصولات سلولی و ژنی",icon:"◇"},
+ {href:"evidence",en:"Evidence map",fa:"نقشه شواهد",descEn:"Navigate the indexed evidence base",descFa:"کاوش در مجموعه شواهد گردآوری‌شده",icon:"⌘"},
+ {href:"alerts",en:"Trial change monitor",fa:"پایش تغییرات",descEn:"Follow changes in registered studies",descFa:"پیگیری تغییرات مطالعات ثبت‌شده",icon:"◉"},
+];
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;if (!langs.includes(lang as Lang)) return {};
@@ -14,14 +22,35 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const { lang } = await params;const { type } = await searchParams;
  if (!langs.includes(lang as Lang)) notFound();
  const l=lang as Lang,L=t[l],fa=l==="fa";const active=types.includes(type as any)?type:undefined;
- const items=await getItems(active);const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- return <div className="wrap" dir={fa?"rtl":"ltr"} lang={l}>
-  <header><div><h1>{L.site}</h1><p className="tag">{L.tagline}</p></div><Link className="sw" href={`/${fa?"en":"fa"}`}>{L.switch}</Link></header>
-  <nav><Link href={`/${l}`} className={!active?"on":""}>{L.all}</Link>{types.map(k=><Link key={k} href={`/${l}?type=${k}`} className={active===k?"on":""}>{L[k]}</Link>)}
-   <Link href={`/${l}/companies`}>{fa?"هوش شرکت‌ها":"Company Intelligence"}</Link><Link href={`/${l}/pipeline`}>{fa?"خط توسعه بالینی":"Clinical Pipeline"}</Link>
-   <Link href={`/${l}/products`}>{fa?"ثبت محصولات":"Product Registry"}</Link><Link href={`/${l}/alerts`}>{fa?"پایش تغییرات":"Trial Alerts"}</Link><Link href={`/${l}/evidence`}>{fa?"نقشه شواهد":"Evidence Graph"}</Link></nav>
-  {items.length===0&&<p>{L.empty}</p>}
-  {items.map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum=fa&&i.summary_fa?i.summary_fa:i.summary_en;return <article key={i.id}><h2><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h2><div className="meta"><span className="badge">{L[i.source_type as keyof typeof L] as string}</span>{i.source_name&&<span>{L.source}: {i.source_name}</span>}{i.trial_phase&&<span>{L.phase}: {i.trial_phase}</span>}{i.published_at&&<span>{fmt.format(new Date(i.published_at))}</span>}</div>{sum&&<p>{sum.length>320?sum.slice(0,320)+"…":sum}</p>}</article>})}
-  {fa&&<footer>{L.rest}</footer>}
- </div>;
+ const allItems=await getItems();const items=active?allItems.filter(i=>i.source_type===active):allItems;
+ const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
+ const count=(k:string)=>allItems.filter(i=>i.source_type===k).length;
+ const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
+ return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
+  <header className="home-topbar">
+   <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
+   <nav className="top-links"><Link href={`/${l}/intelligence`}>{fa?"هوش جهانی":"Intelligence"}</Link><Link href={`/${l}/pipeline`}>{fa?"خط توسعه":"Pipeline"}</Link><Link href={`/${l}/companies`}>{fa?"شرکت‌ها":"Companies"}</Link></nav>
+   <Link className="language-pill" href={`/${fa?"en":"fa"}`}>{fa?"EN":"فارسی"}</Link>
+  </header>
+  <section className="home-hero">
+   <div className="hero-copy"><span className="hero-kicker"><i/> {fa?"پایش جهانی علم و صنعت سلول‌درمانی":"GLOBAL CELL & GENE THERAPY RADAR"}</span>
+    <h1>{fa?<>نبض جهانی <em>سلول‌درمانی</em><br/>در یک نگاه</>:<>The pulse of<br/><em>cell therapy</em>, decoded.</>}</h1>
+    <p>{fa?"اخبار، پژوهش‌ها، کارآزمایی‌های بالینی و تحرکات شرکت‌ها را در یک پایگاه هوشمند و یکپارچه دنبال کنید.":"A unified intelligence workspace for research, clinical trials, companies and the fast-moving cell therapy ecosystem."}</p>
+    <div className="hero-actions"><Link className="primary-cta" href={`/${l}/intelligence`}>{fa?"کاوش در داده‌ها":"Explore intelligence"} <span>↗</span></Link><Link className="secondary-cta" href={`/${l}/pipeline`}>{fa?"مشاهده خط توسعه":"View clinical pipeline"}</Link></div>
+   </div>
+   <div className="hero-visual" aria-label="PCELL intelligence visualization"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span>PC</span><small>INTELLIGENCE</small></div><i className="orbit-dot dot-a"/><i className="orbit-dot dot-b"/><i className="orbit-dot dot-c"/><div className="visual-caption">{fa?"شبکه جهانی شواهد":"GLOBAL EVIDENCE NETWORK"}<b>LIVE INDEX</b></div></div>
+  </section>
+  <section className="metrics-row" aria-label="Database overview">
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
+   {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k).toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد":"records"} ↗</small></Link>)}
+  </section>
+  <section className="module-section"><div className="section-heading"><div><span className="section-overline">INTELLIGENCE WORKSPACE</span><h2>{fa?"از داده تا بینش":"Explore the intelligence workspace"}</h2><p>{fa?"ابزارهای اصلی برای رصد اکوسیستم سلول‌درمانی":"Purpose-built views to navigate the cell therapy ecosystem."}</p></div><span className="section-index">01 / 06</span></div>
+   <div className="module-grid">{modules.map((m,n)=><Link className="module-card" href={`/${l}/${m.href}`} key={m.href}><div className="module-card-top"><span className="module-icon">{m.icon}</span><span className="module-number">0{n+1}</span></div><h3>{fa?m.fa:m.en}</h3><p>{fa?m.descFa:m.descEn}</p><span className="module-arrow">↗</span></Link>)}</div>
+  </section>
+  <section className="feed-section"><div className="section-heading"><div><span className="section-overline">LATEST FROM THE INDEX</span><h2>{fa?"تازه‌ترین یافته‌ها":"Latest intelligence"}</h2><p>{fa?"آخرین رکوردهای ثبت‌شده در پایگاه داده":"Recently indexed records from connected sources."}</p></div><Link className="view-all" href={`/${l}/intelligence`}>{fa?"مشاهده همه":"View all"} ↗</Link></div>
+   <div className="feed-filters"><Link className={!active?"filter-active":""} href={`/${l}`}>{fa?"همه":"All"}</Link>{types.map(k=><Link className={active===k?"filter-active":""} key={k} href={`/${l}?type=${k}`}>{labels[k]}</Link>)}</div>
+   {items.length===0?<div className="empty-feed">{L.empty}</div>:<div className="feed-grid">{items.slice(0,12).map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum=fa&&i.summary_fa?i.summary_fa:i.summary_en;return <article className="feed-card" key={i.id}><div className="feed-meta"><span>{labels[i.source_type]||i.source_type}</span>{i.published_at&&<time>{fmt.format(new Date(i.published_at))}</time>}</div><h3><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h3>{sum&&<p>{sum.length>220?sum.slice(0,220)+"…":sum}</p>}<div className="feed-source">{i.source_name||"PCELL INDEX"}{i.trial_phase&&<span>{i.trial_phase}</span>}</div></article>})}</div>}
+  </section>
+  <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa?"داده‌ها از منابع عمومی گردآوری می‌شوند؛ پوشش پایگاه جامع و کامل نیست.":"Public-source intelligence. Coverage is evolving and is not exhaustive."}</span></footer>
+ </main>;
 }
