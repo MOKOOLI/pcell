@@ -6,31 +6,25 @@ const sql = () => {
 };
 
 export type CompanyProfile = {
-  company: string;
-  total_signals: number;
-  trials: number;
-  regulatory: number;
-  news: number;
-  latest_at: string | null;
-  latest_title: string | null;
+  company: string; total_signals: number; trials: number; regulatory: number;
+  news: number; latest_at: string | null; latest_title: string | null;
 };
-
 export type PipelineStudy = {
-  id: number;
-  title_en: string;
-  summary_en: string | null;
-  original_url: string;
-  company: string | null;
-  trial_phase: string | null;
-  published_at: string | null;
+  id: number; title_en: string; summary_en: string | null; original_url: string;
+  company: string | null; trial_phase: string | null; published_at: string | null;
+};
+export type ProductRecord = {
+  id: number; title_en: string; summary_en: string | null; original_url: string;
+  company: string | null; source_name: string | null; published_at: string | null;
+};
+export type EvidenceCompany = {
+  company: string; record_count: number; evidence_types: string[]; latest_at: string | null;
 };
 
 export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
   try {
-    const q = sql();
-    const rows = await q`
-      SELECT company,
-        COUNT(*)::int AS total_signals,
+    const rows = await sql()`
+      SELECT company, COUNT(*)::int AS total_signals,
         COUNT(*) FILTER (WHERE source_type='clinical_trial')::int AS trials,
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
@@ -38,48 +32,78 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         (ARRAY_AGG(title_en ORDER BY published_at DESC NULLS LAST))[1] AS latest_title
       FROM news_items
       WHERE status='published' AND company IS NOT NULL AND btrim(company) <> ''
-      GROUP BY company
-      ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST
-      LIMIT 100
+      GROUP BY company ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST LIMIT 100
     `;
     return rows as CompanyProfile[];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
 export async function getCompanySignals(company: string): Promise<PipelineStudy[]> {
   try {
-    const q = sql();
-    const rows = await q`
+    const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
-      FROM news_items
-      WHERE status='published' AND lower(company)=lower(${company})
-      ORDER BY published_at DESC NULLS LAST
-      LIMIT 100
+      FROM news_items WHERE status='published' AND lower(company)=lower(${company})
+      ORDER BY published_at DESC NULLS LAST LIMIT 100
     `;
     return rows as PipelineStudy[];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
 export async function getPipelineStudies(): Promise<PipelineStudy[]> {
   try {
-    const q = sql();
-    const rows = await q`
+    const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
-      FROM news_items
-      WHERE status='published' AND source_type='clinical_trial'
-      ORDER BY published_at DESC NULLS LAST
-      LIMIT 100
+      FROM news_items WHERE status='published' AND source_type='clinical_trial'
+      ORDER BY published_at DESC NULLS LAST LIMIT 100
     `;
     return rows as PipelineStudy[];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
+}
+
+export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, source_name, published_at
+      FROM news_items
+      WHERE status='published' AND tags && ARRAY['fda','licensed-product']
+      ORDER BY published_at DESC NULLS LAST, title_en ASC LIMIT 250
+    `;
+    return rows as ProductRecord[];
+  } catch { return []; }
+}
+
+export async function getProductEvidence(productTitle: string, manufacturer: string | null): Promise<PipelineStudy[]> {
+  if (!manufacturer) return [];
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
+      FROM news_items
+      WHERE status='published' AND lower(company)=lower(${manufacturer})
+        AND original_url <> (SELECT original_url FROM news_items WHERE title_en=${productTitle} AND tags && ARRAY['fda','licensed-product'] LIMIT 1)
+      ORDER BY published_at DESC NULLS LAST LIMIT 100
+    `;
+    return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
+export async function getEvidenceCompanies(): Promise<EvidenceCompany[]> {
+  try {
+    const rows = await sql()`
+      SELECT company, COUNT(*)::int AS record_count,
+        ARRAY_AGG(DISTINCT source_type ORDER BY source_type) AS evidence_types,
+        MAX(published_at) AS latest_at
+      FROM news_items
+      WHERE status='published' AND company IS NOT NULL AND btrim(company) <> ''
+      GROUP BY company HAVING COUNT(DISTINCT source_type) > 1
+      ORDER BY COUNT(DISTINCT source_type) DESC, COUNT(*) DESC LIMIT 100
+    `;
+    return rows as EvidenceCompany[];
+  } catch { return []; }
 }
 
 export function companySlug(name: string) {
+  return encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+}
+export function productSlug(name: string) {
   return encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
 }
