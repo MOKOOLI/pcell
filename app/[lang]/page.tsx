@@ -19,7 +19,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
   <header><div><h1>{L.site}</h1><p className="tag">{L.tagline}</p></div><Link className="sw" href={`/${fa?"en":"fa"}`}>{L.switch}</Link></header>
   <nav><Link href={`/${l}`} className={!active?"on":""}>{L.all}</Link>{types.map(k=><Link key={k} href={`/${l}?type=${k}`} className={active===k?"on":""}>{L[k]}</Link>)}
    <Link href={`/${l}/companies`}>{fa?"هوش شرکت‌ها":"Company Intelligence"}</Link><Link href={`/${l}/pipeline`}>{fa?"خط توسعه بالینی":"Clinical Pipeline"}</Link>
-   <Link href={`/${l}/products`}>{fa?"ثبت محصولات":"Product Registry"}</Link><Link href={`/${l}/evidence`}>{fa?"نقشه شواهد":"Evidence Graph"}</Link></nav>
+   <Link href={`/${l}/products`}>{fa?"ثبت محصولات":"Product Registry"}</Link><Link href={`/${l}/alerts`}>{fa?"پایش تغییرات":"Trial Alerts"}</Link><Link href={`/${l}/evidence`}>{fa?"نقشه شواهد":"Evidence Graph"}</Link></nav>
   {items.length===0&&<p>{L.empty}</p>}
   {items.map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum=fa&&i.summary_fa?i.summary_fa:i.summary_en;return <article key={i.id}><h2><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h2><div className="meta"><span className="badge">{L[i.source_type as keyof typeof L] as string}</span>{i.source_name&&<span>{L.source}: {i.source_name}</span>}{i.trial_phase&&<span>{L.phase}: {i.trial_phase}</span>}{i.published_at&&<span>{fmt.format(new Date(i.published_at))}</span>}</div>{sum&&<p>{sum.length>320?sum.slice(0,320)+"…":sum}</p>}</article>})}
   {fa&&<footer>{L.rest}</footer>}
