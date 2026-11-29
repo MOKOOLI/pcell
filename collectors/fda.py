@@ -1,8 +1,8 @@
 """FDA official list of licensed cellular and gene therapy products.
 
-Records are sourced from the FDA CBER product list. The page does not expose a
-stable public JSON API, so this adapter parses its HTML table conservatively.
-No approval date is inferred when the source page does not provide one.
+The collector parses the FDA CBER HTML table when the public page is available.
+FDA edge protection can return an apology page instead of the source; in that
+case this source is skipped with an explicit warning, without failing other feeds.
 """
 from html.parser import HTMLParser
 import re
@@ -18,7 +18,6 @@ class ProductTableParser(HTMLParser):
         self.rows = []
         self.row = None
         self.cell = None
-        self.capture = False
         self.link = None
 
     def handle_starttag(self, tag, attrs):
@@ -53,17 +52,30 @@ def slug(value):
 
 
 def run():
-    response = requests.get(URL, headers={"User-Agent": "PCELL-Research-Index/1.0"}, timeout=60)
+    response = requests.get(
+        URL, headers={"User-Agent": "Mozilla/5.0 (compatible; PCELL-Research-Index/1.0)"},
+        timeout=60,
+    )
+    # FDA's edge protection sometimes redirects automated requests to this
+    # apology endpoint (observed as HTTP 404 in GitHub Actions).
+    if "apology_objects" in response.url or "abuse-detection-apology" in response.text.lower():
+        print("FDA CBER: skipped; FDA edge protection returned an abuse-detection page.")
+        return
+    if response.status_code in (403, 404, 429):
+        print(f"FDA CBER: skipped; source temporarily unavailable (HTTP {response.status_code}).")
+        return
     response.raise_for_status()
     parser = ProductTableParser()
     parser.feed(response.text)
+    if not parser.rows:
+        print("FDA CBER: skipped; no product table was present in the response.")
+        return
     items = []
     for row in parser.rows:
         cells = [cell for cell in row if cell.get("text")]
         if len(cells) < 2:
             continue
-        product = cells[0]["text"]
-        manufacturer = cells[1]["text"]
+        product, manufacturer = cells[0]["text"], cells[1]["text"]
         if not product or product.lower() in {"product & trade name", "product", "trade name"}:
             continue
         product_url = cells[0].get("href")
@@ -72,16 +84,13 @@ def run():
         if not product_url or not product_url.startswith("http"):
             product_url = URL + "#" + slug(product)
         summary = (
-            f"FDA CBER licensed cellular or gene therapy product. "
+            "FDA CBER licensed cellular or gene therapy product. "
             f"Manufacturer listed by FDA: {manufacturer}. "
             "This is a regulatory listing, not a claim of efficacy beyond the FDA authorization."
         )
         items.append({
-            "title_en": product,
-            "summary_en": summary,
-            "original_url": product_url,
-            "source_name": "US FDA – CBER",
-            "source_type": "company",
+            "title_en": product, "summary_en": summary, "original_url": product_url,
+            "source_name": "US FDA – CBER", "source_type": "company",
             "company": manufacturer,
             "tags": ["regulatory", "fda", "licensed-product", "cell-gene-therapy"],
         })
