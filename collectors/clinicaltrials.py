@@ -3,40 +3,63 @@ from common import save, clean
 
 API = "https://clinicaltrials.gov/api/v2/studies"
 
+
 def names(rows, key="name"):
-    return [clean(x.get(key)) for x in (rows or []) if x.get(key)]
+    """Normalize ClinicalTrials.gov list fields, which may contain strings or objects."""
+    result = []
+    for item in rows or []:
+        if isinstance(item, str):
+            value = item
+        elif isinstance(item, dict):
+            value = item.get(key)
+        else:
+            value = None
+        value = clean(value) if value else ""
+        if value and value not in result:
+            result.append(value)
+    return result
+
 
 def run():
     response = requests.get(API, timeout=60, params={
         "query.term": '"cell therapy" OR "CAR-T" OR "stem cell" OR "mesenchymal"',
         "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
-    })
+    }, headers={"User-Agent": "PCELL-Research-Index/1.0"})
     response.raise_for_status()
+    payload = response.json()
     items = []
-    for study in response.json().get("studies", []):
-        p = study.get("protocolSection", {})
-        ident = p.get("identificationModule", {})
-        status = p.get("statusModule", {})
-        design = p.get("designModule", {})
-        sponsor_data = p.get("sponsorCollaboratorsModule", {})
-        conditions = names(p.get("conditionsModule", {}).get("conditions", []))
-        interventions = names(p.get("armsInterventionsModule", {}).get("interventions", []))
-        locations = p.get("contactsLocationsModule", {}).get("locations", []) or []
+    for study in payload.get("studies", []):
+        if not isinstance(study, dict):
+            continue
+        p = study.get("protocolSection") or {}
+        if not isinstance(p, dict):
+            continue
+        ident = p.get("identificationModule") or {}
+        status = p.get("statusModule") or {}
+        design = p.get("designModule") or {}
+        sponsor_data = p.get("sponsorCollaboratorsModule") or {}
+        conditions = names((p.get("conditionsModule") or {}).get("conditions", []))
+        interventions = names((p.get("armsInterventionsModule") or {}).get("interventions", []))
+        locations = (p.get("contactsLocationsModule") or {}).get("locations", []) or []
         countries = sorted(set(names(locations, "country")))
         nct = ident.get("nctId")
         if not nct:
             continue
-        phase = ", ".join(design.get("phases", [])) or None
+        phases = design.get("phases") or []
+        phase = ", ".join(x for x in phases if isinstance(x, str)) or None
         overall = status.get("overallStatus")
         study_type = design.get("studyType")
-        enrollment = design.get("enrollmentInfo", {})
+        enrollment = design.get("enrollmentInfo") or {}
         enroll_text = (
             f"Enrollment: {enrollment['count']} ({enrollment.get('type', 'not specified')})"
-            if enrollment.get("count") is not None else None
+            if isinstance(enrollment, dict) and enrollment.get("count") is not None else None
         )
-        desc = clean(p.get("descriptionModule", {}).get("briefSummary"))
-        updated = status.get("studyLastUpdatePostDateStruct", {}).get("date")
-        updated = updated or status.get("studyFirstPostDateStruct", {}).get("date")
+        desc_module = p.get("descriptionModule") or {}
+        desc = clean(desc_module.get("briefSummary") if isinstance(desc_module, dict) else "")
+        updated_struct = status.get("studyLastUpdatePostDateStruct") or {}
+        first_struct = status.get("studyFirstPostDateStruct") or {}
+        updated = updated_struct.get("date") if isinstance(updated_struct, dict) else None
+        updated = updated or (first_struct.get("date") if isinstance(first_struct, dict) else None)
         metadata = [
             f"NCT ID: {nct}", f"Overall status: {overall}" if overall else None,
             f"Study type: {study_type}" if study_type else None,
@@ -46,7 +69,8 @@ def run():
             f"Countries: {', '.join(countries[:12])}" if countries else None,
             f"Last updated: {updated}" if updated else None,
         ]
-        lead = sponsor_data.get("leadSponsor", {}).get("name")
+        lead_sponsor = sponsor_data.get("leadSponsor") or {}
+        lead = lead_sponsor.get("name") if isinstance(lead_sponsor, dict) else None
         items.append({
             "title_en": clean(ident.get("briefTitle") or nct),
             "summary_en": " | ".join(x for x in [desc, *metadata] if x)[:1500],
@@ -55,4 +79,4 @@ def run():
             "published_at": updated, "tags": ["clinical-trial", "cell-therapy"] + conditions[:8],
             "trial_phase": phase, "company": lead,
         })
-    print("clinicaltrials:", save(items))
+    print(f"clinicaltrials: {save(items)} saved from {len(items)} API studies")
