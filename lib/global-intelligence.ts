@@ -1,0 +1,41 @@
+import { neon } from "@neondatabase/serverless";
+const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
+export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[]};
+export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
+export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
+ try{
+  const q=sql();const needle=`%${term.trim()}%`;
+  const rows=await q`
+   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags
+   FROM news_items WHERE status='published'
+   AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
+   AND (${type}='all' OR source_type=${type})
+   AND (${phase}='all' OR COALESCE(trial_phase,'Not specified')=${phase})
+   ORDER BY published_at DESC NULLS LAST LIMIT ${limit}
+  `;return rows as IntelResult[];
+ }catch{return []}
+}
+export async function getCompetitorLandscape():Promise<Competitor[]>{
+ try{
+  const rows=await sql()`
+   SELECT company,COUNT(*)::int records,
+    COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
+    COUNT(*) FILTER(WHERE source_type='patent')::int patents,
+    COUNT(*) FILTER(WHERE source_type='journal')::int research,
+    MAX(published_at) latest
+   FROM news_items WHERE status='published' AND company IS NOT NULL AND btrim(company)<>''
+   GROUP BY company ORDER BY COUNT(*) DESC,MAX(published_at) DESC NULLS LAST LIMIT 30
+  `;return rows as Competitor[];
+ }catch{return []}
+}
+export async function getIntelOverview(){
+ try{const rows=await sql()`
+ SELECT COUNT(*)::int total,
+ COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
+ COUNT(*) FILTER(WHERE source_type='patent')::int patents,
+ COUNT(*) FILTER(WHERE source_type='journal')::int research,
+ COUNT(*) FILTER(WHERE source_type='company')::int companies,
+ COUNT(*) FILTER(WHERE published_at >= now()-interval '30 days')::int recent
+ FROM news_items WHERE status='published'`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
+ }catch{return {total:0,trials:0,patents:0,research:0,companies:0,recent:0}}
+}
