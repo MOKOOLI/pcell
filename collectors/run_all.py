@@ -1,7 +1,7 @@
-import clinicaltrials, europepmc, fda, pubmed, rss, translate
+import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor
 
-# A provider outage must never block the other independent data sources.
-for module in (clinicaltrials, pubmed, europepmc, fda, rss, translate):
+# A provider outage must never block independent sources.
+for module in (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor):
     try:
         module.run()
     except Exception as exc:
