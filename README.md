@@ -2,35 +2,30 @@
 
 A bilingual intelligence platform for cell-therapy research, clinical trials, patents and industry developments.
 
-## Automated data sources
-- PubMed and Europe PMC: biomedical literature and abstracts.
-- ClinicalTrials.gov API v2: trial status, phase, enrollment, conditions, interventions, sponsor and countries.
-- USPTO Open Data Portal Patent File Wrapper: US patent application bibliographic metadata (requires `USPTO_ODP_API_KEY`).
-- bioRxiv, medRxiv and selected RSS feeds: preprints and industry news.
+## Current ingestion sources
+- PubMed: recent biomedical literature.
+- Europe PMC: biomedical literature and abstracts. Canonical PubMed URLs are used when a PMID exists to reduce duplicates.
+- ClinicalTrials.gov API v2: trial status, phase, enrollment, conditions, interventions, sponsor and country metadata.
+- bioRxiv / medRxiv / selected RSS feeds: preprints and industry news.
 
-Patent-related press coverage remains classified as news, not as a verified patent record.
-
-## USPTO configuration
-Create a USPTO.gov account, obtain an Open Data Portal API key, and add it in GitHub repository Settings → Secrets and variables → Actions as `USPTO_ODP_API_KEY`.
-Official documentation: https://data.uspto.gov/apis/getting-started
-
-The scheduled collector searches official USPTO application records and stores the application number, available patent number, applicant, status and relevant dates. A missing API key skips only the patent collector; all other sources continue.
-
-## EPO and WIPO
-EPO Open Patent Services requires registration and a usage agreement. Its terms restrict redistribution of raw OPS data. PCELL therefore does not bulk-ingest or republish EPO OPS records until the platform's intended use and licensing are confirmed.
-WIPO PATENTSCOPE is not scraped. Use WIPO-authorized data products or obtain explicit permission before programmatic ingestion.
-- EPO: https://developers.epo.org/
-- WIPO terms: https://www.wipo.int/en/web/patentscope/data/terms_patentscope
+Patent-related press coverage is classified as **news**, not a verified patent record. Direct USPTO Open Data Portal integration requires an API key; do not populate the patent index with unverified news links.
 
 ## Scheduled collection
-GitHub Actions runs collection every six hours and can also be started manually from Actions → Collect.
+GitHub Actions runs collection every six hours and can also be started manually. Set repository secret `DATABASE_URL` to the Neon connection string.
+
+## USPTO API integration
+To enable verified US patent/application ingestion in a later release:
+1. Create/sign in to a USPTO.gov account and obtain an Open Data Portal API key.
+2. Add it as the GitHub Actions secret `USPTO_API_KEY`.
+3. Implement and validate the ODP application-search adapter against the current USPTO schema before enabling ingestion.
+
+The public ODP API requires an API key. See https://data.uspto.gov/apis/getting-started.
 
 ## Data quality
 - Original source URLs are retained on every record.
 - Duplicate URLs are ignored by the database unique constraint.
-- Each source is isolated so one upstream outage does not stop all ingestion.
-- A source category describes provenance, not clinical validity or regulatory endorsement.
-- Patent records link to the official patent register.
+- Source collection is isolated: an upstream failure does not stop other collectors.
+- A source category describes record provenance, not clinical validity or regulatory endorsement.
 - Translations are machine-generated and should be checked against original sources for scientific use.
 
 ## Local collection
