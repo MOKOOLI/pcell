@@ -1,0 +1,53 @@
+"""Idempotent schema upgrades for the PCELL collectors.
+
+Run before any provider so inserts always target a known schema.
+"""
+from common import conn
+
+
+def run():
+    statements = [
+        """ALTER TABLE news_items
+           ADD COLUMN IF NOT EXISTS external_id TEXT,
+           ADD COLUMN IF NOT EXISTS trial_status TEXT,
+           ADD COLUMN IF NOT EXISTS study_type TEXT,
+           ADD COLUMN IF NOT EXISTS enrollment_count INTEGER,
+           ADD COLUMN IF NOT EXISTS start_date DATE,
+           ADD COLUMN IF NOT EXISTS completion_date DATE,
+           ADD COLUMN IF NOT EXISTS conditions TEXT[] NOT NULL DEFAULT '{}',
+           ADD COLUMN IF NOT EXISTS interventions TEXT[] NOT NULL DEFAULT '{}',
+           ADD COLUMN IF NOT EXISTS countries TEXT[] NOT NULL DEFAULT '{}',
+           ADD COLUMN IF NOT EXISTS results_available BOOLEAN,
+           ADD COLUMN IF NOT EXISTS source_confidence TEXT""",
+        """ALTER TABLE trial_snapshots
+           ADD COLUMN IF NOT EXISTS snapshot_data JSONB""",
+        """CREATE INDEX IF NOT EXISTS idx_news_trial_status
+           ON news_items(trial_status, published_at DESC)
+           WHERE source_type='clinical_trial'""",
+        """CREATE INDEX IF NOT EXISTS idx_news_external_id
+           ON news_items(external_id) WHERE external_id IS NOT NULL""",
+        """CREATE INDEX IF NOT EXISTS idx_trial_events_nct
+           ON trial_change_events(nct_id, detected_at DESC)""",
+    ]
+    with conn() as db, db.cursor() as cur:
+        # trial_snapshots is created by trial_monitor on first run; create it
+        # here as well so its additive migration is deterministic.
+        cur.execute("""CREATE TABLE IF NOT EXISTS trial_snapshots (
+          nct_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, title TEXT NOT NULL,
+          summary TEXT, phase TEXT, sponsor TEXT, source_url TEXT NOT NULL,
+          first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(), snapshot_data JSONB
+        )""")
+        cur.execute("""CREATE TABLE IF NOT EXISTS trial_change_events (
+          id BIGSERIAL PRIMARY KEY, nct_id TEXT NOT NULL, title TEXT NOT NULL,
+          source_url TEXT NOT NULL, change_type TEXT NOT NULL,
+          previous_data JSONB, current_data JSONB NOT NULL,
+          detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""")
+        for statement in statements:
+            cur.execute(statement)
+    print("schema migrations: current")
+
+
+if __name__ == "__main__":
+    run()
