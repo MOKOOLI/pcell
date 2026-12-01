@@ -25,6 +25,7 @@ QUERIES = [
     ("iPSC industry", '"iPSC-derived" cell therapy clinical trial company', "industry"),
     ("Cell therapy manufacturing", 'cell therapy GMP manufacturing scale up supply chain', "manufacturing"),
     ("Regulatory decisions", 'cell therapy approval rejection clinical hold safety alert regulator', "regulatory"),
+    ("Investment and M&A leads", '("cell therapy" OR CAR-T OR "stem cell") (funding OR financing OR investment OR acquisition OR merger OR partnership)', "investment"),
 ]
 
 def run():
@@ -47,12 +48,14 @@ def run():
                 published = entry.get("published_parsed") or entry.get("updated_parsed")
                 published_at = datetime.fromtimestamp(time.mktime(published)) if published else None
                 tags = ["global-radar", domain, signal["importance"]]
+                if domain == "investment":
+                    tags.append("investment-lead")
                 tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
                 batch.append({
                     "title_en": title, "summary_en": summary[:1500],
                     "original_url": link, "source_name": source,
                     "source_type": "news", "published_at": published_at,
-                    "tags": tags,
+                    "tags": tags, "source_confidence": "discovery_lead",
                 })
             count = save(batch)
             inserted += count
@@ -63,3 +66,7 @@ def run():
     print(f"global radar complete: {inserted} inserted; {failed}/{len(QUERIES)} feeds failed")
     if failed == len(QUERIES):
         raise RuntimeError("all global radar feeds failed")
+
+
+if __name__ == "__main__":
+    run()
