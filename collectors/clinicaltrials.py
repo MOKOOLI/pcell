@@ -17,6 +17,19 @@ def names(rows, key="name"):
     return result
 
 
+def normalize_date(value):
+    """Convert ClinicalTrials.gov partial dates to PostgreSQL DATE-safe ISO values."""
+    value = clean(value) if value else ""
+    if not value:
+        return None
+    # Registry dates may have day, month, or year precision.
+    if len(value) == 7 and value[4] == "-":
+        return value + "-01"
+    if len(value) == 4 and value.isdigit():
+        return value + "-01-01"
+    return value if len(value) == 10 else None
+
+
 def fetch_studies():
     token = None
     for _ in range(MAX_PAGES):
@@ -59,8 +72,8 @@ def run():
         study_type = design.get("studyType")
         enrollment = design.get("enrollmentInfo") or {}
         enrollment_count = enrollment.get("count") if isinstance(enrollment, dict) else None
-        start = (status.get("startDateStruct") or {}).get("date")
-        completion = (status.get("completionDateStruct") or {}).get("date")
+        start = normalize_date((status.get("startDateStruct") or {}).get("date"))
+        completion = normalize_date((status.get("completionDateStruct") or {}).get("date"))
         updated = (status.get("studyLastUpdatePostDateStruct") or {}).get("date")
         updated = updated or (status.get("studyFirstPostDateStruct") or {}).get("date")
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
