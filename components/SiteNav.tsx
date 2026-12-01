@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Lang = "fa" | "en";
 
@@ -55,6 +55,27 @@ export default function SiteNav({ lang }: { lang: Lang }) {
 
   const closeMobile = () => setMobileOpen(false);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen && openGroup === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        setOpenGroup(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, openGroup]);
+
   return (
     <nav className="pcell-nav pcell-nav-v2" aria-label={fa ? "ناوبری اصلی" : "Main navigation"}>
       <div className="desktop-nav-v2">
@@ -77,14 +98,16 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ))}
       </div>
 
-      <button className="mobile-menu-trigger-v2" type="button" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
+      <button className="mobile-menu-trigger-v2" type="button" aria-expanded={mobileOpen}
+        aria-controls="pcell-mobile-drawer" onClick={() => setMobileOpen(true)}>
         <span className="mobile-menu-glyph">☷</span>{fa ? "منوی هوشمند" : "Explore PCELL"}<b>⌄</b>
       </button>
 
       {mobileOpen && (
         <div className="mobile-drawer-layer" role="presentation">
           <button className="mobile-drawer-scrim" type="button" aria-label={fa ? "بستن منو" : "Close menu"} onClick={closeMobile} />
-          <aside className="mobile-drawer-v2" dir={fa ? "rtl" : "ltr"} aria-label={fa ? "فهرست بخش‌ها" : "Section navigation"}>
+          <aside id="pcell-mobile-drawer" className="mobile-drawer-v2" dir={fa ? "rtl" : "ltr"}
+            role="dialog" aria-modal="true" aria-label={fa ? "فهرست بخش‌ها" : "Section navigation"}>
             <div className="drawer-head">
               <div><span className="drawer-brand-mark">P</span><div><b>PCELL</b><small>{fa ? "مرکز هوشمندی سلول‌درمانی" : "CELL THERAPY INTELLIGENCE"}</small></div></div>
               <button type="button" onClick={closeMobile} aria-label={fa ? "بستن" : "Close"}>×</button>
