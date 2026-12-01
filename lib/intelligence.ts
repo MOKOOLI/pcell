@@ -54,7 +54,7 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
       FROM news_items WHERE status='published' AND source_type='clinical_trial'
-      ORDER BY published_at DESC NULLS LAST LIMIT 100
+      ORDER BY published_at DESC NULLS LAST LIMIT 500
     `;
     return rows as PipelineStudy[];
   } catch { return []; }
