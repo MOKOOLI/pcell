@@ -83,7 +83,7 @@ export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
     unique.set(id, {
       id,
       title: protocol?.identificationModule?.briefTitle ?? id,
-      phase: protocol?.designModule?.phases ?? [],
+      phase: protocol?.designModule?.phases?.length ? protocol.designModule.phases : ["NA"],
       status: protocol?.statusModule?.overallStatus ?? "UNKNOWN",
       sponsor: protocol?.sponsorCollaboratorsModule?.leadSponsor?.name ?? "Not reported",
       updated: protocol?.statusModule?.lastUpdatePostDateStruct?.date ?? "",
