@@ -1,0 +1,65 @@
+"""Global Cell Therapy News Radar: institutions, regulators and developers."""
+import feedparser
+import time
+from datetime import datetime
+from common import save, clean
+from taxonomy import classify
+
+GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
+QUERIES = [
+    ("FDA CBER", '"FDA CBER" cell therapy OR gene therapy', "regulatory"),
+    ("EMA", '"European Medicines Agency" ATMP OR cell therapy', "regulatory"),
+    ("MHRA", 'MHRA cell therapy OR advanced therapy medicinal product', "regulatory"),
+    ("PMDA Japan", 'PMDA regenerative medicine OR cell therapy', "regulatory"),
+    ("TGA Australia", 'TGA cell therapy OR gene therapy', "regulatory"),
+    ("Clinical research centres", '"cell therapy" clinical trial hospital research center', "institution"),
+    ("Universities", '"CAR T" OR "TCR T" university research center', "institution"),
+    ("Research institutes", '"stem cell therapy" institute research breakthrough', "institution"),
+    ("ISCT", '"International Society for Cell & Gene Therapy" OR ISCT cell therapy', "society"),
+    ("EBMT", 'EBMT cellular therapy transplant', "society"),
+    ("ASGCT", 'ASGCT cell gene therapy', "society"),
+    ("CAR-T industry", '"CAR-T" company clinical trial results manufacturing', "industry"),
+    ("TCR-T industry", '"TCR-T" OR "TCR engineered" clinical trial company', "industry"),
+    ("NK industry", '"NK cell therapy" clinical trial company', "industry"),
+    ("MSC industry", '"mesenchymal stromal cell" clinical trial company', "industry"),
+    ("iPSC industry", '"iPSC-derived" cell therapy clinical trial company', "industry"),
+    ("Cell therapy manufacturing", 'cell therapy GMP manufacturing scale up supply chain', "manufacturing"),
+    ("Regulatory decisions", 'cell therapy approval rejection clinical hold safety alert regulator', "regulatory"),
+]
+
+def run():
+    inserted = 0
+    failed = 0
+    for source, query, domain in QUERIES:
+        try:
+            url = GN + query.replace(" ", "%20")
+            feed = feedparser.parse(url)
+            batch = []
+            for entry in feed.entries[:35]:
+                title = clean(entry.get("title"))
+                summary = clean(entry.get("summary"))
+                link = entry.get("link")
+                if not title or not link:
+                    continue
+                signal = classify(title + " " + summary)
+                if not signal["relevant"]:
+                    continue
+                published = entry.get("published_parsed") or entry.get("updated_parsed")
+                published_at = datetime.fromtimestamp(time.mktime(published)) if published else None
+                tags = ["global-radar", domain, signal["importance"]]
+                tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
+                batch.append({
+                    "title_en": title, "summary_en": summary[:1500],
+                    "original_url": link, "source_name": source,
+                    "source_type": "news", "published_at": published_at,
+                    "tags": tags,
+                })
+            count = save(batch)
+            inserted += count
+            print(f"global_radar/{source}: {count} inserted; {len(batch)} relevant")
+        except Exception as exc:
+            failed += 1
+            print(f"global_radar/{source} failed: {type(exc).__name__}")
+    print(f"global radar complete: {inserted} inserted; {failed}/{len(QUERIES)} feeds failed")
+    if failed == len(QUERIES):
+        raise RuntimeError("all global radar feeds failed")
