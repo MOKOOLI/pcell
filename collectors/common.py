@@ -37,7 +37,7 @@ def save(items, update_existing=False):
         if update_existing else "DO NOTHING"
     )
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
-    rows = [tuple(i.get(c) for c in cols) for i in items]
+    rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else i.get(c) for c in cols) for i in items]
     with conn() as c, c.cursor() as cur:
         psycopg2.extras.execute_values(cur, sql, rows)
         return cur.rowcount
