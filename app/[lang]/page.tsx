@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getItems } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
+import IntelligencePulse from "@/components/IntelligencePulse";
 
 export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
@@ -59,6 +60,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
    {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k).toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد":"records"} ↗</small></Link>)}
   </section>
+  <IntelligencePulse items={allItems} lang={l} asOf={new Date().toISOString()} />
   <section className="module-section"><div className="section-heading"><div><span className="section-overline">INTELLIGENCE WORKSPACE</span><h2>{fa?"از داده تا بینش":"Explore the intelligence workspace"}</h2><p>{fa?"ابزارهای اصلی برای رصد اکوسیستم سلول‌درمانی":"Purpose-built views to navigate the cell therapy ecosystem."}</p></div><span className="section-index">01 / 06</span></div>
    <div className="module-grid">{modules.map((m,n)=><Link className="module-card" href={`/${l}/${m.href}`} key={m.href}><div className="module-card-top"><span className="module-icon">{m.icon}</span><span className="module-number">0{n+1}</span></div><h3>{fa?m.fa:m.en}</h3><p>{fa?m.descFa:m.descEn}</p><span className="module-arrow">↗</span></Link>)}</div>
   </section>
