@@ -37,7 +37,7 @@ export default function AtlasOpportunityRadar({ trials, lang }: Props) {
     trials.forEach(t => { if (t.sponsor && t.sponsor !== "Not reported") sponsors.set(t.sponsor, (sponsors.get(t.sponsor) ?? 0) + 1); });
     const leaders = [...sponsors.entries()].sort((a,b) => b[1]-a[1]).slice(0, 6);
     const recent = [...trials].filter(t => t.updated).sort((a,b) => b.updated.localeCompare(a.updated)).slice(0, 5);
-    const dated = trials.filter(t => /^\\d{4}-\\d{2}-\\d{2}$/.test(t.firstPosted)).length;
+    const dated = trials.filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.firstPosted)).length;
     return { monthly, maxMonthly, modalityCounts, leaders, recent, dated, sponsorCount: sponsors.size };
   }, [trials]);
 
