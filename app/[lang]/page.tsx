@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getItems } from "@/lib/db";
+import { getItems, getStats } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 
@@ -23,9 +23,9 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const { lang } = await params;const { type } = await searchParams;
  if (!langs.includes(lang as Lang)) notFound();
  const l=lang as Lang,L=t[l],fa=l==="fa";const active=types.includes(type as any)?type:undefined;
- const allItems=await getItems();const items=active?allItems.filter(i=>i.source_type===active):allItems;
+ const [items,stats]=await Promise.all([getItems(active,60),getStats()]);const totalCount=Object.values(stats).reduce((sum,n)=>sum+n,0);
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- const count=(k:string)=>allItems.filter(i=>i.source_type===k).length;
+ const count=(k:string)=>stats[k]??0;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
   <header className="home-topbar">
@@ -42,7 +42,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <div className="hero-visual" aria-label="PCELL intelligence visualization"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span>PC</span><small>INTELLIGENCE</small></div><i className="orbit-dot dot-a"/><i className="orbit-dot dot-b"/><i className="orbit-dot dot-c"/><div className="visual-caption">{fa?"شبکه جهانی شواهد":"GLOBAL EVIDENCE NETWORK"}<b>LIVE INDEX</b></div></div>
   </section>
   <section className="metrics-row" aria-label="Database overview">
-   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{totalCount.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
    {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k).toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد":"records"} ↗</small></Link>)}
   </section>
   <section className="module-section"><div className="section-heading"><div><span className="section-overline">INTELLIGENCE WORKSPACE</span><h2>{fa?"از داده تا بینش":"Explore the intelligence workspace"}</h2><p>{fa?"ابزارهای اصلی برای رصد اکوسیستم سلول‌درمانی":"Purpose-built views to navigate the cell therapy ecosystem."}</p></div><span className="section-index">01 / 06</span></div>
