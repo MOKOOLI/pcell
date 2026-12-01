@@ -116,3 +116,6 @@ body:has(.home-shell){background:#07131d;color:#eaf2f5}
 .briefing-filters button{min-height:42px;padding:8px 16px;border:0;border-radius:9px;background:var(--foreground,#182536);color:white;font:inherit;font-weight:700;cursor:pointer}
 .briefing-filters>a{padding:10px 6px;color:inherit;text-decoration:underline;font-size:13px}
 @media(max-width:640px){.briefing-filters{display:grid;grid-template-columns:1fr}.briefing-filters label{min-width:0}}
+
+/* Keep the RTL/LTR mobile menu inside the viewport when the header is tightly packed. */
+@media(max-width:700px){.mobile-nav-panel{inset-inline-end:auto;right:4px;max-width:calc(100vw - 36px)}}
