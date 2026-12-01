@@ -5,7 +5,13 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const snapshot = await getGlobalAtlasSnapshot();
-  return NextResponse.json(snapshot, {
+  return NextResponse.json({
+    checkedAt: snapshot.checkedAt,
+    successfulQueries: snapshot.successfulQueries,
+    totalQueries: snapshot.totalQueries,
+    sourceStudyCount: snapshot.sourceStudyCount,
+    sourceAvailable: snapshot.sourceAvailable,
+  }, {
     headers: { "Cache-Control": "no-store, max-age=0" },
   });
 }
