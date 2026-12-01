@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import SiteNav from "@/components/SiteNav";
 import GlobalCellAtlas from "@/components/GlobalCellAtlas";
 import { getGlobalAtlasTrials } from "@/lib/atlas";
-import { langs, t, Lang } from "@/lib/i18n";
+import { langs, Lang } from "@/lib/i18n";
 
 export const revalidate = 21600;
 
