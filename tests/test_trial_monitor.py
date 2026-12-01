@@ -1,5 +1,9 @@
+import sys
 import unittest
-from collectors.trial_monitor import canonical, fingerprint
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
+from trial_monitor import canonical, fingerprint
 
 
 class TrialFingerprintTests(unittest.TestCase):
