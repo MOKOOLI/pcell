@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AtlasTrial } from "@/lib/atlas";
 
-type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number };
+type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string; sourceAvailable: boolean };
 type Site = AtlasTrial["locations"][number] & { trial: AtlasTrial };
 const project = (lat: number, lon: number) => ({
   x: ((lon + 180) / 360) * 1000,
@@ -36,7 +36,7 @@ const statusLabel = (status: string, fa: boolean) => {
   return map[status] ?? status.replaceAll("_", " ");
 };
 
-export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvailable, successfulQueries, totalQueries }: Props) {
+export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvailable }: Props) {
   const fa = lang === "fa";
   const router = useRouter();
   const [lastChecked, setLastChecked] = useState(refreshedAt);
