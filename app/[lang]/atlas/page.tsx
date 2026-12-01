@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import GlobalCellAtlas from "@/components/GlobalCellAtlas";
 import { getGlobalAtlasTrials } from "@/lib/atlas";
@@ -24,9 +25,9 @@ export default async function AtlasPage({ params }: { params: Promise<{ lang: st
   const trials = await getGlobalAtlasTrials();
   return <main className="home-shell atlas-page" dir={fa ? "rtl" : "ltr"} lang={l}>
     <header className="home-topbar">
-      <a className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></a>
+      <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
       <SiteNav lang={l} />
-      <a className="language-pill" href={`/${fa ? "en" : "fa"}/atlas`}>{fa ? "EN" : "فارسی"}</a>
+      <Link className="language-pill" href={`/${fa ? "en" : "fa"}/atlas`}>{fa ? "EN" : "فارسی"}</Link>
     </header>
     <section className="atlas-hero">
       <span className="hero-kicker"><i/> {fa ? "اطلس جهانی توسعه بالینی" : "GLOBAL CLINICAL DEVELOPMENT ATLAS"}</span>
