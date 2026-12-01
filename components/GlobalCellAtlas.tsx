@@ -56,13 +56,15 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
       const response = await fetch("/api/atlas", { cache: "no-store" });
       if (!response.ok) throw new Error("feed unavailable");
       const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number; trials: AtlasTrial[] };
-      if (snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries) {
-        const storageKey = "pcell-atlas-baseline-v1";
-        const previousRaw = window.localStorage.getItem(storageKey);
-        const current: AtlasBaseline[] = snapshot.trials.map((trial) => ({ id: trial.id, title: trial.title, url: trial.url, status: trial.status, phase: trial.phase }));
-        if (previousRaw) {
-          try {
+      const complete = snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries;
+      if (complete) {
+        try {
+          const storageKey = "pcell-atlas-baseline-v1";
+          const previousRaw = window.localStorage.getItem(storageKey);
+          const current: AtlasBaseline[] = snapshot.trials.map((trial) => ({ id: trial.id, title: trial.title, url: trial.url, status: trial.status, phase: trial.phase }));
+          if (previousRaw) {
             const previous = JSON.parse(previousRaw) as AtlasBaseline[];
+            if (!Array.isArray(previous)) throw new Error("invalid saved baseline");
             const previousById = new Map(previous.map((item) => [item.id, item]));
             const nextChanges: AtlasChange[] = [];
             for (const trial of current) {
@@ -74,13 +76,17 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
               }
             }
             setChanges(nextChanges.slice(0, 30)); setBaselineReady(true);
-          } catch { setChanges([]); setBaselineReady(false); }
-        } else { setChanges([]); setBaselineReady(false); }
-        window.localStorage.setItem(storageKey, JSON.stringify(current));
+          } else { setChanges([]); setBaselineReady(false); }
+          window.localStorage.setItem(storageKey, JSON.stringify(current));
+        } catch {
+          setChanges([]);
+          setBaselineReady(false);
+          setRefreshNote(fa ? "داده دریافت شد؛ ذخیره سابقه تغییرات در این مرورگر در دسترس نیست." : "Data fetched; change history storage is unavailable in this browser.");
+        }
       }
-      setLastChecked(snapshot.checkedAt); setFeedOk(snapshot.sourceAvailable);
-      setRefreshNote(snapshot.sourceAvailable ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
-      if (snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries) router.refresh();
+      setLastChecked(snapshot.checkedAt); setFeedOk(complete);
+      if (!refreshNote) setRefreshNote(complete ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
+      if (complete) router.refresh();
     } catch { setFeedOk(false); setRefreshNote(fa ? "به‌روزرسانی ناموفق بود؛ داده قبلی حفظ شد." : "Refresh failed; existing data was retained."); }
     finally { setRefreshing(false); }
   };
