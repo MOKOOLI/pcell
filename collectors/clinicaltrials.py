@@ -1,40 +1,60 @@
+"""ClinicalTrials.gov API v2 collector with structured trial metadata."""
 import requests
 from common import save, clean
 from taxonomy import classify
 
 API = "https://clinicaltrials.gov/api/v2/studies"
+MAX_PAGES = 5
 
 
 def names(rows, key="name"):
-    """Normalize ClinicalTrials.gov list fields, which may contain strings or objects."""
     result = []
     for item in rows or []:
-        if isinstance(item, str):
-            value = item
-        elif isinstance(item, dict):
-            value = item.get(key)
-        else:
-            value = None
+        value = item if isinstance(item, str) else item.get(key) if isinstance(item, dict) else None
         value = clean(value) if value else ""
         if value and value not in result:
             result.append(value)
     return result
 
 
+def normalize_date(value):
+    """Convert ClinicalTrials.gov partial dates to PostgreSQL DATE-safe ISO values."""
+    value = clean(value) if value else ""
+    if not value:
+        return None
+    # Registry dates may have day, month, or year precision.
+    if len(value) == 7 and value[4] == "-":
+        return value + "-01"
+    if len(value) == 4 and value.isdigit():
+        return value + "-01-01"
+    return value if len(value) == 10 else None
+
+
+def fetch_studies():
+    token = None
+    for _ in range(MAX_PAGES):
+        params = {
+            "query.term": '"cell therapy" OR "CAR-T" OR "stem cell" OR "mesenchymal" OR "TCR-T" OR "NK cell"',
+            "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
+        }
+        if token:
+            params["pageToken"] = token
+        response = requests.get(API, timeout=60, params=params,
+                                headers={"User-Agent": "PCELL-Research-Index/2.0"})
+        response.raise_for_status()
+        payload = response.json()
+        for study in payload.get("studies", []):
+            if isinstance(study, dict):
+                yield study
+        token = payload.get("nextPageToken")
+        if not token:
+            break
+
+
 def run():
-    response = requests.get(API, timeout=60, params={
-        "query.term": '"cell therapy" OR "CAR-T" OR "stem cell" OR "mesenchymal"',
-        "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
-    }, headers={"User-Agent": "PCELL-Research-Index/1.0"})
-    response.raise_for_status()
-    payload = response.json()
     items = []
-    for study in payload.get("studies", []):
-        if not isinstance(study, dict):
-            continue
+    for study in fetch_studies():
         p = study.get("protocolSection") or {}
-        if not isinstance(p, dict):
-            continue
         ident = p.get("identificationModule") or {}
         status = p.get("statusModule") or {}
         design = p.get("designModule") or {}
@@ -51,39 +71,50 @@ def run():
         overall = status.get("overallStatus")
         study_type = design.get("studyType")
         enrollment = design.get("enrollmentInfo") or {}
-        enroll_text = (
-            f"Enrollment: {enrollment['count']} ({enrollment.get('type', 'not specified')})"
-            if isinstance(enrollment, dict) and enrollment.get("count") is not None else None
-        )
-        desc_module = p.get("descriptionModule") or {}
-        desc = clean(desc_module.get("briefSummary") if isinstance(desc_module, dict) else "")
-        updated_struct = status.get("studyLastUpdatePostDateStruct") or {}
-        first_struct = status.get("studyFirstPostDateStruct") or {}
-        updated = updated_struct.get("date") if isinstance(updated_struct, dict) else None
-        updated = updated or (first_struct.get("date") if isinstance(first_struct, dict) else None)
-        metadata = [
-            f"NCT ID: {nct}", f"Overall status: {overall}" if overall else None,
-            f"Study type: {study_type}" if study_type else None,
-            f"Phase: {phase}" if phase else None, enroll_text,
-            f"Conditions: {', '.join(conditions[:12])}" if conditions else None,
-            f"Interventions: {', '.join(interventions[:12])}" if interventions else None,
-            f"Countries: {', '.join(countries[:12])}" if countries else None,
-            f"Last updated: {updated}" if updated else None,
-        ]
+        enrollment_count = enrollment.get("count") if isinstance(enrollment, dict) else None
+        start = normalize_date((status.get("startDateStruct") or {}).get("date"))
+        completion = normalize_date((status.get("completionDateStruct") or {}).get("date"))
+        updated = (status.get("studyLastUpdatePostDateStruct") or {}).get("date")
+        updated = updated or (status.get("studyFirstPostDateStruct") or {}).get("date")
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
         lead = lead_sponsor.get("name") if isinstance(lead_sponsor, dict) else None
         title = clean(ident.get("briefTitle") or nct)
-        summary = " | ".join(x for x in [desc, *metadata] if x)[:1500]
+        desc_module = p.get("descriptionModule") or {}
+        desc = clean(desc_module.get("briefSummary") if isinstance(desc_module, dict) else "")
+        results_available = bool(study.get("resultsSection"))
+        metadata = [
+            f"NCT ID: {nct}", f"Overall status: {overall}" if overall else None,
+            f"Study type: {study_type}" if study_type else None,
+            f"Phase: {phase}" if phase else None,
+            f"Enrollment: {enrollment_count} ({enrollment.get('type', 'not specified')})" if enrollment_count is not None else None,
+            f"Start date: {start}" if start else None,
+            f"Completion date: {completion}" if completion else None,
+            f"Conditions: {', '.join(conditions[:12])}" if conditions else None,
+            f"Interventions: {', '.join(interventions[:12])}" if interventions else None,
+            f"Countries: {', '.join(countries[:12])}" if countries else None,
+            f"Results posted: {'yes' if results_available else 'not indicated'}",
+            f"Last updated: {updated}" if updated else None,
+        ]
+        summary = " | ".join(x for x in [desc, *metadata] if x)[:2500]
         signal = classify(title + " " + summary)
         tags = ["clinical-trial", "cell-therapy"] + conditions[:8]
         tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
         tags += [signal["importance"]]
         items.append({
-            "title_en": title,
-            "summary_en": summary,
+            "title_en": title, "summary_en": summary,
             "original_url": f"https://clinicaltrials.gov/study/{nct}",
             "source_name": "ClinicalTrials.gov", "source_type": "clinical_trial",
-            "published_at": updated, "tags": tags,
-            "trial_phase": phase, "company": lead,
+            "published_at": updated, "tags": tags, "trial_phase": phase,
+            "company": lead, "external_id": nct, "trial_status": overall,
+            "study_type": study_type, "enrollment_count": enrollment_count,
+            "start_date": start, "completion_date": completion,
+            "conditions": conditions, "interventions": interventions,
+            "countries": countries, "results_available": results_available,
+            "source_confidence": "primary_registry",
         })
-    print(f"clinicaltrials: {save(items, update_existing=True)} inserted/refreshed from {len(items)} API studies")
+    changed = save(items, update_existing=True)
+    print(f"clinicaltrials: {changed} inserted/refreshed from {len(items)} API studies (max {MAX_PAGES * 100} per run)")
+
+
+if __name__ == "__main__":
+    run()

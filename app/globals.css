@@ -107,3 +107,26 @@ body:has(.home-shell){background:#07131d;color:#eaf2f5}
 .source-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.source-status-card{margin:0;padding:16px;border:1px solid var(--bd);border-radius:13px;background:var(--card);min-width:0}.source-status-card>div{display:flex;justify-content:space-between;gap:12px;align-items:center}.source-status-card p,.source-status-card time{font-size:.78rem;color:var(--mut);overflow-wrap:anywhere}.status-ok,.status-failed{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:20px}.status-ok{background:rgba(22,163,74,.12);color:#16a34a}.status-failed{background:rgba(220,38,38,.12);color:#dc2626}.source-error{color:#dc2626!important}
 @media(max-width:900px){.home-topbar{gap:10px}.pcell-nav{justify-content:flex-end}.desktop-nav{gap:0}.nav-trigger{font-size:.72rem;padding:8px 7px}.brand-lockup{min-width:180px}}
 @media(max-width:700px){.desktop-nav{display:none}.pcell-nav{flex:0 0 auto;position:relative;justify-content:flex-end}.mobile-menu-trigger{display:block;border:1px solid var(--line);background:transparent;color:#c6d6dd;border-radius:9px;padding:8px 11px;font:inherit;font-size:.75rem}.mobile-menu-trigger span{color:var(--teal);margin-inline-start:8px}.mobile-nav-panel{display:grid;position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:min(320px,calc(100vw - 36px));padding:15px;border:1px solid var(--line);border-radius:13px;background:#102330;box-shadow:0 18px 40px rgba(0,0,0,.4);z-index:40;gap:13px}.mobile-nav-panel>div{display:grid;gap:5px}.mobile-nav-panel b{color:var(--teal);font-size:.72rem;margin-bottom:3px}.mobile-nav-panel a{color:#d3e0e5;text-decoration:none;font-size:.8rem;padding:6px 8px;border-radius:7px}.mobile-nav-panel a:hover{background:rgba(88,224,194,.1)}.partner-strip,.sponsor-contact{align-items:flex-start;flex-direction:column;padding:22px}.sponsor-grid,.source-status-grid{grid-template-columns:1fr}}
+
+
+/* Daily briefing personalization controls */
+.briefing-filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:22px 0 30px;padding:18px;border:1px solid var(--line,#d9e1ea);border-radius:16px;background:var(--surface,#fff)}
+.briefing-filters label{display:grid;gap:7px;min-width:170px;flex:1;font-size:13px;font-weight:650}
+.briefing-filters select{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line,#d9e1ea);border-radius:9px;background:var(--background,#fff);color:inherit;font:inherit}
+.briefing-filters button{min-height:42px;padding:8px 16px;border:0;border-radius:9px;background:var(--foreground,#182536);color:white;font:inherit;font-weight:700;cursor:pointer}
+.briefing-filters>a{padding:10px 6px;color:inherit;text-decoration:underline;font-size:13px}
+@media(max-width:640px){.briefing-filters{display:grid;grid-template-columns:1fr}.briefing-filters label{min-width:0}}
+
+
+/* Anchor the mobile navigation to the viewport and keep the compact header usable on narrow phones. */
+@media(max-width:700px){.mobile-nav-panel{position:fixed;top:76px;inset-inline-start:18px;inset-inline-end:auto;width:min(320px,calc(100vw - 36px));max-width:calc(100vw - 36px);max-height:calc(100vh - 96px);overflow-y:auto}}
+@media(max-width:380px){.home-topbar{gap:8px}.brand-lockup{min-width:0;gap:8px}.brand-lockup small{display:none}.language-pill{padding:6px 10px}}
+
+
+/* Clinical pipeline relevance and registry metadata */
+.pipeline-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin:10px 0 4px;color:var(--mut);font-size:.76rem}
+.pipeline-meta span{display:inline-flex;gap:4px;align-items:baseline}
+.pipeline-meta b{color:var(--fg);font-weight:750}
+.pipeline-relevance{margin:20px 0 24px}
+.pipeline-relevance .briefing-filters{margin:0}
+.pipeline-relevance .briefing-filters label{max-width:430px}

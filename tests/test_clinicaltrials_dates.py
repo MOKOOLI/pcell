@@ -1,0 +1,25 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
+from clinicaltrials import normalize_date
+
+
+class ClinicalTrialsDateTests(unittest.TestCase):
+    def test_full_date_is_preserved(self):
+        self.assertEqual(normalize_date("2026-04-23"), "2026-04-23")
+
+    def test_month_precision_uses_first_day(self):
+        self.assertEqual(normalize_date("2029-03"), "2029-03-01")
+
+    def test_year_precision_uses_first_day_of_year(self):
+        self.assertEqual(normalize_date("2028"), "2028-01-01")
+
+    def test_empty_or_unrecognized_precision_is_null(self):
+        self.assertIsNone(normalize_date(None))
+        self.assertIsNone(normalize_date("Spring 2028"))
+
+
+if __name__ == "__main__":
+    unittest.main()
