@@ -1,0 +1,44 @@
+"""Precision-oriented cell-therapy topic classification for PCELL.
+
+Classification is a discovery aid, not a clinical or regulatory assessment.
+A record may carry multiple technology tags; ambiguous generic immunotherapy
+mentions are deliberately not enough to qualify a record on their own.
+"""
+import re
+
+TAXONOMY = {
+    "CAR-T": (r"\bcar[ -]?t\b", r"chimeric antigen receptor t"),
+    "TCR-T": (r"\btcr[ -]?t\b", r"t cell receptor[- ]engineered", r"tcr[- ]engineered t"),
+    "TIL": (r"\btils?\b", r"tumou?r infiltrating lymphocyte"),
+    "NK": (r"\bnk cells?\b", r"natural killer cells?", r"car[- ]nk"),
+    "NKT": (r"\bnkt cells?\b", r"natural killer t cells?"),
+    "MSC": (r"\bmscs?\b", r"mesenchymal (stem|stromal) cells?"),
+    "iPSC": (r"\bipscs?\b", r"induced pluripotent stem cells?"),
+    "HSC": (r"\bhscs?\b", r"hematopoietic stem cells?", r"haematopoietic stem cells?"),
+    "HSPC": (r"\bhspcs?\b", r"hematopoietic stem and progenitor"),
+    "Treg": (r"\btregs?\b", r"regulatory t cells?"),
+    "Gamma-delta T": (r"gamma[- ]delta t cells?", r"\bγδ t cells?"),
+    "Dendritic cell": (r"dendritic cell vaccines?", r"\bdc vaccines?\b"),
+    "Stem cell": (r"stem cell therap", r"stem cell transplant"),
+    "Gene-modified cell": (r"gene[- ]modified (cell|t cell)", r"engineered immune cells?"),
+    "Exosome / EV": (r"exosomes?", r"extracellular vesicles?"),
+    "Organoid": (r"organoids?",),
+    "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
+}
+CORE = re.compile(r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b", re.I)
+NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell biology textbook|cell line authentication", re.I)
+
+def classify(text):
+    value = re.sub(r"\s+", " ", text or "").strip()
+    if not value or NEGATIVE.search(value) or not CORE.search(value):
+        return {"relevant": False, "technologies": [], "importance": "low", "score": 0}
+    lower = value.lower()
+    technologies = [name for name, patterns in TAXONOMY.items()
+                    if any(re.search(pattern, lower, re.I) for pattern in patterns)]
+    score = 1 + min(3, len(technologies))
+    if re.search(r"phase\s*(2|ii|3|iii)|first[- ]in[- ]human|topline results|primary endpoint|fda|ema|approval|suspension|clinical hold", lower):
+        score += 3
+    if re.search(r"randomi[sz]ed|peer[- ]reviewed|published in|clinical trial|phase\s*[123]", lower):
+        score += 1
+    importance = "high" if score >= 6 else "medium" if score >= 3 else "low"
+    return {"relevant": True, "technologies": technologies, "importance": importance, "score": score}
