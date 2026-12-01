@@ -39,7 +39,7 @@ const SEARCH_TERMS = ["cell therapy", "CAR T", "mesenchymal stem cell", "regener
 
 export type AtlasSnapshot = { trials: AtlasTrial[]; checkedAt: string; successfulQueries: number; totalQueries: number; sourceStudyCount: number; sourceAvailable: boolean };
 
-export async function getGlobalAtlasSnapshot(): Promise<AtlasSnapshot> {
+export async function getGlobalAtlasSnapshot(options: { fresh?: boolean } = {}): Promise<AtlasSnapshot> {
   const fields = [
     "NCTId", "BriefTitle", "Phase", "OverallStatus", "LeadSponsorName",
     "StudyFirstPostDate", "LastUpdatePostDate", "Condition", "LocationFacility",
@@ -55,11 +55,10 @@ export async function getGlobalAtlasSnapshot(): Promise<AtlasSnapshot> {
       sort: "LastUpdatePostDate:desc",
     });
     try {
-      const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 21600 },
-        signal: AbortSignal.timeout(12000),
-      });
+      const requestOptions = options.fresh
+        ? { headers: { Accept: "application/json" }, cache: "no-store" as const, signal: AbortSignal.timeout(12000) }
+        : { headers: { Accept: "application/json" }, next: { revalidate: 21600 }, signal: AbortSignal.timeout(12000) };
+      const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, requestOptions);
       if (!response.ok) return { studies: [] as ApiStudy[], ok: false };
       const data = await response.json() as { studies?: ApiStudy[] };
       return { studies: data.studies ?? [], ok: true };
