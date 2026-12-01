@@ -98,7 +98,7 @@ export async function getGlobalAtlasSnapshot(): Promise<AtlasSnapshot> {
       locations,
     });
   }
-  return { trials: [...unique.values()], checkedAt: new Date().toISOString(), successfulQueries: pages.filter(page => page.ok).length, totalQueries: SEARCH_TERMS.length, sourceStudyCount: pages.reduce((sum, page) => sum + page.studies.length, 0), sourceAvailable: pages.some(page => page.ok) };
+  return { trials: [...unique.values()], checkedAt: new Date().toISOString(), successfulQueries: pages.filter(page => page.ok).length, totalQueries: SEARCH_TERMS.length, sourceStudyCount: pages.reduce((sum, page) => sum + page.studies.length, 0), sourceAvailable: pages.every(page => page.ok) };
 }
 
 export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
