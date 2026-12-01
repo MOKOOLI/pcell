@@ -11,6 +11,7 @@ export async function GET() {
     totalQueries: snapshot.totalQueries,
     sourceStudyCount: snapshot.sourceStudyCount,
     sourceAvailable: snapshot.sourceAvailable,
+    trials: snapshot.trials,
   }, {
     headers: { "Cache-Control": "no-store, max-age=0" },
   });
