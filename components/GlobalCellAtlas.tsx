@@ -128,6 +128,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt }: Props) {
             <span className="atlas-selected-kicker">{fa ? "جزئیات مرکز انتخاب‌شده" : "SELECTED STUDY SITE"}</span>
             <b>{selected.trial.title}</b>
             <span>{[selected.facility, selected.city, selected.state, selected.country].filter(Boolean).join(" · ")}</span>
+            <span>{selected.trial.sponsor} · {selected.trial.id}</span>
             <div><small>{phaseLabel(selected.trial.phase[0] ?? "NA", fa)}</small><small>{statusLabel(selected.status, fa)}</small><a href={selected.trial.url} target="_blank" rel="noopener noreferrer">ClinicalTrials.gov ↗</a></div>
           </div>}
         </div>
@@ -135,7 +136,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt }: Props) {
         <aside className="atlas-side-panel">
           <div className="atlas-side-heading"><b>{fa ? "کشورهای پرتراکم" : "Leading countries"}</b><span>{fa ? "بر اساس تعداد مراکز" : "By geocoded sites"}</span></div>
           {countryStats.length ? countryStats.map(([name, count], index) => <button type="button" className={country === name ? "atlas-country active" : "atlas-country"} key={name} onClick={() => { setCountry(country === name ? "all" : name); setSelected(null); }}><span className="atlas-country-rank">0{index+1}</span><span className="atlas-country-name">{name}</span><b>{number.format(count)}</b></button>) : <p className="atlas-no-data">{fa ? "داده مکانی در دسترس نیست." : "No location data available."}</p>}
-          <div className="atlas-source-card"><span>{fa ? "منبع داده" : "DATA PROVIDER"}</span><b>U.S. National Library of Medicine</b><a href="https://clinicaltrials.gov/" target="_blank" rel="noopener noreferrer">ClinicalTrials.gov ↗</a><small>{fa ? `آخرین دریافت از منبع: ${refreshDate}` : `Fetched from source: ${refreshDate}`}</small></div>
+          <div className="atlas-source-card"><span>{fa ? "منبع داده" : "DATA PROVIDER"}</span><b>U.S. National Library of Medicine</b><a href="https://clinicaltrials.gov/" target="_blank" rel="noopener noreferrer">ClinicalTrials.gov ↗</a><small>{fa ? `زمان ایجاد نمای اطلس: ${refreshDate}` : `Atlas snapshot rendered: ${refreshDate}`}</small></div>
         </aside>
       </div>
 
