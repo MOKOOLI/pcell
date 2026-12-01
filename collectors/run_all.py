@@ -7,11 +7,11 @@ if not os.getenv("DATABASE_URL", "").strip():
     print("FATAL: DATABASE_URL is missing. Add the GitHub Actions secret DATABASE_URL.")
     raise SystemExit(2)
 
-import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor
+import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing
 from health import record
 
 # Each provider is isolated: one failing source must not prevent the others from running.
-modules = (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor)
+modules = (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor, global_radar, daily_briefing)
 failures = []
 for module in modules:
     started = time.monotonic()
