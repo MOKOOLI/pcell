@@ -130,3 +130,45 @@ body:has(.home-shell){background:#07131d;color:#eaf2f5}
 .pipeline-relevance{margin:20px 0 24px}
 .pipeline-relevance .briefing-filters{margin:0}
 .pipeline-relevance .briefing-filters label{max-width:430px}
+
+/* Animated biological cell hero — lightweight CSS-only motion */
+.cell-visual{isolation:isolate;perspective:900px}
+.cell-aura{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(49,197,174,.17),rgba(30,108,132,.08) 42%,transparent 72%);filter:blur(12px);animation:cell-aura-pulse 6s ease-in-out infinite}
+.cell-orbit{position:absolute;border:1px solid rgba(88,224,194,.2);border-radius:50%;pointer-events:none}
+.cell-orbit-one{width:330px;height:190px;transform:rotate(-28deg);animation:cell-orbit-spin 24s linear infinite}
+.cell-orbit-two{width:370px;height:245px;border-color:rgba(112,174,213,.19);transform:rotate(54deg);animation:cell-orbit-spin 32s linear infinite reverse}
+.cell-body{position:relative;width:clamp(220px,26vw,300px);aspect-ratio:1;border-radius:48% 52% 54% 46%/51% 46% 54% 49%;transform-style:preserve-3d;background:radial-gradient(ellipse at 32% 27%,rgba(122,241,214,.28),transparent 34%),radial-gradient(ellipse at 68% 72%,rgba(34,115,153,.35),transparent 48%),linear-gradient(145deg,rgba(36,151,144,.34),rgba(9,43,60,.78) 60%,rgba(12,71,82,.52));box-shadow:inset 12px 10px 30px rgba(155,255,232,.16),inset -18px -20px 38px rgba(0,12,28,.55),0 0 65px rgba(46,196,174,.2);animation:cell-float 8s ease-in-out infinite,cell-morph 13s ease-in-out infinite;z-index:2}
+.cell-membrane{position:absolute;inset:-5px;border:2px solid rgba(117,245,218,.65);border-radius:inherit;box-shadow:0 0 16px rgba(88,224,194,.28),inset 0 0 18px rgba(88,224,194,.15);animation:membrane-breathe 7s ease-in-out infinite}
+.cell-cytoplasm{position:absolute;inset:10%;border-radius:inherit;background:radial-gradient(ellipse at 30% 40%,rgba(173,255,230,.13),transparent 48%),radial-gradient(ellipse at 72% 65%,rgba(61,163,193,.16),transparent 52%);filter:blur(2px)}
+.cell-nucleus{position:absolute;left:39%;top:34%;width:29%;height:31%;border-radius:48% 52% 46% 54%;background:radial-gradient(circle at 35% 30%,#b2f8e9 0, #55cbb9 24%,#176d78 64%,#0c344b 100%);border:1px solid rgba(194,255,240,.65);box-shadow:0 0 28px rgba(89,228,201,.42),inset -8px -8px 16px rgba(0,20,39,.48);animation:nucleus-pulse 5s ease-in-out infinite;z-index:3}
+.cell-nucleus span{position:absolute;width:28%;height:24%;left:35%;top:37%;border-radius:50%;background:#b2f7dc;box-shadow:0 0 12px rgba(178,247,220,.85)}
+.cell-nucleus i{position:absolute;inset:18%;border:1px solid rgba(193,255,235,.28);border-radius:50%}
+.cell-organelle{position:absolute;width:16%;height:8%;border:1px solid rgba(151,240,220,.65);border-radius:50%;background:linear-gradient(90deg,rgba(25,103,115,.9),rgba(96,207,180,.65));box-shadow:0 0 13px rgba(88,224,194,.2)}
+.organelle-one{top:24%;left:22%;transform:rotate(32deg);animation:organelle-drift 7s ease-in-out infinite}
+.organelle-two{right:17%;top:33%;transform:rotate(-35deg);animation:organelle-drift 9s ease-in-out infinite reverse}
+.organelle-three{bottom:22%;left:34%;transform:rotate(18deg);animation:organelle-drift 8s ease-in-out infinite 1s}
+.cell-mito{position:absolute;width:22%;height:10%;border-radius:50%;border:1px solid rgba(255,191,125,.75);background:linear-gradient(90deg,rgba(151,87,67,.8),rgba(238,166,106,.75));box-shadow:0 0 14px rgba(255,174,111,.22);z-index:2}
+.cell-mito i{position:absolute;inset:28% 12%;border-top:1px solid rgba(255,224,183,.8);border-bottom:1px solid rgba(255,224,183,.65);border-radius:50%;transform:rotate(-8deg)}
+.mito-one{left:15%;top:57%;transform:rotate(-27deg);animation:mito-drift 9s ease-in-out infinite}
+.mito-two{right:13%;bottom:22%;transform:rotate(24deg) scale(.82);animation:mito-drift 11s ease-in-out infinite reverse}
+.cell-vesicle{position:absolute;border-radius:50%;border:1px solid rgba(158,224,255,.7);background:radial-gradient(circle at 32% 28%,rgba(207,245,255,.85),rgba(73,157,197,.35) 45%,rgba(23,77,112,.4));box-shadow:0 0 12px rgba(111,197,235,.25)}
+.vesicle-one{width:7%;height:7%;left:27%;bottom:27%;animation:vesicle-drift 6s ease-in-out infinite}
+.vesicle-two{width:5%;height:5%;right:27%;top:21%;animation:vesicle-drift 7s ease-in-out infinite reverse}
+.vesicle-three{width:4%;height:4%;right:23%;bottom:39%;animation:vesicle-drift 8s ease-in-out infinite 1s}
+.cell-ribosome{position:absolute;width:5px;height:5px;border-radius:50%;background:#b5f8e8;box-shadow:0 0 8px rgba(181,248,232,.8)}
+.ribosome-one{top:28%;left:48%}.ribosome-two{top:67%;left:25%}.ribosome-three{right:25%;top:57%}.ribosome-four{left:66%;bottom:25%}
+.cell-particle{position:absolute;width:6px;height:6px;border-radius:50%;background:#78e9d2;box-shadow:0 0 14px #58e0c2;z-index:4}
+.particle-one{top:19%;left:22%;animation:particle-float 7s ease-in-out infinite}.particle-two{right:17%;top:29%;animation:particle-float 8s ease-in-out infinite reverse}.particle-three{bottom:22%;left:25%;animation:particle-float 9s ease-in-out infinite 1s}.particle-four{right:24%;bottom:18%;width:4px;height:4px;animation:particle-float 6s ease-in-out infinite 2s}
+.cell-visual .visual-caption{z-index:5}
+@keyframes cell-float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+@keyframes cell-morph{0%,100%{border-radius:48% 52% 54% 46%/51% 46% 54% 49%}50%{border-radius:53% 47% 48% 52%/46% 54% 47% 53%}}
+@keyframes membrane-breathe{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.025);opacity:1}}
+@keyframes nucleus-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);box-shadow:0 0 38px rgba(89,228,201,.55),inset -8px -8px 16px rgba(0,20,39,.48)}}
+@keyframes cell-aura-pulse{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes cell-orbit-spin{from{rotate:0deg}to{rotate:360deg}}
+@keyframes organelle-drift{0%,100%{translate:0 0}50%{translate:5px -7px}}
+@keyframes mito-drift{0%,100%{translate:0 0}50%{translate:-6px 5px}}
+@keyframes vesicle-drift{0%,100%{translate:0 0;scale:1}50%{translate:5px -9px;scale:1.16}}
+@keyframes particle-float{0%,100%{translate:0 0;opacity:.55}50%{translate:8px -13px;opacity:1}}
+@media(max-width:650px){.cell-body{width:205px}.cell-orbit-one{width:250px;height:150px}.cell-orbit-two{width:285px;height:185px}.cell-visual{height:245px}}
+@media(prefers-reduced-motion:reduce){.cell-visual *{animation:none!important;transition:none!important}}
