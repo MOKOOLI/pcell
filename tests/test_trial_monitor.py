@@ -1,5 +1,5 @@
 import unittest
-from trial_monitor import canonical, fingerprint
+from collectors.trial_monitor import canonical, fingerprint
 
 
 class TrialFingerprintTests(unittest.TestCase):
