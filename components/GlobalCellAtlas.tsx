@@ -6,6 +6,8 @@ import type { AtlasTrial } from "@/lib/atlas";
 
 type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string; sourceAvailable: boolean };
 type Site = AtlasTrial["locations"][number] & { trial: AtlasTrial };
+type AtlasChange = { id: string; title: string; url: string; kind: "new" | "status" | "phase"; before?: string; after: string };
+type AtlasBaseline = { id: string; title: string; url: string; status: string; phase: string[] };
 const project = (lat: number, lon: number) => ({
   x: ((lon + 180) / 360) * 1000,
   y: ((90 - lat) / 180) * 500,
@@ -43,6 +45,8 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const [feedOk, setFeedOk] = useState(sourceAvailable);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNote, setRefreshNote] = useState("");
+  const [changes, setChanges] = useState<AtlasChange[]>([]);
+  const [baselineReady, setBaselineReady] = useState(false);
   useEffect(() => { const timer = window.setInterval(() => router.refresh(), 6 * 60 * 60 * 1000); return () => window.clearInterval(timer); }, [router]);
   useEffect(() => { setLastChecked(refreshedAt); setFeedOk(sourceAvailable); }, [refreshedAt, sourceAvailable]);
   const refreshFeed = async () => {
@@ -51,10 +55,32 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     try {
       const response = await fetch("/api/atlas", { cache: "no-store" });
       if (!response.ok) throw new Error("feed unavailable");
-      const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number };
+      const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number; trials: AtlasTrial[] };
+      if (snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries) {
+        const storageKey = "pcell-atlas-baseline-v1";
+        const previousRaw = window.localStorage.getItem(storageKey);
+        const current: AtlasBaseline[] = snapshot.trials.map((trial) => ({ id: trial.id, title: trial.title, url: trial.url, status: trial.status, phase: trial.phase }));
+        if (previousRaw) {
+          try {
+            const previous = JSON.parse(previousRaw) as AtlasBaseline[];
+            const previousById = new Map(previous.map((item) => [item.id, item]));
+            const nextChanges: AtlasChange[] = [];
+            for (const trial of current) {
+              const old = previousById.get(trial.id);
+              if (!old) nextChanges.push({ id: trial.id, title: trial.title, url: trial.url, kind: "new", after: trial.status });
+              else {
+                if (old.status !== trial.status) nextChanges.push({ id: trial.id, title: trial.title, url: trial.url, kind: "status", before: old.status, after: trial.status });
+                if (JSON.stringify([...old.phase].sort()) !== JSON.stringify([...trial.phase].sort())) nextChanges.push({ id: trial.id, title: trial.title, url: trial.url, kind: "phase", before: old.phase.join(", ") || "NA", after: trial.phase.join(", ") || "NA" });
+              }
+            }
+            setChanges(nextChanges.slice(0, 30)); setBaselineReady(true);
+          } catch { setChanges([]); setBaselineReady(false); }
+        } else { setChanges([]); setBaselineReady(false); }
+        window.localStorage.setItem(storageKey, JSON.stringify(current));
+      }
       setLastChecked(snapshot.checkedAt); setFeedOk(snapshot.sourceAvailable);
       setRefreshNote(snapshot.sourceAvailable ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
-      if (snapshot.sourceAvailable) router.refresh();
+      if (snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries) router.refresh();
     } catch { setFeedOk(false); setRefreshNote(fa ? "به‌روزرسانی ناموفق بود؛ داده قبلی حفظ شد." : "Refresh failed; existing data was retained."); }
     finally { setRefreshing(false); }
   };
@@ -96,7 +122,16 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
         <div className="atlas-source-mark"><span className="atlas-live-dot" />{feedOk ? (fa ? "اتصال کامل به منبع" : "SOURCE FULLY AVAILABLE") : (fa ? "اتصال ناقص؛ داده قبلی حفظ می‌شود" : "SOURCE DEGRADED · KEEPING LAST DATA")}<b>ClinicalTrials.gov</b><small>{fa ? `آخرین بررسی: ${new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}` : `Last checked: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}`}</small><button type="button" className="atlas-reset" onClick={refreshFeed} disabled={refreshing}>{refreshing ? (fa ? "در حال بررسی..." : "Checking...") : (fa ? "بررسی و تازه‌سازی ↻" : "Check & refresh ↻")}</button>{refreshNote && <small role="status">{refreshNote}</small>}</div>
       </div>
 
-      <div className="atlas-filterbar">
+      {changes.length > 0 && <section className="atlas-list-panel" aria-live="polite">
+        <div className="atlas-list-heading"><b>{fa ? "تغییرات شناسایی‌شده نسبت به بررسی قبلی" : "Changes detected since previous check"}</b><span>{changes.length} {fa ? "تغییر" : "changes"}</span></div>
+        <div className="atlas-site-list">{changes.map((change, index) => <article className="atlas-site-row" key={change.id + change.kind + index}>
+          <span className="atlas-site-index">{change.kind === "new" ? "NEW" : change.kind === "status" ? "STATUS" : "PHASE"}</span>
+          <div className="atlas-site-copy"><b>{change.title}</b><small>{change.id} · {change.kind === "new" ? (fa ? "مطالعه جدید در نمونه بازیابی‌شده" : "Newly observed in retrieved sample") : `${change.before} → ${change.after}`}</small></div>
+          <a href={change.url} target="_blank" rel="noopener noreferrer">{fa ? "جزئیات ↗" : "Details ↗"}</a>
+        </article>)}</div>
+      </section>}
+      {baselineReady && changes.length === 0 && refreshNote && <p className="atlas-disclaimer">{fa ? "در مقایسه با آخرین نمونه ذخیره‌شده، مطالعه جدید یا تغییر وضعیت/فاز شناسایی نشد." : "No new studies or status/phase changes were detected against the previously saved snapshot."}</p>}
+            <div className="atlas-filterbar">
         <label><span>{fa ? "کشور" : "Country"}</span><select value={country} onChange={(e) => { setCountry(e.target.value); setSelected(null); }}><option value="all">{fa ? "همه کشورها" : "All countries"}</option>{countries.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
         <label><span>{fa ? "فاز مطالعه" : "Trial phase"}</span><select value={phase} onChange={(e) => { setPhase(e.target.value); setSelected(null); }}><option value="all">{fa ? "همه فازها" : "All phases"}</option>{phases.map((item) => <option value={item} key={item}>{phaseLabel(item, fa)}</option>)}</select></label>
         <label><span>{fa ? "وضعیت جذب" : "Recruitment status"}</span><select value={status} onChange={(e) => { setStatus(e.target.value); setSelected(null); }}><option value="all">{fa ? "همه وضعیت‌ها" : "All statuses"}</option>{statuses.map((item) => <option value={item} key={item}>{statusLabel(item, fa)}</option>)}</select></label>
