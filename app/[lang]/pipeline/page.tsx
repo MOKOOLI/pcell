@@ -33,7 +33,7 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const allStudies=await getPipelineStudies();
  const classified=allStudies.map(study=>({...study,relevance:classifyRelevance(study.title_en,study.summary_en)}));
  const relevant=classified.filter(s=>s.relevance!=="peripheral");
- const studies=selected==="relevant"?relevant:classified.filter(s=>s.relevance===selected);
+ const filteredStudies=selected==="relevant"?relevant:classified.filter(s=>s.relevance===selected);\n const studies=filteredStudies.slice(0,100);
  const counts={direct:classified.filter(s=>s.relevance==="direct").length,associated:classified.filter(s=>s.relevance==="associated").length,peripheral:classified.filter(s=>s.relevance==="peripheral").length};
  const phases=new Map<string,number>();
  for(const s of studies){const p=s.trial_phase||"Not specified";phases.set(p,(phases.get(p)||0)+1);}
@@ -42,7 +42,7 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const phaseNames=Array.from(phases.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / PIPELINE INTELLIGENCE</p><h1>{fa?"رصد خط توسعه بالینی":"Clinical Development Pipeline"}</h1><p className="intel-sub">{fa?"مطالعات ClinicalTrials.gov بر اساس ارتباط شواهد با سلول‌درمانی دسته‌بندی شده‌اند؛ مطالعات مستقیم از مطالعات مرتبط با پیوند و موارد پیرامونی تفکیک می‌شوند.":"ClinicalTrials.gov records are relevance-classified to distinguish direct cell-therapy studies from transplant-associated and peripheral records."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/pipeline`}>{fa?"English":"فارسی"}</Link></header>
-  <section className="intel-stats"><div><span>{fa?"مطالعات مرتبط نمایش‌داده‌شده":"Relevant studies shown"}</span><strong>{relevant.length}</strong></div><div><span>{fa?"سلول‌درمانی مستقیم":"Direct cell therapy"}</span><strong>{counts.direct}</strong></div><div><span>{fa?"مرتبط با پیوند":"Transplant-associated"}</span><strong>{counts.associated}</strong></div></section>
+  <section className="intel-stats"><div><span>{fa?"مطالعات مرتبط در ۵۰۰ رکورد اخیر":"Relevant in latest 500 indexed records"}</span><strong>{relevant.length}</strong></div><div><span>{fa?"سلول‌درمانی مستقیم":"Direct cell therapy"}</span><strong>{counts.direct}</strong></div><div><span>{fa?"مرتبط با پیوند":"Transplant-associated"}</span><strong>{counts.associated}</strong></div></section>
   <div className="pipeline-relevance" aria-label={fa?"فیلتر ارتباط":"Relevance filter"}>
    <form method="get" className="briefing-filters">
     <label>{fa?"سطح ارتباط شواهد":"Evidence relevance"}
