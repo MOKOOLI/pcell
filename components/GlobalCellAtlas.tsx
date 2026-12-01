@@ -53,7 +53,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
       if (!response.ok) throw new Error("feed unavailable");
       const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number };
       setLastChecked(snapshot.checkedAt); setFeedOk(snapshot.sourceAvailable);
-      setRefreshNote(snapshot.sourceAvailable ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? "منبع در دسترس نیست؛ داده قبلی حفظ شد." : "Source unavailable; existing data retained."));
+      setRefreshNote(snapshot.sourceAvailable ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
       if (snapshot.sourceAvailable) router.refresh();
     } catch { setFeedOk(false); setRefreshNote(fa ? "به‌روزرسانی ناموفق بود؛ داده قبلی حفظ شد." : "Refresh failed; existing data was retained."); }
     finally { setRefreshing(false); }
@@ -93,7 +93,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
           <h2>{fa ? "اطلس جهانی کارآزمایی‌های سلول‌درمانی" : "Global Cell Therapy Atlas"}</h2>
           <p>{fa ? "کاوش در محل اجرای مطالعات ثبت‌شده، وضعیت جذب و مراحل توسعه بالینی." : "Explore registered study sites, recruitment status and clinical development phases."}</p>
         </div>
-        <div className="atlas-source-mark"><span className="atlas-live-dot" />{feedOk ? (fa ? "منبع در دسترس" : "SOURCE AVAILABLE") : (fa ? "اختلال در اتصال منبع" : "SOURCE DEGRADED")}<b>ClinicalTrials.gov</b><small>{fa ? `آخرین بررسی: ${new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}` : `Last checked: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}`}</small><button type="button" className="atlas-reset" onClick={refreshFeed} disabled={refreshing}>{refreshing ? (fa ? "در حال بررسی..." : "Checking...") : (fa ? "بررسی و تازه‌سازی ↻" : "Check & refresh ↻")}</button>{refreshNote && <small role="status">{refreshNote}</small>}</div>
+        <div className="atlas-source-mark"><span className="atlas-live-dot" />{feedOk ? (fa ? "اتصال کامل به منبع" : "SOURCE FULLY AVAILABLE") : (fa ? "اتصال ناقص؛ داده قبلی حفظ می‌شود" : "SOURCE DEGRADED · KEEPING LAST DATA")}<b>ClinicalTrials.gov</b><small>{fa ? `آخرین بررسی: ${new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}` : `Last checked: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}`}</small><button type="button" className="atlas-reset" onClick={refreshFeed} disabled={refreshing}>{refreshing ? (fa ? "در حال بررسی..." : "Checking...") : (fa ? "بررسی و تازه‌سازی ↻" : "Check & refresh ↻")}</button>{refreshNote && <small role="status">{refreshNote}</small>}</div>
       </div>
 
       <div className="atlas-filterbar">
