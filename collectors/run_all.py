@@ -7,6 +7,9 @@ if not os.getenv("DATABASE_URL", "").strip():
     print("FATAL: DATABASE_URL is missing. Add the GitHub Actions secret DATABASE_URL.")
     raise SystemExit(2)
 
+import migrations
+migrations.run()
+
 import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing
 from health import record
 
