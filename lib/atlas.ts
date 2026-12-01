@@ -1,0 +1,95 @@
+export type AtlasLocation = {
+  facility: string;
+  city: string;
+  state: string;
+  country: string;
+  status: string;
+  lat: number;
+  lon: number;
+};
+
+export type AtlasTrial = {
+  id: string;
+  title: string;
+  phase: string[];
+  status: string;
+  sponsor: string;
+  updated: string;
+  url: string;
+  locations: AtlasLocation[];
+};
+
+type ApiStudy = {
+  protocolSection?: {
+    identificationModule?: { nctId?: string; briefTitle?: string };
+    statusModule?: { overallStatus?: string; studyFirstPostDateStruct?: { date?: string }; lastUpdatePostDateStruct?: { date?: string } };
+    sponsorCollaboratorsModule?: { leadSponsor?: { name?: string } };
+    designModule?: { phases?: string[] };
+    contactsLocationsModule?: { locations?: Array<{
+      facility?: string; city?: string; state?: string; country?: string; status?: string;
+      geoPoint?: { lat?: number; lon?: number };
+    }> };
+  };
+};
+
+const SEARCH_TERMS = ["cell therapy", "CAR T", "mesenchymal stem cell", "regenerative medicine"];
+
+export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
+  const fields = [
+    "NCTId", "BriefTitle", "Phase", "OverallStatus", "LeadSponsorName",
+    "LastUpdatePostDate", "LocationFacility", "LocationCity", "LocationState",
+    "LocationCountry", "LocationStatus", "LocationGeoPoint",
+  ].join(",");
+
+  const pages = await Promise.all(SEARCH_TERMS.map(async (term) => {
+    const params = new URLSearchParams({
+      "query.intr": term,
+      fields,
+      pageSize: "250",
+      format: "json",
+      sort: "LastUpdatePostDate:desc",
+    });
+    try {
+      const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, {
+        headers: { Accept: "application/json" },
+        next: { revalidate: 21600 },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!response.ok) return [] as ApiStudy[];
+      const data = await response.json() as { studies?: ApiStudy[] };
+      return data.studies ?? [];
+    } catch {
+      return [] as ApiStudy[];
+    }
+  }));
+
+  const unique = new Map<string, AtlasTrial>();
+  for (const study of pages.flat()) {
+    const protocol = study.protocolSection;
+    const id = protocol?.identificationModule?.nctId;
+    if (!id || unique.has(id)) continue;
+    const locations = (protocol?.contactsLocationsModule?.locations ?? [])
+      .filter((loc) => Number.isFinite(loc.geoPoint?.lat) && Number.isFinite(loc.geoPoint?.lon))
+      .map((loc) => ({
+        facility: loc.facility ?? "",
+        city: loc.city ?? "",
+        state: loc.state ?? "",
+        country: loc.country ?? "",
+        status: loc.status ?? protocol?.statusModule?.overallStatus ?? "UNKNOWN",
+        lat: Number(loc.geoPoint!.lat),
+        lon: Number(loc.geoPoint!.lon),
+      }));
+    if (!locations.length) continue;
+    unique.set(id, {
+      id,
+      title: protocol?.identificationModule?.briefTitle ?? id,
+      phase: protocol?.designModule?.phases?.length ? protocol.designModule.phases : ["NA"],
+      status: protocol?.statusModule?.overallStatus ?? "UNKNOWN",
+      sponsor: protocol?.sponsorCollaboratorsModule?.leadSponsor?.name ?? "Not reported",
+      updated: protocol?.statusModule?.lastUpdatePostDateStruct?.date ?? "",
+      url: `https://clinicaltrials.gov/study/${id}`,
+      locations,
+    });
+  }
+  return [...unique.values()];
+}
