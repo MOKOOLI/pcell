@@ -39,7 +39,7 @@ export default async function AtlasPage({ params }: { params: Promise<{ lang: st
     </section>
     <AtlasOpportunityRadar trials={trials} lang={l} />
     <AtlasTrendInsights trials={trials} lang={l} />
-    <GlobalCellAtlas trials={trials} lang={l} refreshedAt={snapshot.checkedAt} sourceAvailable={snapshot.sourceAvailable} successfulQueries={snapshot.successfulQueries} totalQueries={snapshot.totalQueries} />
+    <GlobalCellAtlas trials={trials} lang={l} refreshedAt={snapshot.checkedAt} sourceAvailable={snapshot.sourceAvailable} />
     <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa ? "منبع اصلی: ClinicalTrials.gov | پوشش داده‌ها محدود به رکوردهای بازیابی‌شده است." : "Primary source: ClinicalTrials.gov | Coverage is limited to retrieved records."}</span></footer>
   </main>;
 }
