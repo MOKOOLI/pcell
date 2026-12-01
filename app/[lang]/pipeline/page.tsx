@@ -33,7 +33,8 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const allStudies=await getPipelineStudies();
  const classified=allStudies.map(study=>({...study,relevance:classifyRelevance(study.title_en,study.summary_en)}));
  const relevant=classified.filter(s=>s.relevance!=="peripheral");
- const filteredStudies=selected==="relevant"?relevant:classified.filter(s=>s.relevance===selected);\n const studies=filteredStudies.slice(0,100);
+ const filteredStudies=selected==="relevant"?relevant:classified.filter(s=>s.relevance===selected);
+ const studies=filteredStudies.slice(0,100);
  const counts={direct:classified.filter(s=>s.relevance==="direct").length,associated:classified.filter(s=>s.relevance==="associated").length,peripheral:classified.filter(s=>s.relevance==="peripheral").length};
  const phases=new Map<string,number>();
  for(const s of studies){const p=s.trial_phase||"Not specified";phases.set(p,(phases.get(p)||0)+1);}
