@@ -332,3 +332,53 @@ body:has(.home-shell){background:#07131d;color:#eaf2f5}
 .atlas-trends-note{margin:13px 2px 0;color:#718994;font-size:.59rem;line-height:1.85}
 @media(max-width:720px){.atlas-trends{padding:15px 12px}.atlas-trends-head{align-items:flex-start;flex-direction:column}.atlas-trend-grid{grid-template-columns:1fr}.atlas-trend-card{padding:13px}}
 @media(max-width:380px){.atlas-trend-bar-row,.atlas-phase-row{grid-template-columns:minmax(85px,1fr) minmax(35px,1.1fr) 22px;gap:6px}.atlas-country-trend{grid-template-columns:minmax(0,1fr) 28px minmax(75px,auto);gap:6px}}
+
+
+/* PCELL Aurora Canvas — layered scientific background, restrained multi-chromatic depth */
+:root{
+  --pcell-midnight:#07131f;
+  --pcell-navy:#0a1b2a;
+  --pcell-cyan:rgba(35,190,190,.16);
+  --pcell-blue:rgba(63,119,210,.18);
+  --pcell-violet:rgba(139,92,246,.15);
+  --pcell-teal:rgba(42,205,166,.11);
+}
+body:has(.home-shell),
+body:has(.atlas-page),
+body:has(.intel-wrap){
+  background-color:var(--pcell-midnight)!important;
+  background-image:
+    radial-gradient(ellipse 58rem 38rem at 92% -8%,var(--pcell-violet),transparent 68%),
+    radial-gradient(ellipse 52rem 34rem at 4% 18%,var(--pcell-cyan),transparent 70%),
+    radial-gradient(ellipse 48rem 42rem at 86% 78%,var(--pcell-blue),transparent 72%),
+    radial-gradient(ellipse 44rem 34rem at 18% 100%,var(--pcell-teal),transparent 72%),
+    linear-gradient(135deg,#07131f 0%,#0a1b2a 48%,#081522 100%)!important;
+  background-attachment:fixed!important;
+  color:#eaf2f5;
+}
+body:has(.home-shell) .home-shell{
+  background:
+    radial-gradient(ellipse at 78% 8%,rgba(139,92,246,.13),transparent 34%),
+    radial-gradient(ellipse at 12% 28%,rgba(35,190,190,.14),transparent 38%),
+    radial-gradient(ellipse at 84% 76%,rgba(63,119,210,.12),transparent 40%),
+    radial-gradient(ellipse at 22% 96%,rgba(42,205,166,.08),transparent 36%),
+    transparent!important;
+}
+.atlas-page,.intel-wrap{
+  position:relative;
+  isolation:isolate;
+}
+.atlas-page:before,.intel-wrap:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 88% 10%,rgba(139,92,246,.10),transparent 38%),
+    radial-gradient(ellipse at 8% 45%,rgba(35,190,190,.09),transparent 42%),
+    radial-gradient(ellipse at 78% 92%,rgba(63,119,210,.09),transparent 40%);
+}
+@media(prefers-reduced-motion:reduce){
+  body:has(.home-shell),body:has(.atlas-page),body:has(.intel-wrap){background-attachment:scroll!important}
+}

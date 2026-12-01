@@ -3,10 +3,11 @@ import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import GlobalCellAtlas from "@/components/GlobalCellAtlas";
 import AtlasTrendInsights from "@/components/AtlasTrendInsights";
-import { getGlobalAtlasTrials } from "@/lib/atlas";
+import AtlasOpportunityRadar from "@/components/AtlasOpportunityRadar";
+import { getGlobalAtlasSnapshot } from "@/lib/atlas";
 import { langs, Lang } from "@/lib/i18n";
 
-export const revalidate = 21600;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
@@ -23,7 +24,8 @@ export default async function AtlasPage({ params }: { params: Promise<{ lang: st
   if (!langs.includes(lang as Lang)) notFound();
   const l = lang as Lang;
   const fa = l === "fa";
-  const trials = await getGlobalAtlasTrials();
+  const snapshot = await getGlobalAtlasSnapshot();
+  const { trials } = snapshot;
   return <main className="home-shell atlas-page" dir={fa ? "rtl" : "ltr"} lang={l}>
     <header className="home-topbar">
       <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
@@ -35,8 +37,9 @@ export default async function AtlasPage({ params }: { params: Promise<{ lang: st
       <h1>{fa ? <>نقشه جهانی <em>سلول‌درمانی</em></> : <>Mapping the global <em>cell therapy</em> frontier.</>}</h1>
       <p>{fa ? "از کارآزمایی‌های ثبت‌شده تا مراکز اجرای مطالعه؛ نمایی جغرافیایی از توسعه بالینی درمان‌های سلولی." : "From registered trials to individual study sites — a geographic view of the clinical cell therapy landscape."}</p>
     </section>
+    <AtlasOpportunityRadar trials={trials} lang={l} />
     <AtlasTrendInsights trials={trials} lang={l} />
-    <GlobalCellAtlas trials={trials} lang={l} refreshedAt={new Date().toISOString()} />
+    <GlobalCellAtlas trials={trials} lang={l} refreshedAt={snapshot.checkedAt} sourceAvailable={snapshot.sourceAvailable} />
     <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa ? "منبع اصلی: ClinicalTrials.gov | پوشش داده‌ها محدود به رکوردهای بازیابی‌شده است." : "Primary source: ClinicalTrials.gov | Coverage is limited to retrieved records."}</span></footer>
   </main>;
 }

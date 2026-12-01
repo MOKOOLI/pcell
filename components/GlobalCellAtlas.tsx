@@ -1,10 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { AtlasTrial } from "@/lib/atlas";
 
-type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string };
+type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string; sourceAvailable: boolean };
 type Site = AtlasTrial["locations"][number] & { trial: AtlasTrial };
+type AtlasChange = { id: string; title: string; url: string; kind: "new" | "status" | "phase"; before?: string; after: string };
+type AtlasBaseline = { id: string; title: string; url: string; status: string; phase: string[] };
+type PersistentAtlasEvent = { id: number; nct_id: string; title: string; source_url: string; change_type: string; previous_data: Record<string, unknown> | null; current_data: Record<string, unknown>; detected_at: string };
+type PersistentAtlasFeed = { total: number; latestMonitorRun: string | null; events: PersistentAtlasEvent[] };
 const project = (lat: number, lon: number) => ({
   x: ((lon + 180) / 360) * 1000,
   y: ((90 - lat) / 180) * 500,
@@ -35,8 +40,61 @@ const statusLabel = (status: string, fa: boolean) => {
   return map[status] ?? status.replaceAll("_", " ");
 };
 
-export default function GlobalCellAtlas({ trials, lang, refreshedAt }: Props) {
+export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvailable }: Props) {
   const fa = lang === "fa";
+  const router = useRouter();
+  const [lastChecked, setLastChecked] = useState(refreshedAt);
+  const [feedOk, setFeedOk] = useState(sourceAvailable);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState("");
+  const [changes, setChanges] = useState<AtlasChange[]>([]);
+  const [baselineReady, setBaselineReady] = useState(false);
+  const [persistentFeed, setPersistentFeed] = useState<PersistentAtlasFeed>({ total: 0, latestMonitorRun: null, events: [] });
+  useEffect(() => { let active = true; fetch("/api/atlas/events", { cache: "no-store" }).then((response) => response.ok ? response.json() as Promise<PersistentAtlasFeed> : Promise.reject(new Error("monitor unavailable"))).then((data) => { if (active) setPersistentFeed(data); }).catch(() => { /* The live atlas remains usable when the database monitor is unavailable. */ }); return () => { active = false; }; }, []);
+  useEffect(() => { const timer = window.setInterval(() => router.refresh(), 6 * 60 * 60 * 1000); return () => window.clearInterval(timer); }, [router]);
+  useEffect(() => { setLastChecked(refreshedAt); setFeedOk(sourceAvailable); }, [refreshedAt, sourceAvailable]);
+  const refreshFeed = async () => {
+    if (refreshing) return;
+    setRefreshing(true); setRefreshNote("");
+    try {
+      const response = await fetch("/api/atlas", { cache: "no-store" });
+      if (!response.ok) throw new Error("feed unavailable");
+      const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number; trials: AtlasTrial[] };
+      const complete = snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries;
+      let historyUnavailable = false;
+      if (complete) {
+        try {
+          const storageKey = "pcell-atlas-baseline-v1";
+          const previousRaw = window.localStorage.getItem(storageKey);
+          const current: AtlasBaseline[] = snapshot.trials.map((trial) => ({ id: trial.id, title: trial.title, url: trial.url, status: trial.status, phase: trial.phase }));
+          if (previousRaw) {
+            const previous = JSON.parse(previousRaw) as AtlasBaseline[];
+            if (!Array.isArray(previous)) throw new Error("invalid saved baseline");
+            const previousById = new Map(previous.map((item) => [item.id, item]));
+            const nextChanges: AtlasChange[] = [];
+            for (const trial of current) {
+              const old = previousById.get(trial.id);
+              if (!old) nextChanges.push({ id: trial.id, title: trial.title, url: trial.url, kind: "new", after: trial.status });
+              else {
+                if (old.status !== trial.status) nextChanges.push({ id: trial.id, title: trial.title, url: trial.url, kind: "status", before: old.status, after: trial.status });
+                if (JSON.stringify([...old.phase].sort()) !== JSON.stringify([...trial.phase].sort())) nextChanges.push({ id: trial.id, title: trial.title, url: trial.url, kind: "phase", before: old.phase.join(", ") || "NA", after: trial.phase.join(", ") || "NA" });
+              }
+            }
+            setChanges(nextChanges.slice(0, 30)); setBaselineReady(true);
+          } else { setChanges([]); setBaselineReady(false); }
+          window.localStorage.setItem(storageKey, JSON.stringify(current));
+        } catch {
+          setChanges([]);
+          setBaselineReady(false);
+          historyUnavailable = true;
+        }
+      }
+      setLastChecked(snapshot.checkedAt); setFeedOk(complete);
+      setRefreshNote(historyUnavailable ? (fa ? "داده دریافت شد؛ ذخیره سابقه تغییرات در این مرورگر در دسترس نیست." : "Data fetched; change history storage is unavailable in this browser.") : complete ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
+      if (complete) router.refresh();
+    } catch { setFeedOk(false); setRefreshNote(fa ? "به‌روزرسانی ناموفق بود؛ داده قبلی حفظ شد." : "Refresh failed; existing data was retained."); }
+    finally { setRefreshing(false); }
+  };
   const [country, setCountry] = useState("all");
   const [phase, setPhase] = useState("all");
   const [status, setStatus] = useState("all");
@@ -72,10 +130,39 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt }: Props) {
           <h2>{fa ? "اطلس جهانی کارآزمایی‌های سلول‌درمانی" : "Global Cell Therapy Atlas"}</h2>
           <p>{fa ? "کاوش در محل اجرای مطالعات ثبت‌شده، وضعیت جذب و مراحل توسعه بالینی." : "Explore registered study sites, recruitment status and clinical development phases."}</p>
         </div>
-        <div className="atlas-source-mark"><span className="atlas-live-dot" />{fa ? "اتصال به منبع عمومی" : "PUBLIC REGISTRY FEED"}<b>ClinicalTrials.gov</b></div>
+        <div className="atlas-source-mark"><span className="atlas-live-dot" />{feedOk ? (fa ? "اتصال کامل به منبع" : "SOURCE FULLY AVAILABLE") : (fa ? "اتصال ناقص؛ داده قبلی حفظ می‌شود" : "SOURCE DEGRADED · KEEPING LAST DATA")}<b>ClinicalTrials.gov</b><small>{fa ? `آخرین بررسی: ${new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}` : `Last checked: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}`}</small><button type="button" className="atlas-reset" onClick={refreshFeed} disabled={refreshing}>{refreshing ? (fa ? "در حال بررسی..." : "Checking...") : (fa ? "بررسی و تازه‌سازی ↻" : "Check & refresh ↻")}</button>{refreshNote && <small role="status">{refreshNote}</small>}</div>
       </div>
 
-      <div className="atlas-filterbar">
+      {persistentFeed.total > 0 && <section className="atlas-list-panel" aria-live="polite">
+        <div className="atlas-list-heading"><b>{fa ? "تاریخچه مرکزی تغییرات پایش‌شده" : "Central monitored change history"}</b><span>{number.format(persistentFeed.total)} {fa ? "رویداد ثبت‌شده" : "recorded events"}</span></div>
+        <div className="atlas-site-list">{persistentFeed.events.slice(0, 8).map((event) => {
+          const changedFields = event.change_type.split(",").map((field) => field.trim()).filter(Boolean);
+          const before = event.previous_data ?? {};
+          const after = event.current_data ?? {};
+          const details = changedFields.slice(0, 3).map((field) => {
+            const oldValue = before[field];
+            const newValue = after[field];
+            const fmt = (value: unknown) => value == null || value === "" ? "—" : Array.isArray(value) ? value.join(", ") : String(value);
+            return `${field}: ${fmt(oldValue)} → ${fmt(newValue)}`;
+          }).join(" · ");
+          return <article className="atlas-site-row" key={event.id}>
+            <span className="atlas-site-index">{event.nct_id}</span>
+            <div className="atlas-site-copy"><b>{event.title}</b><small>{details || event.change_type} · {new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.detected_at))}</small></div>
+            <a href={event.source_url} target="_blank" rel="noopener noreferrer">{fa ? "رکورد اصلی ↗" : "Registry ↗"}</a>
+          </article>;
+        })}</div>
+        <div className="atlas-list-heading"><span>{fa ? `آخرین اجرای پایش: ${persistentFeed.latestMonitorRun ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(persistentFeed.latestMonitorRun)) : "—"}` : `Latest monitor run: ${persistentFeed.latestMonitorRun ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(persistentFeed.latestMonitorRun)) : "—"}`}</span><a href={`/${lang}/alerts`}>{fa ? "مشاهده همه رویدادها ↗" : "View full history ↗"}</a></div>
+      </section>}
+      {changes.length > 0 && <section className="atlas-list-panel" aria-live="polite">
+        <div className="atlas-list-heading"><b>{fa ? "تغییرات شناسایی‌شده نسبت به بررسی قبلی" : "Changes detected since previous check"}</b><span>{changes.length} {fa ? "تغییر" : "changes"}</span></div>
+        <div className="atlas-site-list">{changes.map((change, index) => <article className="atlas-site-row" key={change.id + change.kind + index}>
+          <span className="atlas-site-index">{change.kind === "new" ? "NEW" : change.kind === "status" ? "STATUS" : "PHASE"}</span>
+          <div className="atlas-site-copy"><b>{change.title}</b><small>{change.id} · {change.kind === "new" ? (fa ? "مطالعه جدید در نمونه بازیابی‌شده" : "Newly observed in retrieved sample") : `${change.before} → ${change.after}`}</small></div>
+          <a href={change.url} target="_blank" rel="noopener noreferrer">{fa ? "جزئیات ↗" : "Details ↗"}</a>
+        </article>)}</div>
+      </section>}
+      {baselineReady && changes.length === 0 && refreshNote && <p className="atlas-disclaimer">{fa ? "در مقایسه با آخرین نمونه ذخیره‌شده، مطالعه جدید یا تغییر وضعیت/فاز شناسایی نشد." : "No new studies or status/phase changes were detected against the previously saved snapshot."}</p>}
+            <div className="atlas-filterbar">
         <label><span>{fa ? "کشور" : "Country"}</span><select value={country} onChange={(e) => { setCountry(e.target.value); setSelected(null); }}><option value="all">{fa ? "همه کشورها" : "All countries"}</option>{countries.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
         <label><span>{fa ? "فاز مطالعه" : "Trial phase"}</span><select value={phase} onChange={(e) => { setPhase(e.target.value); setSelected(null); }}><option value="all">{fa ? "همه فازها" : "All phases"}</option>{phases.map((item) => <option value={item} key={item}>{phaseLabel(item, fa)}</option>)}</select></label>
         <label><span>{fa ? "وضعیت جذب" : "Recruitment status"}</span><select value={status} onChange={(e) => { setStatus(e.target.value); setSelected(null); }}><option value="all">{fa ? "همه وضعیت‌ها" : "All statuses"}</option>{statuses.map((item) => <option value={item} key={item}>{statusLabel(item, fa)}</option>)}</select></label>
