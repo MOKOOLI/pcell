@@ -292,3 +292,43 @@ body:has(.home-shell){background:#07131d;color:#eaf2f5}
 @media(max-width:850px){.atlas-content{grid-template-columns:1fr}.atlas-side-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}.atlas-side-heading,.atlas-source-card{grid-column:1/-1}.atlas-source-card{margin-top:15px}}
 @media(max-width:650px){.atlas-shell{padding:15px 11px;border-radius:14px}.atlas-hero{padding:37px 0 22px}.atlas-hero h1{font-size:2.35rem}.atlas-heading{align-items:flex-start;flex-direction:column}.atlas-filterbar{grid-template-columns:1fr 1fr}.atlas-filterbar label:first-child{grid-column:1/-1}.atlas-reset{grid-column:1/-1}.atlas-kpis{grid-template-columns:1fr 1fr;gap:7px}.atlas-kpis>div{padding:11px}.atlas-kpis b{font-size:1.3rem}.atlas-map-panel,.atlas-side-panel,.atlas-list-panel{padding:12px}.atlas-map-top{align-items:flex-start;flex-direction:column;gap:4px}.atlas-marker{width:12px;height:12px;margin:-6px 0 0 -6px}.atlas-marker i{width:5px;height:5px}.atlas-side-panel{grid-template-columns:1fr}.atlas-side-heading,.atlas-source-card{grid-column:auto}.atlas-site-row{grid-template-columns:20px minmax(0,1fr) 18px;gap:7px}.atlas-site-phase,.atlas-site-status{display:none}.atlas-site-copy>b{font-size:.64rem}.atlas-site-copy>small{font-size:.55rem}}
 @media(prefers-reduced-motion:reduce){.atlas-shell *{transition:none!important}}
+
+
+/* Atlas trend intelligence */
+.atlas-trends{margin:0 0 18px;padding:22px;border:1px solid rgba(153,183,197,.17);border-radius:18px;background:linear-gradient(145deg,rgba(13,31,43,.92),rgba(7,20,30,.96));color:#e5eff1}
+.atlas-trends-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:17px}
+.atlas-trends-head h2{font-size:1.45rem;letter-spacing:-.035em;margin:8px 0 5px}
+.atlas-trends-head p{margin:0;color:#91a6b0;font-size:.76rem;line-height:1.7}
+.atlas-trends-sample{flex:none;padding:8px 11px;border:1px solid rgba(85,217,189,.22);border-radius:8px;color:#6cddc3;background:rgba(85,217,189,.06);font-size:.65rem}
+.atlas-trend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.atlas-trend-card{min-width:0;padding:16px;border:1px solid rgba(153,183,197,.13);border-radius:12px;background:rgba(2,14,23,.34)}
+.atlas-trend-card-head{display:grid;gap:5px;margin-bottom:14px}
+.atlas-trend-card-head>b{font-size:.78rem;color:#e3eff0}
+.atlas-trend-card-head>span{font-size:.6rem;color:#8099a4}
+.atlas-momentum-values{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.atlas-momentum-values>div{display:grid;gap:4px}
+.atlas-momentum-values small{font-size:.61rem;color:#8da6b0}
+.atlas-momentum-values strong{font-size:1.65rem;letter-spacing:-.04em;color:#e4f2f0;font-variant-numeric:tabular-nums}
+.atlas-momentum-values>div:first-child strong{color:#63dfc1}
+.atlas-momentum-track{height:7px;margin:13px 0 9px;border-radius:20px;background:rgba(153,183,197,.13);overflow:hidden}
+.atlas-momentum-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#2c9d91,#68e4c5)}
+.atlas-momentum-card>p{margin:0;font-size:.59rem;color:#7f98a3}
+.atlas-trend-bars,.atlas-phase-bars{display:grid;gap:11px}
+.atlas-trend-bar-row,.atlas-phase-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(50px,1.35fr) 26px;gap:9px;align-items:center}
+.atlas-trend-bar-row>span,.atlas-phase-row>span{font-size:.62rem;color:#a9bec5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atlas-trend-bar-row>div,.atlas-phase-row>div{height:7px;border-radius:20px;background:rgba(153,183,197,.11);overflow:hidden}
+.atlas-trend-bar-row>div>i,.atlas-phase-row>div>i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#287e83,#62dfc2)}
+.atlas-phase-row>div>i{background:linear-gradient(90deg,#466c91,#7bb9d0)}
+.atlas-trend-bar-row>b,.atlas-phase-row>b{font-size:.62rem;color:#d8e8e9;text-align:end;font-variant-numeric:tabular-nums}
+.atlas-country-trends{display:grid}
+.atlas-country-trend{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(85px,auto);gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(153,183,197,.09)}
+.atlas-country-trend:first-child{border-top:0}
+.atlas-country-trend>span{font-size:.66rem;color:#b9cbd1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atlas-country-trend>b{font-size:.68rem;color:#e3efef;text-align:end;font-variant-numeric:tabular-nums}
+.atlas-country-trend>small{font-size:.58rem;color:#879da6;text-align:end}
+.atlas-country-trend>small.positive{color:#65d9b9}
+.atlas-country-trend>small.negative{color:#e29a8f}
+.atlas-trend-empty{font-size:.67rem;color:#8ba3ad;line-height:1.7}
+.atlas-trends-note{margin:13px 2px 0;color:#718994;font-size:.59rem;line-height:1.85}
+@media(max-width:720px){.atlas-trends{padding:15px 12px}.atlas-trends-head{align-items:flex-start;flex-direction:column}.atlas-trend-grid{grid-template-columns:1fr}.atlas-trend-card{padding:13px}}
+@media(max-width:380px){.atlas-trend-bar-row,.atlas-phase-row{grid-template-columns:minmax(85px,1fr) minmax(35px,1.1fr) 22px;gap:6px}.atlas-country-trend{grid-template-columns:minmax(0,1fr) 28px minmax(75px,auto);gap:6px}}
