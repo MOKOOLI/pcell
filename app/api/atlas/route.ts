@@ -4,7 +4,7 @@ import { getGlobalAtlasSnapshot } from "@/lib/atlas";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const snapshot = await getGlobalAtlasSnapshot();
+  const snapshot = await getGlobalAtlasSnapshot({ fresh: true });
   return NextResponse.json({
     checkedAt: snapshot.checkedAt,
     successfulQueries: snapshot.successfulQueries,
