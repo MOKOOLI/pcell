@@ -15,6 +15,8 @@ export type AtlasTrial = {
   status: string;
   sponsor: string;
   updated: string;
+  firstPosted: string;
+  conditions: string[];
   url: string;
   locations: AtlasLocation[];
 };
@@ -25,6 +27,7 @@ type ApiStudy = {
     statusModule?: { overallStatus?: string; studyFirstPostDateStruct?: { date?: string }; lastUpdatePostDateStruct?: { date?: string } };
     sponsorCollaboratorsModule?: { leadSponsor?: { name?: string } };
     designModule?: { phases?: string[] };
+    conditionsModule?: { conditions?: string[] };
     contactsLocationsModule?: { locations?: Array<{
       facility?: string; city?: string; state?: string; country?: string; status?: string;
       geoPoint?: { lat?: number; lon?: number };
@@ -37,8 +40,8 @@ const SEARCH_TERMS = ["cell therapy", "CAR T", "mesenchymal stem cell", "regener
 export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
   const fields = [
     "NCTId", "BriefTitle", "Phase", "OverallStatus", "LeadSponsorName",
-    "LastUpdatePostDate", "LocationFacility", "LocationCity", "LocationState",
-    "LocationCountry", "LocationStatus", "LocationGeoPoint",
+    "StudyFirstPostDate", "LastUpdatePostDate", "Condition", "LocationFacility",
+    "LocationCity", "LocationState", "LocationCountry", "LocationStatus", "LocationGeoPoint",
   ].join(",");
 
   const pages = await Promise.all(SEARCH_TERMS.map(async (term) => {
@@ -87,6 +90,8 @@ export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
       status: protocol?.statusModule?.overallStatus ?? "UNKNOWN",
       sponsor: protocol?.sponsorCollaboratorsModule?.leadSponsor?.name ?? "Not reported",
       updated: protocol?.statusModule?.lastUpdatePostDateStruct?.date ?? "",
+      firstPosted: protocol?.statusModule?.studyFirstPostDateStruct?.date ?? "",
+      conditions: protocol?.conditionsModule?.conditions ?? [],
       url: `https://clinicaltrials.gov/study/${id}`,
       locations,
     });
