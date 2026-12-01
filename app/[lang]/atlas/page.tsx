@@ -3,6 +3,7 @@ import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import GlobalCellAtlas from "@/components/GlobalCellAtlas";
 import AtlasTrendInsights from "@/components/AtlasTrendInsights";
+import AtlasOpportunityRadar from "@/components/AtlasOpportunityRadar";
 import { getGlobalAtlasTrials } from "@/lib/atlas";
 import { langs, Lang } from "@/lib/i18n";
 
@@ -35,6 +36,7 @@ export default async function AtlasPage({ params }: { params: Promise<{ lang: st
       <h1>{fa ? <>نقشه جهانی <em>سلول‌درمانی</em></> : <>Mapping the global <em>cell therapy</em> frontier.</>}</h1>
       <p>{fa ? "از کارآزمایی‌های ثبت‌شده تا مراکز اجرای مطالعه؛ نمایی جغرافیایی از توسعه بالینی درمان‌های سلولی." : "From registered trials to individual study sites — a geographic view of the clinical cell therapy landscape."}</p>
     </section>
+    <AtlasOpportunityRadar trials={trials} lang={l} />
     <AtlasTrendInsights trials={trials} lang={l} />
     <GlobalCellAtlas trials={trials} lang={l} refreshedAt={new Date().toISOString()} />
     <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa ? "منبع اصلی: ClinicalTrials.gov | پوشش داده‌ها محدود به رکوردهای بازیابی‌شده است." : "Primary source: ClinicalTrials.gov | Coverage is limited to retrieved records."}</span></footer>
