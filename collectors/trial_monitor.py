@@ -1,70 +1,99 @@
-"""Persist trial record snapshots and emit auditable change events.
-
-The feed stores only fields already present in the ClinicalTrials.gov-derived
-news_items row. It does not claim field-level history before monitoring began.
-"""
+"""Persist structured trial snapshots and field-level observed change events."""
 import hashlib
 import json
-import re
 from common import conn
 
+FIELDS = (
+    "title", "summary", "phase", "sponsor", "status", "study_type",
+    "enrollment_count", "start_date", "completion_date", "conditions",
+    "interventions", "countries", "results_available",
+)
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def fingerprint(payload):
+    return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
+
+
 def run():
-    with conn() as c, c.cursor() as cur:
+    with conn() as db, db.cursor() as cur:
         cur.execute("""
-        CREATE TABLE IF NOT EXISTS trial_snapshots (
-          nct_id TEXT PRIMARY KEY,
-          fingerprint TEXT NOT NULL,
-          title TEXT NOT NULL,
-          summary TEXT,
-          phase TEXT,
-          sponsor TEXT,
-          source_url TEXT NOT NULL,
-          first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        );
-        CREATE TABLE IF NOT EXISTS trial_change_events (
-          id BIGSERIAL PRIMARY KEY,
-          nct_id TEXT NOT NULL,
-          title TEXT NOT NULL,
-          source_url TEXT NOT NULL,
-          change_type TEXT NOT NULL,
-          previous_data JSONB,
-          current_data JSONB NOT NULL,
-          detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        );
-        CREATE INDEX IF NOT EXISTS idx_trial_change_detected ON trial_change_events(detected_at DESC);
+          SELECT title_en, summary_en, trial_phase, company, trial_status,
+                 study_type, enrollment_count, start_date, completion_date,
+                 conditions, interventions, countries, results_available,
+                 original_url, external_id
+          FROM news_items
+          WHERE source_type='clinical_trial'
+            AND original_url LIKE 'https://clinicaltrials.gov/study/%'
         """)
-        cur.execute("""
-          SELECT title_en, summary_en, trial_phase, company, original_url
-          FROM news_items WHERE source_type='clinical_trial' AND original_url LIKE 'https://clinicaltrials.gov/study/%'
-        """)
-        rows=cur.fetchall()
-        changed=0
-        for title,summary,phase,sponsor,url in rows:
-            match=re.search(r'/study/(NCT[0-9]+)',url or '')
-            if not match: continue
-            nct=match.group(1)
-            payload={"title":title,"summary":summary or "","phase":phase or "","sponsor":sponsor or ""}
-            fingerprint=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-            cur.execute("SELECT fingerprint,title,summary,phase,sponsor FROM trial_snapshots WHERE nct_id=%s",(nct,))
-            old=cur.fetchone()
-            if old is None:
-                cur.execute("""INSERT INTO trial_snapshots(nct_id,fingerprint,title,summary,phase,sponsor,source_url)
-                               VALUES(%s,%s,%s,%s,%s,%s,%s)""",(nct,fingerprint,title,summary,phase,sponsor,url))
+        rows = cur.fetchall()
+        changed = 0
+        baselined = 0
+        for row in rows:
+            (title, summary, phase, sponsor, status, study_type, enrollment,
+             start_date, completion_date, conditions, interventions, countries,
+             results_available, url, external_id) = row
+            nct = external_id or url.rstrip("/").split("/")[-1]
+            if not nct.startswith("NCT"):
                 continue
-            if old[0]!=fingerprint:
-                previous={"title":old[1],"summary":old[2] or "","phase":old[3] or "","sponsor":old[4] or ""}
-                kinds=[]
-                for field in ("title","summary","phase","sponsor"):
-                    if previous[field]!=payload[field]: kinds.append(field)
-                cur.execute("""INSERT INTO trial_change_events(nct_id,title,source_url,change_type,previous_data,current_data)
-                               VALUES(%s,%s,%s,%s,%s::jsonb,%s::jsonb)""",
-                            (nct,title,url,", ".join(kinds) or "record_updated",json.dumps(previous),json.dumps(payload)))
-                cur.execute("""UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,phase=%s,sponsor=%s,
-                               source_url=%s,last_seen_at=now() WHERE nct_id=%s""",
-                            (fingerprint,title,summary,phase,sponsor,url,nct))
-                changed+=1
+            payload = {
+                "title": title or "", "summary": summary or "", "phase": phase or "",
+                "sponsor": sponsor or "", "status": status or "",
+                "study_type": study_type or "", "enrollment_count": enrollment,
+                "start_date": start_date.isoformat() if start_date else None,
+                "completion_date": completion_date.isoformat() if completion_date else None,
+                "conditions": sorted(conditions or []),
+                "interventions": sorted(interventions or []),
+                "countries": sorted(countries or []),
+                "results_available": results_available,
+            }
+            fp = fingerprint(payload)
+            cur.execute(
+                "SELECT fingerprint, snapshot_data FROM trial_snapshots WHERE nct_id=%s",
+                (nct,),
+            )
+            old = cur.fetchone()
+            if old is None:
+                cur.execute("""
+                  INSERT INTO trial_snapshots
+                    (nct_id,fingerprint,title,summary,phase,sponsor,source_url,snapshot_data)
+                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb)
+                """, (nct, fp, title, summary, phase, sponsor, url, canonical(payload)))
+                baselined += 1
+                continue
+            old_data = old[1]
+            if old_data is None:
+                # Upgrade an older four-field snapshot without misreporting
+                # newly collected metadata as a genuine registry change.
+                cur.execute("""
+                  UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
+                    phase=%s,sponsor=%s,source_url=%s,snapshot_data=%s::jsonb,
+                    last_seen_at=now() WHERE nct_id=%s
+                """, (fp, title, summary, phase, sponsor, url, canonical(payload), nct))
+                baselined += 1
+                continue
+            if old[0] != fp:
+                previous = old_data if isinstance(old_data, dict) else json.loads(old_data)
+                kinds = [field for field in FIELDS if previous.get(field) != payload.get(field)]
+                cur.execute("""
+                  INSERT INTO trial_change_events
+                    (nct_id,title,source_url,change_type,previous_data,current_data)
+                  VALUES (%s,%s,%s,%s,%s::jsonb,%s::jsonb)
+                """, (nct, title, url, ", ".join(kinds) or "record_updated",
+                      canonical(previous), canonical(payload)))
+                cur.execute("""
+                  UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
+                    phase=%s,sponsor=%s,source_url=%s,snapshot_data=%s::jsonb,
+                    last_seen_at=now() WHERE nct_id=%s
+                """, (fp, title, summary, phase, sponsor, url, canonical(payload), nct))
+                changed += 1
             else:
-                cur.execute("UPDATE trial_snapshots SET last_seen_at=now() WHERE nct_id=%s",(nct,))
-    print(f"trial monitor: scanned {len(rows)} studies; {changed} changed since prior snapshot")
-if __name__=="__main__": run()
+                cur.execute("UPDATE trial_snapshots SET last_seen_at=now() WHERE nct_id=%s", (nct,))
+    print(f"trial monitor: scanned {len(rows)} studies; {baselined} baselined/upgraded; {changed} changed")
+
+
+if __name__ == "__main__":
+    run()
