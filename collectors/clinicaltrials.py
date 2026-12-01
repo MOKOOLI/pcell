@@ -1,5 +1,6 @@
 import requests
 from common import save, clean
+from taxonomy import classify
 
 API = "https://clinicaltrials.gov/api/v2/studies"
 
@@ -71,12 +72,18 @@ def run():
         ]
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
         lead = lead_sponsor.get("name") if isinstance(lead_sponsor, dict) else None
+        title = clean(ident.get("briefTitle") or nct)
+        summary = " | ".join(x for x in [desc, *metadata] if x)[:1500]
+        signal = classify(title + " " + summary)
+        tags = ["clinical-trial", "cell-therapy"] + conditions[:8]
+        tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
+        tags += [signal["importance"]]
         items.append({
-            "title_en": clean(ident.get("briefTitle") or nct),
-            "summary_en": " | ".join(x for x in [desc, *metadata] if x)[:1500],
+            "title_en": title,
+            "summary_en": summary,
             "original_url": f"https://clinicaltrials.gov/study/{nct}",
             "source_name": "ClinicalTrials.gov", "source_type": "clinical_trial",
-            "published_at": updated, "tags": ["clinical-trial", "cell-therapy"] + conditions[:8],
+            "published_at": updated, "tags": tags,
             "trial_phase": phase, "company": lead,
         })
-    print(f"clinicaltrials: {save(items)} saved from {len(items)} API studies")
+    print(f"clinicaltrials: {save(items, update_existing=True)} inserted/refreshed from {len(items)} API studies")
