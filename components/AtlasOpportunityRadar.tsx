@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import type { AtlasTrial } from "@/lib/atlas";
 
@@ -19,6 +19,7 @@ const muted: CSSProperties = { color: "#91a4b2", fontSize: ".78rem" };
 export default function AtlasOpportunityRadar({ trials, lang }: Props) {
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const data = useMemo(() => {
     const now = new Date();
     const monthKeys = Array.from({ length: 12 }, (_, i) => {
@@ -52,9 +53,9 @@ export default function AtlasOpportunityRadar({ trials, lang }: Props) {
       <article style={card}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 12 }}><b>{fa ? "روند ثبت ماهانه" : "Monthly registration trend"}</b><span style={muted}>{fa ? "۱۲ ماه اخیر" : "Last 12 months"}</span></div>
         <div style={{ height: 138, display: "grid", gridTemplateColumns: "repeat(12,minmax(0,1fr))", alignItems: "end", gap: 5 }}>
-          {data.monthly.map(m => <div key={m.key} title={m.key + ": " + m.count} style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "end", alignItems: "center", gap: 5 }}><span style={{ color: "#b9cbd3", fontSize: ".62rem" }}>{m.count || ""}</span><i style={{ width: "100%", height: Math.max(3, m.count / data.maxMonthly * 92), borderRadius: "4px 4px 1px 1px", background: "linear-gradient(180deg,#58e0c2,#267c83)" }} /><small style={{ color: "#718a98", fontSize: ".57rem" }}>{m.key.slice(5)}</small></div>)}
+          {data.monthly.map(m => <button type="button" key={m.key} title={m.key + ": " + m.count} aria-pressed={selectedMonth === m.key} onClick={() => setSelectedMonth(selectedMonth === m.key ? null : m.key)} style={{ height: "100%", minWidth: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent", display: "flex", flexDirection: "column", justifyContent: "end", alignItems: "center", gap: 5, opacity: selectedMonth && selectedMonth !== m.key ? .45 : 1 }}><span style={{ color: "#b9cbd3", fontSize: ".62rem" }}>{m.count || ""}</span><i style={{ width: "100%", height: Math.max(3, m.count / data.maxMonthly * 92), borderRadius: "4px 4px 1px 1px", background: selectedMonth === m.key ? "linear-gradient(180deg,#fff1a8,#d39b38)" : "linear-gradient(180deg,#58e0c2,#267c83)" }} /><small style={{ color: selectedMonth === m.key ? "#fff1a8" : "#718a98", fontSize: ".57rem" }}>{m.key.slice(5)}</small></button>)}
         </div>
-        <p style={{ ...muted, marginTop: 12 }}>{fa ? `تاریخ ثبت اولیه برای ${nf.format(data.dated)} مطالعه موجود است.` : `First-posted dates are available for ${nf.format(data.dated)} studies.`}</p>
+        <p style={{ ...muted, marginTop: 12 }}>{selectedMonth ? (fa ? `در ${selectedMonth} تعداد ${nf.format(data.monthly.find(m => m.key === selectedMonth)?.count ?? 0)} مطالعه ثبت شده است.` : `${nf.format(data.monthly.find(m => m.key === selectedMonth)?.count ?? 0)} studies were first posted in ${selectedMonth}.`) : (fa ? `تاریخ ثبت اولیه برای ${nf.format(data.dated)} مطالعه موجود است. برای جزئیات، یک ماه را انتخاب کنید.` : `First-posted dates are available for ${nf.format(data.dated)} studies. Select a month to inspect its count.`)}</p>
       </article>
       <article style={card}>
         <div style={{ marginBottom: 13 }}><b>{fa ? "فناوری‌های درمانی شناسایی‌شده" : "Detected therapy modalities"}</b><p style={{ ...muted, margin: "3px 0 0" }}>{fa ? "طبقه‌بندی کلیدواژه‌ای؛ دسته‌ها ممکن است هم‌پوشانی داشته باشند." : "Keyword-based classification; categories may overlap."}</p></div>
