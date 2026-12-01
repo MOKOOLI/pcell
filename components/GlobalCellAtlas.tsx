@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { AtlasTrial } from "@/lib/atlas";
 
-type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string };
+type Props = { trials: AtlasTrial[]; lang: "fa" | "en"; refreshedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number };
 type Site = AtlasTrial["locations"][number] & { trial: AtlasTrial };
 const project = (lat: number, lon: number) => ({
   x: ((lon + 180) / 360) * 1000,
@@ -35,8 +36,28 @@ const statusLabel = (status: string, fa: boolean) => {
   return map[status] ?? status.replaceAll("_", " ");
 };
 
-export default function GlobalCellAtlas({ trials, lang, refreshedAt }: Props) {
+export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvailable, successfulQueries, totalQueries }: Props) {
   const fa = lang === "fa";
+  const router = useRouter();
+  const [lastChecked, setLastChecked] = useState(refreshedAt);
+  const [feedOk, setFeedOk] = useState(sourceAvailable);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState("");
+  useEffect(() => { const timer = window.setInterval(() => router.refresh(), 6 * 60 * 60 * 1000); return () => window.clearInterval(timer); }, [router]);
+  useEffect(() => { setLastChecked(refreshedAt); setFeedOk(sourceAvailable); }, [refreshedAt, sourceAvailable]);
+  const refreshFeed = async () => {
+    if (refreshing) return;
+    setRefreshing(true); setRefreshNote("");
+    try {
+      const response = await fetch("/api/atlas", { cache: "no-store" });
+      if (!response.ok) throw new Error("feed unavailable");
+      const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number };
+      setLastChecked(snapshot.checkedAt); setFeedOk(snapshot.sourceAvailable);
+      setRefreshNote(snapshot.sourceAvailable ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? "منبع در دسترس نیست؛ داده قبلی حفظ شد." : "Source unavailable; existing data retained."));
+      if (snapshot.sourceAvailable) router.refresh();
+    } catch { setFeedOk(false); setRefreshNote(fa ? "به‌روزرسانی ناموفق بود؛ داده قبلی حفظ شد." : "Refresh failed; existing data was retained."); }
+    finally { setRefreshing(false); }
+  };
   const [country, setCountry] = useState("all");
   const [phase, setPhase] = useState("all");
   const [status, setStatus] = useState("all");
@@ -72,7 +93,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt }: Props) {
           <h2>{fa ? "اطلس جهانی کارآزمایی‌های سلول‌درمانی" : "Global Cell Therapy Atlas"}</h2>
           <p>{fa ? "کاوش در محل اجرای مطالعات ثبت‌شده، وضعیت جذب و مراحل توسعه بالینی." : "Explore registered study sites, recruitment status and clinical development phases."}</p>
         </div>
-        <div className="atlas-source-mark"><span className="atlas-live-dot" />{fa ? "اتصال به منبع عمومی" : "PUBLIC REGISTRY FEED"}<b>ClinicalTrials.gov</b></div>
+        <div className="atlas-source-mark"><span className="atlas-live-dot" />{feedOk ? (fa ? "منبع در دسترس" : "SOURCE AVAILABLE") : (fa ? "اختلال در اتصال منبع" : "SOURCE DEGRADED")}<b>ClinicalTrials.gov</b><small>{fa ? `آخرین بررسی: ${new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}` : `Last checked: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastChecked))}`}</small><button type="button" className="atlas-reset" onClick={refreshFeed} disabled={refreshing}>{refreshing ? (fa ? "در حال بررسی..." : "Checking...") : (fa ? "بررسی و تازه‌سازی ↻" : "Check & refresh ↻")}</button>{refreshNote && <small role="status">{refreshNote}</small>}</div>
       </div>
 
       <div className="atlas-filterbar">
