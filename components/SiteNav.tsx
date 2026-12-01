@@ -1,12 +1,112 @@
 "use client";
+
 import Link from "next/link";
-import {useState} from "react";
-export default function SiteNav({lang}:{lang:"fa"|"en"}){
- const fa=lang==="fa";const [open,setOpen]=useState(false);
- const groups=[{label:fa?"پژوهش و شواهد":"Research & evidence",items:[["intelligence",fa?"هوش جهانی و جست‌وجو":"Global intelligence"],["evidence",fa?"نقشه شواهد":"Evidence map"]]},{label:fa?"توسعه بالینی":"Clinical development",items:[["atlas",fa?"اطلس جهانی سلول‌درمانی":"Global cell therapy atlas"],["pipeline",fa?"خط توسعه بالینی":"Clinical pipeline"],["alerts",fa?"پایش تغییرات":"Trial change monitor"]]},{label:fa?"صنعت و بازار":"Industry",items:[["companies",fa?"شرکت‌ها":"Companies"],["products",fa?"محصولات":"Products"],["investments",fa?"سرمایه‌گذاری و معاملات":"Investment & deal radar"]]},{label:fa?"پایش و همکاری":"Monitoring & partnerships",items:[["briefing",fa?"گزارش روزانه هوشمندی":"Daily intelligence briefing"],["sources",fa?"سلامت منابع داده":"Source health"],["sponsorship",fa?"اسپانسری و تبلیغات":"Sponsorship & advertising"]]}];
- return <nav className="pcell-nav" aria-label={fa?"ناوبری اصلی":"Main navigation"}>
-  <div className="desktop-nav">{groups.map(g=><div className="nav-group" key={g.label}><button className="nav-trigger" type="button">{g.label}<span>⌄</span></button><div className="nav-menu">{g.items.map(([href,label])=><Link href={`/${lang}/${href}`} key={href}>{label}<span>↗</span></Link>)}</div></div>)}</div>
-  <button className="mobile-menu-trigger" type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{fa?"فهرست بخش‌ها":"Explore sections"} <span>{open?"⌃":"⌄"}</span></button>
-  {open&&<div className="mobile-nav-panel">{groups.map(g=><div key={g.label}><b>{g.label}</b>{g.items.map(([href,label])=><Link href={`/${lang}/${href}`} key={href}>{label} ↗</Link>)}</div>)}</div>}
- </nav>
+import { useState } from "react";
+
+type Lang = "fa" | "en";
+
+export default function SiteNav({ lang }: { lang: Lang }) {
+  const fa = lang === "fa";
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<number | null>(null);
+  const [mobileGroup, setMobileGroup] = useState<number | null>(0);
+
+  const groups = [
+    {
+      label: fa ? "پژوهش و شواهد" : "Research & evidence",
+      tone: "violet",
+      icon: "✳",
+      items: [
+        ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
+        ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
+      ],
+    },
+    {
+      label: fa ? "توسعه بالینی" : "Clinical development",
+      tone: "cyan",
+      icon: "⌁",
+      items: [
+        ["atlas", fa ? "اطلس جهانی سلول‌درمانی" : "Global cell therapy atlas"],
+        ["pipeline", fa ? "خط توسعه بالینی" : "Clinical pipeline"],
+        ["alerts", fa ? "پایش تغییرات مطالعات" : "Trial change monitor"],
+      ],
+    },
+    {
+      label: fa ? "صنعت و بازار" : "Industry & market",
+      tone: "amber",
+      icon: "◈",
+      items: [
+        ["companies", fa ? "شرکت‌ها" : "Companies"],
+        ["products", fa ? "محصولات" : "Products"],
+        ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
+      ],
+    },
+    {
+      label: fa ? "پایش و همکاری" : "Monitoring & partnerships",
+      tone: "rose",
+      icon: "◉",
+      items: [
+        ["briefing", fa ? "گزارش روزانه هوشمندی" : "Daily intelligence briefing"],
+        ["sources", fa ? "سلامت منابع داده" : "Source health"],
+        ["sponsorship", fa ? "اسپانسری و تبلیغات" : "Sponsorship & advertising"],
+      ],
+    },
+  ] as const;
+
+  const closeMobile = () => setMobileOpen(false);
+
+  return (
+    <nav className="pcell-nav pcell-nav-v2" aria-label={fa ? "ناوبری اصلی" : "Main navigation"}>
+      <div className="desktop-nav-v2">
+        {groups.map((group, index) => (
+          <div className={`nav-group-v2 tone-${group.tone} ${openGroup === index ? "is-open" : ""}`} key={group.label}
+            onMouseEnter={() => setOpenGroup(index)} onMouseLeave={() => setOpenGroup(null)}>
+            <button className="nav-trigger-v2" type="button" aria-expanded={openGroup === index}
+              onClick={() => setOpenGroup(openGroup === index ? null : index)}>
+              <i>{group.icon}</i><span>{group.label}</span><b>⌄</b>
+            </button>
+            <div className="nav-menu-v2">
+              <div className="nav-menu-cap"><span>{group.icon}</span><div><small>{fa ? "دسترسی سریع" : "QUICK ACCESS"}</small><b>{group.label}</b></div></div>
+              {group.items.map(([href, label]) => (
+                <Link href={`/${lang}/${href}`} key={href} onClick={() => setOpenGroup(null)}>
+                  <span>{label}</span><i>↗</i>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button className="mobile-menu-trigger-v2" type="button" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
+        <span className="mobile-menu-glyph">☷</span>{fa ? "منوی هوشمند" : "Explore PCELL"}<b>⌄</b>
+      </button>
+
+      {mobileOpen && (
+        <div className="mobile-drawer-layer" role="presentation">
+          <button className="mobile-drawer-scrim" type="button" aria-label={fa ? "بستن منو" : "Close menu"} onClick={closeMobile} />
+          <aside className="mobile-drawer-v2" dir={fa ? "rtl" : "ltr"} aria-label={fa ? "فهرست بخش‌ها" : "Section navigation"}>
+            <div className="drawer-head">
+              <div><span className="drawer-brand-mark">P</span><div><b>PCELL</b><small>{fa ? "مرکز هوشمندی سلول‌درمانی" : "CELL THERAPY INTELLIGENCE"}</small></div></div>
+              <button type="button" onClick={closeMobile} aria-label={fa ? "بستن" : "Close"}>×</button>
+            </div>
+            <div className="drawer-intro"><small>{fa ? "فضای کاری شما" : "YOUR WORKSPACE"}</small><b>{fa ? "در یک نگاه کاوش کنید" : "Navigate the ecosystem"}</b><span>{fa ? "پژوهش، توسعه بالینی و صنعت" : "Research, clinical development & industry"}</span></div>
+            <div className="drawer-groups">
+              {groups.map((group, index) => (
+                <section className={`drawer-group tone-${group.tone} ${mobileGroup === index ? "expanded" : ""}`} key={group.label}>
+                  <button type="button" className="drawer-group-trigger" aria-expanded={mobileGroup === index}
+                    onClick={() => setMobileGroup(mobileGroup === index ? null : index)}>
+                    <i>{group.icon}</i><span>{group.label}</span><b>{mobileGroup === index ? "−" : "+"}</b>
+                  </button>
+                  {mobileGroup === index && <div className="drawer-group-links">{group.items.map(([href, label]) =>
+                    <Link href={`/${lang}/${href}`} key={href} onClick={closeMobile}>{label}<span>↗</span></Link>
+                  )}</div>}
+                </section>
+              ))}
+            </div>
+            <div className="drawer-foot"><span className="drawer-status-dot" />{fa ? "پلتفرم هوشمندی جهانی PCELL" : "PCELL GLOBAL INTELLIGENCE"}<small>v2 · BILINGUAL WORKSPACE</small></div>
+          </aside>
+        </div>
+      )}
+    </nav>
+  );
 }
