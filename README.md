@@ -33,7 +33,9 @@ Bilingual intelligence platform for cell-therapy research, clinical trials, regu
 - Machine translations should be checked against original sources before scientific use.
 
 ## Scheduled collection
-GitHub Actions is configured to run every six hours and can be started manually. Configure repository secret DATABASE_URL. A recent successful collector run is visible in collector_runs; schedule configuration alone does not guarantee every future run will succeed.
+The GitHub Actions collector workflow is configured for six-hour intervals and manual dispatch. GitHub scheduled workflows run only from the repository's default branch; this schedule will therefore become active after the workflow is merged into `main`. The workflow intentionally reads only the repository secret `PCELL_PREVIEW_DATABASE_URL` and fails closed when it is missing, so automated collection writes to the isolated Neon Preview database rather than Production. Configure that secret in GitHub Actions settings before enabling the workflow. A successful run is visible in `collector_runs`; schedule configuration alone does not guarantee every future run will succeed.
+
+For local collection, set `DATABASE_URL` to the intended database connection string in your local environment.
 
 ## Local collection
 ```bash
