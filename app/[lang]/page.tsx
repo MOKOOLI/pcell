@@ -39,7 +39,21 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
     <p>{fa?"اخبار، پژوهش‌ها، کارآزمایی‌های بالینی و تحرکات شرکت‌ها را در یک پایگاه هوشمند و یکپارچه دنبال کنید.":"A unified intelligence workspace for research, clinical trials, companies and the fast-moving cell therapy ecosystem."}</p>
     <div className="hero-actions"><Link className="primary-cta" href={`/${l}/intelligence`}>{fa?"کاوش در داده‌ها":"Explore intelligence"} <span>↗</span></Link><Link className="secondary-cta" href={`/${l}/pipeline`}>{fa?"مشاهده خط توسعه":"View clinical pipeline"}</Link></div>
    </div>
-   <div className="hero-visual" aria-label="PCELL intelligence visualization"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span>PC</span><small>INTELLIGENCE</small></div><i className="orbit-dot dot-a"/><i className="orbit-dot dot-b"/><i className="orbit-dot dot-c"/><div className="visual-caption">{fa?"شبکه جهانی شواهد":"GLOBAL EVIDENCE NETWORK"}<b>LIVE INDEX</b></div></div>
+   <div className="hero-visual cell-visual" role="img" aria-label={fa?"تصویر پویای یک سلول زیستی":"Animated biological cell illustration"}>
+    <div className="cell-aura"/>
+    <div className="cell-orbit cell-orbit-one"/><div className="cell-orbit cell-orbit-two"/>
+    <div className="cell-body">
+     <div className="cell-membrane"/>
+     <div className="cell-cytoplasm"/>
+     <div className="cell-nucleus"><span/><i/></div>
+     <div className="cell-organelle organelle-one"/><div className="cell-organelle organelle-two"/><div className="cell-organelle organelle-three"/>
+     <div className="cell-mito mito-one"><i/></div><div className="cell-mito mito-two"><i/></div>
+     <div className="cell-vesicle vesicle-one"/><div className="cell-vesicle vesicle-two"/><div className="cell-vesicle vesicle-three"/>
+     <div className="cell-ribosome ribosome-one"/><div className="cell-ribosome ribosome-two"/><div className="cell-ribosome ribosome-three"/><div className="cell-ribosome ribosome-four"/>
+    </div>
+    <i className="cell-particle particle-one"/><i className="cell-particle particle-two"/><i className="cell-particle particle-three"/><i className="cell-particle particle-four"/>
+    <div className="visual-caption">{fa?"نمایش پویای سلول زیستی":"LIVING CELL VISUALIZATION"}<b>PCELL / BIOLOGY</b></div>
+   </div>
   </section>
   <section className="metrics-row" aria-label="Database overview">
    <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
