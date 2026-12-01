@@ -57,6 +57,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
       if (!response.ok) throw new Error("feed unavailable");
       const snapshot = await response.json() as { checkedAt: string; sourceAvailable: boolean; successfulQueries: number; totalQueries: number; trials: AtlasTrial[] };
       const complete = snapshot.sourceAvailable && snapshot.successfulQueries === snapshot.totalQueries;
+      let historyUnavailable = false;
       if (complete) {
         try {
           const storageKey = "pcell-atlas-baseline-v1";
@@ -81,11 +82,11 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
         } catch {
           setChanges([]);
           setBaselineReady(false);
-          setRefreshNote(fa ? "داده دریافت شد؛ ذخیره سابقه تغییرات در این مرورگر در دسترس نیست." : "Data fetched; change history storage is unavailable in this browser.");
+          historyUnavailable = true;
         }
       }
       setLastChecked(snapshot.checkedAt); setFeedOk(complete);
-      if (!refreshNote) setRefreshNote(complete ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
+      setRefreshNote(historyUnavailable ? (fa ? "داده دریافت شد؛ ذخیره سابقه تغییرات در این مرورگر در دسترس نیست." : "Data fetched; change history storage is unavailable in this browser.") : complete ? (fa ? `اتصال موفق: ${snapshot.successfulQueries} از ${snapshot.totalQueries} درخواست منبع` : `Source reachable: ${snapshot.successfulQueries}/${snapshot.totalQueries} queries`) : (fa ? `اتصال کامل نیست (${snapshot.successfulQueries}/${snapshot.totalQueries})؛ داده قبلی حفظ شد.` : `Partial source response (${snapshot.successfulQueries}/${snapshot.totalQueries}); existing data retained.`));
       if (complete) router.refresh();
     } catch { setFeedOk(false); setRefreshNote(fa ? "به‌روزرسانی ناموفق بود؛ داده قبلی حفظ شد." : "Refresh failed; existing data was retained."); }
     finally { setRefreshing(false); }
