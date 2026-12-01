@@ -117,5 +117,7 @@ body:has(.home-shell){background:#07131d;color:#eaf2f5}
 .briefing-filters>a{padding:10px 6px;color:inherit;text-decoration:underline;font-size:13px}
 @media(max-width:640px){.briefing-filters{display:grid;grid-template-columns:1fr}.briefing-filters label{min-width:0}}
 
-/* Keep the RTL/LTR mobile menu inside the viewport when the header is tightly packed. */
-@media(max-width:700px){.mobile-nav-panel{inset-inline-end:auto;right:4px;max-width:calc(100vw - 36px)}}
+
+/* Anchor the mobile navigation to the viewport and keep the compact header usable on narrow phones. */
+@media(max-width:700px){.mobile-nav-panel{position:fixed;top:76px;inset-inline-start:18px;inset-inline-end:auto;width:min(320px,calc(100vw - 36px));max-width:calc(100vw - 36px);max-height:calc(100vh - 96px);overflow-y:auto}}
+@media(max-width:380px){.home-topbar{gap:8px}.brand-lockup{min-width:0;gap:8px}.brand-lockup small{display:none}.language-pill{padding:6px 10px}}
