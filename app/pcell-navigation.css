@@ -52,3 +52,15 @@
 @media(max-width:900px){.desktop-nav-v2{gap:1px}.nav-trigger-v2{padding:8px 7px;font-size:.69rem}.nav-trigger-v2>i{width:20px;height:20px}}
 @media(max-width:700px){.desktop-nav-v2{display:none}.mobile-menu-trigger-v2{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(99,217,232,.3);border-radius:11px;background:linear-gradient(120deg,rgba(66,190,210,.12),rgba(157,119,255,.1));color:#e0edf1;font:inherit;font-size:.73rem;cursor:pointer}.mobile-menu-trigger-v2>b{color:#63d9e8}.mobile-menu-glyph{color:#b69aff;font-size:1.05rem}}
 @media(prefers-reduced-motion:reduce){.nav-menu-v2,.mobile-drawer-scrim,.mobile-drawer-v2{animation:none!important;transition:none!important}}
+
+/* Accessibility and legacy global-nav reset: keep mega-menu links on the dark glass surface. */
+.nav-menu-v2>a{background:transparent!important;color:#c4d3db!important;border-radius:9px!important}
+.nav-menu-v2>a:focus-visible,.nav-trigger-v2:focus-visible,.mobile-menu-trigger-v2:focus-visible,
+.drawer-head>button:focus-visible,.drawer-group-trigger:focus-visible,.drawer-group-links>a:focus-visible{
+  outline:2px solid var(--nav-accent,#63d9e8);outline-offset:3px
+}
+.nav-menu-v2>a:hover{background:var(--nav-soft)!important;color:#fff!important}
+.mobile-drawer-v2{padding-bottom:max(18px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.mobile-drawer-scrim{touch-action:pan-y}
+@media(min-width:701px){.mobile-drawer-layer{display:none}}
+@media(max-width:700px){.home-topbar{position:relative;z-index:70}.pcell-nav-v2{z-index:80}}
