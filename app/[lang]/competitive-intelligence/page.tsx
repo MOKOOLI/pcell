@@ -87,6 +87,20 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   const activeRecords = studies.filter((study) => study.trial_status && activeStatuses.has(study.trial_status.toUpperCase())).length;
   const withConditions = studies.filter((study) => (study.conditions ?? []).length > 0).length;
   const modalityRecords = studies.filter((study) => (study.tags ?? []).some((tag) => tag.startsWith("tech:"))).length;
+  const indicationMap = new Map<string, { records: typeof studies; sponsors: Set<string>; active: number; modalities: Set<string> }>();
+  for (const study of studies) {
+    for (const condition of study.conditions ?? []) {
+      const key = condition.trim();
+      if (!key) continue;
+      if (!indicationMap.has(key)) indicationMap.set(key, { records: [], sponsors: new Set(), active: 0, modalities: new Set() });
+      const item = indicationMap.get(key)!;
+      item.records.push(study);
+      if (study.company?.trim()) item.sponsors.add(study.company.trim());
+      if (study.trial_status && activeStatuses.has(study.trial_status.toUpperCase())) item.active += 1;
+      for (const tag of (study.tags ?? []).filter((value) => value.startsWith("tech:"))) item.modalities.add(tag);
+    }
+  }
+  const indicationLandscape = [...indicationMap.entries()].sort((a, b) => b[1].records.length - a[1].records.length).slice(0, 20);
 
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header">
@@ -110,6 +124,30 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
       <div style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 12, padding: 14 }}><span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "رکوردهای دارای برچسب فناوری" : "Records with taxonomy tags"}</span><strong style={{ display: "block", color: "#dce9ed", fontSize: "1.25rem", marginTop: 6 }}>{nf.format(modalityRecords)}</strong></div>
       <div style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 12, padding: 14 }}><span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "آخرین به‌روزرسانی داده" : "Latest registry update"}</span><strong style={{ display: "block", color: "#dce9ed", fontSize: ".9rem", marginTop: 8 }}>{dateLabel(studies.find((s) => s.published_at)?.published_at, fmt) ?? (fa ? "نامشخص" : "Not reported")}</strong></div>
     </section>
+
+    <div className="intel-section-head">
+      <div><p className="eyebrow">INDICATION COMPETITIVE LANDSCAPE</p><h2>{fa ? "نقشه رقابت بر اساس اندیکاسیون" : "Competitive landscape by indication"}</h2></div>
+      <span>{fa ? "۲۰ اندیکاسیون پرتکرار در رکوردهای فعلی" : "Top 20 conditions in the indexed subset"}</span>
+    </div>
+    <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 10, marginBottom: 28 }}>
+      {indicationLandscape.map(([condition, item]) => <article key={condition} style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 12, padding: 14, background: "rgba(12,31,43,.48)" }}>
+        <h3 style={{ margin: "0 0 10px", color: "#e5f1f4", fontSize: ".86rem" }}>{condition}</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+          <div><strong style={{ display: "block", color: "#58e0c2" }}>{nf.format(item.records.length)}</strong><small style={{ color: "#91a8b5", fontSize: ".62rem" }}>{fa ? "مطالعه" : "Studies"}</small></div>
+          <div><strong style={{ display: "block", color: "#dce9ed" }}>{nf.format(item.sponsors.size)}</strong><small style={{ color: "#91a8b5", fontSize: ".62rem" }}>{fa ? "حامی یکتا" : "Sponsors"}</small></div>
+          <div><strong style={{ display: "block", color: "#dce9ed" }}>{nf.format(item.active)}</strong><small style={{ color: "#91a8b5", fontSize: ".62rem" }}>{fa ? "فعال/در حال جذب" : "Active"}</small></div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 10 }}>
+          {[...item.modalities].slice(0, 4).map((tag) => <span key={tag} style={{ border: "1px solid rgba(88,224,194,.2)", borderRadius: 16, padding: "3px 7px", color: "#bfe9e1", fontSize: ".62rem" }}>{modalityLabel(tag, fa)}</span>)}
+          {!item.modalities.size && <span style={{ color: "#8199a6", fontSize: ".62rem" }}>{fa ? "فناوری برچسب‌گذاری نشده" : "Modality not tagged"}</span>}
+        </div>
+        <details style={{ marginTop: 10 }}>
+          <summary style={{ cursor: "pointer", color: "#78d8c6", fontSize: ".68rem" }}>{fa ? "مشاهده حامیان" : "View sponsors"}</summary>
+          <div style={{ color: "#aebfc8", fontSize: ".68rem", marginTop: 6 }}>{[...item.sponsors].sort().join(" · ") || (fa ? "حامی مشخص نشده" : "No named sponsor")}</div>
+        </details>
+      </article>)}
+    </section>
+    <p style={{ color: "#91a8b5", fontSize: ".72rem", margin: "-12px 0 26px" }}>{fa ? "تعداد بیشتر رکوردها فقط نشان‌دهنده پوشش بیشتر در مجموعه داده فعلی است؛ این شاخص به‌تنهایی اندازه بازار، نیاز درمانی برآورده‌نشده یا جذابیت تجاری را اندازه نمی‌گیرد." : "Higher record counts indicate greater representation in the current dataset only; they do not measure market size, unmet medical need or commercial attractiveness."}</p>
 
     <div className="intel-section-head">
       <div><p className="eyebrow">SOURCE-LINKED PORTFOLIOS</p><h2>{fa ? "مقایسه سبد مطالعات حامیان" : "Sponsor portfolio comparison"}</h2></div>
