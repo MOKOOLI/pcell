@@ -293,6 +293,6 @@ export const iranIndustryActors: IranIndustryActor[] = [
 ];
 
 export const iranActorEvidenceNotes = {
-  inventory: "The 2025 peer-reviewed review compiles Iranian tissue-engineering entities using data gathered through 2024, including 17 service providers. It classifies service providers broadly as cell-related or equipment-related; it does not provide a verified, current service catalogue for each organization. This is not a dedicated cell-therapy company census.",
+  inventory: "The 2025 peer-reviewed review compiles Iranian tissue-engineering entities using data gathered through 2024, including 17 service providers. It classifies service providers broadly as cell-related or equipment-related; the added service-provider records are therefore tagged as broader tissue engineering rather than confirmed cell-therapy operators. The review does not provide a verified, current service catalogue for each organization. This is not a dedicated cell-therapy company census.",
   freshness: "Organization profiles are a curated historical baseline, not a live verification of legal status, operations, licenses, capacity, contacts or sales. Re-verify directly before commercial, procurement or regulatory decisions."
 };
