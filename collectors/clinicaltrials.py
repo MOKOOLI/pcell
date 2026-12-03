@@ -4,7 +4,7 @@ from common import save, clean
 from taxonomy import classify
 
 API = "https://clinicaltrials.gov/api/v2/studies"
-MAX_PAGES = 5
+MAX_PAGES = 10
 
 
 def names(rows, key="name"):
@@ -34,7 +34,7 @@ def fetch_studies(location=None):
     token = None
     for _ in range(MAX_PAGES):
         params = {
-            "query.term": '"cell therapy" OR "CAR-T" OR "stem cell" OR "mesenchymal" OR "TCR-T" OR "NK cell"',
+            "query.term": '"cell therapy" OR "cellular therapy" OR "cell-based therapy" OR "CAR-T" OR "CAR T" OR "chimeric antigen receptor" OR "TCR-T" OR "T cell receptor-engineered" OR "tumor infiltrating lymphocyte" OR "tumour infiltrating lymphocyte" OR "natural killer cell" OR "NK cell" OR "mesenchymal stromal cell" OR "mesenchymal stem cell" OR "hematopoietic stem cell" OR "haematopoietic stem cell" OR "induced pluripotent stem cell" OR "stem cell therapy"',
             "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
         }
         if location:
@@ -113,6 +113,11 @@ def run():
         ]
         summary = " | ".join(x for x in [desc, *metadata] if x)[:2500]
         signal = classify(title + " " + summary)
+        # Search terms intentionally favor recall. Keep the published dataset
+        # precision-oriented by requiring the taxonomy classifier to confirm
+        # a cell-therapy-related concept before indexing the record.
+        if not signal["relevant"]:
+            continue
         tags = ["clinical-trial", "cell-therapy"] + conditions[:8]
         tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
         tags += [signal["importance"]]
