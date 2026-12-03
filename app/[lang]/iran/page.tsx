@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getIranPipelineStudies } from "@/lib/intelligence";
 import IranOpportunityRadar from "@/components/IranOpportunityRadar";
+import IranIndustryRegistry from "@/components/IranIndustryRegistry";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -53,6 +54,8 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
     </section>
 
     <IranOpportunityRadar studies={studies} fa={fa} />
+
+    <IranIndustryRegistry fa={fa} />
 
     <section className="intel-section-head">
       <div><p className="eyebrow">IRAN PIPELINE RADAR</p><h2>{fa ? "تصویر توسعه بالینی" : "Clinical development snapshot"}</h2></div>
