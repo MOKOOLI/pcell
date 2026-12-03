@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getPipelineStudies } from "@/lib/intelligence";
+import { getPipelineStudies, getRecentTrialChanges } from "@/lib/intelligence";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
-  const studies = await getPipelineStudies();
+  const [studies, changes] = await Promise.all([getPipelineStudies(), getRecentTrialChanges()]);
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   type Portfolio = {
     records: typeof studies;
@@ -117,6 +117,45 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
       <div><span>{fa ? "رکوردهای بررسی‌شده" : "Indexed trial records"}</span><strong>{nf.format(studies.length)}</strong></div>
       <div><span>{fa ? "حامیان اصلی دارای نام" : "Named lead sponsors"}</span><strong>{nf.format(named.length)}</strong></div>
       <div><span>{fa ? "مطالعات با وضعیت فعال جذب" : "Currently recruiting / active"}</span><strong>{nf.format(activeRecords)}</strong></div>
+    </section>
+
+    <section style={{ margin: "18px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.48)" }}>
+      <div className="intel-section-head" style={{ marginBottom: 12 }}>
+        <div><p className="eyebrow">REGISTRY CHANGE MONITOR</p><h2>{fa ? "پایش تغییرات رقبا و مطالعات" : "Competitor & trial change monitor"}</h2></div>
+        <span>{fa ? "۱۰۰ تغییر اخیر ثبت‌شده" : "Latest 100 detected changes"}</span>
+      </div>
+      {changes.length === 0 ? <p style={{ color: "#91a8b5", fontSize: ".76rem", margin: 0 }}>{fa ? "هنوز رویداد تغییری ثبت نشده است. تاریخچه از اجرای بعدی گردآورنده پس از استقرار نسخه پایش آغاز می‌شود؛ داده‌های قبلی به‌صورت گذشته‌نگر حدس زده نمی‌شوند." : "No change events have been recorded yet. History begins with the first collector run after the change-monitor version is deployed; earlier changes are not inferred retrospectively."}</p> :
+        <div style={{ display: "grid", gap: 9 }}>
+          {changes.map((event) => {
+            const fieldLabels: Record<string, string> = {
+              trial_status: fa ? "وضعیت مطالعه" : "Trial status",
+              trial_phase: fa ? "فاز" : "Phase",
+              company: fa ? "حامی اصلی" : "Lead sponsor",
+              enrollment_count: fa ? "حجم جذب هدف" : "Target enrollment",
+              completion_date: fa ? "تاریخ تکمیل" : "Completion date",
+              start_date: fa ? "تاریخ شروع" : "Start date",
+              conditions: fa ? "اندیکاسیون‌ها" : "Conditions",
+              interventions: fa ? "مداخلات" : "Interventions",
+              countries: fa ? "کشورها" : "Countries",
+              results_available: fa ? "وضعیت انتشار نتایج" : "Results availability",
+              title_en: fa ? "عنوان مطالعه" : "Study title",
+              study_type: fa ? "نوع مطالعه" : "Study type",
+            };
+            const valueText = (value: unknown) => {
+              const raw = value == null ? "—" : typeof value === "string" ? value : JSON.stringify(value);
+              return raw.length > 150 ? raw.slice(0, 147) + "…" : raw;
+            };
+            return <article key={event.id} style={{ borderTop: "1px solid rgba(153,183,197,.12)", paddingTop: 9, display: "grid", gap: 4 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                <strong style={{ color: "#e1edf0", fontSize: ".78rem" }}>{event.company || (fa ? "حامی گزارش نشده" : "Sponsor not reported")} · {fieldLabels[event.field_name] || event.field_name}</strong>
+                <span style={{ color: "#8199a6", fontSize: ".65rem" }}>{dateLabel(event.detected_at, fmt)}</span>
+              </div>
+              <div style={{ color: "#aebfc8", fontSize: ".7rem" }}>{valueText(event.old_value)} <span style={{ color: "#58e0c2" }}>→</span> {valueText(event.new_value)}</div>
+              <a href={event.original_url} target="_blank" rel="noopener noreferrer" style={{ color: "#78d8c6", fontSize: ".68rem", width: "fit-content" }}>{event.external_id} · {fa ? "مشاهده منبع رجیستری" : "Open registry source"}</a>
+            </article>;
+          })}
+        </div>}
+      <p style={{ color: "#8199a6", fontSize: ".65rem", margin: "12px 0 0" }}>{fa ? "این پایش، اختلاف بین دو نسخه متوالی از داده‌های رجیستری را ثبت می‌کند؛ زمان کشف ممکن است با زمان واقعی تغییر در منبع متفاوت باشد." : "Events represent differences between consecutive registry snapshots; detection time may differ from the actual source-change time."}</p>
     </section>
 
     <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, margin: "16px 0 26px" }}>
