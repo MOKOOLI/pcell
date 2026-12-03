@@ -7,7 +7,7 @@ def conn():
     return psycopg2.connect(os.environ["DATABASE_URL"])
 
 def clean(t):
-    return re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
 
 def relevant(text):
     t = (text or "").lower()
