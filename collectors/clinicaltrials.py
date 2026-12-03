@@ -4,7 +4,7 @@ from common import save, clean
 from taxonomy import classify
 
 API = "https://clinicaltrials.gov/api/v2/studies"
-MAX_PAGES = 5
+MAX_PAGES = 10
 
 
 def names(rows, key="name"):
@@ -30,13 +30,15 @@ def normalize_date(value):
     return value if len(value) == 10 else None
 
 
-def fetch_studies():
+def fetch_studies(location=None):
     token = None
     for _ in range(MAX_PAGES):
         params = {
-            "query.term": '"cell therapy" OR "CAR-T" OR "stem cell" OR "mesenchymal" OR "TCR-T" OR "NK cell"',
+            "query.term": '"cell therapy" OR "cellular therapy" OR "cell-based therapy" OR "CAR-T" OR "CAR T" OR "chimeric antigen receptor" OR "TCR-T" OR "T cell receptor-engineered" OR "tumor infiltrating lymphocyte" OR "tumour infiltrating lymphocyte" OR "natural killer cell" OR "NK cell" OR "mesenchymal stromal cell" OR "mesenchymal stem cell" OR "hematopoietic stem cell" OR "haematopoietic stem cell" OR "induced pluripotent stem cell" OR "stem cell therapy"',
             "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
         }
+        if location:
+            params["query.locn"] = location
         if token:
             params["pageToken"] = token
         response = requests.get(API, timeout=60, params=params,
@@ -53,7 +55,21 @@ def fetch_studies():
 
 def run():
     items = []
+    # Global search plus a dedicated Iran location pass. Merge by NCT ID so
+    # Iran-based studies are not lost behind the global page limit.
+    studies_by_id = {}
     for study in fetch_studies():
+        protocol = study.get("protocolSection") or {}
+        nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
+        if nct_id:
+            studies_by_id[nct_id] = study
+    for study in fetch_studies(location="Iran"):
+        protocol = study.get("protocolSection") or {}
+        nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
+        if nct_id:
+            studies_by_id[nct_id] = study
+
+    for study in studies_by_id.values():
         p = study.get("protocolSection") or {}
         ident = p.get("identificationModule") or {}
         status = p.get("statusModule") or {}
@@ -97,6 +113,11 @@ def run():
         ]
         summary = " | ".join(x for x in [desc, *metadata] if x)[:2500]
         signal = classify(title + " " + summary)
+        # Search terms intentionally favor recall. Keep the published dataset
+        # precision-oriented by requiring the taxonomy classifier to confirm
+        # a cell-therapy-related concept before indexing the record.
+        if not signal["relevant"]:
+            continue
         tags = ["clinical-trial", "cell-therapy"] + conditions[:8]
         tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
         tags += [signal["importance"]]
@@ -113,7 +134,8 @@ def run():
             "source_confidence": "primary_registry",
         })
     changed = save(items, update_existing=True)
-    print(f"clinicaltrials: {changed} inserted/refreshed from {len(items)} API studies (max {MAX_PAGES * 100} per run)")
+    iran_count = sum(1 for item in items if any(str(country).strip().lower() == "iran" for country in item.get("countries", [])))
+    print(f"clinicaltrials: {changed} inserted/refreshed from {len(items)} unique API studies; {iran_count} include an Iran site (global + dedicated Iran pass)")
 
 
 if __name__ == "__main__":

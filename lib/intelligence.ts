@@ -13,6 +13,10 @@ export type PipelineStudy = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
   company: string | null; trial_phase: string | null; published_at: string | null;
   source_type?: string | null; source_name?: string | null; tags?: string[] | null;
+  external_id?: string | null; trial_status?: string | null; study_type?: string | null;
+  enrollment_count?: number | null; start_date?: string | null; completion_date?: string | null;
+  conditions?: string[] | null; interventions?: string[] | null; countries?: string[] | null;
+  results_available?: boolean | null; source_confidence?: string | null;
 };
 export type ProductRecord = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
@@ -54,11 +58,49 @@ export async function getCompanySignals(company: string): Promise<PipelineStudy[
 export async function getPipelineStudies(): Promise<PipelineStudy[]> {
   try {
     const rows = await sql()`
-      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        tags, external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available, source_confidence
       FROM news_items WHERE status='published' AND source_type='clinical_trial'
       ORDER BY published_at DESC NULLS LAST LIMIT 500
     `;
     return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
+export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        tags, external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available, source_confidence
+      FROM news_items
+      WHERE status='published' AND source_type='clinical_trial'
+        AND countries IS NOT NULL
+        AND EXISTS (SELECT 1 FROM unnest(countries) AS country WHERE lower(btrim(country))='iran')
+      ORDER BY published_at DESC NULLS LAST, title_en ASC
+      LIMIT 1000
+    `;
+    return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
+export type TrialChangeEvent = {
+  id: number; external_id: string; original_url: string; company: string | null;
+  source_name: string | null; field_name: string; old_value: unknown; new_value: unknown;
+  detected_at: string;
+};
+
+export async function getRecentTrialChanges(): Promise<TrialChangeEvent[]> {
+  try {
+    const rows = await sql()`
+      SELECT id, external_id, original_url, company, source_name, field_name,
+        old_value, new_value, detected_at
+      FROM trial_field_change_events
+      ORDER BY detected_at DESC
+      LIMIT 100
+    `;
+    return rows as TrialChangeEvent[];
   } catch { return []; }
 }
 
