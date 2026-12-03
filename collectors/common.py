@@ -1,4 +1,4 @@
-import os, re, psycopg2, psycopg2.extras
+import os, re, json, psycopg2, psycopg2.extras
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
@@ -39,5 +39,53 @@ def save(items, update_existing=False):
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
     rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else i.get(c) for c in cols) for i in items]
     with conn() as c, c.cursor() as cur:
+        # Append material clinical-trial changes before refreshing the current registry snapshot.
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS trial_change_events (
+                id BIGSERIAL PRIMARY KEY,
+                external_id TEXT NOT NULL,
+                original_url TEXT NOT NULL,
+                company TEXT,
+                source_name TEXT,
+                field_name TEXT NOT NULL,
+                old_value JSONB,
+                new_value JSONB,
+                detected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """)
+        trial_items = [item for item in items if item.get("source_type") == "clinical_trial" and item.get("original_url")]
+        tracked_fields = (
+            "title_en", "trial_phase", "trial_status", "company", "enrollment_count",
+            "start_date", "completion_date", "conditions", "interventions", "countries",
+            "results_available", "study_type"
+        )
+        for item in trial_items:
+            cur.execute(
+                "SELECT external_id, title_en, trial_phase, trial_status, company, enrollment_count, "
+                "start_date, completion_date, conditions, interventions, countries, results_available, study_type "
+                "FROM news_items WHERE original_url=%s LIMIT 1",
+                (item["original_url"],)
+            )
+            previous = cur.fetchone()
+            if previous:
+                old_values = dict(zip(("external_id",) + tracked_fields, previous))
+                for field in tracked_fields:
+                    old_value = old_values.get(field)
+                    new_value = item.get(field)
+                    if old_value is not None and hasattr(old_value, "isoformat"):
+                        old_value = old_value.isoformat()
+                    if new_value is not None and hasattr(new_value, "isoformat"):
+                        new_value = new_value.isoformat()
+                    if old_value != new_value:
+                        cur.execute(
+                            "INSERT INTO trial_change_events "
+                            "(external_id, original_url, company, source_name, field_name, old_value, new_value) "
+                            "VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb)",
+                            (
+                                item.get("external_id") or old_values.get("external_id") or "unknown",
+                                item["original_url"], item.get("company"), item.get("source_name"), field,
+                                json.dumps(old_value, default=str), json.dumps(new_value, default=str)
+                            )
+                        )
         psycopg2.extras.execute_values(cur, sql, rows)
         return cur.rowcount
