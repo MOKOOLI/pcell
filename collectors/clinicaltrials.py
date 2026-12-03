@@ -30,13 +30,15 @@ def normalize_date(value):
     return value if len(value) == 10 else None
 
 
-def fetch_studies():
+def fetch_studies(location=None):
     token = None
     for _ in range(MAX_PAGES):
         params = {
             "query.term": '"cell therapy" OR "CAR-T" OR "stem cell" OR "mesenchymal" OR "TCR-T" OR "NK cell"',
             "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
         }
+        if location:
+            params["query.locn"] = location
         if token:
             params["pageToken"] = token
         response = requests.get(API, timeout=60, params=params,
@@ -53,7 +55,21 @@ def fetch_studies():
 
 def run():
     items = []
+    # Global search plus a dedicated Iran location pass. Merge by NCT ID so
+    # Iran-based studies are not lost behind the global page limit.
+    studies_by_id = {}
     for study in fetch_studies():
+        protocol = study.get("protocolSection") or {}
+        nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
+        if nct_id:
+            studies_by_id[nct_id] = study
+    for study in fetch_studies(location="Iran"):
+        protocol = study.get("protocolSection") or {}
+        nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
+        if nct_id:
+            studies_by_id[nct_id] = study
+
+    for study in studies_by_id.values():
         p = study.get("protocolSection") or {}
         ident = p.get("identificationModule") or {}
         status = p.get("statusModule") or {}
@@ -113,7 +129,8 @@ def run():
             "source_confidence": "primary_registry",
         })
     changed = save(items, update_existing=True)
-    print(f"clinicaltrials: {changed} inserted/refreshed from {len(items)} API studies (max {MAX_PAGES * 100} per run)")
+    iran_count = sum(1 for item in items if any(str(country).strip().lower() == "iran" for country in item.get("countries", [])))
+    print(f"clinicaltrials: {changed} inserted/refreshed from {len(items)} unique API studies; {iran_count} include an Iran site (global + dedicated Iran pass)")
 
 
 if __name__ == "__main__":
