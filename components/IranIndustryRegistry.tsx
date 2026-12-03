@@ -5,7 +5,7 @@ import { iranIndustryActors, iranActorEvidenceNotes, type IranIndustryActor } fr
 
 type Props = { fa: boolean };
 
-const categories = ["all", "manufacturer", "research", "service", "trial-sponsor", "manufacturer-and-service", "research-and-service"] as const;
+const categories = ["all", "manufacturer", "research", "service", "trial-sponsor", "manufacturer-and-service", "research-and-service", "equipment-provider", "biomaterials-provider", "cell-product-developer"] as const;
 
 export default function IranIndustryRegistry({ fa }: Props) {
   const [query, setQuery] = useState("");
@@ -30,6 +30,9 @@ export default function IranIndustryRegistry({ fa }: Props) {
       "trial-sponsor": ["حامی ثبت‌شده کارآزمایی", "Registered trial sponsor"],
       "manufacturer-and-service": ["تولیدکننده و ارائه‌دهنده خدمات", "Manufacturer & service provider"],
       "research-and-service": ["پژوهش و ارائه خدمات", "Research & service provider"],
+      "equipment-provider": ["تأمین‌کننده تجهیزات", "Equipment provider"],
+      "biomaterials-provider": ["تأمین‌کننده بیومتریال", "Biomaterials provider"],
+      "cell-product-developer": ["توسعه‌دهنده محصولات سلولی", "Cell product developer"],
       all: ["همه نقش‌ها", "All roles"]
     };
     return labels[value]?.[fa ? 0 : 1] ?? value;
