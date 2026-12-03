@@ -7,7 +7,7 @@ def conn():
     return psycopg2.connect(os.environ["DATABASE_URL"])
 
 def clean(t):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
+    return re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
 
 def relevant(text):
     t = (text or "").lower()
@@ -39,9 +39,9 @@ def save(items, update_existing=False):
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
     rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else i.get(c) for c in cols) for i in items]
     with conn() as c, c.cursor() as cur:
-        # Append material clinical-trial changes before refreshing the current registry snapshot.
+        # Keep field-level collector events separate from snapshot-based trial_change_events.
         cur.execute("""
-            CREATE TABLE IF NOT EXISTS trial_change_events (
+            CREATE TABLE IF NOT EXISTS trial_field_change_events (
                 id BIGSERIAL PRIMARY KEY,
                 external_id TEXT NOT NULL,
                 original_url TEXT NOT NULL,
@@ -78,7 +78,7 @@ def save(items, update_existing=False):
                         new_value = new_value.isoformat()
                     if old_value != new_value:
                         cur.execute(
-                            "INSERT INTO trial_change_events "
+                            "INSERT INTO trial_field_change_events "
                             "(external_id, original_url, company, source_name, field_name, old_value, new_value) "
                             "VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb)",
                             (
