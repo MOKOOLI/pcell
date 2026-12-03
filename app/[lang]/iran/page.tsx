@@ -96,6 +96,23 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
     </article>)}</section> : null}
 
     <section className="intel-section-head">
+      <div><p className="eyebrow">NATIONAL INDUSTRY BASELINE</p><h2>{fa ? "خط مبنای اکوسیستم مهندسی بافت ایران" : "Iran tissue-engineering ecosystem baseline"}</h2></div>
+      <span>{fa ? "دامنه گسترده‌تر از سلول‌درمانی خالص" : "Broader than cell therapy alone"}</span>
+    </section>
+    <section className="intel-stats">
+      <div><span>{fa ? "مجموع مجموعه‌های شناسایی‌شده" : "Entities identified"}</span><strong>56</strong></div>
+      <div><span>{fa ? "شرکت‌های تجاری" : "Commercial enterprises"}</span><strong>29</strong></div>
+      <div><span>{fa ? "ارائه‌دهندگان خدمات" : "Service providers"}</span><strong>17</strong></div>
+      <div><span>{fa ? "مجموعه‌های پژوهشی" : "Research institutions"}</span><strong>10</strong></div>
+    </section>
+    <div className="intel-empty">
+      {fa
+        ? "تحلیل منتشرشده تا سال ۲۰۲۴ نشان می‌دهد ۶۴٪ مجموعه‌های بررسی‌شده در تهران مستقر بوده‌اند. محصولات مبتنی بر سلول حدود ۱۲٪ از سبد محصولات تجاری را تشکیل می‌دادند، در حالی که ۳۸٪ فعالیت‌های پژوهشی بر آن‌ها متمرکز بود. این تفاوت می‌تواند نشانه فاصله میان ظرفیت پژوهش و تجاری‌سازی باشد؛ نه اندازه بازار یا اثبات تقاضای تجاری."
+        : "A review covering data through 2024 found 64% of identified entities headquartered in Tehran. Cell-based products represented about 12% of commercial offerings, while 38% of ongoing research focused on them. This may indicate a research-to-commercialization gap; it is not a market-size estimate or proof of commercial demand."}
+      {" "}<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/" target="_blank" rel="noreferrer">{fa ? "منبع پژوهشی و فهرست مجموعه‌ها ↗" : "Research source and entity inventory ↗"}</a>
+    </div>
+
+    <section className="intel-section-head">
       <div><p className="eyebrow">REGULATORY & PRODUCT INTELLIGENCE</p><h2>{fa ? "محصولات سلولی گزارش‌شده در مسیر مجوز" : "Cell products reported in the authorization pathway"}</h2></div>
       <span>{fa ? "شواهد منتشرشده؛ نه فهرست زنده مجوزها" : "Published evidence, not a live authorization register"}</span>
     </section>
@@ -126,6 +143,6 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
     <p className="intel-disclaimer">{fa
       ? "روش‌شناسی: رکوردها از ClinicalTrials.gov و بر اساس درج ایران در مکان اجرای مطالعه بازیابی می‌شوند. پوشش به جست‌وجو و داده‌های ثبت‌شده وابسته است و لزوماً همه مطالعات IRCT یا پروژه‌های داخلی را شامل نمی‌شود. وضعیت مطالعه و اطلاعات آن باید در منبع اصلی بررسی شود. این داشبورد شاخص سهم بازار، تأیید درمان یا اثربخشی بالینی نیست."
       : "Methodology: records are retrieved from ClinicalTrials.gov when Iran is listed as a study location. Coverage depends on registry indexing and does not necessarily include all IRCT-only or domestic projects. Verify status and details at the source. This dashboard is not a market-share measure, regulatory approval, or evidence of clinical efficacy."}</p>
-    <p className="intel-disclaimer"><a href="https://clinicaltrials.gov/search?locStr=Iran&aggFilters=studyType:INT" target="_blank" rel="noreferrer">{fa ? "جست‌وجوی مستقیم در ClinicalTrials.gov ↗" : "Open Iran registry search ↗"}</a></p>
+    <p className="intel-disclaimer"><a href="https://clinicaltrials.gov/search?locStr=Iran&aggFilters=studyType:INT" target="_blank" rel="noreferrer">{fa ? "جست‌وجوی مستقیم در ClinicalTrials.gov ↗" : "Open Iran registry search ↗"}</a>{" · "}<a href="https://www.irct.ir/" target="_blank" rel="noreferrer">{fa ? "سامانه ثبت کارآزمایی بالینی ایران (IRCT) ↗" : "Iranian Registry of Clinical Trials (IRCT) ↗"}</a></p>
   </main>;
 }
