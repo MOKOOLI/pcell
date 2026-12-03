@@ -12,6 +12,7 @@ export type CompanyProfile = {
 export type PipelineStudy = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
   company: string | null; trial_phase: string | null; published_at: string | null;
+  source_type?: string | null; source_name?: string | null; tags?: string[] | null;
 };
 export type ProductRecord = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
@@ -41,7 +42,8 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
 export async function getCompanySignals(company: string): Promise<PipelineStudy[]> {
   try {
     const rows = await sql()`
-      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        source_type, source_name, tags
       FROM news_items WHERE status='published' AND lower(company)=lower(${company})
       ORDER BY published_at DESC NULLS LAST LIMIT 100
     `;
