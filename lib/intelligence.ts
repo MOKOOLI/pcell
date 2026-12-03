@@ -68,6 +68,23 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
   } catch { return []; }
 }
 
+export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        tags, external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available, source_confidence
+      FROM news_items
+      WHERE status='published' AND source_type='clinical_trial'
+        AND countries IS NOT NULL
+        AND EXISTS (SELECT 1 FROM unnest(countries) AS country WHERE lower(btrim(country))='iran')
+      ORDER BY published_at DESC NULLS LAST, title_en ASC
+      LIMIT 1000
+    `;
+    return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
 export type TrialChangeEvent = {
   id: number; external_id: string; original_url: string; company: string | null;
   source_name: string | null; field_name: string; old_value: unknown; new_value: unknown;
