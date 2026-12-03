@@ -28,7 +28,6 @@ const roleName = (actor: IranIndustryActor, fa: boolean) => {
 export default function IranActorComparator({ fa }: { fa: boolean }) {
   const [selected, setSelected] = useState<ActorId[]>(initial);
   const actors = useMemo(() => selected.map(id => iranIndustryActors.find(actor => actor.id === id)).filter((actor): actor is IranIndustryActor => Boolean(actor)), [selected]);
-  const available = iranIndustryActors.filter(actor => !selected.includes(actor.id));
   const setActor = (index: number, id: string) => setSelected(current => current.map((value, i) => i === index ? id : value));
   const rows: { label: string; value: (actor: IranIndustryActor) => string }[] = [
     { label: fa ? "نقش ثبت‌شده در منبع" : "Source-listed role", value: actor => roleName(actor, fa) },
