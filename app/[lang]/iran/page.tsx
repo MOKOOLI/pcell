@@ -4,6 +4,7 @@ import { langs, Lang } from "@/lib/i18n";
 import { getIranPipelineStudies } from "@/lib/intelligence";
 import IranOpportunityRadar from "@/components/IranOpportunityRadar";
 import IranIndustryRegistry from "@/components/IranIndustryRegistry";
+import IranBuyerDueDiligence from "@/components/IranBuyerDueDiligence";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -56,6 +57,8 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
     <IranOpportunityRadar studies={studies} fa={fa} />
 
     <IranIndustryRegistry fa={fa} />
+
+    <IranBuyerDueDiligence fa={fa} />
 
     <section className="intel-section-head">
       <div><p className="eyebrow">IRAN PIPELINE RADAR</p><h2>{fa ? "تصویر توسعه بالینی" : "Clinical development snapshot"}</h2></div>
