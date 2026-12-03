@@ -5,20 +5,37 @@ import { getPipelineStudies } from "@/lib/intelligence";
 
 export const dynamic = "force-dynamic";
 
-type Modality = { key: string; fa: string; en: string; terms: RegExp };
-const modalities: Modality[] = [
-  { key: "CAR-T", fa: "CAR-T", en: "CAR-T", terms: /\bcar[ -]?t\b|chimeric antigen receptor/i },
-  { key: "TCR-T", fa: "TCR-T", en: "TCR-T", terms: /\btcr[ -]?t\b|t cell receptor[- ]engineered/i },
-  { key: "TIL", fa: "TIL", en: "TIL", terms: /tumou?r infiltrating lymphocyte|\btil therap/i },
-  { key: "NK", fa: "سلول‌های NK", en: "NK cells", terms: /natural killer|\bnk cells?\b|\bnkt cells?\b/i },
-  { key: "MSC", fa: "سلول‌های مزانشیمی", en: "Mesenchymal stromal cells", terms: /mesenchymal (stem|stromal)|\bmscs?\b/i },
-  { key: "iPSC", fa: "سلول‌های iPSC", en: "iPSC-derived", terms: /induced pluripotent|\bipsc\b/i },
-  { key: "HSC", fa: "سلول‌های خون‌ساز", en: "Hematopoietic stem cells", terms: /hematopoietic stem|haematopoietic stem|\bhsc(t)?\b/i },
-];
+const modalityNames: Record<string, { fa: string; en: string }> = {
+  "car-t": { fa: "CAR-T", en: "CAR-T" },
+  "tcr-t": { fa: "TCR-T", en: "TCR-T" },
+  til: { fa: "TIL", en: "TIL" },
+  nk: { fa: "سلول‌های NK", en: "NK cells" },
+  nkt: { fa: "سلول‌های NKT", en: "NKT cells" },
+  msc: { fa: "سلول‌های مزانشیمی", en: "Mesenchymal stromal cells" },
+  ipsc: { fa: "سلول‌های iPSC", en: "iPSC-derived cells" },
+  hsc: { fa: "سلول‌های خون‌ساز", en: "Hematopoietic stem cells" },
+  hspc: { fa: "سلول‌های بنیادی و پیش‌ساز خون‌ساز", en: "Hematopoietic stem/progenitor cells" },
+  treg: { fa: "سلول‌های T تنظیمی", en: "Regulatory T cells" },
+  "gamma-delta-t": { fa: "سلول‌های گاما-دلتا T", en: "Gamma-delta T cells" },
+  "dendritic-cell": { fa: "سلول‌های دندریتیک", en: "Dendritic cells" },
+  "stem-cell": { fa: "سلول بنیادی", en: "Stem cell" },
+  "gene-modified-cell": { fa: "سلول‌های اصلاح‌شده ژنتیکی", en: "Gene-modified cells" },
+  "exosome---ev": { fa: "اگزوزوم / وزیکول خارج‌سلولی", en: "Exosomes / extracellular vesicles" },
+  organoid: { fa: "ارگانوئید", en: "Organoids" },
+  "cell-manufacturing": { fa: "تولید سلولی", en: "Cell manufacturing" },
+};
 
-function classify(text: string) {
-  const found = modalities.filter((m) => m.terms.test(text)).map((m) => m.key);
-  return found.length ? found : ["Unclassified"];
+function modalityLabel(tag: string, fa: boolean) {
+  const key = tag.slice(5);
+  return modalityNames[key]?.[fa ? "fa" : "en"] ?? key.toUpperCase().replace(/-/g, " ");
+}
+function dateLabel(value: string | null | undefined, fmt: Intl.DateTimeFormat) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : fmt.format(date);
+}
+function display(value: string | null | undefined, fallback: string) {
+  return value?.trim() || fallback;
 }
 
 export default async function CompetitivePipeline({ params }: { params: Promise<{ lang: string }> }) {
@@ -27,62 +44,139 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const studies = await getPipelineStudies();
-  const organizations = new Map<string, { records: typeof studies; modalities: Map<string, number>; phases: Map<string, number>; latest: string | null }>();
+  const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
+  type Portfolio = {
+    records: typeof studies;
+    modalities: Map<string, number>;
+    phases: Map<string, number>;
+    statuses: Map<string, number>;
+    indications: Map<string, number>;
+    latest: string | null;
+    enrolled: number;
+    enrollmentRecords: number;
+  };
+  const organizations = new Map<string, Portfolio>();
   for (const study of studies) {
-    const organization = study.company?.trim() || (fa ? "سازمان در رکورد مشخص نشده" : "Organization not specified");
-    if (!organizations.has(organization)) organizations.set(organization, { records: [], modalities: new Map(), phases: new Map(), latest: null });
-    const group = organizations.get(organization)!;
-    group.records.push(study);
-    for (const modality of classify(`${study.title_en} ${study.summary_en ?? ""}`)) group.modalities.set(modality, (group.modalities.get(modality) ?? 0) + 1);
+    const sponsor = study.company?.trim() || (fa ? "حامی اصلی در رکورد گزارش نشده" : "Lead sponsor not reported");
+    if (!organizations.has(sponsor)) organizations.set(sponsor, {
+      records: [], modalities: new Map(), phases: new Map(), statuses: new Map(),
+      indications: new Map(), latest: null, enrolled: 0, enrollmentRecords: 0,
+    });
+    const portfolio = organizations.get(sponsor)!;
+    portfolio.records.push(study);
+    for (const tag of (study.tags ?? []).filter((item) => item.startsWith("tech:"))) {
+      portfolio.modalities.set(tag, (portfolio.modalities.get(tag) ?? 0) + 1);
+    }
     const phase = study.trial_phase?.trim() || (fa ? "فاز گزارش نشده" : "Phase not reported");
-    group.phases.set(phase, (group.phases.get(phase) ?? 0) + 1);
-    if (study.published_at && (!group.latest || study.published_at > group.latest)) group.latest = study.published_at;
+    portfolio.phases.set(phase, (portfolio.phases.get(phase) ?? 0) + 1);
+    const status = study.trial_status?.trim() || (fa ? "وضعیت گزارش نشده" : "Status not reported");
+    portfolio.statuses.set(status, (portfolio.statuses.get(status) ?? 0) + 1);
+    for (const condition of study.conditions ?? []) {
+      const normalized = condition.trim();
+      if (normalized) portfolio.indications.set(normalized, (portfolio.indications.get(normalized) ?? 0) + 1);
+    }
+    if (study.published_at && (!portfolio.latest || study.published_at > portfolio.latest)) portfolio.latest = study.published_at;
+    if (typeof study.enrollment_count === "number") {
+      portfolio.enrolled += study.enrollment_count;
+      portfolio.enrollmentRecords += 1;
+    }
   }
   const ranked = [...organizations.entries()].sort((a, b) => b[1].records.length - a[1].records.length);
-  const knownOrganizations = ranked.filter(([name]) => !name.includes("not specified") && !name.includes("مشخص نشده"));
-  const totalWithOrganization = knownOrganizations.reduce((sum, [, group]) => sum + group.records.length, 0);
-  const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
-  const modalityLabel = (key: string) => modalities.find((m) => m.key === key)?.[fa ? "fa" : "en"] ?? (fa ? "طبقه‌بندی‌نشده" : "Unclassified");
+  const named = ranked.filter(([name]) => !name.includes("not reported") && !name.includes("گزارش نشده"));
+  const activeStatuses = new Set(["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]);
+  const activeRecords = studies.filter((study) => study.trial_status && activeStatuses.has(study.trial_status.toUpperCase())).length;
+  const withConditions = studies.filter((study) => (study.conditions ?? []).length > 0).length;
+  const modalityRecords = studies.filter((study) => (study.tags ?? []).some((tag) => tag.startsWith("tech:"))).length;
+
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header">
-      <div><Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
+      <div>
+        <Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
         <p className="eyebrow">PCELL / COMPETITIVE PIPELINE INTELLIGENCE</p>
         <h1>{fa ? "هوشمندی رقابتی خط توسعه" : "Competitive Pipeline Intelligence"}</h1>
-        <p className="intel-sub">{fa ? "مقایسه شواهد کارآزمایی‌های بالینی و فناوری‌های درمانی در رکوردهای ایندکس‌شده؛ هر عدد به سوابق منبع قابل بازبینی متصل است." : "Compare indexed clinical-trial evidence and therapy modalities, with every count traceable to inspectable source records."}</p>
+        <p className="intel-sub">{fa ? "تحلیل سبد مطالعات شرکت‌ها بر پایه فیلدهای ساختاریافته ثبت‌شده در ClinicalTrials.gov؛ از فناوری و اندیکاسیون تا فاز، وضعیت و حجم جذب." : "Compare sponsor-linked clinical portfolios using structured ClinicalTrials.gov fields: modality, indication, phase, status and enrollment."}</p>
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/competitive-intelligence`}>{fa ? "English" : "فارسی"}</Link>
     </header>
+
     <section className="intel-stats">
-      <div><span>{fa ? "کل رکوردهای کارآزمایی در پایگاه" : "Indexed trial records"}</span><strong>{nf.format(studies.length)}</strong></div>
-      <div><span>{fa ? "سازمان‌های دارای نام در رکورد" : "Named organizations"}</span><strong>{nf.format(knownOrganizations.length)}</strong></div>
-      <div><span>{fa ? "رکوردهای دارای نام سازمان" : "Records with organization attribution"}</span><strong>{nf.format(totalWithOrganization)}</strong></div>
+      <div><span>{fa ? "رکوردهای بررسی‌شده" : "Indexed trial records"}</span><strong>{nf.format(studies.length)}</strong></div>
+      <div><span>{fa ? "حامیان اصلی دارای نام" : "Named lead sponsors"}</span><strong>{nf.format(named.length)}</strong></div>
+      <div><span>{fa ? "مطالعات با وضعیت فعال جذب" : "Currently recruiting / active"}</span><strong>{nf.format(activeRecords)}</strong></div>
     </section>
-    <div className="intel-section-head"><div><p className="eyebrow">EVIDENCE-BACKED COMPARISON</p><h2>{fa ? "نمای مقایسه سازمان‌ها" : "Organization comparison"}</h2></div><span>{fa ? "مرتب‌شده بر اساس تعداد رکوردهای مرتبط" : "Sorted by linked record count"}</span></div>
-    {ranked.length === 0 ? <div className="intel-empty">{fa ? "هنوز رکورد کارآزمایی در پایگاه موجود نیست." : "No indexed trial records are available yet."}</div> :
+
+    <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, margin: "16px 0 26px" }}>
+      <div style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 12, padding: 14 }}><span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "رکوردهای دارای اندیکاسیون" : "Records with condition data"}</span><strong style={{ display: "block", color: "#dce9ed", fontSize: "1.25rem", marginTop: 6 }}>{nf.format(withConditions)}</strong></div>
+      <div style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 12, padding: 14 }}><span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "رکوردهای دارای برچسب فناوری" : "Records with taxonomy tags"}</span><strong style={{ display: "block", color: "#dce9ed", fontSize: "1.25rem", marginTop: 6 }}>{nf.format(modalityRecords)}</strong></div>
+      <div style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 12, padding: 14 }}><span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "آخرین به‌روزرسانی داده" : "Latest registry update"}</span><strong style={{ display: "block", color: "#dce9ed", fontSize: ".9rem", marginTop: 8 }}>{dateLabel(studies.find((s) => s.published_at)?.published_at, fmt) ?? (fa ? "نامشخص" : "Not reported")}</strong></div>
+    </section>
+
+    <div className="intel-section-head">
+      <div><p className="eyebrow">SOURCE-LINKED PORTFOLIOS</p><h2>{fa ? "مقایسه سبد مطالعات حامیان" : "Sponsor portfolio comparison"}</h2></div>
+      <span>{fa ? "مرتب‌شده بر اساس تعداد رکوردهای مطالعه" : "Sorted by indexed study records"}</span>
+    </div>
+
+    {ranked.length === 0 ? <div className="intel-empty">{fa ? "هنوز رکوردی از مطالعات بالینی در پایگاه موجود نیست." : "No clinical-trial records are currently indexed."}</div> :
       <section style={{ display: "grid", gap: 14 }}>
-        {ranked.map(([name, group]) => <article key={name} style={{ border: "1px solid rgba(120,170,190,.18)", borderRadius: 14, padding: 18, background: "rgba(12,31,43,.62)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 12, flexWrap: "wrap" }}>
-            <div><h3 style={{ margin: "0 0 5px", color: "#e5f1f4" }}>{name}</h3><span style={{ color: "#91a8b5", fontSize: ".74rem" }}>{nf.format(group.records.length)} {fa ? "رکورد منبع" : "source records"}{group.latest ? ` · ${fmt.format(new Date(group.latest))}` : ""}</span></div>
-            <strong style={{ color: "#58e0c2", fontSize: "1.25rem" }}>{nf.format(group.records.length)}</strong>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 7, margin: "13px 0" }}>
-            {[...group.modalities.entries()].sort((a,b) => b[1]-a[1]).map(([key,count]) => <span key={key} style={{ border: "1px solid rgba(88,224,194,.22)", borderRadius: 20, padding: "5px 9px", color: "#bfe9e1", fontSize: ".72rem" }}>{modalityLabel(key)} · {nf.format(count)}</span>)}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 13 }}>
-            {[...group.phases.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([phase,count]) => <span key={phase} style={{ border: "1px solid rgba(153,183,197,.16)", borderRadius: 20, padding: "4px 8px", color: "#aebfc8", fontSize: ".68rem" }}>{phase} · {nf.format(count)}</span>)}
-          </div>
-          <details>
-            <summary style={{ cursor: "pointer", color: "#78d8c6", fontSize: ".8rem" }}>{fa ? "مشاهده رکوردهای پشتیبان" : "Inspect supporting records"} ({nf.format(group.records.length)})</summary>
-            <div style={{ display: "grid", gap: 9, marginTop: 12 }}>
-              {group.records.slice(0, 20).map((record) => <div key={record.id} style={{ borderTop: "1px solid rgba(153,183,197,.12)", paddingTop: 9 }}>
-                <a href={record.original_url} target="_blank" rel="noopener noreferrer" style={{ color: "#e1edf0", textDecoration: "none", fontSize: ".8rem" }}>{record.title_en}</a>
-                <div style={{ color: "#91a8b5", fontSize: ".68rem", marginTop: 4 }}>{record.trial_phase || (fa ? "فاز گزارش نشده" : "Phase not reported")} · {classify(`${record.title_en} ${record.summary_en ?? ""}`).map(modalityLabel).join(", ")}</div>
-              </div>)}
-              {group.records.length > 20 && <p style={{ color: "#91a8b5", fontSize: ".7rem" }}>{fa ? "برای جلوگیری از طولانی‌شدن صفحه، فقط ۲۰ رکورد نخست نمایش داده شده‌اند." : "Showing the first 20 records to keep this view concise."}</p>}
+        {ranked.map(([sponsor, portfolio]) => {
+          const topIndications = [...portfolio.indications.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+          const techs = [...portfolio.modalities.entries()].sort((a, b) => b[1] - a[1]);
+          return <article key={sponsor} style={{ border: "1px solid rgba(120,170,190,.18)", borderRadius: 14, padding: 18, background: "rgba(12,31,43,.62)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 12, flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ margin: "0 0 5px", color: "#e5f1f4" }}>{sponsor}</h3>
+                <span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{nf.format(portfolio.records.length)} {fa ? "رکورد مطالعه" : "study records"}{portfolio.latest ? ` · ${dateLabel(portfolio.latest, fmt)}` : ""}</span>
+              </div>
+              <strong style={{ color: "#58e0c2", fontSize: "1.25rem" }}>{nf.format(portfolio.records.length)}</strong>
             </div>
-          </details>
-        </article>)}
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 7, margin: "13px 0" }}>
+              {techs.length ? techs.map(([tag, count]) => <span key={tag} style={{ border: "1px solid rgba(88,224,194,.22)", borderRadius: 20, padding: "5px 9px", color: "#bfe9e1", fontSize: ".72rem" }}>{modalityLabel(tag, fa)} · {nf.format(count)}</span>) : <span style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "برچسب فناوری در رکوردهای این حامی گزارش نشده" : "No modality taxonomy tags reported in this sponsor's records"}</span>}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, margin: "12px 0" }}>
+              <div><span style={{ color: "#91a8b5", fontSize: ".68rem" }}>{fa ? "مجموع جذب گزارش‌شده در رکوردها" : "Reported enrollment total"}</span><strong style={{ display: "block", color: "#dce9ed" }}>{portfolio.enrollmentRecords ? nf.format(portfolio.enrolled) : "—"}</strong><small style={{ color: "#8199a6" }}>{nf.format(portfolio.enrollmentRecords)} {fa ? "رکورد دارای داده جذب" : "records with enrollment data"}</small></div>
+              <div><span style={{ color: "#91a8b5", fontSize: ".68rem" }}>{fa ? "تعداد اندیکاسیون‌های یکتا" : "Distinct reported conditions"}</span><strong style={{ display: "block", color: "#dce9ed" }}>{nf.format(portfolio.indications.size)}</strong></div>
+              <div><span style={{ color: "#91a8b5", fontSize: ".68rem" }}>{fa ? "تعداد فازهای گزارش‌شده" : "Reported phase categories"}</span><strong style={{ display: "block", color: "#dce9ed" }}>{nf.format(portfolio.phases.size)}</strong></div>
+            </div>
+
+            {topIndications.length > 0 && <div style={{ margin: "12px 0" }}>
+              <span style={{ color: "#91a8b5", fontSize: ".7rem" }}>{fa ? "اندیکاسیون‌های پرتکرار در رکوردها" : "Most frequent reported conditions"}</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 }}>{topIndications.map(([condition, count]) => <span key={condition} style={{ border: "1px solid rgba(153,183,197,.16)", borderRadius: 18, padding: "4px 8px", color: "#b9cbd2", fontSize: ".68rem" }}>{condition} · {nf.format(count)}</span>)}</div>
+            </div>}
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 13 }}>
+              {[...portfolio.phases.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([phase,count]) => <span key={phase} style={{ border: "1px solid rgba(153,183,197,.16)", borderRadius: 20, padding: "4px 8px", color: "#aebfc8", fontSize: ".68rem" }}>{phase} · {nf.format(count)}</span>)}
+              {[...portfolio.statuses.entries()].sort((a,b) => b[1]-a[1]).map(([status,count]) => <span key={status} style={{ border: "1px solid rgba(153,183,197,.16)", borderRadius: 20, padding: "4px 8px", color: "#aebfc8", fontSize: ".68rem" }}>{status} · {nf.format(count)}</span>)}
+            </div>
+
+            <details>
+              <summary style={{ cursor: "pointer", color: "#78d8c6", fontSize: ".8rem" }}>{fa ? "بازبینی رکوردهای منبع و شناسه NCT" : "Inspect source records and NCT identifiers"} ({nf.format(portfolio.records.length)})</summary>
+              <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                {portfolio.records.slice(0, 25).map((record) => <div key={record.id} style={{ borderTop: "1px solid rgba(153,183,197,.12)", paddingTop: 9 }}>
+                  <a href={record.original_url} target="_blank" rel="noopener noreferrer" style={{ color: "#e1edf0", textDecoration: "none", fontSize: ".8rem" }}>{record.title_en}</a>
+                  <div style={{ color: "#91a8b5", fontSize: ".68rem", marginTop: 4 }}>
+                    {record.external_id ?? "NCT ID not stored"} · {record.trial_phase || (fa ? "فاز گزارش نشده" : "Phase not reported")} · {record.trial_status || (fa ? "وضعیت گزارش نشده" : "Status not reported")}
+                  </div>
+                  {(record.conditions?.length || record.interventions?.length) ? <div style={{ color: "#a9bdc6", fontSize: ".68rem", marginTop: 4 }}>
+                    {record.conditions?.length ? `${fa ? "اندیکاسیون" : "Conditions"}: ${record.conditions.slice(0, 4).join(", ")}` : ""}
+                    {record.interventions?.length ? ` · ${fa ? "مداخلات" : "Interventions"}: ${record.interventions.slice(0, 4).join(", ")}` : ""}
+                  </div> : null}
+                  <div style={{ color: "#8199a6", fontSize: ".65rem", marginTop: 3 }}>
+                    {record.enrollment_count != null ? `${fa ? "جذب" : "Enrollment"}: ${nf.format(record.enrollment_count)}` : (fa ? "داده جذب ثبت نشده" : "Enrollment not reported")}
+                    {record.countries?.length ? ` · ${record.countries.slice(0, 5).join(", ")}` : ""}
+                    {record.results_available === true ? ` · ${fa ? "نتایج ثبت شده" : "Results posted"}` : ""}
+                  </div>
+                </div>)}
+                {portfolio.records.length > 25 && <p style={{ color: "#91a8b5", fontSize: ".7rem" }}>{fa ? "برای حفظ خوانایی، ۲۵ رکورد نخست نمایش داده شده‌اند." : "Showing the first 25 records for readability."}</p>}
+              </div>
+            </details>
+          </article>;
+        })}
       </section>}
-    <p className="intel-disclaimer">{fa ? "محدودیت و تفسیر: نام سازمان از فیلد شرکت/حامی در رکورد ایندکس‌شده گرفته شده و لزوماً مالک محصول یا توسعه‌دهنده درمان نیست. طبقه‌بندی فناوری با تطبیق کلیدواژه در عنوان و خلاصه انجام می‌شود؛ دسته‌ها می‌توانند هم‌پوشانی داشته باشند و «طبقه‌بندی‌نشده» به معنی نبود فناوری نیست. این صفحه فقط داده‌های موجود در پایگاه PCELL را مقایسه می‌کند و پوشش کامل بازار جهانی را ادعا نمی‌کند. پیش از هر تصمیم رقابتی یا سرمایه‌گذاری، منبع اصلی را بررسی کنید." : "Interpretation limits: organization names come from company/sponsor fields in indexed records and do not necessarily identify product owners or therapy developers. Modality labels use keyword matching in titles and summaries; categories may overlap, and unclassified does not mean no modality. This view compares only records currently indexed by PCELL and does not claim complete global market coverage. Verify primary sources before competitive or investment decisions."}</p>
+
+    <p className="intel-disclaimer">{fa
+      ? "روش‌شناسی و محدودیت‌ها: این نما از حداکثر ۵۰۰ رکورد منتشرشده و تازه‌ترِ موجود در پایگاه PCELL استفاده می‌کند؛ گردآورنده نیز جست‌وجوهای موضوعی مشخصی را در ClinicalTrials.gov اجرا می‌کند، بنابراین پوشش آن جامع نیست. نام شرکت از فیلد حامی اصلی ثبت‌شده در منبع گرفته شده و مالکیت محصول را اثبات نمی‌کند. اندیکاسیون‌ها و مداخلات، اصطلاحات ثبت‌شده در رجیستری‌اند و ممکن است نیازمند نرمال‌سازی باشند. مجموع جذب، جمع مقادیر گزارش‌شده در مطالعات است و تعداد افراد یکتا نیست. نبود رکورد در یک حوزه به معنی خلأ بازار یا نبود فعالیت رقبا نیست."
+      : "Methodology and limitations: this view uses up to 500 of the latest published trial records indexed by PCELL; the collector itself runs a defined set of topic searches on ClinicalTrials.gov, so coverage is not exhaustive. Organization names come from the registry's lead-sponsor field and do not establish product ownership. Conditions and interventions retain registry terminology and may require normalization. Enrollment totals sum reported study targets and are not unique participant counts. An absent record does not establish a market gap or competitor inactivity."}</p>
   </main>;
 }
