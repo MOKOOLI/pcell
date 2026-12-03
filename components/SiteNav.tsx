@@ -37,6 +37,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       icon: "◈",
       items: [
         ["companies", fa ? "شرکت‌ها" : "Companies"],
+        ["competitive-intelligence", fa ? "هوشمندی رقابتی خط توسعه" : "Competitive pipeline intelligence"],
         ["products", fa ? "محصولات" : "Products"],
         ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
       ],
