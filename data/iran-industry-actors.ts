@@ -2,7 +2,7 @@ export type IranIndustryActor = {
   id: string;
   name: string;
   nameFa?: string;
-  category: "manufacturer" | "research" | "service" | "trial-sponsor";
+  category: "manufacturer" | "research" | "service" | "trial-sponsor" | "manufacturer-and-service" | "research-and-service";
   scope: "cell-therapy" | "broader-tissue-engineering";
   city?: string;
   capabilities: string[];
@@ -58,7 +58,7 @@ export const iranIndustryActors: IranIndustryActor[] = [
   {
     id: "pishgam-paya-zist",
     name: "Pishgam Paya Zist",
-    category: "manufacturer",
+    category: "manufacturer-and-service",
     scope: "broader-tissue-engineering",
     city: "Tehran",
     capabilities: ["Cell-related products", "Equipment"],
@@ -72,7 +72,7 @@ export const iranIndustryActors: IranIndustryActor[] = [
   {
     id: "tissuehub",
     name: "Tissuehub",
-    category: "manufacturer",
+    category: "manufacturer-and-service",
     scope: "broader-tissue-engineering",
     city: "Tehran",
     capabilities: ["Cell-related products", "Equipment"],
@@ -86,7 +86,7 @@ export const iranIndustryActors: IranIndustryActor[] = [
   {
     id: "kian-immune-cell",
     name: "Kian Immune Cell",
-    category: "research",
+    category: "research-and-service",
     scope: "cell-therapy",
     city: "Tehran",
     capabilities: ["Immune cell research", "Cell-related services"],
@@ -100,7 +100,7 @@ export const iranIndustryActors: IranIndustryActor[] = [
   {
     id: "scram",
     name: "Stem Cell and Regenerative Medicine Institute (SCRAM)",
-    category: "research",
+    category: "research-and-service",
     scope: "cell-therapy",
     city: "Tabriz",
     capabilities: ["Cell research", "Regenerative medicine"],
@@ -136,10 +136,163 @@ export const iranIndustryActors: IranIndustryActor[] = [
     sourceUrl: "https://clinicaltrials.gov/study/NCT06635330",
     confidence: "documented",
     caveat: "Registry sponsor attribution does not establish ownership of the investigational product, manufacturing site, marketing authorization or commercial availability."
+  },
+  {
+    "id": "acecr-cell-service",
+    "name": "Academic Center for Education, Culture and Research (ACECR)",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Tehran",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell / equipment category"
+    ],
+    "evidence": "Listed among the 17 tissue-engineering service providers in the 2025 peer-reviewed Iranian sector inventory.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://www.acecr.ac.ir/",
+    "confidence": "historical",
+    "caveat": "The inventory does not specify the exact service unit, current service catalogue, accreditation scope or cell-processing capability. Verify with the relevant ACECR center."
+  },
+  {
+    "id": "avicennaresearch-service",
+    "name": "Avicenna Research Institute",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Tehran",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell / equipment category"
+    ],
+    "evidence": "Listed in the service-provider table of the 2025 peer-reviewed Iranian tissue-engineering inventory.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://www.avicenna.ac.ir/",
+    "confidence": "historical",
+    "caveat": "This directory entry does not define the exact service, current availability, accreditation or clinical scope."
+  },
+  {
+    "id": "bonbiotech",
+    "name": "Bonbiotech",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Tehran",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell / equipment category"
+    ],
+    "evidence": "Included in the peer-reviewed inventory's service-provider table; the source lists cells/equipment and historical ISO entries.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://bonbiotech.ir/",
+    "confidence": "historical",
+    "caveat": "The review does not confirm current certificates, exact service menu, capacity or whether a specific service is available to external clients."
+  },
+  {
+    "id": "ferdowsi-nano-biotechnology",
+    "name": "Ferdowsi Nano-Biotechnology",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Mashhad",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell category"
+    ],
+    "evidence": "Listed in the service-provider table of the 2025 peer-reviewed inventory with a cell-related category.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://ferdowsi-nanobio.ir/",
+    "confidence": "historical",
+    "caveat": "The source is a historical sector inventory; it does not establish current service availability, regulatory authorization or GMP status."
+  },
+  {
+    "id": "histogenotech",
+    "name": "Histogenotech",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Tehran",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell / equipment category"
+    ],
+    "evidence": "Listed in the peer-reviewed inventory's service-provider table with cells/equipment classification.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://histogene.ir/",
+    "confidence": "historical",
+    "caveat": "The source does not identify the precise services or establish current operating, accreditation or manufacturing status."
+  },
+  {
+    "id": "iranian-biological-resource-center",
+    "name": "Iranian Biological Resource Center (IBRC)",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Karaj",
+    "capabilities": [
+      "Biological resource services",
+      "Cell-related services (review classification)"
+    ],
+    "evidence": "Included in the 2025 peer-reviewed inventory's service-provider table, classified under cells; the review lists a historical ISO 9001 entry.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://www.ibrc.ir/",
+    "confidence": "historical",
+    "caveat": "The inventory does not enumerate the currently available cell types, repository catalogue, quality scope or specific service terms."
+  },
+  {
+    "id": "pasteur-institute-iran",
+    "name": "Pasteur Institute of Iran",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Tehran",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell category"
+    ],
+    "evidence": "Listed in the service-provider table of the peer-reviewed Iranian tissue-engineering inventory; the article reports a historical cGMP entry.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://en.pasteur.ac.ir/",
+    "confidence": "historical",
+    "caveat": "The paper's historical cGMP listing is not a current certificate verification and does not specify the relevant unit, product or service scope."
+  },
+  {
+    "id": "royan-biotechnology-research-institute-isfahan",
+    "name": "Royan Biotechnology Research Institute",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Isfahan",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell category"
+    ],
+    "evidence": "Included in the service-provider table of the 2025 peer-reviewed Iranian inventory.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "http://isfahan.royan.org/StemCellfrm",
+    "confidence": "historical",
+    "caveat": "The source does not specify the exact service unit, present-day service availability or regulatory status."
+  },
+  {
+    "id": "zist-fanavari-shayan-pars",
+    "name": "Zist Fanavari Shayan Pars",
+    "category": "service",
+    "scope": "cell-therapy",
+    "city": "Shiraz",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell category"
+    ],
+    "evidence": "Listed in the peer-reviewed inventory's service-provider table with a cell-related classification.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://sadrabiolab.ir/",
+    "confidence": "historical",
+    "caveat": "The directory does not establish the exact service, current operating status, clinical scope or product authorization."
   }
 ];
 
 export const iranActorEvidenceNotes = {
-  inventory: "The 2025 peer-reviewed review compiles Iranian tissue-engineering entities using data gathered through 2024. Its scope includes cells, biomaterials, equipment, services and research; it is not a dedicated cell-therapy company census.",
-  freshness: "Organization profiles are a curated baseline, not a live verification of legal status, operations, licenses, capacity, contacts or sales. Re-verify directly before commercial, procurement or regulatory decisions."
+  inventory: "The 2025 peer-reviewed review compiles Iranian tissue-engineering entities using data gathered through 2024, including 17 service providers. It classifies service providers broadly as cell-related or equipment-related; it does not provide a verified, current service catalogue for each organization. This is not a dedicated cell-therapy company census.",
+  freshness: "Organization profiles are a curated historical baseline, not a live verification of legal status, operations, licenses, capacity, contacts or sales. Re-verify directly before commercial, procurement or regulatory decisions."
 };
