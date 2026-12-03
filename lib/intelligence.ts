@@ -68,6 +68,25 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
   } catch { return []; }
 }
 
+export type TrialChangeEvent = {
+  id: number; external_id: string; original_url: string; company: string | null;
+  source_name: string | null; field_name: string; old_value: unknown; new_value: unknown;
+  detected_at: string;
+};
+
+export async function getRecentTrialChanges(): Promise<TrialChangeEvent[]> {
+  try {
+    const rows = await sql()`
+      SELECT id, external_id, original_url, company, source_name, field_name,
+        old_value, new_value, detected_at
+      FROM trial_change_events
+      ORDER BY detected_at DESC
+      LIMIT 100
+    `;
+    return rows as TrialChangeEvent[];
+  } catch { return []; }
+}
+
 export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
   try {
     const rows = await sql()`
