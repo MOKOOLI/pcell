@@ -95,6 +95,34 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
       </div>
     </article>)}</section> : null}
 
+    <section className="intel-section-head">
+      <div><p className="eyebrow">REGULATORY & PRODUCT INTELLIGENCE</p><h2>{fa ? "محصولات سلولی گزارش‌شده در مسیر مجوز" : "Cell products reported in the authorization pathway"}</h2></div>
+      <span>{fa ? "شواهد منتشرشده؛ نه فهرست زنده مجوزها" : "Published evidence, not a live authorization register"}</span>
+    </section>
+    <section className="company-grid">
+      {[
+        {name:"RenuDermCell",cell:fa?"فیبروبلاست درمال اتولوگ":"Autologous dermal fibroblasts",year:"2018"},
+        {name:"MesestroCell",cell:fa?"سلول‌های استرومایی مزانشیمی مشتق از مغز استخوان اتولوگ":"Autologous bone-marrow-derived MSCs",year:"2018"},
+        {name:"ReColorCell",cell:fa?"ملانوسیت–کراتینوسیت اتولوگ":"Autologous melanocyte–keratinocyte cells",year:"2021"},
+        {name:"WhartoCell",cell:fa?"سلول‌های مزانشیمی آلوژنیک مشتق از ژله وارتون بند ناف":"Allogeneic Wharton's jelly-derived MSCs",year:"2020"},
+      ].map(product=><article className="company-card" key={product.name}>
+        <p className="eyebrow">{fa ? "محصول سلولی" : "CELL-BASED PRODUCT"}</p>
+        <h3>{product.name}</h3>
+        <p className="company-latest">{product.cell}</p>
+        <div className="company-metrics"><span><b>{product.year}</b>{fa ? " سال گزارش‌شده" : " reported year"}</span><span>Cell Tech Pharmed</span></div>
+      </article>)}
+    </section>
+    <p className="intel-disclaimer">{fa
+      ? "مقاله داوری‌شده ۲۰۲۳ چهار محصول را به‌عنوان محصولات دارای مجوز IFDA و گواهی GMP گزارش کرده و ثبت ReColorCell در دسامبر ۲۰۲۱ را شرح می‌دهد. این اطلاعات تاریخی است؛ وضعیت فعلی مجوز، تولید و عرضه باید از IFDA و سازنده استعلام شود."
+      : "A 2023 peer-reviewed paper reported four products as IFDA-authorized and GMP-certified, and described ReColorCell's December 2021 listing. This is historical evidence; current authorization, manufacturing and marketing status must be reconfirmed with IFDA and the manufacturer."}
+      {" "}<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10105295/" target="_blank" rel="noreferrer">{fa ? "مشاهده مقاله منبع ↗" : "Read source paper ↗"}</a>
+    </p>
+    <p className="intel-disclaimer">{fa
+      ? "منابع علمی به چارچوب‌های ملی درباره ساخت سلول‌درمانی، کنترل کیفیت، حمل‌ونقل، ذخیره‌سازی و ردیابی اشاره می‌کنند. برای تصمیم حقوقی یا ثبت محصول، متن جاری و ابلاغ‌شده مقررات را از مرجع رسمی دریافت کنید."
+      : "Published literature describes national guidance on cell manufacturing, quality control, transport, storage and traceability. For legal or registration decisions, obtain the current promulgated rules from the competent authority."}
+      {" "}<a href="https://pubmed.ncbi.nlm.nih.gov/28846019/" target="_blank" rel="noreferrer">{fa ? "مقاله دستورالعمل ساخت سلول‌درمانی (۲۰۱۷) ↗" : "Cell therapy manufacturing guideline paper (2017) ↗"}</a>
+    </p>
+
     <p className="intel-disclaimer">{fa
       ? "روش‌شناسی: رکوردها از ClinicalTrials.gov و بر اساس درج ایران در مکان اجرای مطالعه بازیابی می‌شوند. پوشش به جست‌وجو و داده‌های ثبت‌شده وابسته است و لزوماً همه مطالعات IRCT یا پروژه‌های داخلی را شامل نمی‌شود. وضعیت مطالعه و اطلاعات آن باید در منبع اصلی بررسی شود. این داشبورد شاخص سهم بازار، تأیید درمان یا اثربخشی بالینی نیست."
       : "Methodology: records are retrieved from ClinicalTrials.gov when Iran is listed as a study location. Coverage depends on registry indexing and does not necessarily include all IRCT-only or domestic projects. Verify status and details at the source. This dashboard is not a market-share measure, regulatory approval, or evidence of clinical efficacy."}</p>
