@@ -44,7 +44,7 @@ export const iranIndustryActors: IranIndustryActor[] = [
   {
     id: "royan-atmp-tdc",
     name: "Royan ATMP-TDC",
-    category: "manufacturer",
+    category: "manufacturer-and-service",
     scope: "cell-therapy",
     city: "Tehran",
     capabilities: ["Cell-based products", "Advanced therapy medicinal products"],
@@ -401,6 +401,57 @@ export const iranIndustryActors: IranIndustryActor[] = [
     "officialUrl": "https://www.sinacellco.com",
     "confidence": "historical",
     "caveat": "The review does not establish current product authorizations, live GMP scope, specific cell-therapy products or commercial availability."
+  },
+  {
+    "id": "abtinteb-fannavar",
+    "name": "Abtinteb Fannavar",
+    "category": "manufacturer-and-service",
+    "scope": "broader-tissue-engineering",
+    "city": "Tehran",
+    "capabilities": [
+      "Tissue-engineering equipment",
+      "Equipment-related services"
+    ],
+    "evidence": "Listed in both the commercial and service-provider tables of the 2025 peer-reviewed Iranian tissue-engineering inventory.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "http://abtinteb.ir",
+    "confidence": "historical",
+    "caveat": "The inventory does not identify a current equipment catalogue, validation status, service capacity or availability for GMP facilities."
+  },
+  {
+    "id": "histogentex-mana",
+    "name": "Histogentex Mana",
+    "category": "manufacturer-and-service",
+    "scope": "broader-tissue-engineering",
+    "city": "Yazd",
+    "capabilities": [
+      "Cell-related services (review classification)",
+      "Cell / equipment category"
+    ],
+    "evidence": "Listed in both the commercial and service-provider tables of the peer-reviewed inventory, with cells/equipment classifications.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://histogentex.com",
+    "confidence": "historical",
+    "caveat": "The review does not identify the exact current service scope, cell-processing capability, product authorization or operational status."
+  },
+  {
+    "id": "nanofanavaran-khavar",
+    "name": "Nanofanavaran Khavar",
+    "category": "manufacturer-and-service",
+    "scope": "broader-tissue-engineering",
+    "city": "Tehran",
+    "capabilities": [
+      "Equipment-related services",
+      "Biomaterials / equipment category"
+    ],
+    "evidence": "Listed in both the commercial and service-provider tables of the 2025 peer-reviewed inventory.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "http://nanokhavar.com/",
+    "confidence": "historical",
+    "caveat": "Historical classification only; current equipment models, service scope, certifications and delivery capacity are not verified."
   }
 ];
 
