@@ -118,15 +118,15 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
     </section>
     <section className="company-grid">
       {[
-        {name:"RenuDermCell",cell:fa?"فیبروبلاست درمال اتولوگ":"Autologous dermal fibroblasts",year:"2018"},
+        {name:"RenuDermCell",cell:fa?"فیبروبلاست درمال اتولوگ":"Autologous dermal fibroblasts",timeline:fa?"مجوز و GMP: ۲۰۱۸":"IFDA authorization / GMP: 2018"},
         {name:"MesestroCell",cell:fa?"سلول‌های استرومایی مزانشیمی مشتق از مغز استخوان اتولوگ":"Autologous bone-marrow-derived MSCs",year:"2018"},
-        {name:"ReColorCell",cell:fa?"ملانوسیت–کراتینوسیت اتولوگ":"Autologous melanocyte–keratinocyte cells",year:"2021"},
-        {name:"WhartoCell",cell:fa?"سلول‌های مزانشیمی آلوژنیک مشتق از ژله وارتون بند ناف":"Allogeneic Wharton's jelly-derived MSCs",year:"2020"},
+        {name:"ReColorCell",cell:fa?"ملانوسیت–کراتینوسیت اتولوگ":"Autologous melanocyte–keratinocyte cells",timeline:fa?"مجوز و GMP: ۲۰۱۸؛ ثبت در IDL: ۲۰۲۱":"IFDA authorization / GMP: 2018; IDL listing: 2021"},
+        {name:"WhartoCell",cell:fa?"سلول‌های مزانشیمی آلوژنیک مشتق از ژله وارتون بند ناف":"Allogeneic Wharton's jelly-derived MSCs",timeline:fa?"مجوز و GMP: ۲۰۲۰":"IFDA authorization / GMP: 2020"},
       ].map(product=><article className="company-card" key={product.name}>
         <p className="eyebrow">{fa ? "محصول سلولی" : "CELL-BASED PRODUCT"}</p>
         <h3>{product.name}</h3>
         <p className="company-latest">{product.cell}</p>
-        <div className="company-metrics"><span><b>{product.year}</b>{fa ? " سال گزارش‌شده" : " reported year"}</span><span>Cell Tech Pharmed</span></div>
+        <div className="company-metrics"><span><b>{product.timeline}</b></span><span>Cell Tech Pharmed</span></div>
       </article>)}
     </section>
     <p className="intel-disclaimer">{fa
