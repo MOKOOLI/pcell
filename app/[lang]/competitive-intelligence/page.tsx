@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getPipelineStudies, getRecentTrialChanges } from "@/lib/intelligence";
+import CompetitorWatchlist from "@/components/CompetitorWatchlist";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const [studies, changes] = await Promise.all([getPipelineStudies(), getRecentTrialChanges()]);
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
+  const watchlistCompanies = [...new Set(studies.map((study) => study.company?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b));
   type Portfolio = {
     records: typeof studies;
     modalities: Map<string, number>;
@@ -118,6 +120,8 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
       <div><span>{fa ? "حامیان اصلی دارای نام" : "Named lead sponsors"}</span><strong>{nf.format(named.length)}</strong></div>
       <div><span>{fa ? "مطالعات با وضعیت فعال جذب" : "Currently recruiting / active"}</span><strong>{nf.format(activeRecords)}</strong></div>
     </section>
+
+    <CompetitorWatchlist companies={watchlistCompanies} changes={changes} lang={fa ? "fa" : "en"} />
 
     <section style={{ margin: "18px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.48)" }}>
       <div className="intel-section-head" style={{ marginBottom: 12 }}>
