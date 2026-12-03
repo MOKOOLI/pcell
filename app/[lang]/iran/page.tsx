@@ -5,6 +5,7 @@ import { getIranPipelineStudies } from "@/lib/intelligence";
 import IranOpportunityRadar from "@/components/IranOpportunityRadar";
 import IranIndustryRegistry from "@/components/IranIndustryRegistry";
 import IranBuyerDueDiligence from "@/components/IranBuyerDueDiligence";
+import IranActorComparator from "@/components/IranActorComparator";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -57,6 +58,8 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
     <IranOpportunityRadar studies={studies} fa={fa} />
 
     <IranIndustryRegistry fa={fa} />
+
+    <IranActorComparator fa={fa} />
 
     <IranBuyerDueDiligence fa={fa} />
 
