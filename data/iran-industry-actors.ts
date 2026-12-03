@@ -2,7 +2,7 @@ export type IranIndustryActor = {
   id: string;
   name: string;
   nameFa?: string;
-  category: "manufacturer" | "research" | "service" | "trial-sponsor" | "manufacturer-and-service" | "research-and-service";
+  category: "manufacturer" | "research" | "service" | "trial-sponsor" | "manufacturer-and-service" | "research-and-service" | "equipment-provider" | "biomaterials-provider" | "cell-product-developer";
   scope: "cell-therapy" | "broader-tissue-engineering";
   city?: string;
   capabilities: string[];
@@ -289,6 +289,118 @@ export const iranIndustryActors: IranIndustryActor[] = [
     "officialUrl": "https://sadrabiolab.ir/",
     "confidence": "historical",
     "caveat": "The directory does not establish the exact service, current operating status, clinical scope or product authorization."
+  },
+  {
+    "id": "alborz-tissue-science",
+    "name": "Alborz Tissue Science",
+    "category": "biomaterials-provider",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Tissue-engineering biomaterials",
+      "Clinical-use sector classification"
+    ],
+    "evidence": "Listed in the 2025 peer-reviewed Iranian sector inventory as a commercial biomaterials company; historical standards are reported in the article.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://ats-bio.com",
+    "confidence": "historical",
+    "caveat": "Historical inventory only. Current AATB/GMP/GTP status, product range, approvals, manufacturing capacity and commercial availability require direct verification."
+  },
+  {
+    "id": "anacell",
+    "name": "Anacell",
+    "category": "equipment-provider",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Laboratory materials",
+      "Research-sector supplies"
+    ],
+    "evidence": "Listed in the 2025 peer-reviewed inventory among commercial tissue-engineering entities with a laboratory-materials category.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://www.anacelltec.com/",
+    "confidence": "historical",
+    "caveat": "The inventory does not establish a current catalogue, cleanroom suitability, validation package or regulatory grade of any item."
+  },
+  {
+    "id": "asian-nanostructures-technology",
+    "name": "Asian Nanostructures Technology",
+    "category": "equipment-provider",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Tissue-engineering equipment",
+      "Research / industrial sector"
+    ],
+    "evidence": "Listed in the commercial-company table of the peer-reviewed inventory with an equipment category.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "http://anstco.co/",
+    "confidence": "historical",
+    "caveat": "No current equipment catalogue, installation base, qualification documents or service-level terms are confirmed by the review."
+  },
+  {
+    "id": "azma-cell-aria",
+    "name": "Azma Cell Aria",
+    "category": "equipment-provider",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Research / clinical equipment"
+    ],
+    "evidence": "Listed in the 2025 peer-reviewed commercial inventory with an equipment category.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://azmacell.com/",
+    "confidence": "historical",
+    "caveat": "Historical category evidence only; current equipment models, service coverage, validation and suitability for GMP environments are unverified."
+  },
+  {
+    "id": "fanavaran-nano-meghyas",
+    "name": "Fanavaran Nano Meghyas (FNM)",
+    "category": "equipment-provider",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Nanofiber production lines",
+      "Electrospinning equipment",
+      "Filters and biomaterials"
+    ],
+    "evidence": "The peer-reviewed inventory lists FNM in equipment/biomaterials; the article's narrative describes nanofiber production lines and electrospinning equipment.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "http://fnm.ir",
+    "confidence": "historical",
+    "caveat": "The review's standards and capabilities are historical source-reported information, not current certification or a verified product qualification record."
+  },
+  {
+    "id": "iranian-tissue-product",
+    "name": "Iranian Tissue Product (ITP)",
+    "category": "biomaterials-provider",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Human tissue-derived biomaterials",
+      "Tissue products for clinical sector"
+    ],
+    "evidence": "Listed in the 2025 peer-reviewed inventory as a commercial biomaterials entity; the review reports historical ISO 13485/AATB entries.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://www.regen.ir",
+    "confidence": "historical",
+    "caveat": "Do not infer a current certificate, tissue bank authorization, product-specific release status or procurement availability from the historical review."
+  },
+  {
+    "id": "sina-cell",
+    "name": "Sina Cell",
+    "category": "cell-product-developer",
+    "scope": "broader-tissue-engineering",
+    "capabilities": [
+      "Cells and biomaterials",
+      "Research / clinical sector classification"
+    ],
+    "evidence": "Listed in the 2025 peer-reviewed commercial inventory in the cells/biomaterials category; the article reports a historical GMP entry.",
+    "evidenceLevel": "peer-reviewed-inventory",
+    "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11992919/",
+    "officialUrl": "https://www.sinacellco.com",
+    "confidence": "historical",
+    "caveat": "The review does not establish current product authorizations, live GMP scope, specific cell-therapy products or commercial availability."
   }
 ];
 
