@@ -79,7 +79,7 @@ export async function getRecentTrialChanges(): Promise<TrialChangeEvent[]> {
     const rows = await sql()`
       SELECT id, external_id, original_url, company, source_name, field_name,
         old_value, new_value, detected_at
-      FROM trial_change_events
+      FROM trial_field_change_events
       ORDER BY detected_at DESC
       LIMIT 100
     `;
