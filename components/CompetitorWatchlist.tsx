@@ -146,6 +146,5 @@ function formatDetectedAt(value: string, lang: "fa" | "en") {
   return new Intl.DateTimeFormat(lang === "fa" ? "fa-IR-u-ca-persian" : "en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "UTC",
   }).format(date);
 }
