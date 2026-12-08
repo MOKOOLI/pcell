@@ -108,8 +108,8 @@ def save(items, update_existing=False):
 
 def story_candidate_tag(title):
     """Return a stable title-only grouping hint; never treat it as proof of identity."""
-    normalized = re.sub(r"[^\\w]+", " ", (title or "").casefold(), flags=re.UNICODE)
-    normalized = re.sub(r"\\s+", " ", normalized).strip()
+    normalized = re.sub(r"[^\w]+", " ", (title or "").casefold(), flags=re.UNICODE)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
     if not normalized:
         return None
     digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
