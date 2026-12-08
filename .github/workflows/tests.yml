@@ -1,7 +1,7 @@
 name: Collector tests
 on:
   push:
-    branches: [main, pcell-preview]
+    branches: [main, pcell-preview, "feat/**"]
     paths:
       - 'collectors/**'
       - 'tests/**'
