@@ -47,7 +47,11 @@ def run():
                     continue
                 published = entry.get("published_parsed") or entry.get("updated_parsed")
                 published_at = datetime.fromtimestamp(time.mktime(published)) if published else None
-                event = classify_events(title + " " + summary)\n                tags = ["global-radar", domain, signal["importance"]]\n                tags += ["event:" + name for name in event["event_types"]]\n                if event["breaking_candidate"]:\n                    tags.append("breaking-candidate")
+                event = classify_events(title + " " + summary)
+                tags = ["global-radar", domain, signal["importance"]]
+                tags += ["event:" + name for name in event["event_types"]]
+                if event["breaking_candidate"]:
+                    tags.append("breaking-candidate")
                 if domain == "investment":
                     tags.append("investment-lead")
                 tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
