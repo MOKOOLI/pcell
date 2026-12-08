@@ -48,7 +48,10 @@ def run():
                 published = entry.get("published_parsed") or entry.get("updated_parsed")
                 published_at = datetime.fromtimestamp(time.mktime(published)) if published else None
                 event = classify_events(title + " " + summary)
-                tags = ["global-radar", domain, signal["importance"]]\n                candidate_tag = story_candidate_tag(title)\n                if candidate_tag:\n                    tags.append(candidate_tag)
+                tags = ["global-radar", domain, signal["importance"]]
+                candidate_tag = story_candidate_tag(title)
+                if candidate_tag:
+                    tags.append(candidate_tag)
                 tags += ["event:" + name for name in event["event_types"]]
                 if event["breaking_candidate"]:
                     tags.append("breaking-candidate")
