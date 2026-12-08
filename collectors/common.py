@@ -24,8 +24,12 @@ def relevant(text):
 
 
 def _event_value(value):
-    """Normalize DB dates and other values before JSONB comparison/storage."""
-    return value.isoformat() if value is not None and hasattr(value, "isoformat") else value
+    """Normalize dates and unordered registry arrays before comparison/storage."""
+    if value is not None and hasattr(value, "isoformat"):
+        return value.isoformat()
+    if isinstance(value, list):
+        return sorted(value)
+    return value
 
 
 def trial_field_changes(previous, item):
