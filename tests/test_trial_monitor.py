@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
 from trial_monitor import canonical, fingerprint
-from common import trial_field_changes
+from common import trial_field_changes, should_record_trial_changes
 
 
 class TrialFingerprintTests(unittest.TestCase):
@@ -62,6 +62,11 @@ class TrialFieldChangeTests(unittest.TestCase):
         )
         self.assertEqual(changes[0]["old_value"], "2025-01-01")
         self.assertEqual(changes[0]["new_value"], "2025-02-01")
+
+    def test_changes_are_recorded_only_for_existing_rows_that_will_be_updated(self):
+        self.assertTrue(should_record_trial_changes(True, True))
+        self.assertFalse(should_record_trial_changes(False, True))
+        self.assertFalse(should_record_trial_changes(True, False))
 
 
 if __name__ == "__main__":
