@@ -43,6 +43,18 @@ def run():
            ON trial_field_change_events(detected_at DESC)""",
         """CREATE INDEX IF NOT EXISTS idx_trial_field_change_events_external_id_detected_at
            ON trial_field_change_events(external_id, detected_at DESC)""",
+        """CREATE TABLE IF NOT EXISTS story_evidence_groups (
+           candidate_key TEXT PRIMARY KEY,
+           headline TEXT NOT NULL,
+           evidence_count INTEGER NOT NULL DEFAULT 0,
+           distinct_sources INTEGER NOT NULL DEFAULT 0,
+           primary_count INTEGER NOT NULL DEFAULT 0,
+           research_count INTEGER NOT NULL DEFAULT 0,
+           secondary_count INTEGER NOT NULL DEFAULT 0,
+           verification_status TEXT NOT NULL DEFAULT 'unverified',
+           evidence JSONB NOT NULL DEFAULT '[]'::jsonb,
+           refreshed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
