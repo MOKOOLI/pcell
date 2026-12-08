@@ -48,7 +48,11 @@ def run():
                 if filt and not relevant(title + " " + sm):
                     continue
                 pp = e.get("published_parsed") or e.get("updated_parsed")
-                tags = [typ, "company-monitor"] if typ == "company" else [typ]\n                candidate_tag = story_candidate_tag(title) if typ in {"news", "journal"} else None\n                if candidate_tag:\n                    tags.append(candidate_tag)\n                items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
+                tags = [typ, "company-monitor"] if typ == "company" else [typ]
+                candidate_tag = story_candidate_tag(title) if typ in {"news", "journal"} else None
+                if candidate_tag:
+                    tags.append(candidate_tag)
+                items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
                     "source_name": name, "source_type": typ, "company": company, "tags": tags,
                     "published_at": datetime.fromtimestamp(time.mktime(pp)) if pp else None})
             n = save(items); total += n
