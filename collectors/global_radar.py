@@ -52,7 +52,7 @@ def run():
                 candidate_tag = story_candidate_tag(title)
                 if candidate_tag:
                     tags.append(candidate_tag)
-                tags.append("evidence-tier:" + source_evidence_tier(link, "news", source))
+                tags.append("evidence-tier:" + source_evidence_tier((entry.get("source") or {}).get("href") or link, "news", source))
                 tags += ["event:" + name for name in event["event_types"]]
                 if event["breaking_candidate"]:
                     tags.append("breaking-candidate")
