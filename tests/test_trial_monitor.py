@@ -64,5 +64,5 @@ class TrialFieldChangeTests(unittest.TestCase):
         self.assertEqual(changes[0]["new_value"], "2025-02-01")
 
 
-if __a__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
