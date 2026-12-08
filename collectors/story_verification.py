@@ -5,7 +5,10 @@ is not counted as a publisher. This is source corroboration, not fact-checking.
 """
 import json
 from collections import defaultdict
-from common import conn
+try:
+    from .common import conn
+except ImportError:
+    from common import conn
 
 
 def summarize_group(records):
