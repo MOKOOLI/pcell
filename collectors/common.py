@@ -107,6 +107,15 @@ def save(items, update_existing=False):
         return cur.rowcount
 
 
+def source_host_tag(url):
+    """Expose the publisher host as a non-sensitive grouping tag."""
+    try:
+        host = (urlsplit(url or "").hostname or "").lower().removeprefix("www.")
+    except ValueError:
+        host = ""
+    return "publisher-host:" + host if host else "publisher-host:unknown"
+
+
 def source_evidence_tier(url, source_type=None, source_name=None):
     """Classify source provenance from its observed host; never infer verification."""
     try:
