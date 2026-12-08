@@ -1,7 +1,7 @@
 name: Collect
 on:
   push:
-    branches: [main, feat/global-intelligence-v2]
+    branches: [main, feat/global-intelligence-v2, feat/competitive-pipeline-intelligence]
     paths:
       - 'collectors/**'
       - '.github/workflows/collect.yml'
