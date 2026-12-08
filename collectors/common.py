@@ -1,4 +1,5 @@
 import os, re, json, hashlib, psycopg2, psycopg2.extras
+from urllib.parse import urlsplit
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
@@ -106,9 +107,48 @@ def save(items, update_existing=False):
         return cur.rowcount
 
 
+def source_evidence_tier(url, source_type=None, source_name=None):
+    """Classify source provenance from its observed host; never infer verification."""
+    try:
+        host = (urlsplit(url or "").hostname or "").lower().removeprefix("www.")
+    except ValueError:
+        host = ""
+    if not host:
+        return "unknown"
+    if host == "news.google.com":
+        return "aggregator"
+    official_hosts = (
+        "clinicaltrials.gov", "who.int", "fda.gov", "ema.europa.eu",
+        "pmda.go.jp", "tga.gov.au", "gov.uk", "gov.au", "gov.cn",
+        "gov.in", "gov.ir", "irct.ir",
+    )
+    if any(host == item or host.endswith("." + item) for item in official_hosts):
+        return "primary"
+    if host.endswith(".gov") or host.endswith(".gov.uk") or host.endswith(".go.jp"):
+        return "primary"
+    research_hosts = (
+        "biorxiv.org", "medrxiv.org", "pubmed.ncbi.nlm.nih.gov",
+        "europepmc.org", "ebi.ac.uk",
+    )
+    if any(host == item or host.endswith("." + item) for item in research_hosts):
+        return "research"
+    media_hosts = (
+        "reuters.com", "statnews.com", "fiercebiotech.com", "endpts.com",
+        "biopharmadive.com", "theguardian.com", "bbc.com", "bbc.co.uk",
+        "nature.com",
+    )
+    if any(host == item or host.endswith("." + item) for item in media_hosts):
+        return "secondary"
+    return "unknown"
+
+
 def story_candidate_tag(title):
-    """Return a stable title-only grouping hint; never treat it as proof of identity."""
-    normalized = re.sub(r"[^\w]+", " ", (title or "").casefold(), flags=re.UNICODE)
+    """Create a conservative headline grouping hint, not a confirmed event ID."""
+    import unicodedata
+    normalized = unicodedata.normalize("NFKC", title or "").casefold()
+    # Syndicated headlines often append the publisher after a separator.
+    normalized = re.split(r"\s+(?:[-|–—]|::)\s+", normalized, maxsplit=1)[0]
+    normalized = re.sub(r"[^\w]+", " ", normalized, flags=re.UNICODE)
     normalized = re.sub(r"\s+", " ", normalized).strip()
     if not normalized:
         return None
