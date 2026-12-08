@@ -126,6 +126,7 @@ export default function CompetitorWatchlist({
               {relevantChanges.map((event) => <article key={event.id} style={{ borderTop: "1px solid rgba(153,183,197,.12)", paddingTop: 9, display: "grid", gap: 4 }}>
                 <strong style={{ color: "#e1edf0", fontSize: ".76rem" }}>{event.company} · {fieldLabel[event.field_name] || event.field_name}</strong>
                 <span style={{ color: "#aebfc8", fontSize: ".7rem" }}>{compact(event.old_value)} <span style={{ color: "#58e0c2" }}>→</span> {compact(event.new_value)}</span>
+                <span style={{ color: "#8199a6", fontSize: ".64rem" }}>{event.source_name || "ClinicalTrials.gov"} · {formatDetectedAt(event.detected_at, lang)}</span>
                 <a href={event.original_url} target="_blank" rel="noopener noreferrer" style={{ color: "#78d8c6", fontSize: ".67rem", width: "fit-content" }}>{event.external_id} · {fa ? "منبع اصلی" : "Source record"}</a>
               </article>)}
             </div>}
@@ -137,4 +138,14 @@ export default function CompetitorWatchlist({
 
 function nf(value: number, lang: "fa" | "en") {
   return new Intl.NumberFormat(lang === "fa" ? "fa-IR" : "en-US").format(value);
+}
+
+function formatDetectedAt(value: string, lang: "fa" | "en") {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return lang === "fa" ? "زمان ثبت نامشخص" : "Detection time unavailable";
+  return new Intl.DateTimeFormat(lang === "fa" ? "fa-IR-u-ca-persian" : "en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(date);
 }
