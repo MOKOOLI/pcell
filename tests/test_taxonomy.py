@@ -14,7 +14,19 @@ class TaxonomyTests(unittest.TestCase):
         self.assertIn("MSC", result["technologies"])
         self.assertIn("NK", result["technologies"])
 
-    def test_detects_breaking_candidate_events(self):\n        result = classify_events("FDA places CAR-T clinical trial on clinical hold after safety signal")\n        self.assertTrue(result["breaking_candidate"])\n        self.assertIn("clinical-hold", result["event_types"])\n        self.assertIn("safety-signal", result["event_types"])\n\n    def test_detects_financing_and_manufacturing_without_breaking_flag(self):\n        result = classify_events("Company announces Series B financing and new GMP manufacturing facility")\n        self.assertIn("financing-or-ma", result["event_types"])\n        self.assertIn("manufacturing", result["event_types"])\n        self.assertFalse(result["breaking_candidate"])\n\n    def test_rejects_unrelated_cell_mentions(self):
+    def test_detects_breaking_candidate_events(self):
+        result = classify_events("FDA places CAR-T clinical trial on clinical hold after safety signal")
+        self.assertTrue(result["breaking_candidate"])
+        self.assertIn("clinical-hold", result["event_types"])
+        self.assertIn("safety-signal", result["event_types"])
+
+    def test_detects_financing_and_manufacturing_without_breaking_flag(self):
+        result = classify_events("Company announces Series B financing and new GMP manufacturing facility")
+        self.assertIn("financing-or-ma", result["event_types"])
+        self.assertIn("manufacturing", result["event_types"])
+        self.assertFalse(result["breaking_candidate"])
+
+    def test_rejects_unrelated_cell_mentions(self):
         self.assertFalse(classify("New mobile cell phone network announced")["relevant"])
 
 if __name__ == "__main__":
