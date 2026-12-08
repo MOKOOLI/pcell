@@ -15,7 +15,7 @@ def conn():
 
 
 def clean(t):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
+    return re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
 
 
 def relevant(text):
@@ -45,6 +45,11 @@ def trial_field_changes(previous, item):
                 "new_value": new_value,
             })
     return changes
+
+
+def should_record_trial_changes(update_existing, previous_exists):
+    """Only emit change events when the corresponding upsert will update a row."""
+    return bool(update_existing and previous_exists)
 
 
 def save(items, update_existing=False):
@@ -82,7 +87,7 @@ def save(items, update_existing=False):
                 (item["original_url"],)
             )
             previous_row = cur.fetchone()
-            if previous_row:
+            if should_record_trial_changes(update_existing, previous_row is not None):
                 previous = dict(zip(("external_id",) + TRIAL_CHANGE_FIELDS, previous_row))
                 for change in trial_field_changes(previous, item):
                     cur.execute(
