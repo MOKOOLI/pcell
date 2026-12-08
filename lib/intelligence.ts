@@ -91,17 +91,22 @@ export type TrialChangeEvent = {
   detected_at: string;
 };
 
-export async function getRecentTrialChanges(): Promise<TrialChangeEvent[]> {
+export type TrialChangeFeed = { events: TrialChangeEvent[]; available: boolean };
+
+export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
   try {
     const rows = await sql()`
       SELECT id, external_id, original_url, company, source_name, field_name,
         old_value, new_value, detected_at
       FROM trial_field_change_events
-      ORDER BY detected_at DESC
+      ORDER BY detected_at DESC, id DESC
       LIMIT 100
     `;
-    return rows as TrialChangeEvent[];
-  } catch { return []; }
+    return { events: rows as TrialChangeEvent[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load trial field-change history", error);
+    return { events: [], available: false };
+  }
 }
 
 export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
