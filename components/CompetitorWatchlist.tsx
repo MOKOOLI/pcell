@@ -7,6 +7,7 @@ type Change = {
   external_id: string;
   original_url: string;
   company: string | null;
+  source_name: string | null;
   field_name: string;
   old_value: unknown;
   new_value: unknown;
