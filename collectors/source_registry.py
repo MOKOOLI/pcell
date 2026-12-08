@@ -3,7 +3,6 @@
 A catalogued homepage is not represented as a live feed. Only endpoints that
 return parseable RSS/Atom entries are marked connected.
 """
-from datetime import datetime, timezone
 import feedparser
 import requests
 from common import conn
@@ -22,7 +21,7 @@ SOURCES = [
     {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products","mode":"http"},
     {"key":"ema-atmp","name":"European Medicines Agency — ATMP","country":"European Union","language":"en","kind":"regulator","url":"https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview","mode":"http"},
     {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
-    {"key":"who-ict rp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
+    {"key":"who-ictrp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
     {"key":"irct","name":"Iranian Registry of Clinical Trials","country":"Iran","language":"fa/en","kind":"trial-registry","url":"https://irct.behdasht.gov.ir/","mode":"http"},
     {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"http"},
     {"key":"epo-ops","name":"European Patent Office","country":"Europe / Global","language":"en","kind":"patents","url":"https://www.epo.org/en/searching-for-patents/technical/espacenet","mode":"http"},
