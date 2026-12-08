@@ -1,0 +1,50 @@
+import unittest
+
+from collectors.common import source_evidence_tier, story_candidate_tag
+
+
+class SourceProvenanceTests(unittest.TestCase):
+    def test_official_regulator_is_primary(self):
+        self.assertEqual(
+            source_evidence_tier("https://www.fda.gov/vaccines-blood-biologics"),
+            "primary",
+        )
+
+    def test_trial_registry_is_primary(self):
+        self.assertEqual(
+            source_evidence_tier("https://clinicaltrials.gov/api/v2/studies"),
+            "primary",
+        )
+
+    def test_preprint_repository_is_research(self):
+        self.assertEqual(
+            source_evidence_tier("https://www.biorxiv.org/content/10.1101/example"),
+            "research",
+        )
+
+    def test_known_media_is_secondary(self):
+        self.assertEqual(
+            source_evidence_tier("https://www.reuters.com/business/healthcare"),
+            "secondary",
+        )
+
+    def test_news_aggregator_is_not_primary_evidence(self):
+        self.assertEqual(
+            source_evidence_tier("https://news.google.com/rss/articles/example"),
+            "aggregator",
+        )
+
+    def test_unrecognized_host_stays_unknown(self):
+        self.assertEqual(source_evidence_tier("https://example.org/story"), "unknown")
+
+    def test_syndicated_publisher_suffix_groups_same_headline(self):
+        first = story_candidate_tag("Company announces Phase 2 CAR-T results")
+        second = story_candidate_tag("Company announces Phase 2 CAR-T results - Reuters")
+        self.assertEqual(first, second)
+
+    def test_empty_headline_has_no_grouping_tag(self):
+        self.assertIsNone(story_candidate_tag("  "))
+
+
+if __name__ == "__main__":
+    unittest.main()
