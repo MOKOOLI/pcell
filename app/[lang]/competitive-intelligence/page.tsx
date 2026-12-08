@@ -44,7 +44,8 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
-  const [studies, changes] = await Promise.all([getPipelineStudies(), getRecentTrialChanges()]);
+  const [studies, changeFeed] = await Promise.all([getPipelineStudies(), getRecentTrialChanges()]);
+  const changes = changeFeed.events;
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const watchlistCompanies = [...new Set(studies.map((study) => study.company?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b));
   type Portfolio = {
@@ -121,14 +122,14 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
       <div><span>{fa ? "مطالعات با وضعیت فعال جذب" : "Currently recruiting / active"}</span><strong>{nf.format(activeRecords)}</strong></div>
     </section>
 
-    <CompetitorWatchlist companies={watchlistCompanies} changes={changes} lang={fa ? "fa" : "en"} />
+    <CompetitorWatchlist companies={watchlistCompanies} changes={changes} changesAvailable={changeFeed.available} lang={fa ? "fa" : "en"} />
 
     <section style={{ margin: "18px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.48)" }}>
       <div className="intel-section-head" style={{ marginBottom: 12 }}>
         <div><p className="eyebrow">REGISTRY CHANGE MONITOR</p><h2>{fa ? "پایش تغییرات رقبا و مطالعات" : "Competitor & trial change monitor"}</h2></div>
         <span>{fa ? "۱۰۰ تغییر اخیر ثبت‌شده" : "Latest 100 detected changes"}</span>
       </div>
-      {changes.length === 0 ? <p style={{ color: "#91a8b5", fontSize: ".76rem", margin: 0 }}>{fa ? "هنوز رویداد تغییری ثبت نشده است. تاریخچه از اجرای بعدی گردآورنده پس از استقرار نسخه پایش آغاز می‌شود؛ داده‌های قبلی به‌صورت گذشته‌نگر حدس زده نمی‌شوند." : "No change events have been recorded yet. History begins with the first collector run after the change-monitor version is deployed; earlier changes are not inferred retrospectively."}</p> :
+      {!changeFeed.available ? <p role="status" style={{ color: "#e6bd83", fontSize: ".76rem", margin: 0 }}>{fa ? "تاریخچه تغییرات در حال حاضر قابل بارگذاری نیست؛ لطفاً بعداً دوباره تلاش کنید." : "Change history is temporarily unavailable. Please try again later."}</p> : changes.length === 0 ? <p style={{ color: "#91a8b5", fontSize: ".76rem", margin: 0 }}>{fa ? "هنوز رویداد تغییری ثبت نشده است. تاریخچه از اجرای بعدی گردآورنده پس از استقرار نسخه پایش آغاز می‌شود؛ داده‌های قبلی به‌صورت گذشته‌نگر حدس زده نمی‌شوند." : "No change events have been recorded yet. History begins with the first collector run after the change-monitor version is deployed; earlier changes are not inferred retrospectively."}</p> :
         <div style={{ display: "grid", gap: 9 }}>
           {changes.map((event) => {
             const fieldLabels: Record<string, string> = {
