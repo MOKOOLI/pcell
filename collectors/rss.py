@@ -1,6 +1,6 @@
 import feedparser, time
 from datetime import datetime
-from common import save, clean, relevant, story_candidate_tag
+from common import save, clean, relevant, story_candidate_tag, source_evidence_tier
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 FEEDS = [
@@ -52,6 +52,7 @@ def run():
                 candidate_tag = story_candidate_tag(title) if typ in {"news", "journal"} else None
                 if candidate_tag:
                     tags.append(candidate_tag)
+                tags.append("evidence-tier:" + source_evidence_tier(e.get("link"), typ, name))
                 items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
                     "source_name": name, "source_type": typ, "company": company, "tags": tags,
                     "published_at": datetime.fromtimestamp(time.mktime(pp)) if pp else None})
