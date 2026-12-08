@@ -1,4 +1,4 @@
-import os, re, json, psycopg2, psycopg2.extras
+import os, re, json, hashlib, psycopg2, psycopg2.extras
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
@@ -104,3 +104,13 @@ def save(items, update_existing=False):
                     )
         psycopg2.extras.execute_values(cur, sql, rows)
         return cur.rowcount
+
+
+def story_candidate_tag(title):
+    """Return a stable title-only grouping hint; never treat it as proof of identity."""
+    normalized = re.sub(r"[^\\w]+", " ", (title or "").casefold(), flags=re.UNICODE)
+    normalized = re.sub(r"\\s+", " ", normalized).strip()
+    if not normalized:
+        return None
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+    return "story-candidate:" + digest
