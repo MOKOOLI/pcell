@@ -16,10 +16,12 @@ type Change = {
 export default function CompetitorWatchlist({
   companies,
   changes,
+  changesAvailable,
   lang,
 }: {
   companies: string[];
   changes: Change[];
+  changesAvailable: boolean;
   lang: "fa" | "en";
 }) {
   const fa = lang === "fa";
@@ -88,7 +90,7 @@ export default function CompetitorWatchlist({
         <div>
           <p className="eyebrow">PERSONAL COMPETITOR WATCHLIST</p>
           <h2 style={{ margin: "4px 0 6px", color: "#e5f1f4" }}>{fa ? "فهرست پایش اختصاصی رقبا" : "Your competitor watchlist"}</h2>
-          <p style={{ margin: 0, color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "شرکت‌های موردنظر را انتخاب کنید تا تغییرات ثبت‌شده آن‌ها در همین صفحه فیلتر شود." : "Select organizations to focus the change feed on their detected registry updates."}</p>
+          <p style={{ margin: 0, color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "شرکت‌ها را انتخاب کنید تا تغییرات آن‌ها از میان ۱۰۰ رویداد اخیر کل سامانه فیلتر شود." : "Select organizations to focus on updates within the latest 100 system-wide events."}</p>
         </div>
         <strong style={{ color: "#58e0c2", fontSize: "1.1rem" }}>{selected.length} {fa ? "شرکت" : "tracked"}</strong>
       </div>
@@ -116,8 +118,10 @@ export default function CompetitorWatchlist({
         </div>
         {selected.length === 0
           ? <p style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "برای شروع، یک یا چند شرکت را انتخاب کنید." : "Choose one or more organizations to start monitoring."}</p>
-          : relevantChanges.length === 0
-            ? <p style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "برای شرکت‌های انتخاب‌شده هنوز تغییری در تاریخچه ثبت نشده است." : "No recorded changes for the selected organizations yet."}</p>
+          : !changesAvailable
+            ? <p role="status" style={{ color: "#e6bd83", fontSize: ".72rem" }}>{fa ? "تاریخچه تغییرات در دسترس نیست؛ بعداً دوباره تلاش کنید." : "Change history is unavailable; please try again later."}</p>
+            : relevantChanges.length === 0
+            ? <p style={{ color: "#91a8b5", fontSize: ".72rem" }}>{fa ? "در میان ۱۰۰ رویداد اخیر سامانه، تغییری برای شرکت‌های انتخاب‌شده وجود ندارد." : "No updates for the selected organizations appear in the latest 100 system-wide events."}</p>
             : <div style={{ display: "grid", gap: 9 }}>
               {relevantChanges.map((event) => <article key={event.id} style={{ borderTop: "1px solid rgba(153,183,197,.12)", paddingTop: 9, display: "grid", gap: 4 }}>
                 <strong style={{ color: "#e1edf0", fontSize: ".76rem" }}>{event.company} · {fieldLabel[event.field_name] || event.field_name}</strong>
@@ -126,7 +130,7 @@ export default function CompetitorWatchlist({
               </article>)}
             </div>}
       </div>
-      <p style={{ margin: "12px 0 0", color: "#8199a6", fontSize: ".64rem" }}>{fa ? "نسخه فعلی فهرست را فقط در مرورگر همین دستگاه ذخیره می‌کند؛ هنوز حساب سازمانی، همگام‌سازی بین کاربران یا ارسال ایمیل/اعلان فعال نیست." : "This MVP stores the list in this browser only. Organization-wide sync and email or push notifications are not enabled yet."}</p>
+      <p style={{ margin: "12px 0 0", color: "#8199a6", fontSize: ".64rem" }}>{fa ? "فهرست فقط در مرورگر همین دستگاه ذخیره می‌شود. فید از میان ۱۰۰ رویداد اخیر کل سامانه فیلتر می‌شود و همگام‌سازی سازمانی یا اعلان فعال نیست." : "This MVP stores the list in this browser only. The feed is filtered from the latest 100 system-wide events; organization-wide sync and notifications are not enabled."}</p>
     </section>
   );
 }
