@@ -1,0 +1,39 @@
+name: Global News Radar
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: pcell-global-news-radar
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  news-radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - run: pip install -r collectors/requirements.txt
+      - name: Validate isolated Preview database configuration
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::PCELL_PREVIEW_DATABASE_URL is missing. News collection is blocked to protect Production."
+            exit 2
+          fi
+      - name: Run global news discovery and source health checks
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: |
+          python -c "import migrations; migrations.run()"
+          python global_radar.py
+          python rss.py
+          python source_registry.py
