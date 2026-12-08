@@ -2,7 +2,7 @@
 import feedparser
 import time
 from datetime import datetime
-from common import save, clean, story_candidate_tag
+from common import save, clean, story_candidate_tag, source_evidence_tier
 from taxonomy import classify, classify_events
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
@@ -52,6 +52,7 @@ def run():
                 candidate_tag = story_candidate_tag(title)
                 if candidate_tag:
                     tags.append(candidate_tag)
+                tags.append("evidence-tier:" + source_evidence_tier(link, "news", source))
                 tags += ["event:" + name for name in event["event_types"]]
                 if event["breaking_candidate"]:
                     tags.append("breaking-candidate")
