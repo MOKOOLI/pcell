@@ -13,7 +13,11 @@ export async function GET(req: NextRequest) {
   }
   const target = new URL(`/${lang}/newsletter/confirm`, req.url);
   target.searchParams.set("token", token);
-  return NextResponse.redirect(target);
+  const response = NextResponse.redirect(target);
+  response.headers.set("Cache-Control", "no-store, max-age=0");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  return response;
 }
 
 export async function POST(req: NextRequest) {
