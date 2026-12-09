@@ -6,6 +6,18 @@ import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 
 export const revalidate = 600;
 
+const sourceLabel = (value: string, fa: boolean) => {
+ const labels: Record<string, [string, string]> = {
+  clinical_trial: ["کارآزمایی بالینی", "Clinical trial"],
+  regulatory: ["اطلاعات نظارتی", "Regulatory"],
+  company: ["اطلاعات شرکت", "Company update"],
+  news: ["خبر صنعتی", "Industry news"],
+  literature: ["مقاله علمی", "Scientific literature"],
+  patent: ["سند پتنت", "Patent record"],
+ };
+ return labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ");
+};
+
 export default async function CompanyDetail({params}:{params:Promise<{lang:string;slug:string}>}) {
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) notFound();
