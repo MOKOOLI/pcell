@@ -27,3 +27,7 @@ test("counts all three registry statuses as active", () => {
     assert.equal(isActiveTrialStatus(status), true);
   }
 });
+
+test("does not count not-yet-recruiting studies as active", () => {
+  assert.equal(isActiveTrialStatus("NOT_YET_RECRUITING"), false);
+});
