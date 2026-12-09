@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { NewsletterConfirm } from "@/components/NewsletterSignup";
 
+export const metadata = { robots: { index: false, follow: false, nocache: true } };
+
 export default async function ConfirmPage({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ token?: string }>;
