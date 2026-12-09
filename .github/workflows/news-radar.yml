@@ -37,3 +37,4 @@ jobs:
           python global_radar.py
           python rss.py
           python source_registry.py
+          python story_verification.py
