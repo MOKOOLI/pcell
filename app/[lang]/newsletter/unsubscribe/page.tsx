@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { langs, Lang } from "@/lib/i18n";
+import { NewsletterUnsubscribe } from "@/components/NewsletterSignup";
+
+export default async function UnsubscribePage({ params, searchParams }: {
+  params: Promise<{ lang: string }>;
+  searchParams: Promise<{ token?: string }>;
+}) {
+  const { lang } = await params;
+  const { token } = await searchParams;
+  if (!langs.includes(lang as Lang)) notFound();
+  const fa = lang === "fa";
+  const safeToken = typeof token === "string" && /^[A-Za-z0-9_-]{40,60}$/.test(token) ? token : "";
+  return <main className="intel-wrap newsletter-page" dir={fa ? "rtl" : "ltr"} lang={lang}>
+    <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
+      <p className="eyebrow">PCELL / SUBSCRIPTION PREFERENCES</p>
+      <h1>{fa ? "مدیریت عضویت خبرنامه" : "Manage your newsletter subscription"}</h1>
+    </div></header>
+    <section className="newsletter-panel"><div><h2>{fa ? "لغو دریافت خبرنامه" : "Unsubscribe from PCELL"}</h2>
+      <p>{fa ? "این اقدام پس از تأیید شما انجام می‌شود." : "Your subscription will be stopped after you confirm below."}</p></div>
+      <NewsletterUnsubscribe lang={lang as Lang} token={safeToken} />
+    </section>
+  </main>;
+}
