@@ -84,6 +84,7 @@ def parse_records(xml_text):
         app_id, pub_id = _document_ids(app_ref), _document_ids(pub_ref)
         app_number = app_id.get("doc-number")
         pub_number = pub_id.get("doc-number")
+        pub_date = pub_id.get("date")
         country = pub_id.get("country") or app_id.get("country") or "EP"
         kind = pub_id.get("kind") or "A1"
         if not title or not pub_number:
@@ -102,6 +103,10 @@ def parse_records(xml_text):
             filing_date = None
         if filing_date:
             filing_date = f"{filing_date[:4]}-{filing_date[4:6]}-{filing_date[6:8]}"
+        if pub_date and re.fullmatch(r"\\d{8}", pub_date):
+            pub_date = f"{pub_date[:4]}-{pub_date[4:6]}-{pub_date[6:8]}"
+        else:
+            pub_date = None
         publication_url = (
             "https://worldwide.espacenet.com/publicationDetails/biblio"
             f"?CC={country}&NR={pub_number}&KC={kind}"
@@ -117,10 +122,11 @@ def parse_records(xml_text):
             "original_url": publication_url,
             "source_name": "European Patent Office — Open Patent Services",
             "source_type": "patent",
-            "published_at": None,
+            "published_at": pub_date,
             "patent_number": pub_number,
             "patent_application_number": app_number,
             "patent_publication_number": pub_number,
+            "patent_publication_date": pub_date,
             "patent_filing_date": filing_date,
             "patent_applicant": applicant,
             "company": applicant,
