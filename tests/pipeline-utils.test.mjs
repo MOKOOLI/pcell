@@ -49,3 +49,7 @@ test("normalizes search values without changing non-string content semantics", (
   assert.equal(normalizeSearchValue("  CAR-T  "), "car-t");
   assert.equal(normalizeSearchValue(null), "");
 });
+
+test("searches the trial title case-insensitively", () => {
+  assert.equal(matchesTrialFilters({ title_en: "Autologous CAR T Study" }, { query: "car t" }), true);
+});
