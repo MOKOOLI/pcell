@@ -37,7 +37,7 @@ def build_coverage_report(records, sources):
         evidence = next((tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("evidence-tier:")), "not_tagged")
         evidence_counts[evidence] += 1
 
-        for field in ("title_en", "original_url", "source_name"):
+        for field in ("title_en", "original_url", "source_name", "published_at"):
             if not str(row.get(field) or "").strip():
                 missing[field] += 1
         if not tech_tags:
@@ -93,6 +93,19 @@ def build_coverage_report(records, sources):
         "provenance": {
             "evidence_tiers": dict(sorted(evidence_counts.items())),
             "sources_catalogued": len(source_rows),
+            "sources_checked": sum(1 for source in source_rows if source.get("last_checked_at") is not None),
+            "sources_with_successful_check": sum(1 for source in source_rows if source.get("last_success_at") is not None),
+            "source_check_details": [
+                {
+                    "source_key": str(source.get("source_key") or "unknown"),
+                    "status": str(source.get("connection_status") or "unknown"),
+                    "last_checked_at": source.get("last_checked_at"),
+                    "last_success_at": source.get("last_success_at"),
+                    "http_status": source.get("http_status"),
+                    "entries_seen": source.get("entries_seen"),
+                }
+                for source in source_rows
+            ],
             "source_connection_status": dict(sorted(status_counts.items())),
             "source_kinds_catalogued": dict(sorted(source_kinds.items())),
         },
@@ -109,14 +122,15 @@ def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("SET TRANSACTION READ ONLY")
         cur.execute("""
-            SELECT title_en, original_url, source_name, source_type, tags,
+            SELECT title_en, original_url, source_name, source_type, tags, published_at,
                    trial_phase, trial_status, external_id, countries
             FROM news_items
         """)
         record_columns = [item[0] for item in cur.description]
         records = [dict(zip(record_columns, row)) for row in cur.fetchall()]
         cur.execute("""
-            SELECT source_key, source_kind, connection_status
+            SELECT source_key, source_kind, connection_status, last_checked_at,
+                   last_success_at, http_status, entries_seen
             FROM intelligence_sources
         """)
         source_columns = [item[0] for item in cur.description]
