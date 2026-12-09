@@ -27,8 +27,8 @@ SOURCES = [
     {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
     {"key":"who-ictrp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
     {"key":"irct","name":"Iranian Registry of Clinical Trials","country":"Iran","language":"fa/en","kind":"trial-registry","url":"https://irct.behdasht.gov.ir/","mode":"http"},
-    {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"http"},
-    {"key":"epo-ops","name":"European Patent Office","country":"Europe / Global","language":"en","kind":"patents","url":"https://www.epo.org/en/searching-for-patents/technical/espacenet","mode":"http"},
+    {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE (manual search only)","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"manual_only"},
+    {"key":"epo-ops","name":"EPO Open Patent Services (credentialed API)","country":"Europe / Global","language":"en","kind":"patents","url":"https://ops.epo.org/3.2/rest-services/published-data/search/biblio","mode":"credentialed_api"},
 ]
 
 def run():
@@ -56,6 +56,22 @@ def run():
     checked = connected = 0
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
+        if s["mode"] in ("manual_only", "credentialed_api"):
+            error = (
+                "Automated queries prohibited by WIPO PATENTSCOPE terms; manual research only"
+                if s["mode"] == "manual_only"
+                else "Credentialed EPO OPS collector health is tracked separately"
+            )
+            with conn() as db, db.cursor() as cur:
+                cur.execute("""
+                  UPDATE intelligence_sources SET connection_status='catalogued',
+                    last_checked_at=now(), http_status=NULL, entries_seen=0,
+                    last_error=%s, updated_at=now()
+                  WHERE source_key=%s
+                """, (error, s["key"]))
+            checked += 1
+            print(f"source-health {s['key']}: catalogued; automated_probe=skipped; note={error}")
+            continue
         try:
             response = requests.get(s["url"], timeout=18, headers={"User-Agent":"PCELL-Global-Intelligence/1.1"})
             status = response.status_code
