@@ -1,0 +1,181 @@
+"""EPO Open Patent Services collector.
+
+Requires EPO_OPS_CONSUMER_KEY and EPO_OPS_CONSUMER_SECRET.
+Uses the official OAuth2 + OPS REST API; never scrapes Espacenet or PATENTSCOPE.
+Without credentials it skips safely.
+"""
+import os
+import re
+import xml.etree.ElementTree as ET
+
+import requests
+
+from common import clean, save
+
+TOKEN_URL = "https://ops.epo.org/3.2/auth/accesstoken"
+SEARCH_URL = "https://ops.epo.org/3.2/rest-services/published-data/search/biblio"
+TERMS = (
+    'ti="cell therapy"',
+    'ti="CAR-T"',
+    'ti="T cell therapy"',
+    'ti="stem cell"',
+    'ti="mesenchymal stem cell"',
+    'ti="induced pluripotent stem cell"',
+    'ti="natural killer cell"',
+    'ti="tissue engineered"',
+)
+
+
+def _local_name(tag):
+    return tag.rsplit("}", 1)[-1].split(":")[-1]
+
+
+def _first_text(node, name):
+    for child in node.iter():
+        if _local_name(child.tag) == name and child.text and child.text.strip():
+            return clean(child.text)
+    return None
+
+
+def _document_ids(reference):
+    result = {}
+    if reference is None:
+        return result
+    for node in reference.iter():
+        if _local_name(node.tag) != "document-id":
+            continue
+        values = {}
+        for child in node:
+            key = _local_name(child.tag)
+            if child.text and child.text.strip():
+                values[key] = child.text.strip()
+        if values:
+            result = values
+            if values.get("doc-number"):
+                break
+    return result
+
+
+def _modality_tags(title):
+    text = (title or "").casefold()
+    rules = (
+        ("CAR-T", ("car-t", "chimeric antigen receptor")),
+        ("TCR-T", ("tcr-t", "t cell receptor")),
+        ("NK", ("natural killer", "nk cell")),
+        ("MSC", ("mesenchymal stem cell",)),
+        ("iPSC", ("induced pluripotent", "ipsc")),
+        ("HSC", ("hematopoietic stem cell", "haematopoietic stem cell", "cord blood")),
+        ("TIL", ("tumor infiltrating lymphocyte", "tumour infiltrating lymphocyte", "til therapy")),
+        ("exosome", ("exosome", "extracellular vesicle")),
+        ("cell-manufacturing", ("cell processing", "cell manufacturing", "bioreactor")),
+    )
+    return ["tech:" + label for label, terms in rules if any(term in text for term in terms)]
+
+
+def parse_records(xml_text):
+    """Parse OPS bibliographic XML into PCELL patent candidates."""
+    root = ET.fromstring(xml_text)
+    items, seen = [], set()
+    for exchange_doc in (n for n in root.iter() if _local_name(n.tag) == "exchange-document"):
+        title = _first_text(exchange_doc, "invention-title")
+        biblio = next((n for n in exchange_doc.iter() if _local_name(n.tag) == "bibliographic-data"), exchange_doc)
+        app_ref = next((n for n in biblio.iter() if _local_name(n.tag) == "application-reference"), None)
+        pub_ref = next((n for n in biblio.iter() if _local_name(n.tag) == "publication-reference"), None)
+        app_id, pub_id = _document_ids(app_ref), _document_ids(pub_ref)
+        app_number = app_id.get("doc-number")
+        pub_number = pub_id.get("doc-number")
+        country = pub_id.get("country") or app_id.get("country") or "EP"
+        kind = pub_id.get("kind") or "A1"
+        if not title or not pub_number:
+            continue
+        unique = (country, pub_number, kind)
+        if unique in seen:
+            continue
+        seen.add(unique)
+        applicant = _first_text(biblio, "applicant")
+        if applicant is None:
+            applicant = _first_text(biblio, "name")
+        filing_date = None
+        if app_ref is not None:
+            filing_date = _first_text(app_ref, "date")
+        if filing_date and not re.fullmatch(r"\\d{8}", filing_date):
+            filing_date = None
+        if filing_date:
+            filing_date = f"{filing_date[:4]}-{filing_date[4:6]}-{filing_date[6:8]}"
+        publication_url = (
+            "https://worldwide.espacenet.com/publicationDetails/biblio"
+            f"?CC={country}&NR={pub_number}&KC={kind}"
+        )
+        labels = [f"Publication: {country}{pub_number}{kind}"]
+        if app_number:
+            labels.append(f"Application: {app_id.get('country', country)}{app_number}")
+        if applicant:
+            labels.append(f"Applicant: {applicant}")
+        items.append({
+            "title_en": title,
+            "summary_en": "EPO OPS bibliographic patent record. " + ". ".join(labels) + ".",
+            "original_url": publication_url,
+            "source_name": "European Patent Office — Open Patent Services",
+            "source_type": "patent",
+            "published_at": None,
+            "patent_number": pub_number,
+            "patent_application_number": app_number,
+            "patent_publication_number": pub_number,
+            "patent_filing_date": filing_date,
+            "patent_applicant": applicant,
+            "company": applicant,
+            "external_id": f"EPO-{country}-{pub_number}-{kind}",
+            "tags": ["epo-ops", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(title)],
+            "source_confidence": "primary_registry_record",
+        })
+    return items
+
+
+def _access_token(session=requests, key=None, secret=None):
+    response = session.post(
+        TOKEN_URL,
+        data={"grant_type": "client_credentials"},
+        auth=(key, secret),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=30,
+    )
+    response.raise_for_status()
+    token = response.json().get("access_token")
+    if not token:
+        raise ValueError("EPO OPS token response did not include access_token")
+    return token
+
+
+def run(session=requests):
+    key = os.getenv("EPO_OPS_CONSUMER_KEY")
+    secret = os.getenv("EPO_OPS_CONSUMER_SECRET")
+    if not key or not secret:
+        print("EPO OPS: skipped (EPO_OPS_CONSUMER_KEY/SECRET not configured)")
+        return 0
+
+    token = _access_token(session, key, secret)
+    items_by_id, failures = {}, 0
+    for term in TERMS:
+        try:
+            response = session.get(
+                SEARCH_URL,
+                params={"q": term, "Range": "1-100"},
+                headers={"Authorization": "Bearer " + token, "Accept": "application/exchange+xml"},
+                timeout=45,
+            )
+            response.raise_for_status()
+            for item in parse_records(response.text):
+                items_by_id[item["external_id"]] = item
+        except Exception as exc:
+            failures += 1
+            print(f"EPO OPS query failed ({term}): {type(exc).__name__}: {str(exc)[:250]}")
+
+    inserted = save(list(items_by_id.values()))
+    print(f"EPO OPS: {inserted} records inserted from {len(items_by_id)} unique publications; {failures}/{len(TERMS)} queries failed")
+    if failures == len(TERMS):
+        raise RuntimeError("all EPO OPS patent searches failed")
+    return inserted
+
+
+if __name__ == "__main__":
+    run()
