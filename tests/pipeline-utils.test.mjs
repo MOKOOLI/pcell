@@ -83,3 +83,12 @@ test("treats the all-status filter as unfiltered", () => {
 test("an empty search query matches a valid trial record", () => {
   assert.equal(matchesTrialFilters({ title_en: "T cell study" }, { query: " " }), true);
 });
+
+test("returns unique sorted normalized statuses", () => {
+  assert.deepEqual(getTrialStatuses([
+    { trial_status: "recruiting" },
+    { trial_status: "COMPLETED" },
+    { trial_status: "RECRUITING" },
+    { trial_status: null },
+  ]), ["COMPLETED", "RECRUITING"]);
+});
