@@ -39,3 +39,4 @@ jobs:
           python source_registry.py
           python story_verification.py
           python entities.py
+          python editorial_queue.py
