@@ -98,3 +98,17 @@ test("summarizes an empty trial collection safely", () => {
     total: 0, active: 0, recruiting: 0, withResults: 0, phaseCount: 0, statusCounts: {},
   });
 });
+
+test("summarizes active records, posted results, phases, and status counts", () => {
+  const summary = summarizeTrials([
+    { trial_status: "RECRUITING", trial_phase: "Phase 1", results_available: true },
+    { trial_status: "ACTIVE_NOT_RECRUITING", trial_phase: "Phase 1", results_available: false },
+    { trial_status: "COMPLETED", trial_phase: "Phase 2", results_available: true },
+  ]);
+  assert.equal(summary.total, 3);
+  assert.equal(summary.active, 2);
+  assert.equal(summary.recruiting, 1);
+  assert.equal(summary.withResults, 2);
+  assert.equal(summary.phaseCount, 2);
+  assert.equal(summary.statusCounts.RECRUITING, 1);
+});
