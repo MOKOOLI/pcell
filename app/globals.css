@@ -766,3 +766,46 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .company-compare-reset{margin-top:11px;padding:7px 11px;border:1px solid #dce5eb;border-radius:8px;background:#fff;color:#627588;font:inherit;font-size:.7rem;cursor:pointer}
 .company-compare-note{margin:13px 0 0;color:#7a8a99;font-size:.68rem;line-height:1.8}
 @media(max-width:650px){.company-compare{padding:15px;margin:22px 0}.company-compare-heading{gap:8px}.company-compare-heading h2{font-size:1rem}.company-compare-heading p{font-size:.72rem}}
+
+
+/* Printable company intelligence dossier */
+.company-dossier{margin:24px 0 30px}
+.company-dossier-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border:1px solid #e1e9ee;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(24,44,64,.04)}
+.company-dossier-actions .eyebrow{margin:0 0 6px;color:#087f79;font-size:.63rem;font-weight:850;letter-spacing:.12em}
+.company-dossier-actions h2{margin:0;color:#1b3044;font-size:1.04rem}
+.company-dossier-actions p:not(.eyebrow){margin:6px 0 0;color:#718294;font-size:.74rem}
+.company-dossier-actions button{flex:none;padding:10px 14px;border:1px solid #087f79;border-radius:9px;background:#087f79;color:#fff;font:inherit;font-size:.74rem;font-weight:750;cursor:pointer}
+.company-dossier-print{display:none}
+@media(max-width:600px){.company-dossier-actions{align-items:flex-start;flex-direction:column;padding:15px}.company-dossier-actions button{width:100%}}
+@media print{
+  @page{size:A4;margin:14mm}
+  html,body{background:#fff!important;color:#172b3d!important}
+  body *{visibility:hidden!important}
+  .company-dossier-print,.company-dossier-print *{visibility:visible!important}
+  .company-dossier-print{display:block!important;position:absolute!important;inset:0 auto auto 0!important;width:100%!important;color:#172b3d!important;background:#fff!important;font-family:Arial,sans-serif!important;font-size:9pt!important}
+  .company-dossier-actions{display:none!important}
+  .dossier-report-header{padding:0 0 14px;border-bottom:2px solid #087f79}
+  .dossier-report-header>p{margin:0 0 8px;color:#087f79;font-size:8pt;font-weight:800;letter-spacing:1.4px}
+  .dossier-report-header h1{margin:0 0 5px;color:#172b3d;font-size:23pt}
+  .dossier-report-header>span{color:#607386;font-size:10pt}
+  .dossier-report-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+  .dossier-report-metrics>div{padding:10px;border:1px solid #dce5eb;border-radius:7px;break-inside:avoid}
+  .dossier-report-metrics span,.dossier-report-metrics b{display:block}
+  .dossier-report-metrics span{color:#607386;font-size:7.5pt}
+  .dossier-report-metrics b{margin-top:5px;color:#087f79;font-size:17pt}
+  .dossier-report-section{margin:16px 0;break-inside:auto}
+  .dossier-report-section h2{margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #dce5eb;color:#172b3d;font-size:13pt}
+  .dossier-report-section>p{color:#4d6174;line-height:1.6}
+  .dossier-report-muted{font-size:8pt;color:#78899a!important}
+  .dossier-evidence-list{padding-left:20px}
+  .dossier-evidence-list li{margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #e5ebf0;break-inside:avoid}
+  .dossier-evidence-meta{display:flex;justify-content:space-between;gap:12px;color:#087f79;font-size:7.5pt}
+  .dossier-evidence-list li>strong{display:block;margin:4px 0;color:#172b3d;font-size:9.5pt}
+  .dossier-evidence-list li>span,.dossier-evidence-list li>p{display:block;margin:3px 0;color:#53677a;font-size:8pt;line-height:1.5}
+  .dossier-evidence-list li>a{color:#087f79;font-size:7pt;overflow-wrap:anywhere}
+  .dossier-report-disclaimer{margin-top:18px;padding:12px;border:1px solid #dce5eb;border-radius:7px;background:#f7fafb;break-inside:avoid}
+  .dossier-report-disclaimer>b{color:#172b3d;font-size:9pt}
+  .dossier-report-disclaimer p{color:#53677a;font-size:8pt;line-height:1.6}
+  .dossier-report-disclaimer span{color:#087f79;font-size:7pt;font-weight:700}
+  a{color:#087f79!important;text-decoration:none!important}
+}
