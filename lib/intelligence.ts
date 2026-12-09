@@ -6,7 +6,7 @@ const sql = () => {
 };
 
 export type CompanyProfile = {
-  company: string; total_signals: number; trials: number; regulatory: number;
+  company: string; entity_key: string | null; total_signals: number; trials: number; regulatory: number;
   news: number; latest_at: string | null; latest_title: string | null;
 };
 export type PipelineStudy = {
@@ -28,8 +28,30 @@ export type EvidenceCompany = {
 
 export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
   try {
+    // Prefer conservative, source-linked organization entities. Their keys are
+    // generated from normalized explicit source fields by collectors/entities.py.
+    const linked = await sql()`
+      SELECT e.canonical_name AS company, e.entity_key,
+        COUNT(DISTINCT ni.id)::int AS total_signals,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='clinical_trial')::int AS trials,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news'))::int AS news,
+        MAX(ni.published_at) AS latest_at,
+        (ARRAY_AGG(ni.title_en ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC)
+          FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title
+      FROM intelligence_entities e
+      JOIN story_entity_links l ON l.entity_key=e.entity_key
+      JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
+      WHERE e.entity_type='organization'
+      GROUP BY e.entity_key, e.canonical_name
+      ORDER BY COUNT(DISTINCT ni.id) DESC, MAX(ni.published_at) DESC NULLS LAST
+      LIMIT 100
+    `;
+    if (linked.length > 0) return linked as CompanyProfile[];
+
+    // Safe compatibility fallback until the entity collector has populated links.
     const rows = await sql()`
-      SELECT company, COUNT(*)::int AS total_signals,
+      SELECT company, NULL::text AS entity_key, COUNT(*)::int AS total_signals,
         COUNT(*) FILTER (WHERE source_type='clinical_trial')::int AS trials,
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
@@ -43,8 +65,19 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
   } catch { return []; }
 }
 
-export async function getCompanySignals(company: string): Promise<PipelineStudy[]> {
+export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
   try {
+    if (entityKey) {
+      const linked = await sql()`
+        SELECT DISTINCT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
+          ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags
+        FROM story_entity_links l
+        JOIN news_items ni ON ni.id=l.news_item_id
+        WHERE l.entity_key=${entityKey} AND ni.status='published'
+        ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 100
+      `;
+      if (linked.length > 0) return linked as PipelineStudy[];
+    }
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
         source_type, source_name, tags
