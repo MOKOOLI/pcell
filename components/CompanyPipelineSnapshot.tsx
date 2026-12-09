@@ -1,10 +1,9 @@
 import type { PipelineStudy } from "@/lib/intelligence";
 
-type Props = { signals: PipelineStudy[]; lang: "fa" | "en" };
+type Props = { trials: PipelineStudy[]; lang: "fa" | "en" };
 
-export default function CompanyPipelineSnapshot({ signals, lang }: Props) {
+export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
   const fa = lang === "fa";
-  const trials = signals.filter((item) => item.source_type === "clinical_trial");
   const active = new Set(["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]);
   const activeCount = trials.filter((item) => item.trial_status && active.has(item.trial_status.toUpperCase())).length;
   const phases = new Map<string, number>();
