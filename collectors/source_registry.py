@@ -9,6 +9,8 @@ from common import conn
 
 SOURCES = [
     {"key":"biorxiv-cell-biology","name":"bioRxiv Cell Biology","country":"Global","language":"en","kind":"preprint","url":"https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology","mode":"rss"},
+    {"key":"biorxiv-api","name":"bioRxiv REST API","country":"Global","language":"en","kind":"preprint-api","url":"https://api.biorxiv.org/details/biorxiv/7d/0","mode":"http"},
+    {"key":"medrxiv-api","name":"medRxiv REST API","country":"Global","language":"en","kind":"preprint-api","url":"https://api.biorxiv.org/details/medrxiv/7d/0","mode":"http"},
     {"key":"medrxiv-all","name":"medRxiv","country":"Global","language":"en","kind":"preprint","url":"https://connect.medrxiv.org/medrxiv_xml.php?subject=all","mode":"rss"},
     {"key":"nature-news","name":"Nature News","country":"Global","language":"en","kind":"journal-news","url":"https://www.nature.com/nature.rss","mode":"rss"},
     {"key":"google-news-cell-therapy","name":"Google News — Cell Therapy","country":"Global","language":"multi","kind":"news-discovery","url":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22cell+therapy%22+OR+%22CAR-T%22","mode":"rss"},
