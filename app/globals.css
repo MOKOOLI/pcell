@@ -737,3 +737,32 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
  .evidence-filter-row>span{width:100%;margin:3px 0 0}
  .evidence-record{padding:14px!important}
 }
+
+
+/* Evidence-based company comparison */
+.company-compare{margin:28px 0 34px;padding:22px;border:1px solid #e1e9ee;border-radius:18px;background:#fff;box-shadow:0 7px 24px rgba(24,44,64,.04)}
+.company-compare-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.company-compare-heading .eyebrow{margin:0 0 7px;color:#087f79;font-size:.64rem;font-weight:850;letter-spacing:.12em}
+.company-compare-heading h2{margin:0;color:#1b3044;font-size:1.12rem}
+.company-compare-heading p{margin:7px 0 0;color:#718294;font-size:.77rem;line-height:1.7}
+.company-compare-heading>span{flex:none;padding:6px 10px;border:1px solid #dcece9;border-radius:20px;background:#f1faf8;color:#087f79;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums}
+.company-compare-picker{display:flex;gap:7px;flex-wrap:wrap;margin:17px 0}
+.company-compare-picker button{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px;border:1px solid #e0e7ed;border-radius:9px;background:#fff;color:#53677a;font:inherit;font-size:.7rem;cursor:pointer}
+.company-compare-picker button>span{color:#087f79;font-weight:900}
+.company-compare-picker button.is-selected{border-color:#9bcfc8;background:#edf8f6;color:#087f79}
+.company-compare-picker button:disabled{opacity:.42;cursor:not-allowed}
+.company-compare-picker button:focus-visible,.company-compare-reset:focus-visible{outline:3px solid rgba(8,127,121,.2);outline-offset:2px}
+.company-compare-empty{padding:18px;border:1px dashed #d9e3e9;border-radius:12px;background:#f9fbfc;color:#778899;text-align:center;font-size:.76rem}
+.company-compare-table-wrap{overflow-x:auto;border:1px solid #e5ebf0;border-radius:12px}
+.company-compare-table{width:100%;min-width:560px;border-collapse:collapse;font-size:.75rem}
+.company-compare-table th,.company-compare-table td{padding:12px 14px;border-bottom:1px solid #e9eef2;text-align:start;white-space:normal}
+.company-compare-table thead th{background:#f6f9fb;color:#65788b;font-size:.7rem}
+.company-compare-table thead th:first-child{min-width:170px}
+.company-compare-table tbody th{background:#fbfcfd;color:#53677a;font-weight:700}
+.company-compare-table td{color:#24394d;font-variant-numeric:tabular-nums}
+.company-compare-table a{color:#087f79;font-weight:800;text-decoration:none}
+.company-compare-table a:hover{text-decoration:underline}
+.company-compare-table tr:last-child th,.company-compare-table tr:last-child td{border-bottom:0}
+.company-compare-reset{margin-top:11px;padding:7px 11px;border:1px solid #dce5eb;border-radius:8px;background:#fff;color:#627588;font:inherit;font-size:.7rem;cursor:pointer}
+.company-compare-note{margin:13px 0 0;color:#7a8a99;font-size:.68rem;line-height:1.8}
+@media(max-width:650px){.company-compare{padding:15px;margin:22px 0}.company-compare-heading{gap:8px}.company-compare-heading h2{font-size:1rem}.company-compare-heading p{font-size:.72rem}}
