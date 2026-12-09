@@ -14,7 +14,7 @@ import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_moni
 from health import record
 
 # Each provider is isolated: one failing source must not prevent the others from running.
-modules = (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor, global_radar, daily_briefing, source_registry, story_verification)
+modules = (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities)
 failures = []
 for module in modules:
     started = time.monotonic()
