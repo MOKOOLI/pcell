@@ -1,0 +1,68 @@
+"use client";
+
+import type { CompanyProfile, PipelineStudy } from "@/lib/intelligence";
+
+type Props = { company: CompanyProfile; signals: PipelineStudy[]; lang: "fa" | "en" };
+const labels: Record<string, [string, string]> = {
+  clinical_trial: ["کارآزمایی بالینی", "Clinical trial"],
+  regulatory: ["اطلاعات نظارتی", "Regulatory"],
+  company: ["اطلاعات شرکت", "Company update"],
+  news: ["خبر صنعتی", "Industry news"],
+  literature: ["مقاله علمی", "Scientific literature"],
+  patent: ["سند پتنت", "Patent record"],
+};
+
+export default function CompanyDossier({ company, signals, lang }: Props) {
+  const fa = lang === "fa";
+  const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
+  const date = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
+  const sourceTypes = [...new Set(signals.map((s) => s.source_type).filter((v): v is string => Boolean(v)))].sort();
+  const recent = signals.slice(0, 30);
+  const label = (value: string | null | undefined) => value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نامشخص" : "Unclassified";
+  return (
+    <section className="company-dossier">
+      <div className="company-dossier-actions">
+        <div><p className="eyebrow">PCELL / COMPANY INTELLIGENCE</p><h2>{fa ? "پرونده تحلیلی شرکت" : "Company intelligence dossier"}</h2>
+          <p>{fa ? "خروجی قابل چاپ از داده‌های نمایه‌شده و شواهد قابل ردیابی" : "A printable snapshot of indexed records and traceable evidence."}</p></div>
+        <button type="button" onClick={() => window.print()}>{fa ? "چاپ / ذخیره PDF" : "Print / Save PDF"} ↗</button>
+      </div>
+      <div className="company-dossier-print">
+        <header className="dossier-report-header">
+          <p>PCELL · CELL THERAPY INTELLIGENCE</p>
+          <h1>{company.company}</h1>
+          <span>{fa ? "پرونده شواهد و سیگنال‌های عمومی" : "Public evidence & intelligence brief"}</span>
+        </header>
+        <div className="dossier-report-metrics">
+          <div><span>{fa ? "کل رکوردهای پیوندخورده" : "Linked records"}</span><b>{number.format(company.total_signals)}</b></div>
+          <div><span>{fa ? "کارآزمایی‌ها" : "Clinical-trial records"}</span><b>{number.format(company.trials)}</b></div>
+          <div><span>{fa ? "پتنت‌ها" : "Patent records"}</span><b>{number.format(company.patents)}</b></div>
+          <div><span>{fa ? "سیگنال‌های نظارتی" : "Regulatory signals"}</span><b>{number.format(company.regulatory)}</b></div>
+        </div>
+        <section className="dossier-report-section">
+          <h2>{fa ? "پوشش شواهد" : "Evidence coverage"}</h2>
+          <p>{fa ? "دسته‌های منبع موجود در رکوردهای بارگذاری‌شده:" : "Source categories represented in the loaded records:"} {sourceTypes.map(label).join(" · ") || (fa ? "ثبت نشده" : "Not recorded")}</p>
+          <p>{fa ? "رکوردهای دارای نام منبع مشخص:" : "Records with a named source:"} {number.format(signals.filter((s) => Boolean(s.source_name)).length)} / {number.format(signals.length)}</p>
+          <p>{fa ? "آخرین فعالیت ثبت‌شده:" : "Latest indexed activity:"} {company.latest_at ? date.format(new Date(company.latest_at)) : (fa ? "نامشخص" : "Not available")}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "آخرین شواهد و رکوردها" : "Recent evidence records"}</h2>
+          <p className="dossier-report-muted">{fa ? "حداکثر ۳۰ رکورد از فهرست بارگذاری‌شده؛ این فهرست الزاماً جامع نیست." : "Up to 30 records from the loaded feed; this list is not necessarily exhaustive."}</p>
+          {recent.length ? <ol className="dossier-evidence-list">
+            {recent.map((s) => <li key={s.id}>
+              <div className="dossier-evidence-meta"><b>{label(s.source_type)}</b>{s.published_at && <time>{date.format(new Date(s.published_at))}</time>}</div>
+              <strong>{s.title_en}</strong>
+              {s.source_name && <span>{fa ? "منبع:" : "Source:"} {s.source_name}</span>}
+              {s.summary_en && <p>{s.summary_en.slice(0, 360)}{s.summary_en.length > 360 ? "…" : ""}</p>}
+              <a href={s.original_url} target="_blank" rel="noopener noreferrer">{s.original_url}</a>
+            </li>)}
+          </ol> : <p>{fa ? "رکوردی برای نمایش موجود نیست." : "No records are available to display."}</p>}
+        </section>
+        <footer className="dossier-report-disclaimer">
+          <b>{fa ? "محدودیت‌ها و تفسیر صحیح" : "Interpretation & limitations"}</b>
+          <p>{fa ? "این پرونده خلاصه‌ای از داده‌های عمومی نمایه‌شده در PCELL است و پوشش آن ممکن است ناقص یا دارای تأخیر باشد. تعداد رکوردها معادل سهم بازار، ارزش‌گذاری، کیفیت شواهد، مالکیت فعلی پتنت یا برتری علمی و بالینی نیست. نام شرکت یا متقاضی در یک رکورد به‌تنهایی مالکیت محصول یا رابطه قراردادی را اثبات نمی‌کند. پیش از هر تصمیم، منبع اصلی و وضعیت فعلی را مستقلاً بررسی کنید." : "This dossier summarizes public records indexed by PCELL; coverage may be incomplete or delayed. Record counts are not market share, valuation, evidence quality, current patent ownership, or scientific/clinical superiority. A company or patent-applicant name alone does not establish product ownership or a contractual relationship. Independently verify the original source and current status before making decisions."}</p>
+          <span>PCELL · Evidence-linked intelligence · pcell-app.vercel.app</span>
+        </footer>
+      </div>
+    </section>
+  );
+}
