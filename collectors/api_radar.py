@@ -4,9 +4,11 @@ Providers are queried independently so one outage cannot stop the remaining feed
 Records are discovery candidates only and are sent to the editorial review queue.
 """
 from datetime import date, datetime, timedelta
+import time
 import requests
 
 from common import clean, relevant, save, source_evidence_tier, source_host_tag, story_candidate_tag
+from provider_health import record_provider_run
 
 TIMEOUT = 25
 HEADERS = {"User-Agent": "PCELL-Global-Intelligence/1.0 (research discovery; contact: editorial@pcell.app)"}
@@ -120,15 +122,26 @@ def run():
     total = 0
     failures = []
     for name, fetcher in providers:
+        started = time.monotonic()
+        seen = inserted = 0
         try:
             items = fetcher()
+            seen = len(items)
             inserted = save(items)
             total += inserted
-            print(f"api_radar/{name}: {inserted} inserted from {len(items)} candidates")
+            record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
+            print(f"api_radar/{name}: {inserted} inserted from {seen} candidates")
         except Exception as exc:
             failures.append(name)
-            print(f"api_radar/{name} failed: {type(exc).__name__}: {str(exc)[:250]}")
+            message = f"{type(exc).__name__}: {str(exc)[:250]}"
+            print(f"api_radar/{name} failed: {message}")
+            try:
+                record_provider_run(name, "failed", time.monotonic() - started, seen, inserted, message)
+            except Exception as telemetry_error:
+                print(f"api_radar/{name} health telemetry failed: {type(telemetry_error).__name__}")
     print(f"API radar complete: {total} inserted; failed providers: {len(failures)}/{len(providers)}")
+    if failures:
+        print("Provider failures: " + ", ".join(failures))
     if len(failures) == len(providers):
         raise RuntimeError("all API literature providers failed")
 
