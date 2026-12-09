@@ -56,7 +56,26 @@ def run():
            conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
            refreshed_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )""",
-        "ALTER TABLE story_evidence_groups ADD COLUMN IF NOT EXISTS conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb",
+        "ALTER TABLE story_evidence_groups ADD COLUMN IF NOT EXISTS conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb",,
+        """CREATE TABLE IF NOT EXISTS intelligence_entities (
+           entity_key TEXT PRIMARY KEY,
+           entity_type TEXT NOT NULL,
+           canonical_name TEXT NOT NULL,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        """CREATE TABLE IF NOT EXISTS story_entity_links (
+           id BIGSERIAL PRIMARY KEY,
+           news_item_id INTEGER NOT NULL REFERENCES news_items(id) ON DELETE CASCADE,
+           entity_key TEXT NOT NULL REFERENCES intelligence_entities(entity_key) ON DELETE CASCADE,
+           evidence_field TEXT NOT NULL,
+           evidence_value TEXT NOT NULL,
+           confidence TEXT NOT NULL,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           UNIQUE(news_item_id, entity_key, evidence_field, evidence_value)
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_story_entity_links_entity ON story_entity_links(entity_key, news_item_id)",
+        "CREATE INDEX IF NOT EXISTS idx_intelligence_entities_type_name ON intelligence_entities(entity_type, canonical_name)"
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
