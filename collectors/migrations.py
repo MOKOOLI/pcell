@@ -149,6 +149,35 @@ def run():
            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )""",
         "CREATE INDEX IF NOT EXISTS idx_newsletter_campaign_events_campaign_created ON newsletter_campaign_events(campaign_id, created_at DESC)",
+        """CREATE TABLE IF NOT EXISTS newsletter_campaign_dispatches (
+           id BIGSERIAL PRIMARY KEY,
+           campaign_id BIGINT NOT NULL UNIQUE REFERENCES newsletter_campaigns(id) ON DELETE RESTRICT,
+           idempotency_key TEXT NOT NULL UNIQUE,
+           status TEXT NOT NULL DEFAULT 'queued'
+             CHECK (status IN ('queued','processing','completed','failed','cancelled','needs_reconciliation')),
+           requested_by TEXT NOT NULL,
+           provider_batch_id TEXT,
+           started_at TIMESTAMPTZ,
+           completed_at TIMESTAMPTZ,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_dispatch_status_created ON newsletter_campaign_dispatches(status, created_at)",
+        """CREATE TABLE IF NOT EXISTS newsletter_campaign_deliveries (
+           id BIGSERIAL PRIMARY KEY,
+           dispatch_id BIGINT NOT NULL REFERENCES newsletter_campaign_dispatches(id) ON DELETE RESTRICT,
+           subscriber_id BIGINT NOT NULL REFERENCES newsletter_subscribers(id) ON DELETE RESTRICT,
+           status TEXT NOT NULL DEFAULT 'pending'
+             CHECK (status IN ('pending','sending','sent','failed','suppressed','needs_reconciliation')),
+           provider_message_id TEXT UNIQUE,
+           attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+           last_error_code TEXT,
+           sent_at TIMESTAMPTZ,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           UNIQUE(dispatch_id, subscriber_id)
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_deliveries_dispatch_status ON newsletter_campaign_deliveries(dispatch_id, status)",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
