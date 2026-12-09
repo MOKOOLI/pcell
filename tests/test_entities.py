@@ -21,6 +21,11 @@ class EntityExtractionTests(unittest.TestCase):
         self.assertIn(("indication","Lymphoma","conditions","Lymphoma","explicit-source-field"), items)
         self.assertIn(("intervention","CAR T cells","interventions","CAR T cells","explicit-source-field"), items)
 
+
+    def test_curated_company_headline_mention_is_linked_as_organization(self):
+        items = extract_record_entities({"tags":["company-mention:Novartis"]})
+        self.assertIn(("organization","Novartis","headline_mention","Novartis","curated-name-match"), items)
+
     def test_normalization(self):
         self.assertEqual(normalize_key("  CAR-T / Therapy "), "car-t-therapy")
 
