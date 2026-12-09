@@ -51,3 +51,9 @@ Company comparison CSV exports only the indexed-coverage metrics visible in the 
 ## Operational boundaries
 
 This feature changes application code only. It does not execute collectors, write to Preview or Production databases, apply migrations, deploy to Production, or merge the pull request.
+
+## Registry field completeness
+
+The company pipeline snapshot reports average field completeness across ten selected registry fields: phase, status, study type, enrollment target, start date, completion date, conditions, interventions, countries, and results availability. A value counts as reported when it is present; explicit numeric zero and boolean false are treated as reported values. The percentage is the arithmetic mean of per-record populated-field percentages for the records loaded on that company page.
+
+This is a metadata-presence indicator only. It does not assess source authority, data accuracy, clinical-trial quality, evidence certainty, or whether the underlying study is complete. It inherits the page's bounded record coverage and should not be compared across organizations without considering coverage differences.
