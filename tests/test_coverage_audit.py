@@ -64,7 +64,7 @@ class CoverageAuditTests(unittest.TestCase):
     def test_whitespace_only_trial_fields_are_missing(self):
         report = build_coverage_report([{
             "source_type": "clinical_trial", "external_id": "  ",
-            "trial_status": " ", "trial_phase": "\\t", "countries": [" "],
+            "trial_status": " ", "trial_phase": "   ", "countries": [" "],
             "tags": [],
         }], [])
         missing = report["metadata_quality"]["missing_field_counts"]
