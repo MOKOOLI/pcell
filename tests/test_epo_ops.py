@@ -15,7 +15,7 @@ SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
           <document-id><country>EP</country><doc-number>23123456</doc-number><date>20230620</date></document-id>
         </application-reference>
         <invention-title lang="en">Engineered CAR-T cell therapy</invention-title>
-        <parties><applicants><applicant><applicant-name><name>Example Cell Therapeutics</name></applicant-name></applicant></applicants></parties>
+        <parties><inventors><inventor><inventor-name><name>Inventor Person</name></inventor-name></inventor></inventors><applicants><applicant><applicant-name><name>Example Cell Therapeutics</name></applicant-name></applicant></applicants></parties>
       </bibliographic-data>
     </exchange-document>
     <exchange-document country="EP" doc-number="1234567" kind="A1">
@@ -41,6 +41,8 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertEqual(item["published_at"], "2024-01-17")
         self.assertEqual(item["patent_application_number"], "23123456")
         self.assertEqual(item["patent_filing_date"], "2023-06-20")
+        self.assertEqual(item["patent_applicant"], "Example Cell Therapeutics")
+        self.assertEqual(item["company"], "Example Cell Therapeutics")
         self.assertEqual(item["external_id"], "EPO-EP-1234567-A1")
         self.assertIn("tech:CAR-T", item["tags"])
         self.assertEqual(item["source_type"], "patent")
