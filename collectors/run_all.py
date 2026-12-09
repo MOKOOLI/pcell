@@ -2,19 +2,25 @@ import os
 import sys
 import time
 
-# Fail fast: psycopg2 otherwise silently falls back to a local PostgreSQL socket.
+# Fail fast: never allow a collector to fall back to a local PostgreSQL socket.
 if not os.getenv("DATABASE_URL", "").strip():
-    print("FATAL: DATABASE_URL is missing. Add the GitHub Actions secret DATABASE_URL.")
+    print("FATAL: DATABASE_URL is missing. Configure the isolated PCELL preview secret.")
     raise SystemExit(2)
 
 import migrations
 migrations.run()
 
-import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities
+import api_radar, clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities, editorial_queue
 from health import record
 
-# Each provider is isolated: one failing source must not prevent the others from running.
-modules = (clinicaltrials, pubmed, europepmc, fda, rss, uspto, translate, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities)
+# API providers are isolated: a temporary outage must not stop other sources.
+# API Radar adds a second API-first discovery layer (Europe PMC, PubMed,
+# bioRxiv and medRxiv); save() deduplicates against existing news records.
+modules = (
+    clinicaltrials, api_radar, pubmed, europepmc, fda, rss, uspto,
+    translate, trial_monitor, global_radar, source_registry,
+    story_verification, entities, editorial_queue, daily_briefing,
+)
 failures = []
 for module in modules:
     started = time.monotonic()
