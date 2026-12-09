@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from collectors.industry_radar import classify_event, collect_feed, QUERIES
 
@@ -43,7 +43,7 @@ class IndustryRadarTests(unittest.TestCase):
         self.assertIn("evidence-tier:unknown", record["tags"])
         self.assertIn("event-type:financing", record["tags"])
         self.assertEqual(record["source_confidence"], "discovery_lead")
-        self.assertIn("when:14d", feed.requested_url)
+        self.assertIn("when:14d", parse_qs(urlsplit(feed.requested_url).query)["q"][0])
 
     def test_google_news_is_not_mislabeled_as_primary_source(self):
         feed = FakeFeedParser([{
