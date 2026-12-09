@@ -5,6 +5,7 @@ are linked. This module does not infer product ownership or unnamed companies.
 """
 import re
 import unicodedata
+from collections import defaultdict
 
 try:
     from .common import conn
@@ -29,6 +30,48 @@ def normalize_key(value):
     value = unicodedata.normalize("NFKC", str(value or "")).casefold()
     value = re.sub(r"[^\w]+", "-", value, flags=re.UNICODE).strip("-")
     return value[:180]
+
+
+LEGAL_SUFFIXES = {
+    "inc", "incorporated", "corp", "corporation", "co", "company",
+    "ltd", "limited", "llc", "plc", "gmbh", "ag", "sa", "bv", "nv",
+    "pte", "pty", "kk", "sarl", "srl", "spa",
+}
+
+
+def organization_match_key(name):
+    """Remove only terminal legal-form tokens; never treat this as identity proof."""
+    tokens = normalize_key(name).split("-")
+    while tokens and tokens[-1] in LEGAL_SUFFIXES:
+        tokens.pop()
+    core = "-".join(tokens)
+    return core if len(core.replace("-", "")) >= 5 else ""
+
+
+def suggest_organization_alias_candidates(organizations):
+    """Suggest exact-core legal-suffix variants for human review; never merge."""
+    groups = defaultdict(dict)
+    for entity_key, canonical_name in organizations:
+        core = organization_match_key(canonical_name)
+        if core:
+            groups[core][entity_key] = canonical_name.strip()
+    candidates = []
+    for core, members in groups.items():
+        keys = sorted(members)
+        for index, left_key in enumerate(keys):
+            for right_key in keys[index + 1:]:
+                left_name, right_name = members[left_key], members[right_key]
+                if normalize_key(left_name) == normalize_key(right_name):
+                    continue
+                candidates.append({
+                    "left_entity_key": left_key,
+                    "right_entity_key": right_key,
+                    "left_name": left_name,
+                    "right_name": right_name,
+                    "match_key": core,
+                    "matching_rule": "exact-name-core-after-terminal-legal-suffix",
+                })
+    return candidates
 
 
 def extract_record_entities(row):
@@ -123,8 +166,32 @@ def run():
                 ON CONFLICT (news_item_id, entity_key, evidence_field, evidence_value)
                 DO UPDATE SET confidence=EXCLUDED.confidence
             """, link_rows)
-    print("entity linking: %s entities, %s source-linked relationships from %s records" %
-          (len(entity_rows), len(link_rows), len(rows)))
+
+        organization_rows = [
+            (key, name) for key, kind, name in entity_rows.values()
+            if kind == "organization"
+        ]
+        candidates = suggest_organization_alias_candidates(organization_rows)
+        if candidates:
+            cur.executemany("""
+                INSERT INTO entity_alias_candidates
+                  (left_entity_key, right_entity_key, left_name, right_name,
+                   match_key, matching_rule, review_status)
+                VALUES (%s,%s,%s,%s,%s,%s,'pending_review')
+                ON CONFLICT (left_entity_key, right_entity_key)
+                DO UPDATE SET
+                  left_name=EXCLUDED.left_name,
+                  right_name=EXCLUDED.right_name,
+                  match_key=EXCLUDED.match_key,
+                  matching_rule=EXCLUDED.matching_rule
+                WHERE entity_alias_candidates.review_status='pending_review'
+            """, [
+                (c["left_entity_key"], c["right_entity_key"], c["left_name"],
+                 c["right_name"], c["match_key"], c["matching_rule"])
+                for c in candidates
+            ])
+    print("entity linking: %s entities, %s source-linked relationships, %s alias candidates from %s records" %
+          (len(entity_rows), len(link_rows), len(candidates), len(rows)))
 
 
 if __name__ == "__main__":
