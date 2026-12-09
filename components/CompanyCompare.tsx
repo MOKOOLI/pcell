@@ -14,6 +14,30 @@ export default function CompanyCompare({ companies, lang }: Props) {
   const date = useMemo(() => new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }), [fa]);
   const chosen = useMemo(() => selected.map((key) => companies.find((company) => (company.entity_key || company.company) === key)).filter((company): company is CompanyProfile => Boolean(company)), [companies, selected]);
   const toggle = (key: string) => setSelected((current) => current.includes(key) ? current.filter((item) => item !== key) : current.length < 5 ? [...current, key] : current);
+  const exportCsv = () => {
+    const headers = [fa ? "شاخص" : "Metric", ...chosen.map((company) => company.company)];
+    const rows = [
+      [fa ? "کل سیگنال‌های نمایه‌شده" : "Total indexed signals", ...chosen.map((company) => company.total_signals)],
+      [fa ? "رکوردهای کارآزمایی" : "Clinical-trial records", ...chosen.map((company) => company.trials)],
+      [fa ? "رکوردهای پتنت" : "Patent records", ...chosen.map((company) => company.patents)],
+      [fa ? "سیگنال‌های نظارتی" : "Regulatory signals", ...chosen.map((company) => company.regulatory)],
+      [fa ? "رکوردهای خبر/شرکت" : "News / company records", ...chosen.map((company) => company.news)],
+      [fa ? "آخرین فعالیت" : "Latest indexed activity", ...chosen.map((company) => company.latest_at ?? "")],
+    ];
+    const safeCell = (value: string | number | null) => {
+      let text = String(value ?? "");
+      if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = [headers, ...rows].map((row) => row.map((value) => safeCell(value)).join(",")).join("\r\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "pcell-company-comparison.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
   const metrics: { key: keyof CompanyProfile; label: string }[] = [
     { key: "total_signals", label: fa ? "کل سیگنال‌های نمایه‌شده" : "Total indexed signals" },
     { key: "trials", label: fa ? "رکوردهای کارآزمایی" : "Clinical-trial records" },
@@ -47,7 +71,10 @@ export default function CompanyCompare({ companies, lang }: Props) {
             </tbody>
           </table>
         </div>
-        <button type="button" className="company-compare-reset" onClick={() => setSelected([])}>{fa ? "پاک‌کردن انتخاب‌ها" : "Clear selection"}</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="company-compare-reset" onClick={exportCsv}>{fa ? "خروجی CSV" : "Export CSV"} ↓</button>
+          <button type="button" className="company-compare-reset" onClick={() => setSelected([])}>{fa ? "پاک‌کردن انتخاب‌ها" : "Clear selection"}</button>
+        </div>
       </>}
       <p className="company-compare-note">{fa ? "این اعداد فقط میزان پوشش رکوردهای نمایه‌شده در PCELL را نشان می‌دهند؛ معادل سهم بازار، ارزش‌گذاری، مالکیت فعلی پتنت، کیفیت شواهد یا برتری علمی/بالینی نیستند. نام متقاضی پتنت نیز به‌تنهایی مالک فعلی را اثبات نمی‌کند." : "These figures describe PCELL’s indexed-record coverage only. They are not market share, valuation, current patent ownership, evidence quality, or scientific/clinical superiority. A patent applicant name alone does not establish current ownership."}</p>
     </section>
