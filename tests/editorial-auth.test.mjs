@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canApproveCampaign,
+  canReviewEntityAliases,
   createTrustedEditorialHeaders,
   resolveEditorialAccount
 } from "../lib/editorial-auth.mjs";
@@ -57,4 +58,11 @@ test("only admins may approve newsletter campaigns", () => {
   assert.equal(canApproveCampaign("editor"), false);
   assert.equal(canApproveCampaign(null), false);
   assert.equal(canApproveCampaign("admin,editor"), false);
+});
+
+test("only admins may decide organization identity candidates", () => {
+  assert.equal(canReviewEntityAliases("admin"), true);
+  assert.equal(canReviewEntityAliases("editor"), false);
+  assert.equal(canReviewEntityAliases(null), false);
+  assert.equal(canReviewEntityAliases("admin,editor"), false);
 });
