@@ -63,3 +63,7 @@ test("searches condition and intervention registry fields", () => {
 test("searches country metadata", () => {
   assert.equal(matchesTrialFilters({ countries: ["Germany", "Iran"] }, { query: "iran" }), true);
 });
+
+test("trims and lowercases a user search query", () => {
+  assert.equal(matchesTrialFilters({ title_en: "NK cell therapy" }, { query: "  NK CELL " }), true);
+});
