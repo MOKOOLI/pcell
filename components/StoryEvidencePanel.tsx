@@ -54,6 +54,17 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "پژوهشی" : "Research"}: {number.format(group.research_count)}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسانه‌ای" : "Media"}: {number.format(group.secondary_count)}</span>
                 </div>
+                {group.conflict_flags?.length ? (
+                  <div style={{ marginTop: 11, border: "1px solid rgba(238,176,100,.32)", borderRadius: 9, padding: 10, background: "rgba(105,66,24,.13)" }}>
+                    <strong style={{ color: "#f0c58f", fontSize: ".7rem" }}>{fa ? "تعارض احتمالی در روایت منابع" : "Potential narrative divergence"} · {number.format(group.conflict_flags.length)}</strong>
+                    {group.conflict_flags.map((conflict, index) => (
+                      <div key={conflict.type + index} style={{ marginTop: 7, color: "#c7d4d9", fontSize: ".68rem", lineHeight: 1.65 }}>
+                        <b>{conflict.label}</b>: {conflict.source_a.host} ({conflict.side_a}) ↔ {conflict.source_b.host} ({conflict.side_b})
+                        <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
                 <details style={{ marginTop: 10 }}>
                   <summary style={{ cursor: "pointer", color: "#78d8c6", fontSize: ".7rem" }}>{fa ? "مشاهده شواهد و لینک ناشرها" : "Inspect evidence and publisher links"}</summary>
                   <div style={{ display: "grid", gap: 8, marginTop: 9 }}>
