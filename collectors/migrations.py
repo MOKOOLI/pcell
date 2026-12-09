@@ -81,6 +81,25 @@ def run():
         )""",
         "CREATE INDEX IF NOT EXISTS idx_story_entity_links_entity ON story_entity_links(entity_key, news_item_id)",
         "CREATE INDEX IF NOT EXISTS idx_intelligence_entities_type_name ON intelligence_entities(entity_type, canonical_name)",
+        """CREATE TABLE IF NOT EXISTS entity_alias_candidates (
+           id BIGSERIAL PRIMARY KEY,
+           left_entity_key TEXT NOT NULL REFERENCES intelligence_entities(entity_key) ON DELETE CASCADE,
+           right_entity_key TEXT NOT NULL REFERENCES intelligence_entities(entity_key) ON DELETE CASCADE,
+           left_name TEXT NOT NULL,
+           right_name TEXT NOT NULL,
+           match_key TEXT NOT NULL,
+           matching_rule TEXT NOT NULL,
+           review_status TEXT NOT NULL DEFAULT 'pending_review'
+             CHECK (review_status IN ('pending_review','accepted','rejected')),
+           reviewed_by TEXT,
+           review_note TEXT,
+           reviewed_at TIMESTAMPTZ,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           CHECK (left_entity_key < right_entity_key),
+           UNIQUE(left_entity_key, right_entity_key)
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_entity_alias_candidates_review ON entity_alias_candidates(review_status, created_at DESC)",
         """CREATE TABLE IF NOT EXISTS editorial_queue (
            id BIGSERIAL PRIMARY KEY,
            news_item_id INTEGER NOT NULL UNIQUE REFERENCES news_items(id) ON DELETE CASCADE,
