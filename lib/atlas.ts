@@ -37,7 +37,9 @@ type ApiStudy = {
 
 const SEARCH_TERMS = ["cell therapy", "CAR T", "mesenchymal stem cell", "regenerative medicine"];
 
-export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
+export type AtlasSnapshot = { trials: AtlasTrial[]; checkedAt: string; successfulQueries: number; totalQueries: number; sourceStudyCount: number; sourceAvailable: boolean };
+
+export async function getGlobalAtlasSnapshot(options: { fresh?: boolean } = {}): Promise<AtlasSnapshot> {
   const fields = [
     "NCTId", "BriefTitle", "Phase", "OverallStatus", "LeadSponsorName",
     "StudyFirstPostDate", "LastUpdatePostDate", "Condition", "LocationFacility",
@@ -53,21 +55,20 @@ export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
       sort: "LastUpdatePostDate:desc",
     });
     try {
-      const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 21600 },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!response.ok) return [] as ApiStudy[];
+      const requestOptions = options.fresh
+        ? { headers: { Accept: "application/json" }, cache: "no-store" as const, signal: AbortSignal.timeout(12000) }
+        : { headers: { Accept: "application/json" }, next: { revalidate: 21600 }, signal: AbortSignal.timeout(12000) };
+      const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, requestOptions);
+      if (!response.ok) return { studies: [] as ApiStudy[], ok: false };
       const data = await response.json() as { studies?: ApiStudy[] };
-      return data.studies ?? [];
+      return { studies: data.studies ?? [], ok: true };
     } catch {
-      return [] as ApiStudy[];
+      return { studies: [] as ApiStudy[], ok: false };
     }
   }));
 
   const unique = new Map<string, AtlasTrial>();
-  for (const study of pages.flat()) {
+  for (const study of pages.flatMap(page => page.studies)) {
     const protocol = study.protocolSection;
     const id = protocol?.identificationModule?.nctId;
     if (!id || unique.has(id)) continue;
@@ -96,5 +97,9 @@ export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
       locations,
     });
   }
-  return [...unique.values()];
+  return { trials: [...unique.values()], checkedAt: new Date().toISOString(), successfulQueries: pages.filter(page => page.ok).length, totalQueries: SEARCH_TERMS.length, sourceStudyCount: pages.reduce((sum, page) => sum + page.studies.length, 0), sourceAvailable: pages.every(page => page.ok) };
+}
+
+export async function getGlobalAtlasTrials(): Promise<AtlasTrial[]> {
+  return (await getGlobalAtlasSnapshot()).trials;
 }
