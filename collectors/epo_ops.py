@@ -103,7 +103,7 @@ def parse_records(xml_text):
             filing_date = None
         if filing_date:
             filing_date = f"{filing_date[:4]}-{filing_date[4:6]}-{filing_date[6:8]}"
-        if pub_date and re.fullmatch(r"\\d{8}", pub_date):
+        if pub_date and re.fullmatch(r"\d{8}", pub_date):
             pub_date = f"{pub_date[:4]}-{pub_date[4:6]}-{pub_date[6:8]}"
         else:
             pub_date = None
