@@ -56,6 +56,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const actor = req.headers.get("x-pcell-editorial-actor") || "editor";
+  const role = req.headers.get("x-pcell-editorial-role") || "editor";
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: unknown;
@@ -103,6 +104,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const sql = db();
     if (value.action === "approve") {
+      if (role !== "admin") return NextResponse.json({ error: "Administrator approval is required." }, { status: 403 });
       const rows = await sql`
         WITH approved AS (
           UPDATE newsletter_campaigns
