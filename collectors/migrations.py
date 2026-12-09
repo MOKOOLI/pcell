@@ -97,6 +97,26 @@ def run():
         )""",
         "CREATE INDEX IF NOT EXISTS idx_editorial_queue_status_discovered ON editorial_queue(status, discovered_at DESC)",
         "CREATE INDEX IF NOT EXISTS idx_editorial_queue_source_type ON editorial_queue(source_type, discovered_at DESC)",
+        """CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+           id BIGSERIAL PRIMARY KEY,
+           email TEXT NOT NULL,
+           email_normalized TEXT NOT NULL UNIQUE,
+           status TEXT NOT NULL DEFAULT 'pending'
+             CHECK (status IN ('pending','active','unsubscribed')),
+           interests TEXT[] NOT NULL DEFAULT '{}',
+           consent_text_version TEXT NOT NULL,
+           consent_at TIMESTAMPTZ NOT NULL,
+           confirmed_at TIMESTAMPTZ,
+           unsubscribed_at TIMESTAMPTZ,
+           confirmation_token_hash TEXT UNIQUE,
+           confirmation_expires_at TIMESTAMPTZ,
+           unsubscribe_token_hash TEXT UNIQUE NOT NULL,
+           source_path TEXT,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_status_created ON newsletter_subscribers(status, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_pending_expiry ON newsletter_subscribers(confirmation_expires_at) WHERE status='pending'",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
