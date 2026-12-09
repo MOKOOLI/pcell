@@ -2,29 +2,25 @@
 
 import { useMemo, useState } from "react";
 import type { PipelineStudy } from "@/lib/intelligence";
+import { getTrialStatuses, matchesTrialFilters, summarizeTrials } from "@/lib/pipeline-utils.mjs";
 
 type Props = { trials: PipelineStudy[]; lang: "fa" | "en" };
 
 export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
   const fa = lang === "fa";
-  const active = new Set(["RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]);
-  const activeCount = trials.filter((item) => item.trial_status && active.has(item.trial_status.toUpperCase())).length;
-  const phases = new Map<string, number>();
-  for (const trial of trials) {
-    const phase = trial.trial_phase?.trim() || (fa ? "فاز گزارش نشده" : "Phase not reported");
-    phases.set(phase, (phases.get(phase) ?? 0) + 1);
-  }
+  const summary = useMemo(() => summarizeTrials(trials), [trials]);
+  const activeCount = summary.active;
   const missing = fa ? "گزارش نشده" : "Not reported";
   const date = (value: string | null | undefined) => value?.trim() || missing;
   const list = (values: string[] | null | undefined) => values?.length ? values.join(" · ") : missing;
   const label = (en: string, faText: string) => fa ? faText : en;
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const filteredTrials = useMemo(() => trials.filter((trial) => {
-    const matchesStatus = statusFilter === "all" || (trial.trial_status ?? "").toUpperCase() === statusFilter;
-    const haystack = [trial.title_en, trial.external_id, trial.trial_phase, trial.trial_status, ...(trial.conditions ?? []), ...(trial.interventions ?? [])].filter(Boolean).join(" ").toLocaleLowerCase();
-    return matchesStatus && haystack.includes(query.trim().toLocaleLowerCase());
-  }), [trials, statusFilter, query]);
+  const filteredTrials = useMemo(
+    () => trials.filter((trial) => matchesTrialFilters(trial, { query, status: statusFilter })),
+    [trials, statusFilter, query],
+  );
+  const statuses = useMemo(() => getTrialStatuses(trials), [trials]);
 
   if (!trials.length) return null;
 
@@ -41,7 +37,7 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 9, marginBottom: 16 }}>
         <Metric label={label("Active / recruiting", "فعال / در حال جذب")} value={activeCount} />
-        <Metric label={label("Reported phases", "فازهای گزارش‌شده")} value={phases.size} />
+        <Metric label={label("Reported phases", "فازهای گزارش‌شده")} value={summary.phaseCount} />
         <Metric label={label("With posted results", "دارای نتایج ثبت‌شده")} value={trials.filter((item) => item.results_available === true).length} />
       </div>
 
@@ -49,7 +45,7 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={label("Search trials, conditions, interventions…", "جست‌وجوی کارآزمایی، بیماری یا مداخله…")} aria-label={label("Search trials", "جست‌وجوی کارآزمایی‌ها")} style={{ flex: "1 1 240px", minWidth: 0, border: "1px solid #d8e4e8", borderRadius: 9, padding: "9px 11px", color: "#18313d", background: "#fff" }} />
         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label={label("Filter by trial status", "فیلتر وضعیت مطالعه")} style={{ border: "1px solid #d8e4e8", borderRadius: 9, padding: "9px 11px", color: "#294653", background: "#fff" }}>
           <option value="all">{label("All statuses", "همه وضعیت‌ها")}</option>
-          {[...new Set(trials.map((trial) => trial.trial_status).filter((value): value is string => Boolean(value)))].sort().map((status) => <option key={status} value={status.toUpperCase()}>{status}</option>)}
+          {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
         </select>
       </div>
       <div style={{ display: "grid", gap: 12 }}>
