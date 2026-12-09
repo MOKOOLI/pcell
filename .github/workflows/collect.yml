@@ -1,9 +1,5 @@
 name: Collect
 on:
-  push:
-    branches: [main, feat/global-intelligence-v2, feat/competitive-pipeline-intelligence]
-    paths:
-      - 'collectors/**'
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
