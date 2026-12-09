@@ -40,3 +40,7 @@ test("identifies recruiting and invitation-only studies", () => {
   assert.equal(isRecruitingTrialStatus("RECRUITING"), true);
   assert.equal(isRecruitingTrialStatus("ENROLLING_BY_INVITATION"), true);
 });
+
+test("does not classify active-not-recruiting as currently recruiting", () => {
+  assert.equal(isRecruitingTrialStatus("ACTIVE_NOT_RECRUITING"), false);
+});
