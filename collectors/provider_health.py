@@ -1,0 +1,31 @@
+"""Per-provider health telemetry for external intelligence APIs."""
+from common import conn
+
+
+def record_provider_run(provider, status, duration_seconds, records_seen=0,
+                        records_inserted=0, error=None):
+    """Persist one provider attempt without exposing credentials or response bodies."""
+    if status not in ("success", "failed"):
+        raise ValueError("status must be success or failed")
+    with conn() as db, db.cursor() as cur:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS provider_runs (
+                id BIGSERIAL PRIMARY KEY,
+                provider TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('success','failed')),
+                duration_seconds NUMERIC(10,2) NOT NULL DEFAULT 0,
+                records_seen INTEGER NOT NULL DEFAULT 0,
+                records_inserted INTEGER NOT NULL DEFAULT 0,
+                error TEXT,
+                finished_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+        """)
+        cur.execute("""
+            INSERT INTO provider_runs
+                (provider,status,duration_seconds,records_seen,records_inserted,error)
+            VALUES (%s,%s,%s,%s,%s,%s)
+        """, (
+            str(provider)[:120], status, max(0, duration_seconds),
+            max(0, int(records_seen)), max(0, int(records_inserted)),
+            (str(error)[:1000] if error else None),
+        ))
