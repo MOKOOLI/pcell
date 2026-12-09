@@ -44,7 +44,7 @@ cd collectors
 DATABASE_URL='postgresql://...' python run_all.py
 ```
 
-## Contributing
+## contribution
 
 PCELL welcomes contributions across science, source coverage, clinical-trial intelligence, company evidence, accessibility, security and documentation. The [contribution guide](CONTRIBUTING.md) lists **30 practical ways to contribute**, along with evidence standards, review expectations and a pull-request checklist.
 
