@@ -31,7 +31,7 @@ function parseDraft(body: unknown) {
   return { internalTitle, language, subject, preheader, bodyText, interests };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const sql = db();
     const campaigns = await sql`
@@ -55,6 +55,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const actor = req.headers.get("x-pcell-editorial-actor") || "editor";
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: unknown;
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
         RETURNING id, status, language, audience_interests
       ), logged AS (
         INSERT INTO newsletter_campaign_events (campaign_id, event_type, actor, metadata)
-        SELECT id, 'created', 'editor',
+        SELECT id, 'created', ${actor},
           jsonb_build_object('language', language, 'audience_interest_count', cardinality(audience_interests))
         FROM created
         RETURNING campaign_id
@@ -90,6 +91,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const actor = req.headers.get("x-pcell-editorial-actor") || "editor";
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: unknown;
@@ -104,12 +106,12 @@ export async function PATCH(req: NextRequest) {
       const rows = await sql`
         WITH approved AS (
           UPDATE newsletter_campaigns
-          SET status='approved', approved_by='editor', approved_at=now(), updated_at=now()
+          SET status='approved', approved_by=${actor}, approved_at=now(), updated_at=now()
           WHERE id=${id} AND status='draft'
           RETURNING id, status, approved_at
         ), logged AS (
           INSERT INTO newsletter_campaign_events (campaign_id, event_type, actor, metadata)
-          SELECT id, 'approved', 'editor', jsonb_build_object('approved_at', approved_at)
+          SELECT id, 'approved', ${actor}, jsonb_build_object('approved_at', approved_at)
           FROM approved
           RETURNING campaign_id
         )
@@ -132,7 +134,7 @@ export async function PATCH(req: NextRequest) {
         RETURNING id, status, language, audience_interests
       ), logged AS (
         INSERT INTO newsletter_campaign_events (campaign_id, event_type, actor, metadata)
-        SELECT id, 'updated', 'editor',
+        SELECT id, 'updated', ${actor},
           jsonb_build_object('language', language, 'audience_interest_count', cardinality(audience_interests))
         FROM updated
         RETURNING campaign_id
