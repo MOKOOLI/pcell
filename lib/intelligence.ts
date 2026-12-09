@@ -6,13 +6,14 @@ const sql = () => {
 };
 
 export type CompanyProfile = {
-  company: string; entity_key: string | null; total_signals: number; trials: number; regulatory: number;
+  company: string; entity_key: string | null; total_signals: number; trials: number; patents: number; regulatory: number;
   news: number; latest_at: string | null; latest_title: string | null;
 };
 export type PipelineStudy = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
   company: string | null; trial_phase: string | null; published_at: string | null;
   source_type?: string | null; source_name?: string | null; tags?: string[] | null;
+  evidence_field?: string | null; evidence_value?: string | null; link_confidence?: string | null;
   external_id?: string | null; trial_status?: string | null; study_type?: string | null;
   enrollment_count?: number | null; start_date?: string | null; completion_date?: string | null;
   conditions?: string[] | null; interventions?: string[] | null; countries?: string[] | null;
@@ -33,6 +34,7 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
       SELECT e.canonical_name AS company, e.entity_key,
         COUNT(DISTINCT ni.id)::int AS total_signals,
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='clinical_trial')::int AS trials,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='patent')::int AS patents,
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news'))::int AS news,
         MAX(ni.published_at) AS latest_at,
@@ -72,7 +74,8 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
     try {
       const linked = await sql()`
         SELECT DISTINCT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
-          ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags
+          ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags,
+          l.evidence_field, l.evidence_value, l.confidence AS link_confidence
         FROM story_entity_links l
         JOIN news_items ni ON ni.id=l.news_item_id
         WHERE l.entity_key=${entityKey} AND ni.status='published'
@@ -86,7 +89,8 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
   try {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
-        source_type, source_name, tags
+        source_type, source_name, tags, NULL::text AS evidence_field,
+        NULL::text AS evidence_value, NULL::text AS link_confidence
       FROM news_items WHERE status='published' AND lower(company)=lower(${company})
       ORDER BY published_at DESC NULLS LAST LIMIT 100
     `;
