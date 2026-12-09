@@ -117,6 +117,12 @@ def run():
         )""",
         "CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_status_created ON newsletter_subscribers(status, created_at DESC)",
         "CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_pending_expiry ON newsletter_subscribers(confirmation_expires_at) WHERE status='pending'",
+        """CREATE TABLE IF NOT EXISTS newsletter_rate_limits (
+           bucket_key TEXT PRIMARY KEY,
+           window_start TIMESTAMPTZ NOT NULL,
+           hits INTEGER NOT NULL DEFAULT 0 CHECK (hits >= 0)
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_rate_limits_window ON newsletter_rate_limits(window_start)",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
