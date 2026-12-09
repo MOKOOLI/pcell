@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const globalKey = keyed("global", secret);
   try {
     await sql`DELETE FROM newsletter_rate_limits WHERE window_start < now() - interval '48 hours'`;
-    const limits = await sql`
+    const globalLimits = await sql`
       INSERT INTO newsletter_rate_limits (bucket_key, window_start, hits)
       VALUES (${globalKey}, date_trunc('hour', now()), 1)
       ON CONFLICT (bucket_key) DO UPDATE SET
