@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { canApproveCampaign } from "@/lib/editorial-auth.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -104,7 +105,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const sql = db();
     if (value.action === "approve") {
-      if (role !== "admin") return NextResponse.json({ error: "Administrator approval is required." }, { status: 403 });
+      if (!canApproveCampaign(role)) return NextResponse.json({ error: "Administrator approval is required." }, { status: 403 });
       const rows = await sql`
         WITH approved AS (
           UPDATE newsletter_campaigns
