@@ -6,6 +6,7 @@ Without credentials it skips safely.
 """
 import os
 import re
+import time
 import xml.etree.ElementTree as ET
 
 import requests
@@ -61,6 +62,31 @@ def _document_ids(reference):
     return result
 
 
+def _applicant_name(biblio):
+    """Extract the applicant's name only; do not accidentally use an inventor name."""
+    applicants = next(
+        (node for node in biblio.iter() if _local_name(node.tag) == "applicants"),
+        None,
+    )
+    if applicants is None:
+        return None
+    for applicant in applicants.iter():
+        if _local_name(applicant.tag) != "applicant":
+            continue
+        applicant_name = next(
+            (node for node in applicant.iter() if _local_name(node.tag) == "applicant-name"),
+            None,
+        )
+        if applicant_name is None:
+            continue
+        for node in applicant_name.iter():
+            if _local_name(node.tag) == "name" and node.text and node.text.strip():
+                return clean(node.text)
+        if applicant_name.text and applicant_name.text.strip():
+            return clean(applicant_name.text)
+    return None
+
+
 def _modality_tags(title):
     text = (title or "").casefold()
     rules = (
@@ -99,9 +125,7 @@ def parse_records(xml_text):
         if unique in seen:
             continue
         seen.add(unique)
-        applicant = _first_text(biblio, "applicant")
-        if applicant is None:
-            applicant = _first_text(biblio, "name")
+        applicant = _applicant_name(biblio)
         filing_date = None
         if app_ref is not None:
             filing_date = _first_text(app_ref, "date")
@@ -169,8 +193,14 @@ def run(session=requests):
 
     token = _access_token(session, key, secret)
     items_by_id, failures = {}, 0
+    last_search_at = None
     for term in TERMS:
+        if last_search_at is not None:
+            wait_seconds = 6.2 - (time.monotonic() - last_search_at)
+            if wait_seconds > 0:
+                time.sleep(wait_seconds)
         try:
+            last_search_at = time.monotonic()
             response = session.get(
                 SEARCH_URL,
                 params={"q": term},
