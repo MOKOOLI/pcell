@@ -49,6 +49,10 @@ def extract_record_entities(row):
                 found.append(("trial", identifier, "registry_identifier", identifier, "explicit-identifier"))
 
     for tag in row.get("tags") or []:
+        if isinstance(tag, str) and tag.startswith("company-mention:"):
+            name = tag.split(":", 1)[1].strip()
+            if name:
+                found.append(("organization", name, "headline_mention", name, "curated-name-match"))
         if isinstance(tag, str) and tag.startswith("tech:"):
             slug = tag.split(":", 1)[1].strip().lower()
             canonical = MODALITIES.get(slug)
