@@ -25,7 +25,7 @@ TAXONOMY = {
     "Organoid": (r"organoids?",),
     "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
 }
-CORE = re.compile(r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b", re.I)
+CORE = re.compile(r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|\bdc vaccines?\b|extracellular vesicles?|exosomes?", re.I)
 NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell biology textbook|cell line authentication", re.I)
 
 def classify(text):
