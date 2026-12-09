@@ -10,7 +10,7 @@ if not os.getenv("DATABASE_URL", "").strip():
 import migrations
 migrations.run()
 
-import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification
+import clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities
 from health import record
 
 # Each provider is isolated: one failing source must not prevent the others from running.
