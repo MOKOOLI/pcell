@@ -14,15 +14,20 @@ from common import clean, save
 
 TOKEN_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SEARCH_URL = "https://ops.epo.org/3.2/rest-services/published-data/search/biblio"
+# OPS CQL title-and-abstract index (ta) broadens recall beyond titles alone.
+# Each query is bounded to the first 100 results and deduplicated by publication.
 TERMS = (
-    'ti="cell therapy"',
-    'ti="CAR-T"',
-    'ti="T cell therapy"',
-    'ti="stem cell"',
-    'ti="mesenchymal stem cell"',
-    'ti="induced pluripotent stem cell"',
-    'ti="natural killer cell"',
-    'ti="tissue engineered"',
+    'ta="cell therapy"',
+    'ta="CAR-T"',
+    'ta="T cell receptor"',
+    'ta="mesenchymal stem cell"',
+    'ta="induced pluripotent stem cell"',
+    'ta="natural killer cell"',
+    'ta="tumor infiltrating lymphocyte"',
+    'ta="dendritic cell vaccine"',
+    'ta="extracellular vesicle"',
+    'ta="cord blood"',
+    'ta="tissue engineered"',
 )
 
 
@@ -78,6 +83,7 @@ def parse_records(xml_text):
     items, seen = [], set()
     for exchange_doc in (n for n in root.iter() if _local_name(n.tag) == "exchange-document"):
         title = _first_text(exchange_doc, "invention-title")
+        abstract = _first_text(exchange_doc, "abstract")
         biblio = next((n for n in exchange_doc.iter() if _local_name(n.tag) == "bibliographic-data"), exchange_doc)
         app_ref = next((n for n in biblio.iter() if _local_name(n.tag) == "application-reference"), None)
         pub_ref = next((n for n in biblio.iter() if _local_name(n.tag) == "publication-reference"), None)
@@ -112,6 +118,8 @@ def parse_records(xml_text):
             f"?CC={country}&NR={pub_number}&KC={kind}"
         )
         labels = [f"Publication: {country}{pub_number}{kind}"]
+        if abstract:
+            labels.append("Abstract: " + abstract[:1200])
         if app_number:
             labels.append(f"Application: {app_id.get('country', country)}{app_number}")
         if applicant:
@@ -131,7 +139,7 @@ def parse_records(xml_text):
             "patent_applicant": applicant,
             "company": applicant,
             "external_id": f"EPO-{country}-{pub_number}-{kind}",
-            "tags": ["epo-ops", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(title)],
+            "tags": ["epo-ops", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(" ".join((title, abstract or "")))],
             "source_confidence": "primary_registry_record",
         })
     return items
