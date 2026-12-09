@@ -143,3 +143,11 @@ test("does not count the same trial twice for a repeated intervention label", ()
   assert.equal(groups.length, 1);
   assert.equal(groups[0].records.length, 1);
 });
+
+test("sorts intervention groups by frequency and then alphabetically", () => {
+  const groups = groupInterventions([
+    { id: 1, interventions: ["Zeta cells", "Alpha cells"] },
+    { id: 2, interventions: ["Alpha cells"] },
+  ]);
+  assert.deepEqual(groups.map((group) => group.name), ["Alpha cells", "Zeta cells"]);
+});
