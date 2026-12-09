@@ -11,6 +11,6 @@ export function resolveEditorialAccount(
 ): EditorialAuthResult;
 export function createTrustedEditorialHeaders(
   originalHeaders: HeadersInit,
-  account: EditorialAccount | null
+  account: Pick<EditorialAccount, "username" | "role"> | null
 ): Headers;
 export function canApproveCampaign(role: string | null | undefined): boolean;
