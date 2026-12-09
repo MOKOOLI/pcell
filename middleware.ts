@@ -31,7 +31,7 @@ export function middleware(req: NextRequest) {
     editorialActor = result.account.username;
     editorialRole = result.account.role;
   }
-  const requestHeaders = createTrustedEditorialHeaders(req.headers, editorialActor && editorialRole ? { username: editorialActor, password: "", role: editorialRole as "editor" | "admin" } : null);
+  const requestHeaders = createTrustedEditorialHeaders(req.headers, editorialActor && editorialRole ? { username: editorialActor, role: editorialRole as "editor" | "admin" } : null);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   if (/^\/(fa|en)\/newsletter\/(confirm|unsubscribe)(?:\/|$)/.test(p)) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
