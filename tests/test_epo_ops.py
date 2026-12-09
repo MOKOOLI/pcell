@@ -1,0 +1,54 @@
+import unittest
+
+from collectors.epo_ops import parse_records
+
+
+SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
+<ops:world-patent-data xmlns:ops="http://ops.epo.org" xmlns="http://www.epo.org/exchange">
+  <exchange-documents>
+    <exchange-document country="EP" doc-number="1234567" kind="A1">
+      <bibliographic-data>
+        <publication-reference>
+          <document-id><country>EP</country><doc-number>1234567</doc-number><kind>A1</kind><date>20240117</date></document-id>
+        </publication-reference>
+        <application-reference>
+          <document-id><country>EP</country><doc-number>23123456</doc-number><date>20230620</date></document-id>
+        </application-reference>
+        <invention-title lang="en">Engineered CAR-T cell therapy</invention-title>
+        <parties><applicants><applicant><applicant-name><name>Example Cell Therapeutics</name></applicant-name></applicant></applicants></parties>
+      </bibliographic-data>
+    </exchange-document>
+    <exchange-document country="EP" doc-number="1234567" kind="A1">
+      <bibliographic-data>
+        <publication-reference>
+          <document-id><country>EP</country><doc-number>1234567</doc-number><kind>A1</kind></document-id>
+        </publication-reference>
+        <invention-title lang="en">Engineered CAR-T cell therapy</invention-title>
+      </bibliographic-data>
+    </exchange-document>
+  </exchange-documents>
+</ops:world-patent-data>
+"""
+
+
+class EpoOpsParserTests(unittest.TestCase):
+    def test_extracts_bibliographic_identity_and_modality(self):
+        items = parse_records(SAMPLE)
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(item["patent_publication_number"], "1234567")
+        self.assertEqual(item["patent_application_number"], "23123456")
+        self.assertEqual(item["patent_filing_date"], "2023-06-20")
+        self.assertEqual(item["external_id"], "EPO-EP-1234567-A1")
+        self.assertIn("tech:CAR-T", item["tags"])
+        self.assertEqual(item["source_type"], "patent")
+        self.assertEqual(item["source_name"], "European Patent Office — Open Patent Services")
+        self.assertIn("CC=EP&NR=1234567&KC=A1", item["original_url"])
+
+    def test_empty_or_non_xml_payload_is_not_silently_accepted(self):
+        with self.assertRaises(Exception):
+            parse_records("not xml")
+
+
+if __name__ == "__main__":
+    unittest.main()
