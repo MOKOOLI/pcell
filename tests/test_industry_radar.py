@@ -72,5 +72,23 @@ class IndustryRadarTests(unittest.TestCase):
         }.issubset(categories))
 
 
+    def test_company_alias_matching_uses_real_word_boundaries(self):
+        self.assertEqual(detect_company_mentions("Arcellx reports a clinical update"), ["Arcellx"])
+        self.assertEqual(detect_company_mentions("Arcellxyz is not the same company"), [])
+        self.assertEqual(detect_company_mentions("IOVANCE BIOTHERAPEUTICS"), ["Iovance Biotherapeutics"])
+
+    def test_new_modality_and_manufacturing_queries_are_present(self):
+        labels = {label for label, _ in QUERIES}
+        self.assertTrue({
+            "treg_therapy",
+            "gamma_delta_t",
+            "dendritic_cell",
+            "cord_blood_hsc",
+            "allogeneic_off_the_shelf",
+            "cell_manufacturing_automation",
+            "cell_derived_vesicles",
+        }.issubset(labels))
+
+
 if __name__ == "__main__":
     unittest.main()
