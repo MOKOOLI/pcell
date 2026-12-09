@@ -54,7 +54,8 @@ def _record(title, abstract, url, source, published, external_id=None, source_ty
 
 
 def fetch_europe_pmc(session=requests):
-    query = "(" + " OR ".join(TERMS) + ") AND FIRST_PDATE:[\"2026-01-01\" TO \"3000-12-31\"]"
+    since = (date.today() - timedelta(days=30)).isoformat();
+    query = "(" + " OR ".join(TERMS) + f") AND FIRST_PDATE:[\\"{since}\\" TO \\"3000-12-31\\"]"
     url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
     response = session.get(url, params={"query": query, "format": "json", "pageSize": 100, "sort": "FIRST_PDATE_D"}, headers=HEADERS, timeout=TIMEOUT)
     response.raise_for_status()
