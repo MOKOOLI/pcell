@@ -67,3 +67,7 @@ test("searches country metadata", () => {
 test("trims and lowercases a user search query", () => {
   assert.equal(matchesTrialFilters({ title_en: "NK cell therapy" }, { query: "  NK CELL " }), true);
 });
+
+test("applies an exact normalized status filter", () => {
+  assert.equal(matchesTrialFilters({ trial_status: "recruiting" }, { status: "RECRUITING" }), true);
+});
