@@ -41,7 +41,7 @@ export async function PATCH(req: NextRequest) {
     const id = Number(value.id);
     const status = value.status;
     const note = typeof value.note === "string" ? value.note.slice(0, 2000) : null;
-    if (!Number.isSafeInteger(id) || id < 1 || !["approved", "rejected"].includes(status)) {
+    if (!Number.isSafeInteger(id) || id < 1 || typeof status !== "string" || !["approved", "rejected"].includes(status)) {
       return NextResponse.json({ error: "Invalid review action" }, { status: 400 });
     }
     const rows = await db()`
