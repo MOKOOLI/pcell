@@ -125,3 +125,13 @@ test("treats zero enrollment and false results flag as reported values", () => {
 test("calculates a rounded completeness percentage", () => {
   assert.equal(getTrialCompletenessPercent({ trial_status: "RECRUITING" }), 10);
 });
+
+test("groups intervention labels case-insensitively while preserving the first label", () => {
+  const groups = groupInterventions([
+    { id: 1, interventions: ["CD19 CAR-T"] },
+    { id: 2, interventions: ["cd19 car-t"] },
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].name, "CD19 CAR-T");
+  assert.equal(groups[0].records.length, 2);
+});
