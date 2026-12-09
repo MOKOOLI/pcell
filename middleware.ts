@@ -28,4 +28,4 @@ export function middleware(req: NextRequest) {
   }
   return response;
 }
-export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*", "/fa/newsletter/:path*", "/en/newsletter/:path*"] };
+export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*", "/api/newsletter/campaigns", "/fa/newsletter/:path*", "/en/newsletter/:path*"] };
