@@ -43,3 +43,9 @@ pip install -r collectors/requirements.txt
 cd collectors
 DATABASE_URL='postgresql://...' python run_all.py
 ```
+
+## Contributing
+
+PCELL welcomes contributions across science, source coverage, clinical-trial intelligence, company evidence, accessibility, security and documentation. The [contribution guide](CONTRIBUTING.md) lists **30 practical ways to contribute**, along with evidence standards, review expectations and a pull-request checklist.
+
+Please do not submit fabricated records, citations, company relationships or project metrics. Preserve original source links and clearly distinguish source facts from interpretation.
