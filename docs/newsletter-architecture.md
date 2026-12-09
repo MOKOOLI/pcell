@@ -38,7 +38,9 @@ Required deployment configuration before activation:
 - Implemented: confirmation/unsubscribe pages are non-indexable, non-cacheable, and send a no-referrer policy to reduce token exposure.
 - Implemented: stale rate-limit bucket cleanup during signup; no raw IP is stored.
 - Remaining: add trusted-proxy-aware IP throttling if the hosting environment's IP header contract is verified; add scheduled expiry cleanup for old pending records.
-- Remaining before bulk campaigns: implement RFC 8058 one-click unsubscribe headers/POST, campaign sending controls, delivery/bounce handling, suppression enforcement, and audit logs.
+- Implemented: atomic campaign lifecycle audit events for draft creation, edits, and editorial approval. Campaign changes and their audit event are committed in one SQL statement; event metadata excludes email addresses and newsletter body content.
+- Audit identity limitation: the current shared Basic Auth editor is recorded as `editor`, not as a distinct human identity. Add individual accounts before relying on per-person attribution.
+- Remaining before bulk campaigns: implement RFC 8058 one-click unsubscribe headers/POST, campaign sending controls, delivery/bounce handling, suppression enforcement, and immutable/retention-governed audit export.
 - Keep newsletter sends human-triggered; editorial approval must never automatically dispatch an email.
 
 ## Schema and safety boundary
