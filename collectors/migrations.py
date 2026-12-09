@@ -123,6 +123,23 @@ def run():
            hits INTEGER NOT NULL DEFAULT 0 CHECK (hits >= 0)
         )""",
         "CREATE INDEX IF NOT EXISTS idx_newsletter_rate_limits_window ON newsletter_rate_limits(window_start)",
+        """CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+           id BIGSERIAL PRIMARY KEY,
+           internal_title TEXT NOT NULL,
+           language TEXT NOT NULL CHECK (language IN ('fa','en')),
+           subject TEXT NOT NULL,
+           preheader TEXT NOT NULL DEFAULT '',
+           body_text TEXT NOT NULL,
+           audience_interests TEXT[] NOT NULL DEFAULT '{}',
+           status TEXT NOT NULL DEFAULT 'draft'
+             CHECK (status IN ('draft','approved','archived')),
+           created_by TEXT NOT NULL DEFAULT 'editor',
+           approved_by TEXT,
+           approved_at TIMESTAMPTZ,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_campaigns_status_updated ON newsletter_campaigns(status, updated_at DESC)",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
