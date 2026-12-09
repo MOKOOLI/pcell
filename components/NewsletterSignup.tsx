@@ -70,3 +70,26 @@ export function NewsletterUnsubscribe({ lang, token }: { lang: Lang; token: stri
     {message && <p role="status">{message}</p>}
   </div>;
 }
+
+export function NewsletterConfirm({ lang, token }: { lang: Lang; token: string }) {
+  const fa = lang === "fa";
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function confirm() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/newsletter/confirm", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const result = await response.json();
+      setMessage(result.message || (fa ? "درخواست انجام شد." : "Request processed."));
+    } catch { setMessage(fa ? "خطا در ارتباط؛ دوباره تلاش کنید." : "Connection error. Please try again."); }
+    finally { setBusy(false); }
+  }
+  return <div className="newsletter-unsubscribe">
+    <p>{fa ? "برای فعال‌سازی عضویت، تأیید نهایی را انجام دهید." : "Confirm below to activate your newsletter subscription."}</p>
+    <button type="button" onClick={confirm} disabled={busy || !token}>{busy ? (fa ? "در حال تأیید..." : "Confirming...") : (fa ? "تأیید عضویت" : "Confirm subscription")}</button>
+    {message && <p role="status">{message}</p>}
+  </div>;
+}
