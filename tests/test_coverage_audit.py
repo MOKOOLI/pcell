@@ -7,7 +7,7 @@ class CoverageAuditTests(unittest.TestCase):
     def test_reports_observed_modality_coverage_and_untagged_rows(self):
         report = build_coverage_report([
             {"source_type": "clinical_trial", "title_en": "CAR-T study", "original_url": "https://clinicaltrials.gov/study/NCT1",
-             "source_name": "ClinicalTrials.gov", "tags": ["tech:car-t", "evidence-tier:primary"],
+             "source_name": "ClinicalTrials.gov", "published_at": "2026-12-08", "tags": ["tech:car-t", "evidence-tier:primary"],
              "external_id": "NCT1", "trial_status": "RECRUITING", "trial_phase": "PHASE2", "countries": ["United States"]},
             {"source_type": "news", "title_en": "Cell therapy update", "original_url": "https://example.org/story",
              "source_name": "Example", "tags": []},
