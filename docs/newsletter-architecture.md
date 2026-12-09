@@ -26,7 +26,8 @@ The feature code now includes the bilingual signup page, opt-in form, API regist
 - Preferred configuration: `PCELL_EDITORIAL_USERS` as a JSON array of `{ "username", "password", "role" }` objects. Each password must be at least 16 characters. Store this value only as a server-side deployment secret; never commit it.
 - Each successful Basic Auth request has its authenticated username injected by middleware as a request header after the incoming header is overwritten. Editorial review and campaign lifecycle events record that username rather than a shared literal.
 - Backward-compatible fallback: `PCELL_EDITORIAL_USER` and `PCELL_EDITORIAL_PASSWORD` still work as a single admin account. This fallback does not provide individual attribution.
-- Important limitation: `role` is validated but role-based authorization is not yet enforced; all configured accounts currently have the same editorial permissions. Basic Auth must be used only over HTTPS and should be replaced by individual session-based authentication before broad team use.
+- Role enforcement: middleware overwrites the client-supplied role header with the authenticated account's configured role. Editors may create and edit campaign drafts; only `admin` may approve a campaign. Editorial story review remains available to both roles. The legacy single-account fallback is mapped to `admin`.
+- Basic Auth must be used only over HTTPS and should be replaced by individual session-based authentication before broad team use. Role separation does not replace MFA, session revocation, or an account-management workflow.
 
 ## Dispatch idempotency foundation
 
