@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
         window_start = CASE WHEN newsletter_rate_limits.window_start < date_trunc('hour', now()) THEN date_trunc('hour', now()) ELSE newsletter_rate_limits.window_start END
       RETURNING hits
     `;
-    if (Number(global[0]?.hits) > 30 || Number(emailLimits[0]?.hits) > 4) {
+    if (Number(globalLimits[0]?.hits) > 30 || Number(emailLimits[0]?.hits) > 4) {
       return NextResponse.json({ message: "If the address can be subscribed, confirmation instructions will be sent." }, { status: 202 });
     }
 
