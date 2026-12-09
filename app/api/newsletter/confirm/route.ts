@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
   if (!origin || origin !== req.nextUrl.origin) return NextResponse.json({ message: "Invalid request." }, { status: 403 });
   let body: { token?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ message: "Invalid request." }, { status: 400 }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ message: "Invalid request." }, { status: 400 });
   const token = typeof body.token === "string" ? body.token : "";
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(token) || !process.env.DATABASE_URL) {
     return NextResponse.json({ message: "This confirmation link is invalid or expired." }, { status: 400 });
