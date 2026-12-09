@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
 
   let body: { email?: unknown; interests?: unknown; consent?: unknown; lang?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ message: "Invalid request." }, { status: 400 }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ message: "Invalid request." }, { status: 400 });
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const lang = body.lang === "fa" ? "fa" : "en";
   const interests = Array.isArray(body.interests)
