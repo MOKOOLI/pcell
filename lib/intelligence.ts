@@ -205,3 +205,30 @@ export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
   }
 }
 
+
+export type EntityGraphRow = {
+  entity_key: string;
+  entity_type: string;
+  canonical_name: string;
+  record_count: number;
+};
+
+export type EntityGraphFeed = { rows: EntityGraphRow[]; available: boolean };
+
+export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
+  try {
+    const rows = await sql()`
+      SELECT e.entity_key, e.entity_type, e.canonical_name,
+        COUNT(DISTINCT l.news_item_id)::int AS record_count
+      FROM intelligence_entities e
+      LEFT JOIN story_entity_links l ON l.entity_key=e.entity_key
+      GROUP BY e.entity_key, e.entity_type, e.canonical_name
+      ORDER BY e.entity_type ASC, COUNT(DISTINCT l.news_item_id) DESC, e.canonical_name ASC
+      LIMIT 60
+    `;
+    return { rows: rows as EntityGraphRow[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load entity graph summary", error);
+    return { rows: [], available: false };
+  }
+}
