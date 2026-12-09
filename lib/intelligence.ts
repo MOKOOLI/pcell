@@ -175,6 +175,15 @@ export type StoryEvidenceGroup = {
   secondary_count: number;
   verification_status: string;
   evidence: StoryEvidence[];
+  conflict_flags: Array<{
+    type: string;
+    label: string;
+    interpretation: string;
+    side_a: string;
+    side_b: string;
+    source_a: { host: string; title: string | null; url: string | null };
+    source_b: { host: string; title: string | null; url: string | null };
+  }>;
   refreshed_at: string;
 };
 export type StoryEvidenceFeed = { groups: StoryEvidenceGroup[]; available: boolean };
