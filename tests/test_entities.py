@@ -12,6 +12,10 @@ class EntityExtractionTests(unittest.TestCase):
         items = extract_record_entities({"tags":["tech:car-t","tech:unknown"]})
         self.assertEqual(items, [("modality","CAR-T","taxonomy_tag","tech:car-t","taxonomy-tag")])
 
+    def test_exosome_taxonomy_slug_with_slash_normalization(self):
+        items = extract_record_entities({"tags":["tech:exosome---ev"]})
+        self.assertEqual(items, [("modality","Exosome / EV","taxonomy_tag","tech:exosome---ev","taxonomy-tag")])
+
     def test_conditions_and_interventions_keep_source_provenance(self):
         items = extract_record_entities({"conditions":["Lymphoma"],"interventions":["CAR T cells"]})
         self.assertIn(("indication","Lymphoma","conditions","Lymphoma","explicit-source-field"), items)
