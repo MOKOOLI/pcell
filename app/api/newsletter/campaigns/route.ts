@@ -64,13 +64,23 @@ export async function POST(req: NextRequest) {
   try {
     const sql = db();
     const rows = await sql`
-      INSERT INTO newsletter_campaigns (
-        internal_title, language, subject, preheader, body_text, audience_interests, status
-      ) VALUES (
-        ${draft.internalTitle}, ${draft.language}, ${draft.subject}, ${draft.preheader},
-        ${draft.bodyText}, ${draft.interests}, 'draft'
+      WITH created AS (
+        INSERT INTO newsletter_campaigns (
+          internal_title, language, subject, preheader, body_text, audience_interests, status
+        ) VALUES (
+          ${draft.internalTitle}, ${draft.language}, ${draft.subject}, ${draft.preheader},
+          ${draft.bodyText}, ${draft.interests}, 'draft'
+        )
+        RETURNING id, status, language, audience_interests
+      ), logged AS (
+        INSERT INTO newsletter_campaign_events (campaign_id, event_type, actor, metadata)
+        SELECT id, 'created', 'editor',
+          jsonb_build_object('language', language, 'audience_interest_count', cardinality(audience_interests))
+        FROM created
+        RETURNING campaign_id
       )
-      RETURNING id, status
+      SELECT created.id, created.status FROM created
+      JOIN logged ON logged.campaign_id = created.id
     `;
     return NextResponse.json({ campaign: rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -92,10 +102,19 @@ export async function PATCH(req: NextRequest) {
     const sql = db();
     if (value.action === "approve") {
       const rows = await sql`
-        UPDATE newsletter_campaigns
-        SET status='approved', approved_by='editor', approved_at=now(), updated_at=now()
-        WHERE id=${id} AND status='draft'
-        RETURNING id, status, approved_at
+        WITH approved AS (
+          UPDATE newsletter_campaigns
+          SET status='approved', approved_by='editor', approved_at=now(), updated_at=now()
+          WHERE id=${id} AND status='draft'
+          RETURNING id, status, approved_at
+        ), logged AS (
+          INSERT INTO newsletter_campaign_events (campaign_id, event_type, actor, metadata)
+          SELECT id, 'approved', 'editor', jsonb_build_object('approved_at', approved_at)
+          FROM approved
+          RETURNING campaign_id
+        )
+        SELECT approved.id, approved.status, approved.approved_at FROM approved
+        JOIN logged ON logged.campaign_id = approved.id
       `;
       if (!rows.length) return NextResponse.json({ error: "Only a draft can be approved." }, { status: 409 });
       return NextResponse.json({ campaign: rows[0] }, { headers: { "Cache-Control": "no-store" } });
@@ -103,13 +122,23 @@ export async function PATCH(req: NextRequest) {
     const draft = parseDraft(value);
     if (!draft) return NextResponse.json({ error: "Please check the draft fields and selected interests." }, { status: 400 });
     const rows = await sql`
-      UPDATE newsletter_campaigns
-      SET internal_title=${draft.internalTitle}, language=${draft.language},
-          subject=${draft.subject}, preheader=${draft.preheader},
-          body_text=${draft.bodyText}, audience_interests=${draft.interests},
-          updated_at=now()
-      WHERE id=${id} AND status='draft'
-      RETURNING id, status
+      WITH updated AS (
+        UPDATE newsletter_campaigns
+        SET internal_title=${draft.internalTitle}, language=${draft.language},
+            subject=${draft.subject}, preheader=${draft.preheader},
+            body_text=${draft.bodyText}, audience_interests=${draft.interests},
+            updated_at=now()
+        WHERE id=${id} AND status='draft'
+        RETURNING id, status, language, audience_interests
+      ), logged AS (
+        INSERT INTO newsletter_campaign_events (campaign_id, event_type, actor, metadata)
+        SELECT id, 'updated', 'editor',
+          jsonb_build_object('language', language, 'audience_interest_count', cardinality(audience_interests))
+        FROM updated
+        RETURNING campaign_id
+      )
+      SELECT updated.id, updated.status FROM updated
+      JOIN logged ON logged.campaign_id = updated.id
     `;
     if (!rows.length) return NextResponse.json({ error: "Only an existing draft can be edited." }, { status: 409 });
     return NextResponse.json({ campaign: rows[0] }, { headers: { "Cache-Control": "no-store" } });
