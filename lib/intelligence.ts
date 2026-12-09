@@ -57,6 +57,7 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
     const rows = await sql()`
       SELECT company, NULL::text AS entity_key, COUNT(*)::int AS total_signals,
         COUNT(*) FILTER (WHERE source_type='clinical_trial')::int AS trials,
+        0::int AS patents,
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
         MAX(published_at) AS latest_at,
