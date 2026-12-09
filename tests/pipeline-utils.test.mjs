@@ -21,3 +21,9 @@ test("returns an empty normalized status for non-string values", () => {
   assert.equal(normalizeTrialStatus(null), "");
   assert.equal(normalizeTrialStatus(12), "");
 });
+
+test("counts all three registry statuses as active", () => {
+  for (const status of ["RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]) {
+    assert.equal(isActiveTrialStatus(status), true);
+  }
+});
