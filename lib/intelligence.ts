@@ -206,11 +206,19 @@ export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
 }
 
 
+export type EntityGraphEvidenceRecord = {
+  title: string;
+  url: string;
+  source: string | null;
+  published_at: string | null;
+};
+
 export type EntityGraphRow = {
   entity_key: string;
   entity_type: string;
   canonical_name: string;
   record_count: number;
+  records: EntityGraphEvidenceRecord[];
 };
 
 export type EntityGraphFeed = { rows: EntityGraphRow[]; available: boolean };
@@ -219,11 +227,19 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
   try {
     const rows = await sql()`
       SELECT e.entity_key, e.entity_type, e.canonical_name,
-        COUNT(DISTINCT l.news_item_id)::int AS record_count
+        COUNT(DISTINCT ni.id)::int AS record_count,
+        COALESCE(
+          json_agg(DISTINCT jsonb_build_object(
+            'title', ni.title_en, 'url', ni.original_url,
+            'source', ni.source_name, 'published_at', ni.published_at
+          )) FILTER (WHERE ni.id IS NOT NULL),
+          '[]'::json
+        ) AS records
       FROM intelligence_entities e
       LEFT JOIN story_entity_links l ON l.entity_key=e.entity_key
+      LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
       GROUP BY e.entity_key, e.entity_type, e.canonical_name
-      ORDER BY e.entity_type ASC, COUNT(DISTINCT l.news_item_id) DESC, e.canonical_name ASC
+      ORDER BY e.entity_type ASC, COUNT(DISTINCT ni.id) DESC, e.canonical_name ASC
       LIMIT 60
     `;
     return { rows: rows as EntityGraphRow[], available: true };
