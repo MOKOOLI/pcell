@@ -11,12 +11,16 @@ class CoverageAuditTests(unittest.TestCase):
              "external_id": "NCT1", "trial_status": "RECRUITING", "trial_phase": "PHASE2", "countries": ["United States"]},
             {"source_type": "news", "title_en": "Cell therapy update", "original_url": "https://example.org/story",
              "source_name": "Example", "tags": []},
-        ], [{"source_kind": "registry", "connection_status": "reachable"}])
+        ], [{"source_key": "ctg", "source_kind": "registry", "connection_status": "reachable", "last_checked_at": "2026-12-09T08:00:00Z", "last_success_at": "2026-12-09T08:00:00Z", "http_status": 200, "entries_seen": 1}])
         self.assertEqual(report["records"]["total"], 2)
         self.assertEqual(report["modalities"]["observed_tags"], [{"tag": "car-t", "records": 1}])
         self.assertEqual(report["modalities"]["untagged_records"], 1)
         self.assertEqual(report["geography"]["countries"], [{"country": "United States", "records": 1}])
         self.assertEqual(report["provenance"]["evidence_tiers"], {"not_tagged": 1, "primary": 1})
+        self.assertEqual(report["metadata_quality"]["missing_field_counts"]["published_at"], 1)
+        self.assertEqual(report["provenance"]["sources_checked"], 1)
+        self.assertEqual(report["provenance"]["sources_with_successful_check"], 1)
+        self.assertEqual(report["provenance"]["source_check_details"][0]["http_status"], 200)
 
     def test_flags_missing_trial_metadata_and_duplicate_trial_ids(self):
         base = {"source_type": "clinical_trial", "title_en": "Trial", "original_url": "https://example.org/a",
