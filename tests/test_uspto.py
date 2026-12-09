@@ -1,0 +1,65 @@
+import unittest
+
+from collectors.uspto import parse_records, _record_url
+
+
+class UsptoPatentParserTests(unittest.TestCase):
+    def test_keeps_application_and_publication_numbers_separate(self):
+        items = parse_records({
+            "patentFileWrapperDataBag": [{
+                "applicationNumberText": "17987654",
+                "applicationMetaData": {
+                    "inventionTitle": "Engineered CAR-T cell therapy",
+                    "publicationNumber": "20240123456",
+                    "patentNumber": "12345678",
+                    "filingDate": "2023-04-12",
+                    "firstApplicantName": "Example Therapeutics Inc.",
+                },
+            }]
+        })
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(item["patent_application_number"], "17987654")
+        self.assertEqual(item["patent_publication_number"], "20240123456")
+        self.assertEqual(item["patent_number"], "12345678")
+        self.assertEqual(item["patent_filing_date"], "2023-04-12")
+        self.assertIsNone(item["published_at"])
+        self.assertEqual(item["original_url"], "https://patentcenter.uspto.gov/applications/17987654")
+        self.assertIn("tech:CAR-T", item["tags"])
+        self.assertEqual(item["source_type"], "patent")
+
+    def test_does_not_create_publication_url_from_application_number(self):
+        url = _record_url("16123456", None, None)
+        self.assertEqual(url, "https://patentcenter.uspto.gov/applications/16123456")
+        self.assertNotIn("patents.google.com", url)
+
+    def test_uses_publication_number_only_when_no_application_number(self):
+        url = _record_url(None, "20240123456", None)
+        self.assertEqual(url, "https://patents.google.com/patent/US20240123456")
+
+    def test_skips_records_without_title_or_application_number(self):
+        items = parse_records({"patentFileWrapperDataBag": [
+            {"applicationNumberText": "123", "applicationMetaData": {"inventionTitle": ""}},
+            {"applicationMetaData": {"inventionTitle": "CAR-T platform"}},
+        ]})
+        self.assertEqual(items, [])
+
+    def test_deduplicates_same_application_across_search_terms(self):
+        record = {
+            "applicationNumberText": "17987654",
+            "applicationMetaData": {"inventionTitle": "CAR-T cell therapy"},
+        }
+        items = parse_records({"patentFileWrapperDataBag": [record, record]})
+        self.assertEqual(len(items), 1)
+
+    def test_modality_tags_are_title_evidence_not_assumed_for_all_patents(self):
+        items = parse_records({"patentFileWrapperDataBag": [{
+            "applicationNumberText": "17987655",
+            "applicationMetaData": {"inventionTitle": "Bioreactor for cell manufacturing"},
+        }]})
+        self.assertIn("tech:cell-manufacturing", items[0]["tags"])
+        self.assertNotIn("tech:CAR-T", items[0]["tags"])
+
+
+if __name__ == "__main__":
+    unittest.main()
