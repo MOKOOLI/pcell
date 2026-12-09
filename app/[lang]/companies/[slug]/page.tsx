@@ -5,6 +5,7 @@ import { getCompanyProfiles, getCompanySignals, getCompanyTrialStudies } from "@
 import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
 import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
+import CompanyInterventionLandscape from "@/components/CompanyInterventionLandscape";
 
 export const revalidate = 600;
 
@@ -51,6 +52,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
   </section>
 
   <CompanyPipelineSnapshot trials={pipelineTrials} lang={lang as "fa" | "en"} />
+  <CompanyInterventionLandscape trials={pipelineTrials} lang={lang as "fa" | "en"} />
 
   <CompanyDossier company={company} signals={signals} lang={lang as "fa" | "en"} />
 
