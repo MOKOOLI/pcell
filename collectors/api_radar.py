@@ -1,0 +1,134 @@
+"""API-first literature and preprint discovery for the PCELL Global News Radar.
+
+Providers are queried independently so one outage cannot stop the remaining feeds.
+Records are discovery candidates only and are sent to the editorial review queue.
+"""
+from datetime import datetime, timezone
+from urllib.parse import quote
+import requests
+
+from common import clean, relevant, save, source_evidence_tier, source_host_tag, story_candidate_tag
+
+TIMEOUT = 25
+HEADERS = {"User-Agent": "PCELL-Global-Intelligence/1.0 (research discovery; contact: editorial@pcell.app)"}
+TERMS = [
+    '"cell therapy"', '"CAR-T"', '"CAR T"', '"TCR-T"', '"tumor infiltrating lymphocyte"',
+    '"natural killer cell therapy"', '"mesenchymal stromal cell"', '"iPSC-derived cell"',
+    '"hematopoietic stem cell therapy"', '"regulatory T cell therapy"', '"gamma delta T cell"',
+]
+
+
+def _date(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _record(title, abstract, url, source, published, external_id=None, source_type="research"):
+    title = clean(title)
+    abstract = clean(abstract)
+    if not title or not url or not relevant(title + " " + abstract):
+        return None
+    tags = ["api-radar", source_type, "cell-therapy"]
+    candidate = story_candidate_tag(title)
+    if candidate:
+        tags.append(candidate)
+    tags.append("evidence-tier:" + source_evidence_tier(url, source_type, source))
+    tags.append(source_host_tag(url))
+    if external_id:
+        tags.append("external-id:" + str(external_id))
+    return {
+        "title_en": title,
+        "summary_en": abstract[:1500],
+        "original_url": url,
+        "source_name": source,
+        "source_type": source_type,
+        "published_at": _date(published),
+        "external_id": str(external_id) if external_id else None,
+        "tags": tags,
+        "source_confidence": "discovery_lead",
+    }
+
+
+def fetch_europe_pmc(session=requests):
+    query = "(" + " OR ".join(TERMS) + ") AND FIRST_PDATE:[\"2026-01-01\" TO \"3000-12-31\"]"
+    url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+    response = session.get(url, params={"query": query, "format": "json", "pageSize": 100, "sort": "FIRST_PDATE_D"}, headers=HEADERS, timeout=TIMEOUT)
+    response.raise_for_status()
+    payload = response.json()
+    records = []
+    for item in payload.get("resultList", {}).get("result", []):
+        doi = item.get("doi")
+        pmid = item.get("pmid")
+        link = "https://doi.org/" + doi if doi else ("https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/" if pmid else None)
+        record = _record(item.get("title"), item.get("abstractText"), link, "Europe PMC", item.get("firstPublicationDate"), doi or pmid)
+        if record:
+            records.append(record)
+    return records
+
+
+def fetch_pubmed(session=requests):
+    query = "(" + " OR ".join(TERMS) + ")"
+    base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+    search = session.get(base + "esearch.fcgi", params={"db": "pubmed", "term": query, "retmax": 100, "sort": "date", "retmode": "json"}, headers=HEADERS, timeout=TIMEOUT)
+    search.raise_for_status()
+    ids = search.json().get("esearchresult", {}).get("idlist", [])
+    if not ids:
+        return []
+    summary = session.get(base + "esummary.fcgi", params={"db": "pubmed", "id": ",".join(ids), "retmode": "json"}, headers=HEADERS, timeout=TIMEOUT)
+    summary.raise_for_status()
+    payload = summary.json().get("result", {})
+    records = []
+    for pmid in ids:
+        item = payload.get(pmid, {})
+        doi = next((x.get("value") for x in item.get("articleids", []) if x.get("idtype") == "doi"), None)
+        link = "https://doi.org/" + doi if doi else "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"
+        record = _record(item.get("title"), "", link, "PubMed", item.get("pubdate"), pmid, "research")
+        if record:
+            records.append(record)
+    return records
+
+
+def fetch_biorxiv(server="biorxiv", session=requests):
+    url = "https://api.biorxiv.org/details/" + server + "/7d/0"
+    response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
+    response.raise_for_status()
+    payload = response.json()
+    records = []
+    for item in payload.get("collection", []):
+        doi = item.get("doi")
+        link = "https://doi.org/" + doi if doi else None
+        record = _record(item.get("title"), item.get("abstract"), link, "bioRxiv" if server == "biorxiv" else "medRxiv", item.get("date"), doi, "preprint")
+        if record:
+            records.append(record)
+    return records
+
+
+def run():
+    providers = [
+        ("Europe PMC", fetch_europe_pmc),
+        ("PubMed", fetch_pubmed),
+        ("bioRxiv", lambda: fetch_biorxiv("biorxiv")),
+        ("medRxiv", lambda: fetch_biorxiv("medrxiv")),
+    ]
+    total = 0
+    failures = []
+    for name, fetcher in providers:
+        try:
+            items = fetcher()
+            inserted = save(items)
+            total += inserted
+            print(f"api_radar/{name}: {inserted} inserted from {len(items)} candidates")
+        except Exception as exc:
+            failures.append(name)
+            print(f"api_radar/{name} failed: {type(exc).__name__}: {str(exc)[:250]}")
+    print(f"API radar complete: {total} inserted; failed providers: {len(failures)}/{len(providers)}")
+    if len(failures) == len(providers):
+        raise RuntimeError("all API literature providers failed")
+
+
+if __name__ == "__main__":
+    run()
