@@ -20,6 +20,8 @@ SOURCES = [
     {"key":"clinicaltrialsgov","name":"ClinicalTrials.gov API","country":"United States / Global","language":"en","kind":"registry","url":"https://clinicaltrials.gov/api/v2/studies?format=json&pageSize=1","mode":"http"},
     {"key":"europepmc","name":"Europe PMC REST API","country":"Europe / Global","language":"en","kind":"literature","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:12345&format=json&pageSize=1","mode":"http"},
     {"key":"pubmed","name":"NCBI PubMed","country":"United States / Global","language":"en","kind":"literature","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cell+therapy&retmax=1&retmode=json","mode":"http"},
+    {"key":"crossref","name":"Crossref REST API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.crossref.org/works?query=cell+therapy&rows=1","mode":"http"},
+    {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http"},
     {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products","mode":"http"},
     {"key":"ema-atmp","name":"European Medicines Agency — ATMP","country":"European Union","language":"en","kind":"regulator","url":"https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview","mode":"http"},
     {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
