@@ -14,7 +14,6 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const company=companies.find(c=>c.company.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
  const signals=await getCompanySignals(company.company, company.entity_key);
- const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const sourceTypes=[...new Set(signals.map(s=>s.source_type).filter((v):v is string=>Boolean(v)))];
  const verifiedSourceCount=signals.filter(s=>Boolean(s.source_name)).length;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
