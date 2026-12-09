@@ -1,0 +1,126 @@
+"""Read-only audit of indexed cell-therapy data coverage and metadata quality."""
+from collections import Counter
+import json
+
+from common import conn
+
+EXPECTED_MODALITIES = (
+    "CAR-T", "TCR-T", "TIL", "NK", "NKT", "MSC", "iPSC", "HSC", "HSPC",
+    "Treg", "Gamma-delta-T", "Dendritic-cell", "Stem-cell",
+    "Gene-modified-cell", "Exosome-EV", "Organoid", "Cell-manufacturing",
+)
+
+
+def build_coverage_report(records, sources):
+    """Build transparent coverage metrics from rows; never infer missing real-world activity."""
+    rows = list(records or [])
+    source_rows = list(sources or [])
+    modality_counts = Counter()
+    country_counts = Counter()
+    source_type_counts = Counter()
+    evidence_counts = Counter()
+    missing = Counter()
+    external_ids = Counter()
+    trial_count = 0
+    trial_status_counts = Counter()
+
+    for row in rows:
+        source_type = (row.get("source_type") or "unknown").strip() or "unknown"
+        source_type_counts[source_type] += 1
+        tags = row.get("tags") or []
+        tech_tags = {tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("tech:") and ":" in tag}
+        for tag in tech_tags:
+            modality_counts[tag] += 1
+        evidence = next((tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("evidence-tier:")), "not_tagged")
+        evidence_counts[evidence] += 1
+
+        for field in ("title_en", "original_url", "source_name"):
+            if not str(row.get(field) or "").strip():
+                missing[field] += 1
+        if not tech_tags:
+            missing["technology_tag"] += 1
+
+        if source_type == "clinical_trial":
+            trial_count += 1
+            status = str(row.get("trial_status") or "not_reported").strip().lower()
+            trial_status_counts[status] += 1
+            for country in row.get("countries") or []:
+                if str(country).strip():
+                    country_counts[str(country).strip()] += 1
+            if not row.get("external_id"):
+                missing["trial_external_id"] += 1
+            if not row.get("trial_status"):
+                missing["trial_status"] += 1
+            if not row.get("countries"):
+                missing["trial_countries"] += 1
+            if not row.get("trial_phase"):
+                missing["trial_phase"] += 1
+            if row.get("external_id"):
+                external_ids[str(row["external_id"]).strip()] += 1
+
+    duplicate_external_ids = {key: count for key, count in external_ids.items() if count > 1}
+    total = len(rows)
+    modality_coverage = [
+        {"modality": modality, "records": modality_counts.get(modality.lower().replace(" ", "-"), 0)}
+        for modality in EXPECTED_MODALITIES
+    ]
+    # Also expose observed tags verbatim so unanticipated taxonomy labels are not hidden.
+    observed_modalities = [{"tag": key, "records": count} for key, count in sorted(modality_counts.items(), key=lambda item: (-item[1], item[0]))]
+
+    status_counts = Counter(str(source.get("connection_status") or "unknown") for source in source_rows)
+    source_kinds = Counter(str(source.get("source_kind") or "unknown") for source in source_rows)
+    return {
+        "scope": "currently indexed database records only; not a census of global activity",
+        "records": {
+            "total": total,
+            "by_source_type": dict(sorted(source_type_counts.items())),
+            "clinical_trials": trial_count,
+            "clinical_trial_status": dict(sorted(trial_status_counts.items())),
+        },
+        "modalities": {
+            "expected": modality_coverage,
+            "observed_tags": observed_modalities,
+            "untagged_records": missing["technology_tag"],
+        },
+        "geography": {
+            "clinical_trial_country_mentions": sum(country_counts.values()),
+            "countries": [{"country": key, "records": count} for key, count in country_counts.most_common()],
+            "note": "Country counts are based only on country fields supplied by indexed clinical-trial records.",
+        },
+        "provenance": {
+            "evidence_tiers": dict(sorted(evidence_counts.items())),
+            "sources_catalogued": len(source_rows),
+            "source_connection_status": dict(sorted(status_counts.items())),
+            "source_kinds_catalogued": dict(sorted(source_kinds.items())),
+        },
+        "metadata_quality": {
+            "missing_field_counts": dict(sorted(missing.items())),
+            "duplicate_trial_external_ids": duplicate_external_ids,
+            "duplicate_trial_external_id_groups": len(duplicate_external_ids),
+        },
+    }
+
+
+def run():
+    """Read-only database report. Requires DATABASE_URL; transaction is explicitly read-only."""
+    with conn() as db, db.cursor() as cur:
+        cur.execute("SET TRANSACTION READ ONLY")
+        cur.execute("""
+            SELECT title_en, original_url, source_name, source_type, tags,
+                   trial_phase, trial_status, external_id, countries
+            FROM news_items
+        """)
+        record_columns = [item[0] for item in cur.description]
+        records = [dict(zip(record_columns, row)) for row in cur.fetchall()]
+        cur.execute("""
+            SELECT source_key, source_kind, connection_status
+            FROM intelligence_sources
+        """)
+        source_columns = [item[0] for item in cur.description]
+        sources = [dict(zip(source_columns, row)) for row in cur.fetchall()]
+    report = build_coverage_report(records, sources)
+    print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+
+
+if __name__ == "__main__":
+    run()
