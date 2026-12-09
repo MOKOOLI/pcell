@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getCompanyProfiles } from "@/lib/intelligence";
 import CompanyDirectory from "@/components/CompanyDirectory";
+import CompanyCompare from "@/components/CompanyCompare";
 
 export const revalidate = 600;
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -28,6 +29,7 @@ export default async function Companies({ params }: { params: Promise<{lang:stri
       <div><span>{fa?"سیگنال‌های گردآوری‌شده":"Indexed signals"}</span><strong>{totalSignals}</strong></div>
       <div><span>{fa?"رکوردهای کارآزمایی":"Trial records"}</span><strong>{totalTrials}</strong></div>
     </section>
+    <CompanyCompare companies={companies} lang={lang as "fa" | "en"} />
     <div className="intel-section-head"><div><p className="eyebrow">COMPANY MONITOR</p><h2>{fa?"فهرست سازمان‌ها":"Tracked organizations"}</h2></div><span>{fa?"مرتب‌شده بر اساس تعداد رکورد":"Ranked by indexed records"}</span></div>
     <CompanyDirectory companies={companies} lang={lang as "fa" | "en"} />
   </main>;
