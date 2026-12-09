@@ -382,3 +382,30 @@ body:has(.home-shell) .home-shell{
 @media(prefers-reduced-motion:reduce){
   body:has(.home-shell),body:has(.atlas-page),body:has(.intel-wrap){background-attachment:scroll!important}
 }
+
+
+/* PCELL privacy-first newsletter */
+.newsletter-page{max-width:1050px}
+.newsletter-hero{margin:26px 0;padding:30px;border:1px solid rgba(153,183,197,.17);border-radius:20px;background:radial-gradient(ellipse at 80% 10%,rgba(48,180,157,.16),transparent 52%),linear-gradient(135deg,#102632,#0b1924)}
+.newsletter-hero h2{font-size:clamp(1.45rem,3vw,2.15rem);margin:12px 0 8px;color:#eaf2f5}
+.newsletter-hero p,.newsletter-panel p,.newsletter-standards li{color:#a7bac4;line-height:1.85}
+.newsletter-panel{display:grid;grid-template-columns:.8fr 1.2fr;gap:28px;padding:28px;border:1px solid rgba(88,224,194,.22);border-radius:18px;background:rgba(16,30,41,.9);margin:22px 0}
+.newsletter-panel h2,.newsletter-standards h2{color:#eaf2f5;margin:8px 0;font-size:1.3rem}
+.newsletter-form{min-width:0}
+.newsletter-email-label,.newsletter-topics legend{display:block;color:#d8e5e9;font-size:.84rem;font-weight:750;margin-bottom:8px}
+.newsletter-email-row{display:flex;gap:9px}
+.newsletter-email-row input{flex:1;min-width:0;border:1px solid rgba(153,183,197,.3);border-radius:10px;background:#071923;color:#eaf2f5;padding:12px;font:inherit}
+.newsletter-email-row button,.newsletter-unsubscribe button{border:0;border-radius:10px;background:#58e0c2;color:#062019;padding:11px 17px;font:inherit;font-weight:850;cursor:pointer}
+.newsletter-email-row button:disabled,.newsletter-unsubscribe button:disabled{opacity:.5;cursor:not-allowed}
+.newsletter-topics{border:0;padding:0;margin:18px 0}
+.newsletter-topics>div{display:flex;gap:9px;flex-wrap:wrap}
+.newsletter-topics label{display:flex;align-items:center;gap:5px;border:1px solid rgba(153,183,197,.2);border-radius:30px;padding:5px 9px;color:#b8c8d0;font-size:.76rem}
+.newsletter-topics input,.newsletter-consent input{accent-color:#58e0c2}
+.newsletter-consent{display:flex;align-items:flex-start;gap:9px;color:#d1dfe4;font-size:.82rem;line-height:1.7}
+.newsletter-privacy,.newsletter-feedback{font-size:.78rem;color:#91a4b2;margin-top:10px}
+.newsletter-feedback,.newsletter-confirmation{padding:12px 14px;border-radius:10px;background:rgba(88,224,194,.1);border:1px solid rgba(88,224,194,.25);color:#bff7e8}
+.newsletter-standards{padding:20px 4px}
+.newsletter-standards ul{padding-inline-start:22px}
+.newsletter-unsubscribe{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.newsletter-confirm{padding:25px;border:1px solid rgba(88,224,194,.25);border-radius:16px;background:#101e29}
+@media(max-width:720px){.newsletter-panel{grid-template-columns:1fr;padding:20px}.newsletter-email-row{flex-direction:column}.newsletter-email-row button{min-height:44px}.newsletter-hero{padding:22px}}
