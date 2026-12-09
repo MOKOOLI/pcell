@@ -33,3 +33,28 @@ CREATE INDEX IF NOT EXISTS idx_news_pub ON news_items (published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_news_type ON news_items (source_type, published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_news_trial_status ON news_items(trial_status,published_at DESC) WHERE source_type='clinical_trial';
 CREATE INDEX IF NOT EXISTS idx_news_external_id ON news_items(external_id) WHERE external_id IS NOT NULL;
+
+-- PCELL newsletter: only confirmed subscribers may receive editorial mail.
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  id BIGSERIAL PRIMARY KEY,
+  email TEXT NOT NULL,
+  email_normalized TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','active','unsubscribed')),
+  interests TEXT[] NOT NULL DEFAULT '{}',
+  consent_text_version TEXT NOT NULL,
+  consent_at TIMESTAMPTZ NOT NULL,
+  confirmed_at TIMESTAMPTZ,
+  unsubscribed_at TIMESTAMPTZ,
+  confirmation_token_hash TEXT UNIQUE,
+  confirmation_expires_at TIMESTAMPTZ,
+  unsubscribe_token_hash TEXT UNIQUE NOT NULL,
+  source_path TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_status_created
+  ON newsletter_subscribers(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_pending_expiry
+  ON newsletter_subscribers(confirmation_expires_at)
+  WHERE status = 'pending';
