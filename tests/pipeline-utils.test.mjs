@@ -121,3 +121,7 @@ test("treats zero enrollment and false results flag as reported values", () => {
   const result = getTrialCompleteness({ enrollment_count: 0, results_available: false });
   assert.equal(result.reported, 2);
 });
+
+test("calculates a rounded completeness percentage", () => {
+  assert.equal(getTrialCompletenessPercent({ trial_status: "RECRUITING" }), 10);
+});
