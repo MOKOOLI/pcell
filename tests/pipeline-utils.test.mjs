@@ -92,3 +92,9 @@ test("returns unique sorted normalized statuses", () => {
     { trial_status: null },
   ]), ["COMPLETED", "RECRUITING"]);
 });
+
+test("summarizes an empty trial collection safely", () => {
+  assert.deepEqual(summarizeTrials([]), {
+    total: 0, active: 0, recruiting: 0, withResults: 0, phaseCount: 0, statusCounts: {},
+  });
+});
