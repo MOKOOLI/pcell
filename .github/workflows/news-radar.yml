@@ -35,6 +35,7 @@ jobs:
         run: |
           python -c "import migrations; migrations.run()"
           python global_radar.py
+          python api_radar.py
           python rss.py
           python source_registry.py
           python story_verification.py
