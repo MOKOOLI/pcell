@@ -34,7 +34,7 @@ def fetch_studies(location=None):
     token = None
     for _ in range(MAX_PAGES):
         params = {
-            "query.term": '"cell therapy" OR "cellular therapy" OR "cell-based therapy" OR "CAR-T" OR "CAR T" OR "chimeric antigen receptor" OR "TCR-T" OR "T cell receptor-engineered" OR "tumor infiltrating lymphocyte" OR "tumour infiltrating lymphocyte" OR "natural killer cell" OR "NK cell" OR "mesenchymal stromal cell" OR "mesenchymal stem cell" OR "hematopoietic stem cell" OR "haematopoietic stem cell" OR "induced pluripotent stem cell" OR "stem cell therapy"',
+            "query.term": '"cell therapy" OR "cellular therapy" OR "cell-based therapy" OR "CAR-T" OR "CAR T" OR "chimeric antigen receptor" OR "TCR-T" OR "T cell receptor-engineered" OR "tumor infiltrating lymphocyte" OR "tumour infiltrating lymphocyte" OR "natural killer cell" OR "NK cell" OR "mesenchymal stromal cell" OR "mesenchymal stem cell" OR "hematopoietic stem cell" OR "haematopoietic stem cell" OR "induced pluripotent stem cell" OR "stem cell therapy" OR "regulatory T cell" OR "Treg therapy" OR "gamma delta T cell" OR "γδ T cell" OR "dendritic cell vaccine" OR "extracellular vesicle" OR exosome',
             "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
         }
         if location:
