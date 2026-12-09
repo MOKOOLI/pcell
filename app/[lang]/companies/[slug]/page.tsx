@@ -30,7 +30,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const verifiedSourceCount=signals.filter(s=>Boolean(s.source_name)).length;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}/companies`}>← {fa?"همه شرکت‌ها":"All companies"}</Link><p className="eyebrow">COMPANY INTELLIGENCE</p><h1>{company.company}</h1><p className="intel-sub">{fa?"نمای یکپارچه سیگنال‌های موجود در منابع عمومی، همراه با منشأ و نوع هر رکورد":"Unified public-source intelligence with visible provenance and record classification."}</p></div></header>
-  <section className="intel-stats"><div><span>{fa?"کل رکوردها":"Total records"}</span><strong>{company.total_signals}</strong></div><div><span>{fa?"کارآزمایی‌ها":"Clinical trials"}</span><strong>{company.trials}</strong></div><div><span>{fa?"سیگنال‌های نظارتی":"Regulatory signals"}</span><strong>{company.regulatory}</strong></div></section>
+  <section className="intel-stats"><div><span>{fa?"کل رکوردها":"Total records"}</span><strong>{company.total_signals}</strong></div><div><span>{fa?"کارآزمایی‌ها":"Clinical trials"}</span><strong>{company.trials}</strong></div><div><span>{fa?"سیگنال‌های نظارتی":"Regulatory signals"}</span><strong>{company.regulatory}</strong></div><div><span>{fa?"رکوردهای پتنت":"Patent records"}</span><strong>{company.patents}</strong></div></section>
 
   <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,margin:"18px 0 28px"}}>
    <div style={{border:"1px solid rgba(120,170,190,.18)",borderRadius:12,padding:14,background:"rgba(12,31,43,.62)"}}>
@@ -55,6 +55,8 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
    {s.summary_en&&<p>{s.summary_en.slice(0,420)}{s.summary_en.length>420?"…":""}</p>}
    <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:7,marginTop:11}}>
     {s.source_name&&<span style={{fontSize:".68rem",color:"#9edbd0",border:"1px solid rgba(88,224,194,.24)",background:"rgba(88,224,194,.06)",padding:"4px 8px",borderRadius:20}}>{fa?"منبع":"Source"}: {s.source_name}</span>}
+    {s.evidence_field&&<span style={{fontSize:".65rem",color:"#c3d7df",border:"1px solid rgba(153,183,197,.2)",padding:"4px 7px",borderRadius:20}}>{fa?"فیلد شواهد":"Evidence field"}: {s.evidence_field}</span>}
+    {s.link_confidence&&<span style={{fontSize:".65rem",color:"#c3d7df",border:"1px solid rgba(153,183,197,.2)",padding:"4px 7px",borderRadius:20}}>{fa?"روش پیوند":"Link basis"}: {s.link_confidence}</span>}
     {(s.tags??[]).slice(0,5).map(tag=><span key={tag} style={{fontSize:".64rem",color:"#aabac7",border:"1px solid rgba(153,183,197,.16)",padding:"4px 7px",borderRadius:20}}>{tag}</span>)}
     {!s.source_name&&<span style={{fontSize:".65rem",color:"#8399a5"}}>{fa?"نام ناشر/منبع در رکورد موجود نیست":"Publisher/source name not supplied in record"}</span>}
    </div>
