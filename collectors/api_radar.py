@@ -4,7 +4,6 @@ Providers are queried independently so one outage cannot stop the remaining feed
 Records are discovery candidates only and are sent to the editorial review queue.
 """
 from datetime import date, datetime, timedelta
-from urllib.parse import quote
 import requests
 
 from common import clean, relevant, save, source_evidence_tier, source_host_tag, story_candidate_tag
