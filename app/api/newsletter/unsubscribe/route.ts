@@ -6,6 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  if (Number(req.headers.get("content-length") || "0") > 1024) return NextResponse.json({ message: "Request too large." }, { status: 413 });
   const origin = req.headers.get("origin");
   if (!origin || origin !== req.nextUrl.origin) return NextResponse.json({ message: "Invalid request." }, { status: 403 });
   let body: { token?: unknown };
