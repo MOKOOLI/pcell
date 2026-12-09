@@ -16,3 +16,5 @@ export function createTrustedEditorialHeaders(
   account: Pick<EditorialAccount, "username" | "role"> | null
 ): Headers;
 export function canApproveCampaign(role: string | null | undefined): boolean;
+
+export function canReviewEntityAliases(role: string | null | undefined): boolean;
