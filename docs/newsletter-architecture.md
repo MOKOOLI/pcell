@@ -2,7 +2,7 @@
 
 ## Current implementation boundary
 
-The feature code now includes the bilingual signup page, opt-in form, API registration endpoint, Resend transactional confirmation adapter, explicit confirmation page/action, unsubscribe confirmation page/action, database schema and database-backed rate limits. This is branch code only. It has not been deployed, the database migration has not been run, and no real email has been sent. The service fails closed until all required environment variables and a verified sender are configured.
+The feature code now includes the bilingual signup page, opt-in form, API registration endpoint, Resend transactional confirmation adapter, explicit confirmation page/action, unsubscribe confirmation page/action, database schema and database-backed rate limits. This is branch code only. It has not been deployed, the database migration has not been run, and no real email has been sent. The service fails closed until all required environment variables and a verified sender are configured. The protected Editorial Newsletter Studio also supports campaign drafts, audience-size estimates using aggregate counts only, and an editorial-approved state; it has no campaign dispatch endpoint or bulk-send action.
 
 ## Lifecycle
 
@@ -43,4 +43,4 @@ Required deployment configuration before activation:
 
 ## Schema and safety boundary
 
-`newsletter_subscribers` and `newsletter_rate_limits` are introduced in `collectors/migrations.py` and `db/schema.sql`. The migration is additive and idempotent. Run it first against the dedicated Preview database. Never migrate Production without explicit approval.
+`newsletter_subscribers`, `newsletter_rate_limits`, and `newsletter_campaigns` are introduced in `collectors/migrations.py` and `db/schema.sql`. The migration is additive and idempotent. Run it first against the dedicated Preview database. Never migrate Production without explicit approval.
