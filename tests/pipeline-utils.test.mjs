@@ -112,3 +112,7 @@ test("summarizes active records, posted results, phases, and status counts", () 
   assert.equal(summary.phaseCount, 2);
   assert.equal(summary.statusCounts.RECRUITING, 1);
 });
+
+test("counts missing trial fields without inventing values", () => {
+  assert.deepEqual(getTrialCompleteness({}), { reported: 0, total: 10 });
+});
