@@ -56,7 +56,7 @@ def run():
            conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
            refreshed_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )""",
-        "ALTER TABLE story_evidence_groups ADD COLUMN IF NOT EXISTS conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb",,
+        "ALTER TABLE story_evidence_groups ADD COLUMN IF NOT EXISTS conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb",
         """CREATE TABLE IF NOT EXISTS intelligence_entities (
            entity_key TEXT PRIMARY KEY,
            entity_type TEXT NOT NULL,
