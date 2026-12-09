@@ -18,7 +18,11 @@ def run():
            ADD COLUMN IF NOT EXISTS interventions TEXT[] NOT NULL DEFAULT '{}',
            ADD COLUMN IF NOT EXISTS countries TEXT[] NOT NULL DEFAULT '{}',
            ADD COLUMN IF NOT EXISTS results_available BOOLEAN,
-           ADD COLUMN IF NOT EXISTS source_confidence TEXT""",
+           ADD COLUMN IF NOT EXISTS source_confidence TEXT,
+           ADD COLUMN IF NOT EXISTS patent_application_number TEXT,
+           ADD COLUMN IF NOT EXISTS patent_publication_number TEXT,
+           ADD COLUMN IF NOT EXISTS patent_filing_date DATE,
+           ADD COLUMN IF NOT EXISTS patent_applicant TEXT""",
         """ALTER TABLE trial_snapshots
            ADD COLUMN IF NOT EXISTS snapshot_data JSONB""",
         """CREATE INDEX IF NOT EXISTS idx_news_trial_status
