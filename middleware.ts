@@ -8,7 +8,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL(`/${lang}`, req.url));
   }
   let editorialActor: string | null = null;
-  if (/^\\/(fa|en)\\/editorial(?:\\/|$)/.test(p) || p.startsWith("/api/editorial") || p.startsWith("/api/newsletter/campaigns")) {
+  if (/^\/(fa|en)\/editorial(?:\/|$)/.test(p) || p.startsWith("/api/editorial") || p.startsWith("/api/newsletter/campaigns")) {
     const auth = req.headers.get("authorization") || "";
     let decoded = "";
     try { decoded = auth.startsWith("Basic ") ? atob(auth.slice(6)) : ""; } catch { decoded = ""; }
