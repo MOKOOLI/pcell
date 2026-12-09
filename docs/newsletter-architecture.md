@@ -1,45 +1,45 @@
-# PCELL Newsletter — privacy-first implementation plan
+# PCELL Newsletter — privacy-first implementation
 
-## Release boundary
+## Current implementation boundary
 
-This commit adds only the database schema. It does not collect addresses, send email, activate subscriptions, or enable newsletter campaigns. No production database migration has been run.
+The feature code now includes the bilingual signup page, opt-in form, API registration endpoint, Resend transactional confirmation adapter, explicit confirmation page/action, unsubscribe confirmation page/action, database schema and database-backed rate limits. This is branch code only. It has not been deployed, the database migration has not been run, and no real email has been sent. The service fails closed until all required environment variables and a verified sender are configured.
 
 ## Lifecycle
 
-1. A visitor explicitly opts in, accepts a versioned consent statement, and may choose optional modality interests.
+1. A visitor enters an email, explicitly accepts the versioned consent statement, and may choose optional modality interests.
 2. The server normalizes the email and creates or refreshes a `pending` record. Pending addresses are never eligible for campaigns.
-3. A cryptographically random confirmation token is emailed. Only its SHA-256 hash is stored; the raw token exists only in the confirmation URL/email. Confirmation expires after 24 hours.
-4. Confirmation changes the record to `active`, clears the confirmation hash and expiry, and records `confirmed_at`.
-5. Every campaign includes an opaque unsubscribe token. Unsubscribe changes status to `unsubscribed` immediately; no further campaign is sent.
+3. A cryptographically random confirmation token is emailed. Only its SHA-256 hash is stored; the raw token is present only in the confirmation URL. The token expires after 24 hours.
+4. Opening the email link only displays a confirmation page. A deliberate user POST is required to activate the record; this avoids automatic subscription by email link scanners. Activation clears the confirmation hash and expiry and records `confirmed_at`.
+5. An opaque unsubscribe token is included in the confirmation email. The user sees an unsubscribe page and must explicitly submit the POST action. The status changes to `unsubscribed`.
 6. Expired pending records are eligible for scheduled deletion. Unsubscribed suppression records should be retained in minimal form to prevent accidental re-subscription without fresh consent.
 
 ## Data minimization
 
-- Store normalized email, consent version/time, optional interests, status, and opaque token hashes only.
+- Store email for delivery, normalized email for uniqueness, consent version/time, optional interests, status, and token hashes.
 - Do not store raw IP addresses, user-agent fingerprints, or raw confirmation/unsubscribe tokens.
 - Never expose subscriber rows or addresses to sponsors. Sponsor reporting is aggregate-only and should suppress small cohorts.
-- Interests are optional and must not be used to infer sensitive traits.
-- Provide a privacy notice, retention schedule, and a data deletion contact before launch.
+- Interests are optional and limited to cell-therapy topics; they are not used to infer sensitive traits.
+- Provide a full privacy notice, retention schedule, and data deletion contact before launch.
 
 ## Email delivery gate
 
-The application must fail closed until a transactional email provider is configured. The initial adapter may support Resend via server-only `RESEND_API_KEY` and verified `NEWSLETTER_FROM_EMAIL`. Never put provider credentials in client code. Do not use personal Gmail for bulk campaigns. Do not send a campaign automatically when a record is approved; campaign dispatch remains an explicit editorial action.
+The application fails closed until a transactional email provider is configured. The current adapter uses Resend through server-side `RESEND_API_KEY` and verified `NEWSLETTER_FROM_EMAIL`. Credentials are never exposed to client code. Do not use personal Gmail for bulk campaigns. Campaign dispatch is not implemented and must remain an explicit editorial action.
 
 Required deployment configuration before activation:
 - `RESEND_API_KEY`
 - `NEWSLETTER_FROM_EMAIL` (verified sender/domain)
 - `NEXT_PUBLIC_SITE_URL` (canonical HTTPS origin)
-- `NEWSLETTER_TOKEN_SECRET` (high-entropy server-only secret for token/rate-limit derivation)
+- `NEWSLETTER_TOKEN_SECRET` (high-entropy server-only secret, at least 32 characters)
+- `DATABASE_URL` pointing to the dedicated Preview database during validation
 
-## Abuse controls required before public launch
+## Abuse controls and remaining launch work
 
-- DB-backed rate limits for both normalized email and a keyed hash of client IP; never trust forwarded IP headers unless the hosting platform's trusted-proxy behavior is documented.
-- Generic response text to avoid account/subscription enumeration.
-- Strict input validation, same-origin/CSRF protections where applicable, and no open redirects.
-- Constant-time token-hash comparison where practical; single-use confirmation tokens.
-- Unsubscribe endpoint must be idempotent and support RFC 8058 one-click POST once campaign delivery is implemented.
-- Audit consent text version and timestamp; do not pre-check consent.
+- Implemented: same-origin checks, request-size cap, strict email/interest validation, generic response for duplicate/limited addresses, single-use 24-hour confirmation tokens, explicit confirmation action, and database-backed hourly limits per keyed email plus a global bucket.
+- Implemented: stale rate-limit bucket cleanup during signup; no raw IP is stored.
+- Remaining: add trusted-proxy-aware IP throttling if the hosting environment's IP header contract is verified; add scheduled expiry cleanup for old pending records.
+- Remaining before bulk campaigns: implement RFC 8058 one-click unsubscribe headers/POST, campaign sending controls, delivery/bounce handling, suppression enforcement, and audit logs.
+- Keep newsletter sends human-triggered; editorial approval must never automatically dispatch an email.
 
-## Schema
+## Schema and safety boundary
 
-`newsletter_subscribers` is introduced in `collectors/migrations.py` and `db/schema.sql`. This migration is additive and idempotent. It must first be run against the dedicated Preview database, never Production without explicit approval.
+`newsletter_subscribers` and `newsletter_rate_limits` are introduced in `collectors/migrations.py` and `db/schema.sql`. The migration is additive and idempotent. Run it first against the dedicated Preview database. Never migrate Production without explicit approval.
