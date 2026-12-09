@@ -112,12 +112,87 @@ def fetch_biorxiv(server="biorxiv", session=requests):
     return records
 
 
+def fetch_crossref(session=requests):
+    """Discover recent scholarly works through Crossref's public REST API."""
+    since = (date.today() - timedelta(days=30)).isoformat()
+    response = session.get(
+        "https://api.crossref.org/works",
+        params={
+            "query": "cell therapy CAR-T TCR-T NK MSC iPSC stem cell",
+            "filter": f"from-pub-date:{since}",
+            "rows": 100,
+            "select": "DOI,title,published,created,type,URL",
+        },
+        headers=HEADERS,
+        timeout=TIMEOUT,
+    )
+    response.raise_for_status()
+    items = response.json().get("message", {}).get("items", [])
+    records = []
+    for item in items:
+        titles = item.get("title") or []
+        title = titles[0] if titles else ""
+        doi = item.get("DOI")
+        link = "https://doi.org/" + doi if doi else item.get("URL")
+        parts = (item.get("published") or item.get("created") or {}).get("date-parts") or []
+        published = "-".join(str(part) for part in parts[0]) if parts else None
+        record = _record(title, "", link, "Crossref", published, doi, "research")
+        if record:
+            records.append(record)
+    return records
+
+
+def _openalex_abstract(inverted_index):
+    if not isinstance(inverted_index, dict):
+        return ""
+    words = []
+    for token, positions in inverted_index.items():
+        for position in positions:
+            if isinstance(position, int) and 0 <= position < 5000:
+                words.append((position, token))
+    return " ".join(token for _, token in sorted(words))
+
+
+def fetch_openalex(session=requests):
+    """Discover recent scholarly works through OpenAlex without requiring a key."""
+    since = (date.today() - timedelta(days=30)).isoformat()
+    response = session.get(
+        "https://api.openalex.org/works",
+        params={
+            "search": "cell therapy CAR-T TCR-T natural killer mesenchymal stromal iPSC",
+            "filter": f"from_publication_date:{since}",
+            "per-page": 100,
+            "sort": "publication_date:desc",
+        },
+        headers=HEADERS,
+        timeout=TIMEOUT,
+    )
+    response.raise_for_status()
+    records = []
+    for item in response.json().get("results", []):
+        doi = item.get("doi")
+        landing = (item.get("primary_location") or {}).get("landing_page_url")
+        link = doi or landing or item.get("id")
+        if doi and doi.startswith("https://doi.org/"):
+            link = doi
+        abstract = _openalex_abstract(item.get("abstract_inverted_index"))
+        record = _record(
+            item.get("title"), abstract, link, "OpenAlex",
+            item.get("publication_date"), item.get("id"), "research",
+        )
+        if record:
+            records.append(record)
+    return records
+
+
 def run():
     providers = [
         ("Europe PMC", fetch_europe_pmc),
         ("PubMed", fetch_pubmed),
         ("bioRxiv", lambda: fetch_biorxiv("biorxiv")),
         ("medRxiv", lambda: fetch_biorxiv("medrxiv")),
+        ("Crossref", fetch_crossref),
+        ("OpenAlex", fetch_openalex),
     ]
     total = 0
     failures = []
