@@ -140,6 +140,15 @@ def run():
            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )""",
         "CREATE INDEX IF NOT EXISTS idx_newsletter_campaigns_status_updated ON newsletter_campaigns(status, updated_at DESC)",
+        """CREATE TABLE IF NOT EXISTS newsletter_campaign_events (
+           id BIGSERIAL PRIMARY KEY,
+           campaign_id BIGINT NOT NULL REFERENCES newsletter_campaigns(id) ON DELETE CASCADE,
+           event_type TEXT NOT NULL CHECK (event_type IN ('created','updated','approved','archived')),
+           actor TEXT NOT NULL,
+           metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_newsletter_campaign_events_campaign_created ON newsletter_campaign_events(campaign_id, created_at DESC)",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
