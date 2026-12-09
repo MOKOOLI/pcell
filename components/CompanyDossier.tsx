@@ -2,7 +2,7 @@
 
 import type { CompanyProfile, PipelineStudy } from "@/lib/intelligence";
 
-type Props = { company: CompanyProfile; signals: PipelineStudy[]; lang: "fa" | "en" };
+type Props = { company: CompanyProfile; signals: PipelineStudy[]; trials: PipelineStudy[]; lang: "fa" | "en" };
 const labels: Record<string, [string, string]> = {
   clinical_trial: ["کارآزمایی بالینی", "Clinical trial"],
   regulatory: ["اطلاعات نظارتی", "Regulatory"],
@@ -12,7 +12,7 @@ const labels: Record<string, [string, string]> = {
   patent: ["سند پتنت", "Patent record"],
 };
 
-export default function CompanyDossier({ company, signals, lang }: Props) {
+export default function CompanyDossier({ company, signals, trials, lang }: Props) {
   const fa = lang === "fa";
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const date = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
@@ -43,6 +43,22 @@ export default function CompanyDossier({ company, signals, lang }: Props) {
           <p>{fa ? "دسته‌های منبع موجود در رکوردهای بارگذاری‌شده:" : "Source categories represented in the loaded records:"} {sourceTypes.map(label).join(" · ") || (fa ? "ثبت نشده" : "Not recorded")}</p>
           <p>{fa ? "رکوردهای دارای نام منبع مشخص:" : "Records with a named source:"} {number.format(signals.filter((s) => Boolean(s.source_name)).length)} / {number.format(signals.length)}</p>
           <p>{fa ? "آخرین فعالیت ثبت‌شده:" : "Latest indexed activity:"} {company.latest_at ? date.format(new Date(company.latest_at)) : (fa ? "نامشخص" : "Not available")}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "نمای کارآزمایی‌های بالینی" : "Clinical-trial snapshot"}</h2>
+          <p className="dossier-report-muted">{fa ? "حداکثر ۳۰ رکورد کارآزمایی از داده‌های پیوندخورده؛ این فهرست لزوماً جامع نیست." : "Up to 30 linked clinical-trial records; this list is not necessarily exhaustive."}</p>
+          {trials.slice(0, 30).length ? <ol className="dossier-evidence-list">
+            {trials.slice(0, 30).map((trial) => <li key={trial.id}>
+              <div className="dossier-evidence-meta"><b>{trial.trial_phase || (fa ? "فاز نامشخص" : "Phase not reported")}</b><span>{trial.trial_status || (fa ? "وضعیت نامشخص" : "Status not reported")}</span></div>
+              <strong>{trial.title_en}</strong>
+              <p>{fa ? "نوع مطالعه:" : "Study type:"} {trial.study_type || (fa ? "نامشخص" : "Not reported")} · {fa ? "تعداد هدف جذب:" : "Enrollment target:"} {trial.enrollment_count ?? (fa ? "نامشخص" : "Not reported")}</p>
+              <p>{fa ? "بیماری‌ها:" : "Conditions:"} {(trial.conditions ?? []).join(" · ") || (fa ? "نامشخص" : "Not reported")}</p>
+              <p>{fa ? "مداخلات:" : "Interventions:"} {(trial.interventions ?? []).join(" · ") || (fa ? "نامشخص" : "Not reported")}</p>
+              <p>{fa ? "کشورها:" : "Countries:"} {(trial.countries ?? []).join(" · ") || (fa ? "نامشخص" : "Not reported")}</p>
+              <a href={trial.original_url} target="_blank" rel="noopener noreferrer">{trial.original_url}</a>
+            </li>)}
+          </ol> : <p>{fa ? "رکورد کارآزمایی پیوندخورده‌ای موجود نیست." : "No linked clinical-trial records are available."}</p>}
+          <p className="dossier-report-muted">{fa ? "وجود رکورد پیوندخورده اثبات‌کننده مالکیت محصول یا جامع‌بودن خط لوله نیست." : "A linked record does not establish product ownership or a complete pipeline."}</p>
         </section>
         <section className="dossier-report-section">
           <h2>{fa ? "آخرین شواهد و رکوردها" : "Recent evidence records"}</h2>
