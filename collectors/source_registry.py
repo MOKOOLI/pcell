@@ -57,7 +57,7 @@ def run():
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
         try:
-            response = requests.get(s["url"], timeout=18, headers={"User-Agent":"PCELL-Global-Intelligence/1.0 contact: admin@pcell.app"})
+            response = requests.get(s["url"], timeout=18, headers={"User-Agent":"PCELL-Global-Intelligence/1.1"})
             status = response.status_code
             response.raise_for_status()
             if s["mode"] == "rss":
