@@ -105,6 +105,44 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
   } catch { return []; }
 }
 
+export async function getCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  if (entityKey) {
+    try {
+      const linked = await sql()`
+        SELECT DISTINCT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
+          ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags,
+          l.evidence_field, l.evidence_value, l.confidence AS link_confidence,
+          ni.external_id, ni.trial_status, ni.study_type, ni.enrollment_count,
+          ni.start_date, ni.completion_date, ni.conditions, ni.interventions,
+          ni.countries, ni.results_available, ni.source_confidence
+        FROM story_entity_links l
+        JOIN news_items ni ON ni.id=l.news_item_id
+        WHERE l.entity_key=${entityKey} AND ni.status='published'
+          AND ni.source_type='clinical_trial'
+        ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 200
+      `;
+      if (linked.length > 0) return linked as PipelineStudy[];
+    } catch {
+      // Fall back to the legacy company-name link while entity data is unavailable.
+    }
+  }
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        source_type, source_name, tags, NULL::text AS evidence_field,
+        NULL::text AS evidence_value, NULL::text AS link_confidence,
+        external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available,
+        source_confidence
+      FROM news_items
+      WHERE status='published' AND source_type='clinical_trial'
+        AND lower(company)=lower(${company})
+      ORDER BY published_at DESC NULLS LAST, id DESC LIMIT 200
+    `;
+    return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
 export async function getPipelineStudies(): Promise<PipelineStudy[]> {
   try {
     const rows = await sql()`
