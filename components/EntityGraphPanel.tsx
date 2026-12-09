@@ -40,10 +40,21 @@ export default function EntityGraphPanel({ rows, available, lang }: Props) {
                 <strong style={{ color: "#cfe6e9", fontSize: ".72rem" }}>{labels[kind]?.[fa ? "fa" : "en"] ?? kind}</strong>
                 <div style={{ display: "grid", gap: 7, marginTop: 9 }}>
                   {items.slice(0, 8).map((item) => (
-                    <div key={item.entity_key} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "start" }}>
-                      <span style={{ color: "#aebfc8", fontSize: ".68rem", lineHeight: 1.5 }}>{item.canonical_name}</span>
-                      <b style={{ color: "#58e0c2", fontSize: ".68rem", whiteSpace: "nowrap" }}>{number.format(item.record_count)}</b>
-                    </div>
+                    <details key={item.entity_key} style={{ borderBottom: "1px solid rgba(153,183,197,.1)", paddingBottom: 6 }}>
+                      <summary style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "start", cursor: "pointer", listStylePosition: "inside" }}>
+                        <span style={{ color: "#aebfc8", fontSize: ".68rem", lineHeight: 1.5 }}>{item.canonical_name}</span>
+                        <b style={{ color: "#58e0c2", fontSize: ".68rem", whiteSpace: "nowrap" }}>{number.format(item.record_count)}</b>
+                      </summary>
+                      {item.records.length > 0 && <div style={{ display: "grid", gap: 7, margin: "8px 0 3px 12px" }}>
+                        {item.records.slice(0, 5).map((record, index) => (
+                          <div key={record.url + index}>
+                            <a href={record.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".66rem", lineHeight: 1.5, textDecoration: "none" }}>{record.title}</a>
+                            <div style={{ color: "#8199a6", fontSize: ".61rem" }}>{record.source ?? "Source"}{record.published_at ? " · " + new Date(record.published_at).toLocaleDateString(fa ? "fa-IR" : "en-US") : ""}</div>
+                          </div>
+                        ))}
+                        {item.record_count > 5 && <span style={{ color: "#8199a6", fontSize: ".61rem" }}>{fa ? "۵ رکورد اخیر از " : "5 recent records of "}{number.format(item.record_count)}</span>}
+                      </div>}
+                    </details>
                   ))}
                 </div>
               </div>
