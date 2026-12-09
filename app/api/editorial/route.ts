@@ -17,7 +17,7 @@ export async function GET() {
       WHERE q.status IN ('pending_review','approved','rejected')
       ORDER BY q.discovered_at DESC LIMIT 150
     `;
-    return NextResponse.json({ items: rows });
+    return NextResponse.json({ items: rows }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[PCELL] Editorial queue load failed", error);
     return NextResponse.json({ error: "Editorial queue unavailable" }, { status: 503 });
@@ -25,11 +25,22 @@ export async function GET() {
 }
 export async function PATCH(req: NextRequest) {
   const actor = req.headers.get("x-pcell-editorial-actor") || "editor";
+  const origin = req.headers.get("origin");
+  if (!origin || origin !== req.nextUrl.origin) {
+    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+  }
+  if (Number(req.headers.get("content-length") || "0") > 6000) {
+    return NextResponse.json({ error: "Request too large" }, { status: 413 });
+  }
   try {
-    const body = await req.json();
-    const id = Number(body.id);
-    const status = body.status;
-    const note = typeof body.note === "string" ? body.note.slice(0, 2000) : null;
+    const body: unknown = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid review action" }, { status: 400 });
+    }
+    const value = body as Record<string, unknown>;
+    const id = Number(value.id);
+    const status = value.status;
+    const note = typeof value.note === "string" ? value.note.slice(0, 2000) : null;
     if (!Number.isSafeInteger(id) || id < 1 || !["approved", "rejected"].includes(status)) {
       return NextResponse.json({ error: "Invalid review action" }, { status: 400 });
     }
@@ -41,7 +52,7 @@ export async function PATCH(req: NextRequest) {
       RETURNING id, status
     `;
     if (!rows.length) return NextResponse.json({ error: "Item not pending or not found" }, { status: 409 });
-    return NextResponse.json({ item: rows[0] });
+    return NextResponse.json({ item: rows[0] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[PCELL] Editorial review update failed", error);
     return NextResponse.json({ error: "Review action failed" }, { status: 503 });
