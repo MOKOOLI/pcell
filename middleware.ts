@@ -10,7 +10,7 @@ export function middleware(req: NextRequest) {
   }
   let editorialActor: string | null = null;
   let editorialRole: string | null = null;
-  if (/^\/(fa|en)\/editorial(?:\/|$)/.test(p) || p.startsWith("/api/editorial") || p.startsWith("/api/newsletter/campaigns")) {
+  if (/^\/(fa|en)\/editorial(?:\/|$)/.test(p) || p.startsWith("/api/editorial") || p.startsWith("/api/entity-aliases") || p.startsWith("/api/newsletter/campaigns")) {
     const result = resolveEditorialAccount(
       process.env.PCELL_EDITORIAL_USERS,
       process.env.PCELL_EDITORIAL_USER,
@@ -40,4 +40,4 @@ export function middleware(req: NextRequest) {
   }
   return response;
 }
-export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*", "/api/newsletter/campaigns", "/fa/newsletter/:path*", "/en/newsletter/:path*"] };
+export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*", "/api/entity-aliases", "/api/newsletter/campaigns", "/fa/newsletter/:path*", "/en/newsletter/:path*"] };
