@@ -51,6 +51,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["briefing", fa ? "گزارش روزانه هوشمندی" : "Daily intelligence briefing"],
         ["sources", fa ? "سلامت منابع داده" : "Source health"],
         ["sponsorship", fa ? "اسپانسری و تبلیغات" : "Sponsorship & advertising"],
+        ["newsletter", fa ? "خبرنامه تخصصی PCELL" : "PCELL newsletter"],
       ],
     },
   ] as const;
