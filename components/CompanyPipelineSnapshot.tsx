@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { PipelineStudy } from "@/lib/intelligence";
-import { getTrialStatuses, matchesTrialFilters, summarizeTrials } from "@/lib/pipeline-utils.mjs";
+import { getTrialStatuses, matchesTrialFilters, summarizeTrials, summarizeTrialCompleteness } from "@/lib/pipeline-utils.mjs";
 
 type Props = { trials: PipelineStudy[]; lang: "fa" | "en" };
 
@@ -10,6 +10,7 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
   const fa = lang === "fa";
   const summary = useMemo(() => summarizeTrials(trials), [trials]);
   const activeCount = summary.active;
+  const completeness = useMemo(() => summarizeTrialCompleteness(trials), [trials]);
   const missing = fa ? "گزارش نشده" : "Not reported";
   const date = (value: string | null | undefined) => value?.trim() || missing;
   const list = (values: string[] | null | undefined) => values?.length ? values.join(" · ") : missing;
@@ -38,7 +39,8 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 9, marginBottom: 16 }}>
         <Metric label={label("Active / recruiting", "فعال / در حال جذب")} value={activeCount} />
         <Metric label={label("Reported phases", "فازهای گزارش‌شده")} value={summary.phaseCount} />
-        <Metric label={label("With posted results", "دارای نتایج ثبت‌شده")} value={trials.filter((item) => item.results_available === true).length} />
+        <Metric label={label("With posted results", "دارای نتایج ثبت‌شده")} value={summary.withResults} />
+        <Metric label={label("Average field completeness", "میانگین تکمیل فیلدها")} value={completeness.averagePercent} suffix="%" />
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "4px 0 14px" }}>
@@ -78,16 +80,16 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
         {filteredTrials.length === 0 && <p style={{ color: "#718894", fontSize: 12 }}>{label("No matching trial records.", "رکوردی با این فیلتر پیدا نشد.")}</p>}
       </div>
       <p style={{ margin: "14px 0 0", color: "#6d818b", fontSize: 11, lineHeight: 1.7 }}>
-        {label("These are indexed records linked to the organization, not a verified complete product pipeline. Lead-sponsor attribution does not establish product ownership. Registry coverage is bounded; missing fields are not inferred.", "این‌ها رکوردهای نمایه‌شده و پیوندخورده با سازمان هستند، نه فهرست کامل و تأییدشده محصولات در حال توسعه. نام حامی اصلی اثبات‌کننده مالکیت محصول نیست. پوشش رجیستری محدود است و فیلدهای خالی حدس زده نمی‌شوند.")}
+        {label("These are indexed records linked to the organization, not a verified complete product pipeline. Lead-sponsor attribution does not establish product ownership. Registry coverage is bounded; missing fields are not inferred. Average field completeness measures whether ten selected registry fields are populated; it is not a measure of evidence quality or study quality.", "این‌ها رکوردهای نمایه‌شده و پیوندخورده با سازمان هستند، نه فهرست کامل و تأییدشده محصولات در حال توسعه. نام حامی اصلی اثبات‌کننده مالکیت محصول نیست. پوشش رجیستری محدود است و فیلدهای خالی حدس زده نمی‌شوند. میانگین تکمیل فیلدها فقط پر بودن ده فیلد منتخب رجیستری را می‌سنجد و معیار کیفیت شواهد یا کیفیت مطالعه نیست.")}
       </p>
     </section>
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value, suffix = "" }: { label: string; value: number; suffix?: string }) {
   return <div style={{ border: "1px solid #e1eaed", borderRadius: 10, padding: 10, background: "#f7fafb" }}>
     <span style={{ display: "block", color: "#6b818c", fontSize: 10 }}>{label}</span>
-    <strong style={{ display: "block", marginTop: 4, color: "#173746", fontSize: 20 }}>{value}</strong>
+    <strong style={{ display: "block", marginTop: 4, color: "#173746", fontSize: 20 }}>{value}{suffix}</strong>
   </div>;
 }
 
