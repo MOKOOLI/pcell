@@ -44,3 +44,8 @@ test("identifies recruiting and invitation-only studies", () => {
 test("does not classify active-not-recruiting as currently recruiting", () => {
   assert.equal(isRecruitingTrialStatus("ACTIVE_NOT_RECRUITING"), false);
 });
+
+test("normalizes search values without changing non-string content semantics", () => {
+  assert.equal(normalizeSearchValue("  CAR-T  "), "car-t");
+  assert.equal(normalizeSearchValue(null), "");
+});
