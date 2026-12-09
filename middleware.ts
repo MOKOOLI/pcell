@@ -7,7 +7,7 @@ export function middleware(req: NextRequest) {
     const lang = al.toLowerCase().startsWith("en") ? "en" : "fa";
     return NextResponse.redirect(new URL(`/${lang}`, req.url));
   }
-  if (/^\/(fa|en)\/editorial(?:\/|$)/.test(p) || p.startsWith("/api/editorial")) {
+  if (/^\/(fa|en)\/editorial(?:\/|$)/.test(p) || p.startsWith("/api/editorial") || p.startsWith("/api/newsletter/campaigns")) {
     const user = process.env.PCELL_EDITORIAL_USER;
     const pass = process.env.PCELL_EDITORIAL_PASSWORD;
     if (!user || !pass) return new NextResponse("Editorial access is not configured.", { status: 503 });
