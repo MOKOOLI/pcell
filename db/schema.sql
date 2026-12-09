@@ -58,3 +58,11 @@ CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_status_created
 CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_pending_expiry
   ON newsletter_subscribers(confirmation_expires_at)
   WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS newsletter_rate_limits (
+  bucket_key TEXT PRIMARY KEY,
+  window_start TIMESTAMPTZ NOT NULL,
+  hits INTEGER NOT NULL DEFAULT 0 CHECK (hits >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_newsletter_rate_limits_window
+  ON newsletter_rate_limits(window_start);
