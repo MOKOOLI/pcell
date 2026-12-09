@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getCompanyProfiles, getCompanySignals } from "@/lib/intelligence";
+import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 
 export const revalidate = 600;
 
@@ -46,21 +47,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
   </section>
 
   <div className="intel-section-head"><div><p className="eyebrow">EVIDENCE FEED</p><h2>{fa?"سوابق و سیگنال‌ها":"Company-linked records"}</h2></div><span>{signals.length} {fa?"رکورد":"records"}</span></div>
-  {signals.length===0?<div className="intel-empty">{fa?"رکوردی موجود نیست.":"No indexed records."}</div>:signals.map(s=><article className="intel-record" key={s.id}>
-   <div className="intel-record-meta">
-    <span>{sourceLabel(s.source_type,fa)}{s.trial_phase? ` · ${s.trial_phase}`:""}</span>
-    {s.published_at&&<time>{fmt.format(new Date(s.published_at))}</time>}
-   </div>
-   <h3><a href={s.original_url} target="_blank" rel="noopener noreferrer">{s.title_en}</a></h3>
-   {s.summary_en&&<p>{s.summary_en.slice(0,420)}{s.summary_en.length>420?"…":""}</p>}
-   <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:7,marginTop:11}}>
-    {s.source_name&&<span style={{fontSize:".68rem",color:"#9edbd0",border:"1px solid rgba(88,224,194,.24)",background:"rgba(88,224,194,.06)",padding:"4px 8px",borderRadius:20}}>{fa?"منبع":"Source"}: {s.source_name}</span>}
-    {s.evidence_field&&<span style={{fontSize:".65rem",color:"#c3d7df",border:"1px solid rgba(153,183,197,.2)",padding:"4px 7px",borderRadius:20}}>{fa?"فیلد شواهد":"Evidence field"}: {s.evidence_field}</span>}
-    {s.link_confidence&&<span style={{fontSize:".65rem",color:"#c3d7df",border:"1px solid rgba(153,183,197,.2)",padding:"4px 7px",borderRadius:20}}>{fa?"روش پیوند":"Link basis"}: {s.link_confidence}</span>}
-    {(s.tags??[]).slice(0,5).map(tag=><span key={tag} style={{fontSize:".64rem",color:"#aabac7",border:"1px solid rgba(153,183,197,.16)",padding:"4px 7px",borderRadius:20}}>{tag}</span>)}
-    {!s.source_name&&<span style={{fontSize:".65rem",color:"#8399a5"}}>{fa?"نام ناشر/منبع در رکورد موجود نیست":"Publisher/source name not supplied in record"}</span>}
-   </div>
-  </article>)}
+  {signals.length===0?<div className="intel-empty">{fa?"رکوردی موجود نیست.":"No indexed records."}</div>:<CompanyEvidenceFeed signals={signals} lang={lang as "fa" | "en"} />}
   <p className="intel-disclaimer">{fa?"منشأ و نوع منبع برای ارزیابی قابلیت ردیابی نمایش داده می‌شود؛ وجود نام شرکت در رکورد، به‌تنهایی اثبات‌کننده مالکیت محصول، رابطه علّی، کیفیت شواهد یا موفقیت بالینی نیست. برای تصمیم‌گیری، منبع اصلی هر رکورد را بازبینی کنید.":"Source provenance is shown to support traceability. A company name in a record does not by itself prove product ownership, a causal relationship, evidence quality or clinical success. Review the original source before making decisions."}</p>
  </main>;
 }
