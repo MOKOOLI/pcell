@@ -53,3 +53,9 @@ test("normalizes search values without changing non-string content semantics", (
 test("searches the trial title case-insensitively", () => {
   assert.equal(matchesTrialFilters({ title_en: "Autologous CAR T Study" }, { query: "car t" }), true);
 });
+
+test("searches condition and intervention registry fields", () => {
+  const trial = { conditions: ["B-cell lymphoma"], interventions: ["CD19 CAR-T"] };
+  assert.equal(matchesTrialFilters(trial, { query: "lymphoma" }), true);
+  assert.equal(matchesTrialFilters(trial, { query: "cd19" }), true);
+});
