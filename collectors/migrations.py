@@ -21,6 +21,7 @@ def run():
            ADD COLUMN IF NOT EXISTS source_confidence TEXT,
            ADD COLUMN IF NOT EXISTS patent_application_number TEXT,
            ADD COLUMN IF NOT EXISTS patent_publication_number TEXT,
+           ADD COLUMN IF NOT EXISTS patent_publication_date DATE,
            ADD COLUMN IF NOT EXISTS patent_filing_date DATE,
            ADD COLUMN IF NOT EXISTS patent_applicant TEXT""",
         """ALTER TABLE trial_snapshots
