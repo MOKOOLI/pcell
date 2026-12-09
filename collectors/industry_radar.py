@@ -27,6 +27,14 @@ QUERIES = [
     ("conference", '("cell therapy" OR CAR-T OR TCR-T OR "NK cell") (conference OR congress OR abstract OR symposium)'),
     ("commercial_launch", '("cell therapy" OR CAR-T) (launch OR commercialization OR reimbursement OR market access)'),
     ("safety_signal", '("cell therapy" OR CAR-T OR TIL) (safety OR toxicity OR "safety signal" OR hold)'),
+    ("treg_therapy", '("Treg cell therapy" OR "regulatory T cell" OR "T-reg") (clinical trial OR Phase OR treatment)'),
+    ("gamma_delta_t", '("gamma delta T cell" OR "γδ T cell" OR "gdT") (therapy OR clinical trial OR company)'),
+    ("dendritic_cell", '("dendritic cell vaccine" OR "dendritic cell therapy") (clinical trial OR results OR company)'),
+    ("cord_blood_hsc", '("cord blood" OR "umbilical cord blood") (HSC OR hematopoietic stem cell OR cell therapy) (clinical OR transplant OR manufacturing)'),
+    ("allogeneic_off_the_shelf", '("off-the-shelf" OR allogeneic) (CAR-T OR NK cell OR T cell therapy) (clinical OR manufacturing OR trial)'),
+    ("cell_manufacturing_automation", '("cell therapy manufacturing" OR "cell processing") (closed system OR automation OR scale-up OR GMP)'),
+    ("cell_derived_vesicles", '("extracellular vesicle" OR exosome) (cell therapy OR regenerative medicine OR clinical trial)'),
+
 ]
 
 # Curated names indicate headline mentions only, not sponsorship or ownership.
@@ -58,7 +66,7 @@ def detect_company_mentions(text):
     value = text or ""
     return [
         canonical for canonical, aliases in COMPANY_ALIASES.items()
-        if any(re.search(r"(?<![\\w])" + re.escape(alias) + r"(?![\\w])", value, re.I) for alias in aliases)
+        if any(re.search(r"(?<!\\w)" + re.escape(alias) + r"(?!\\w)", value, re.I) for alias in aliases)
     ]
 
 EVENT_RULES = (
