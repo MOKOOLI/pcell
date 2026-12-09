@@ -75,7 +75,28 @@ def run():
            UNIQUE(news_item_id, entity_key, evidence_field, evidence_value)
         )""",
         "CREATE INDEX IF NOT EXISTS idx_story_entity_links_entity ON story_entity_links(entity_key, news_item_id)",
-        "CREATE INDEX IF NOT EXISTS idx_intelligence_entities_type_name ON intelligence_entities(entity_type, canonical_name)"
+        "CREATE INDEX IF NOT EXISTS idx_intelligence_entities_type_name ON intelligence_entities(entity_type, canonical_name)",
+        """CREATE TABLE IF NOT EXISTS editorial_queue (
+           id BIGSERIAL PRIMARY KEY,
+           news_item_id INTEGER NOT NULL UNIQUE REFERENCES news_items(id) ON DELETE CASCADE,
+           status TEXT NOT NULL DEFAULT 'pending_review'
+             CHECK (status IN ('pending_review','approved','rejected','published')),
+           editorial_title TEXT NOT NULL,
+           source_summary TEXT,
+           source_url TEXT NOT NULL,
+           source_name TEXT,
+           source_type TEXT,
+           evidence_tier TEXT NOT NULL DEFAULT 'unknown',
+           discovered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           reviewed_at TIMESTAMPTZ,
+           reviewed_by TEXT,
+           review_note TEXT,
+           published_at TIMESTAMPTZ,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_editorial_queue_status_discovered ON editorial_queue(status, discovered_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_editorial_queue_source_type ON editorial_queue(source_type, discovered_at DESC)",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
