@@ -697,3 +697,43 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
   .company-filter-row button{padding:7px 10px;font-size:.68rem}
   .company-result-count{width:100%;margin:3px 0 0}
 }
+
+
+/* Company evidence workspace — readable source trail and compact controls */
+.company-evidence-feed{margin-top:8px}
+.evidence-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,220px);gap:11px;margin:16px 0 12px}
+.evidence-search{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 13px;border:1px solid #dce5eb;border-radius:11px;background:#fff}
+.evidence-search:focus-within{border-color:#7bbdb5;box-shadow:0 0 0 3px rgba(8,127,121,.08)}
+.evidence-search>span{color:#087f79;font-size:1.2rem}
+.evidence-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#172536;font:inherit;font-size:.82rem}
+.evidence-search input::placeholder{color:#91a0af}
+.evidence-search button{border:0;background:transparent;color:#718294;font-size:1.2rem;cursor:pointer}
+.evidence-sort{display:grid;gap:4px;color:#68798b;font-size:.69rem;font-weight:700}
+.evidence-sort select{min-height:46px;padding:0 11px;border:1px solid #dce5eb;border-radius:11px;background:#fff;color:#25384c;font:inherit;font-size:.78rem}
+.evidence-filter-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.evidence-filter-row button{border:1px solid #e0e7ed;border-radius:30px;background:#fff;color:#5e7082;padding:6px 11px;font:inherit;font-size:.69rem;cursor:pointer}
+.evidence-filter-row button:hover,.evidence-filter-row button.is-active{background:#edf8f6;border-color:#a8d6d0;color:#087f79}
+.evidence-filter-row>span{margin-inline-start:auto;color:#7b8b9b;font-size:.69rem;font-variant-numeric:tabular-nums}
+.evidence-record{background:#fff!important;border:1px solid #e3eaf0!important;border-radius:14px!important;box-shadow:0 5px 18px rgba(24,44,64,.035)!important;padding:18px!important;margin-bottom:11px}
+.evidence-record h3{line-height:1.55}
+.evidence-record h3 a{color:#1b3044}
+.evidence-record>p{color:#66798b;line-height:1.8}
+.evidence-provenance{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;padding:10px 11px;border:1px solid #e5edf0;border-radius:10px;background:#f8fbfc;color:#617487;font-size:.68rem;line-height:1.65}
+.evidence-provenance-label{padding:3px 7px;border-radius:5px;background:#eaf6f4;color:#087f79;font-weight:800}
+.evidence-provenance b{color:#34495d}
+.evidence-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.evidence-tags span{border:1px solid #e1e8ee;border-radius:20px;padding:3px 7px;color:#748497;font-size:.64rem;background:#fff}
+.evidence-open{display:flex;justify-content:flex-end;margin-top:10px}
+.evidence-open a{color:#087f79;font-size:.72rem;font-weight:750;text-decoration:none}
+.evidence-open a:hover{text-decoration:underline}
+.company-evidence-empty{display:grid;justify-items:center;gap:7px;padding:32px 16px;border:1px dashed #d7e1e8;border-radius:14px;background:#fff;text-align:center}
+.company-evidence-empty b{color:#25384b}
+.company-evidence-empty p{margin:0;color:#758698;font-size:.78rem}
+.company-evidence-empty button{margin-top:6px;border:1px solid #b8dcd6;border-radius:9px;background:#f1faf8;color:#087f79;padding:7px 12px;font:inherit;font-size:.73rem;cursor:pointer}
+.company-evidence-footnote{margin:17px 2px;color:#7b8b9b;font-size:.7rem;line-height:1.8}
+@media(max-width:650px){
+ .evidence-toolbar{grid-template-columns:1fr}
+ .evidence-sort{grid-template-columns:70px minmax(0,1fr);align-items:center}
+ .evidence-filter-row>span{width:100%;margin:3px 0 0}
+ .evidence-record{padding:14px!important}
+}
