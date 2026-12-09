@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getItems } from "@/lib/db";
+import { getItems, getIndexMetrics } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 import IntelligencePulse from "@/components/IntelligencePulse";
@@ -25,9 +25,9 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const { lang } = await params;const { type } = await searchParams;
  if (!langs.includes(lang as Lang)) notFound();
  const l=lang as Lang,L=t[l],fa=l==="fa";const active=types.includes(type as any)?type:undefined;
- const allItems=await getItems();const items=active?allItems.filter(i=>i.source_type===active):allItems;
+ const [allItems,indexMetrics]=await Promise.all([getItems(),getIndexMetrics()]);const items=active?allItems.filter(i=>i.source_type===active):allItems;
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- const count=(k:string)=>allItems.filter(i=>i.source_type===k).length;
+ const count=(k:string)=>indexMetrics.byType[k]??0;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
   <header className="home-topbar">
@@ -58,7 +58,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    </div>
   </section>
   <section className="metrics-row" aria-label="Database overview">
-   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
    {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k).toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد":"records"} ↗</small></Link>)}
   </section>
   <IntelligencePulse items={allItems} lang={l} asOf={new Date().toISOString()} />
