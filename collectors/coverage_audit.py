@@ -5,9 +5,12 @@ import json
 from common import conn
 
 EXPECTED_MODALITIES = (
-    "CAR-T", "TCR-T", "TIL", "NK", "NKT", "MSC", "iPSC", "HSC", "HSPC",
-    "Treg", "Gamma-delta-T", "Dendritic-cell", "Stem-cell",
-    "Gene-modified-cell", "Exosome-EV", "Organoid", "Cell-manufacturing",
+    ("CAR-T", "car-t"), ("TCR-T", "tcr-t"), ("TIL", "til"), ("NK", "nk"),
+    ("NKT", "nkt"), ("MSC", "msc"), ("iPSC", "ipsc"), ("HSC", "hsc"),
+    ("HSPC", "hspc"), ("Treg", "treg"), ("Gamma-delta T", "gamma-delta-t"),
+    ("Dendritic cell", "dendritic-cell"), ("Stem cell", "stem-cell"),
+    ("Gene-modified cell", "gene-modified-cell"), ("Exosome / EV", "exosome---ev"),
+    ("Organoid", "organoid"), ("Cell manufacturing", "cell-manufacturing"),
 )
 
 
@@ -61,8 +64,8 @@ def build_coverage_report(records, sources):
     duplicate_external_ids = {key: count for key, count in external_ids.items() if count > 1}
     total = len(rows)
     modality_coverage = [
-        {"modality": modality, "records": modality_counts.get(modality.lower().replace(" ", "-"), 0)}
-        for modality in EXPECTED_MODALITIES
+        {"modality": label, "tag": tag, "records": modality_counts.get(tag, 0)}
+        for label, tag in EXPECTED_MODALITIES
     ]
     # Also expose observed tags verbatim so unanticipated taxonomy labels are not hidden.
     observed_modalities = [{"tag": key, "records": count} for key, count in sorted(modality_counts.items(), key=lambda item: (-item[1], item[0]))]
