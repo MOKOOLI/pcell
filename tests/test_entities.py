@@ -8,6 +8,30 @@ class EntityExtractionTests(unittest.TestCase):
         self.assertIn(("organization","Example Hospital","lead_sponsor","Example Hospital","explicit-source-field"), items)
         self.assertIn(("trial","NCT01234567","registry_identifier","NCT01234567","explicit-identifier"), items)
 
+    def test_patent_links_structured_applicant_and_publication_identifier(self):
+        items = extract_record_entities({
+            "source_type": "patent",
+            "company": "Potentially ambiguous fallback name",
+            "patent_applicant": "Example Cell Therapeutics",
+            "patent_publication_number": "EP1234567",
+            "patent_application_number": "EP2023123456",
+            "external_id": "EPO-EP-1234567-A1",
+        })
+        self.assertIn(("organization", "Example Cell Therapeutics", "patent_applicant",
+                       "Example Cell Therapeutics", "patent-applicant-field"), items)
+        self.assertIn(("patent", "EPO-EP-1234567-A1", "patent_publication_number",
+                       "EP1234567", "explicit-patent-identifier"), items)
+        self.assertFalse(any(item[1] == "Potentially ambiguous fallback name" for item in items))
+
+    def test_patent_without_applicant_is_not_assigned_to_a_company(self):
+        items = extract_record_entities({
+            "source_type": "patent",
+            "patent_application_number": "US20240012345",
+            "external_id": "US-APP-20240012345",
+        })
+        self.assertFalse(any(item[0] == "organization" for item in items))
+        self.assertTrue(any(item[0] == "patent" for item in items))
+
     def test_only_known_modality_taxonomy_tags_are_linked(self):
         items = extract_record_entities({"tags":["tech:car-t","tech:unknown"]})
         self.assertEqual(items, [("modality","CAR-T","taxonomy_tag","tech:car-t","taxonomy-tag")])
