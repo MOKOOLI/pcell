@@ -116,3 +116,8 @@ test("summarizes active records, posted results, phases, and status counts", () 
 test("counts missing trial fields without inventing values", () => {
   assert.deepEqual(getTrialCompleteness({}), { reported: 0, total: 10 });
 });
+
+test("treats zero enrollment and false results flag as reported values", () => {
+  const result = getTrialCompleteness({ enrollment_count: 0, results_available: false });
+  assert.equal(result.reported, 2);
+});
