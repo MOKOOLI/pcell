@@ -50,3 +50,20 @@ records before describing the source as operational.
 - Duplicate applications are collapsed within each run; database URL conflict
   handling prevents duplicate inserts for an identical canonical application URL.
 - Modality matching is keyword-based and needs human review.
+
+
+## EPO Open Patent Services
+
+The optional EPO OPS collector uses the official REST interface and OAuth2 client credentials. Configure GitHub Actions secrets `EPO_OPS_CONSUMER_KEY` and `EPO_OPS_CONSUMER_SECRET` to enable it. Without both values it safely skips. EPO offers a free non-paying tier up to 4 GB per week, subject to registration, terms, and fair-use limits. PCELL uses bounded title searches and a maximum 100-result range per query; this is not exhaustive coverage.
+
+Official references:
+- https://www.epo.org/en/searching-for-patents/data/web-services/ops
+- https://www.epo.org/en/service-support/ordering/fair-use
+
+## WIPO PATENTSCOPE
+
+PCELL does not scrape or automatically query the public PATENTSCOPE interface. WIPO's current terms prohibit automated queries, scraping, and bulk acquisition. PATENTSCOPE remains a manual research destination only. Programmatic PCT data products require separate WIPO arrangements and may be paid.
+
+Official references:
+- https://www.wipo.int/en/web/patentscope/data/terms_patentscope
+- https://www.wipo.int/en/web/patentscope/data/index
