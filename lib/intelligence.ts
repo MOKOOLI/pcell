@@ -27,9 +27,8 @@ export type EvidenceCompany = {
 };
 
 export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
+  // Prefer source-linked organization entities when the entity schema is available.
   try {
-    // Prefer conservative, source-linked organization entities. Their keys are
-    // generated from normalized explicit source fields by collectors/entities.py.
     const linked = await sql()`
       SELECT e.canonical_name AS company, e.entity_key,
         COUNT(DISTINCT ni.id)::int AS total_signals,
@@ -48,8 +47,11 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
       LIMIT 100
     `;
     if (linked.length > 0) return linked as CompanyProfile[];
+  } catch {
+    // The entity migration may not yet be deployed; use the legacy directory below.
+  }
 
-    // Safe compatibility fallback until the entity collector has populated links.
+  try {
     const rows = await sql()`
       SELECT company, NULL::text AS entity_key, COUNT(*)::int AS total_signals,
         COUNT(*) FILTER (WHERE source_type='clinical_trial')::int AS trials,
@@ -66,8 +68,8 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
 }
 
 export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
-  try {
-    if (entityKey) {
+  if (entityKey) {
+    try {
       const linked = await sql()`
         SELECT DISTINCT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
           ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags
@@ -77,7 +79,11 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
         ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 100
       `;
       if (linked.length > 0) return linked as PipelineStudy[];
+    } catch {
+      // Keep existing company profiles readable before entity migration is deployed.
     }
+  }
+  try {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
         source_type, source_name, tags
