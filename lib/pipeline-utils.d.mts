@@ -12,3 +12,6 @@ export function summarizeTrials(trials?: any[]): {
   total: number; active: number; recruiting: number; withResults: number; phaseCount: number; statusCounts: Record<string, number>;
 };
 export function groupInterventions(trials?: any[]): Array<{ name: string; records: any[] }>;
+export function summarizeTrialCompleteness(trials?: any[]): {
+  averagePercent: number; recordsWithAllFields: number; records: number;
+};
