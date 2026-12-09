@@ -26,11 +26,11 @@ export default function CompanyCompare({ companies, lang }: Props) {
     ];
     const safeCell = (value: string | number | null) => {
       let text = String(value ?? "");
-      if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+      if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
     };
     const csv = [headers, ...rows].map((row) => row.map((value) => safeCell(value)).join(",")).join("\r\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
