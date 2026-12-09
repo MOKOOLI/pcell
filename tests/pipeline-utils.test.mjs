@@ -135,3 +135,11 @@ test("groups intervention labels case-insensitively while preserving the first l
   assert.equal(groups[0].name, "CD19 CAR-T");
   assert.equal(groups[0].records.length, 2);
 });
+
+test("does not count the same trial twice for a repeated intervention label", () => {
+  const groups = groupInterventions([
+    { id: 7, interventions: ["NK cells", " nk cells "] },
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].records.length, 1);
+});
