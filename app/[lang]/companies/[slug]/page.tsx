@@ -4,6 +4,7 @@ import { langs, Lang } from "@/lib/i18n";
 import { getCompanyProfiles, getCompanySignals } from "@/lib/intelligence";
 import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
+import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
 
 export const revalidate = 600;
 
@@ -45,6 +46,8 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
     <span style={{color:"#829ba8",fontSize:".68rem"}}>{fa?"منشأ صریح در داده گردآوری‌شده":"Explicit source attribution in indexed data"}</span>
    </div>
   </section>
+
+  <CompanyPipelineSnapshot signals={signals} lang={lang as "fa" | "en"} />
 
   <CompanyDossier company={company} signals={signals} lang={lang as "fa" | "en"} />
 
