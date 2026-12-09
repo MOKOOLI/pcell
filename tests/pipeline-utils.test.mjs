@@ -79,3 +79,7 @@ test("rejects a status that does not match the selected filter", () => {
 test("treats the all-status filter as unfiltered", () => {
   assert.equal(matchesTrialFilters({ trial_status: "COMPLETED" }, { status: "all" }), true);
 });
+
+test("an empty search query matches a valid trial record", () => {
+  assert.equal(matchesTrialFilters({ title_en: "T cell study" }, { query: " " }), true);
+});
