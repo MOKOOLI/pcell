@@ -32,7 +32,7 @@ export default async function Companies({ params }: { params: Promise<{lang:stri
     <section className="company-grid">{companies.map((c,i)=><Link className="company-card" key={c.company} href={`/${lang}/companies/${companySlug(c.company)}`}>
       <div className="company-card-top"><span className="company-rank">{String(i+1).padStart(2,"0")}</span><span className="company-arrow">↗</span></div>
       <h3>{c.company}</h3>
-      <div className="company-metrics"><span><b>{c.trials}</b>{fa?" کارآزمایی":" trials"}</span><span><b>{c.regulatory}</b>{fa?" رکورد نظارتی":" regulatory"}</span><span><b>{c.news}</b>{fa?" خبر/شرکت":" news/company"}</span></div>
+      <div className="company-metrics"><span><b>{c.trials}</b>{fa?" کارآزمایی":" trials"}</span><span><b>{c.patents}</b>{fa?" پتنت":" patents"}</span><span><b>{c.regulatory}</b>{fa?" رکورد نظارتی":" regulatory"}</span><span><b>{c.news}</b>{fa?" خبر/شرکت":" news/company"}</span></div>
       <p className="company-latest">{c.latest_title || (fa?"بدون عنوان آخرین رکورد":"No recent record title")}</p>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginTop:10}}>
        <span className="company-count">{c.total_signals} {fa?"رکورد مرتبط":"linked records"}</span>
