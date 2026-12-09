@@ -66,7 +66,7 @@ def detect_company_mentions(text):
     value = text or ""
     return [
         canonical for canonical, aliases in COMPANY_ALIASES.items()
-        if any(re.search(r"(?<!\\w)" + re.escape(alias) + r"(?!\\w)", value, re.I) for alias in aliases)
+        if any(re.search(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", value, re.I) for alias in aliases)
     ]
 
 EVENT_RULES = (
