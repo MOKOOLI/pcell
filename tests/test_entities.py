@@ -1,5 +1,6 @@
 import unittest
-from collectors.entities import extract_record_entities, normalize_key
+from collectors.entities import (extract_record_entities, normalize_key,
+    organization_match_key, suggest_organization_alias_candidates)
 
 class EntityExtractionTests(unittest.TestCase):
     def test_explicit_sponsor_and_registry_id(self):
@@ -49,6 +50,33 @@ class EntityExtractionTests(unittest.TestCase):
     def test_curated_company_headline_mention_is_linked_as_organization(self):
         items = extract_record_entities({"tags":["company-mention:Novartis"]})
         self.assertIn(("organization","Novartis","headline_mention","Novartis","curated-name-match"), items)
+
+    def test_legal_suffix_alias_candidates_are_review_only(self):
+        candidates = suggest_organization_alias_candidates([
+            ("organization:novacell-inc", "NovaCell Inc."),
+            ("organization:novacell-ltd", "NovaCell Ltd"),
+            ("organization:other-therapeutics", "Other Therapeutics"),
+        ])
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual(candidate["match_key"], "novacell")
+        self.assertEqual(candidate["matching_rule"],
+                         "exact-name-core-after-terminal-legal-suffix")
+        self.assertNotIn("canonical_entity_key", candidate)
+
+    def test_different_company_cores_are_not_matched(self):
+        candidates = suggest_organization_alias_candidates([
+            ("organization:novacell", "NovaCell"),
+            ("organization:novacell-therapeutics", "NovaCell Therapeutics"),
+        ])
+        self.assertEqual(candidates, [])
+
+    def test_short_names_are_not_automatically_suggested(self):
+        self.assertEqual(organization_match_key("A.G."), "")
+        self.assertEqual(suggest_organization_alias_candidates([
+            ("organization:abc-ag", "ABC AG"),
+            ("organization:abc-ltd", "ABC Ltd"),
+        ]), [])
 
     def test_normalization(self):
         self.assertEqual(normalize_key("  CAR-T / Therapy "), "car-t-therapy")
