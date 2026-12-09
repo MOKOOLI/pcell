@@ -1,3 +1,6 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import type { PipelineStudy } from "@/lib/intelligence";
 
 type Props = { trials: PipelineStudy[]; lang: "fa" | "en" };
@@ -15,6 +18,13 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
   const date = (value: string | null | undefined) => value?.trim() || missing;
   const list = (values: string[] | null | undefined) => values?.length ? values.join(" · ") : missing;
   const label = (en: string, faText: string) => fa ? faText : en;
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const filteredTrials = useMemo(() => trials.filter((trial) => {
+    const matchesStatus = statusFilter === "all" || (trial.trial_status ?? "").toUpperCase() === statusFilter;
+    const haystack = [trial.title_en, trial.external_id, trial.trial_phase, trial.trial_status, ...(trial.conditions ?? []), ...(trial.interventions ?? [])].filter(Boolean).join(" ").toLocaleLowerCase();
+    return matchesStatus && haystack.includes(query.trim().toLocaleLowerCase());
+  }), [trials, statusFilter, query]);
 
   if (!trials.length) return null;
 
@@ -35,8 +45,15 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
         <Metric label={label("With posted results", "دارای نتایج ثبت‌شده")} value={trials.filter((item) => item.results_available === true).length} />
       </div>
 
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "4px 0 14px" }}>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={label("Search trials, conditions, interventions…", "جست‌وجوی کارآزمایی، بیماری یا مداخله…")} aria-label={label("Search trials", "جست‌وجوی کارآزمایی‌ها")} style={{ flex: "1 1 240px", minWidth: 0, border: "1px solid #d8e4e8", borderRadius: 9, padding: "9px 11px", color: "#18313d", background: "#fff" }} />
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label={label("Filter by trial status", "فیلتر وضعیت مطالعه")} style={{ border: "1px solid #d8e4e8", borderRadius: 9, padding: "9px 11px", color: "#294653", background: "#fff" }}>
+          <option value="all">{label("All statuses", "همه وضعیت‌ها")}</option>
+          {[...new Set(trials.map((trial) => trial.trial_status).filter((value): value is string => Boolean(value)))].sort().map((status) => <option key={status} value={status.toUpperCase()}>{status}</option>)}
+        </select>
+      </div>
       <div style={{ display: "grid", gap: 12 }}>
-        {trials.map((trial) => (
+        {filteredTrials.map((trial) => (
           <article key={trial.id} style={{ border: "1px solid #e3ebee", borderRadius: 12, padding: 14, background: "#fbfdfe" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
               <div style={{ minWidth: 0, flex: "1 1 280px" }}>
@@ -62,6 +79,7 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
             </div>
           </article>
         ))}
+        {filteredTrials.length === 0 && <p style={{ color: "#718894", fontSize: 12 }}>{label("No matching trial records.", "رکوردی با این فیلتر پیدا نشد.")}</p>}
       </div>
       <p style={{ margin: "14px 0 0", color: "#6d818b", fontSize: 11, lineHeight: 1.7 }}>
         {label("These are indexed records linked to the organization, not a verified complete product pipeline. Lead-sponsor attribution does not establish product ownership. Registry coverage is bounded; missing fields are not inferred.", "این‌ها رکوردهای نمایه‌شده و پیوندخورده با سازمان هستند، نه فهرست کامل و تأییدشده محصولات در حال توسعه. نام حامی اصلی اثبات‌کننده مالکیت محصول نیست. پوشش رجیستری محدود است و فیلدهای خالی حدس زده نمی‌شوند.")}
