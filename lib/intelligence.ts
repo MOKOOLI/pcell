@@ -193,7 +193,7 @@ export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
     const rows = await sql()(`
       SELECT candidate_key, headline, evidence_count, distinct_sources,
         primary_count, research_count, secondary_count, verification_status,
-        evidence, refreshed_at
+        evidence, conflict_flags, refreshed_at
       FROM story_evidence_groups
       ORDER BY refreshed_at DESC, distinct_sources DESC
       LIMIT 30
