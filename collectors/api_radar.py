@@ -3,7 +3,7 @@
 Providers are queried independently so one outage cannot stop the remaining feeds.
 Records are discovery candidates only and are sent to the editorial review queue.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta
 from urllib.parse import quote
 import requests
 
@@ -27,7 +27,7 @@ def _date(value):
         return None
 
 
-def _record(title, abstract, url, source, published, external_id=None, source_type="research"):
+def _record(title, abstract, url, source, published, external_id=None, source_type="research", evidence_url=None):
     title = clean(title)
     abstract = clean(abstract)
     if not title or not url or not relevant(title + " " + abstract):
@@ -36,8 +36,9 @@ def _record(title, abstract, url, source, published, external_id=None, source_ty
     candidate = story_candidate_tag(title)
     if candidate:
         tags.append(candidate)
-    tags.append("evidence-tier:" + source_evidence_tier(url, source_type, source))
-    tags.append(source_host_tag(url))
+    provenance_url = evidence_url or url
+    tags.append("evidence-tier:" + source_evidence_tier(provenance_url, source_type, source))
+    tags.append(source_host_tag(provenance_url))
     if external_id:
         tags.append("external-id:" + str(external_id))
     return {
@@ -64,7 +65,8 @@ def fetch_europe_pmc(session=requests):
         doi = item.get("doi")
         pmid = item.get("pmid")
         link = "https://doi.org/" + doi if doi else ("https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/" if pmid else None)
-        record = _record(item.get("title"), item.get("abstractText"), link, "Europe PMC", item.get("firstPublicationDate"), doi or pmid)
+        evidence_url = "https://europepmc.org/article/MED/" + pmid if pmid else link
+        record = _record(item.get("title"), item.get("abstractText"), link, "Europe PMC", item.get("firstPublicationDate"), doi or pmid, evidence_url=evidence_url)
         if record:
             records.append(record)
     return records
@@ -85,7 +87,7 @@ def fetch_pubmed(session=requests):
     for pmid in ids:
         item = payload.get(pmid, {})
         doi = next((x.get("value") for x in item.get("articleids", []) if x.get("idtype") == "doi"), None)
-        link = "https://doi.org/" + doi if doi else "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"
+        link = "https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"
         record = _record(item.get("title"), "", link, "PubMed", item.get("pubdate"), pmid, "research")
         if record:
             records.append(record)
@@ -100,7 +102,8 @@ def fetch_biorxiv(server="biorxiv", session=requests):
     records = []
     for item in payload.get("collection", []):
         doi = item.get("doi")
-        link = "https://doi.org/" + doi if doi else None
+        platform = "biorxiv" if server == "biorxiv" else "medrxiv"
+        link = "https://www." + platform + ".org/content/" + doi if doi else None
         record = _record(item.get("title"), item.get("abstract"), link, "bioRxiv" if server == "biorxiv" else "medRxiv", item.get("date"), doi, "preprint")
         if record:
             records.append(record)
