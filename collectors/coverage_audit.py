@@ -1,5 +1,7 @@
 """Read-only audit of indexed cell-therapy data coverage and metadata quality."""
 from collections import Counter
+from datetime import datetime, timezone
+from urllib.parse import urlsplit, urlunsplit
 import json
 
 from common import conn
@@ -14,7 +16,32 @@ EXPECTED_MODALITIES = (
 )
 
 
-def build_coverage_report(records, sources):
+def _as_utc_datetime(value):
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        try:
+            parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        except (TypeError, ValueError):
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _normalized_url(value):
+    try:
+        parts = urlsplit(str(value).strip())
+        if not parts.scheme or not parts.netloc:
+            return None
+        return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, ''))
+    except (TypeError, ValueError):
+        return None
+
+
+def build_coverage_report(records, sources, now=None):
     """Build transparent coverage metrics from rows; never infer missing real-world activity."""
     rows = list(records or [])
     source_rows = list(sources or [])
@@ -24,6 +51,7 @@ def build_coverage_report(records, sources):
     evidence_counts = Counter()
     missing = Counter()
     external_ids = Counter()
+    normalized_urls = Counter()
     trial_count = 0
     trial_status_counts = Counter()
 
@@ -36,6 +64,10 @@ def build_coverage_report(records, sources):
             modality_counts[tag] += 1
         evidence = next((tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("evidence-tier:")), "not_tagged")
         evidence_counts[evidence] += 1
+
+        normalized_url = _normalized_url(row.get("original_url"))
+        if normalized_url:
+            normalized_urls[normalized_url] += 1
 
         for field in ("title_en", "original_url", "source_name", "published_at"):
             if not str(row.get(field) or "").strip():
@@ -50,16 +82,17 @@ def build_coverage_report(records, sources):
             for country in row.get("countries") or []:
                 if str(country).strip():
                     country_counts[str(country).strip()] += 1
-            if not row.get("external_id"):
+            if not str(row.get("external_id") or "").strip():
                 missing["trial_external_id"] += 1
-            if not row.get("trial_status"):
+            if not str(row.get("trial_status") or "").strip():
                 missing["trial_status"] += 1
-            if not row.get("countries"):
+            if not any(str(country).strip() for country in (row.get("countries") or [])):
                 missing["trial_countries"] += 1
-            if not row.get("trial_phase"):
+            if not str(row.get("trial_phase") or "").strip():
                 missing["trial_phase"] += 1
-            if row.get("external_id"):
-                external_ids[str(row["external_id"]).strip()] += 1
+            external_id = str(row.get("external_id") or "").strip()
+            if external_id:
+                external_ids[external_id] += 1
 
     duplicate_external_ids = {key: count for key, count in external_ids.items() if count > 1}
     total = len(rows)
