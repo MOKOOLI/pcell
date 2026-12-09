@@ -72,6 +72,34 @@ def build_coverage_report(records, sources):
 
     status_counts = Counter(str(source.get("connection_status") or "unknown") for source in source_rows)
     source_kinds = Counter(str(source.get("source_kind") or "unknown") for source in source_rows)
+    now_utc = _as_utc_datetime(now) if now is not None else datetime.now(timezone.utc)
+    freshness_counts = Counter()
+    source_details = []
+    for source in source_rows:
+        checked_at = _as_utc_datetime(source.get("last_checked_at"))
+        age_hours = None if checked_at is None else (now_utc - checked_at).total_seconds() / 3600
+        if checked_at is None:
+            freshness = "never_checked"
+        elif age_hours < -1:
+            freshness = "clock_skew"
+        elif age_hours < 24:
+            freshness = "fresh"
+        elif age_hours < 168:
+            freshness = "aging"
+        else:
+            freshness = "stale"
+        freshness_counts[freshness] += 1
+        source_details.append({
+            "source_key": str(source.get("source_key") or "unknown"),
+            "status": str(source.get("connection_status") or "unknown"),
+            "last_checked_at": source.get("last_checked_at"),
+            "last_success_at": source.get("last_success_at"),
+            "http_status": source.get("http_status"),
+            "entries_seen": source.get("entries_seen"),
+            "check_age_hours": None if age_hours is None else round(age_hours, 2),
+            "freshness": freshness,
+        })
+    duplicate_urls = {key: count for key, count in normalized_urls.items() if count > 1}
     return {
         "scope": "currently indexed database records only; not a census of global activity",
         "records": {
@@ -95,17 +123,8 @@ def build_coverage_report(records, sources):
             "sources_catalogued": len(source_rows),
             "sources_checked": sum(1 for source in source_rows if source.get("last_checked_at") is not None),
             "sources_with_successful_check": sum(1 for source in source_rows if source.get("last_success_at") is not None),
-            "source_check_details": [
-                {
-                    "source_key": str(source.get("source_key") or "unknown"),
-                    "status": str(source.get("connection_status") or "unknown"),
-                    "last_checked_at": source.get("last_checked_at"),
-                    "last_success_at": source.get("last_success_at"),
-                    "http_status": source.get("http_status"),
-                    "entries_seen": source.get("entries_seen"),
-                }
-                for source in source_rows
-            ],
+            "source_check_details": source_details,
+            "source_freshness": dict(sorted(freshness_counts.items())),
             "source_connection_status": dict(sorted(status_counts.items())),
             "source_kinds_catalogued": dict(sorted(source_kinds.items())),
         },
@@ -113,6 +132,9 @@ def build_coverage_report(records, sources):
             "missing_field_counts": dict(sorted(missing.items())),
             "duplicate_trial_external_ids": duplicate_external_ids,
             "duplicate_trial_external_id_groups": len(duplicate_external_ids),
+            "duplicate_url_groups": len(duplicate_urls),
+            "duplicate_url_records": sum(duplicate_urls.values()),
+            "duplicate_url_candidates": duplicate_urls,
         },
     }
 
