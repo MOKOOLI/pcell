@@ -35,3 +35,8 @@ test("does not count not-yet-recruiting studies as active", () => {
 test("does not count completed studies as active", () => {
   assert.equal(isActiveTrialStatus("COMPLETED"), false);
 });
+
+test("identifies recruiting and invitation-only studies", () => {
+  assert.equal(isRecruitingTrialStatus("RECRUITING"), true);
+  assert.equal(isRecruitingTrialStatus("ENROLLING_BY_INVITATION"), true);
+});
