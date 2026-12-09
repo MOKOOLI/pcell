@@ -34,10 +34,23 @@ def normalize_key(value):
 def extract_record_entities(row):
     """Return entity tuples grounded in explicit fields or existing taxonomy tags."""
     found = []
-    org = (row.get("company") or "").strip()
-    if org:
-        field = "lead_sponsor" if row.get("source_type") == "clinical_trial" else "company"
-        found.append(("organization", org, field, org, "explicit-source-field"))
+    source_type = row.get("source_type")
+    if source_type == "patent":
+        applicant = (row.get("patent_applicant") or "").strip()
+        if applicant:
+            found.append(("organization", applicant, "patent_applicant", applicant, "patent-applicant-field"))
+        publication_number = (row.get("patent_publication_number") or row.get("patent_number") or "").strip()
+        application_number = (row.get("patent_application_number") or "").strip()
+        patent_id = (row.get("external_id") or "").strip() or publication_number or application_number
+        if patent_id:
+            evidence_field = "patent_publication_number" if publication_number else "patent_application_number"
+            evidence_value = publication_number or application_number
+            found.append(("patent", patent_id, evidence_field, evidence_value, "explicit-patent-identifier"))
+    else:
+        org = (row.get("company") or "").strip()
+        if org:
+            field = "lead_sponsor" if source_type == "clinical_trial" else "company"
+            found.append(("organization", org, field, org, "explicit-source-field"))
 
     haystack = " ".join(str(row.get(k) or "") for k in ("external_id", "original_url", "title_en", "summary_en"))
     seen_trials = set()
@@ -77,7 +90,9 @@ def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
             SELECT id, source_type, title_en, summary_en, original_url, company,
-                   external_id, tags, conditions, interventions
+                   external_id, tags, conditions, interventions,
+                   patent_application_number, patent_publication_number,
+                   patent_number, patent_applicant
             FROM news_items
             WHERE status='published'
             ORDER BY published_at DESC NULLS LAST, id DESC
