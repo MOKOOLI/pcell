@@ -156,3 +156,43 @@ export function companySlug(name: string) {
 export function productSlug(name: string) {
   return encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
 }
+
+export type StoryEvidence = {
+  title: string | null;
+  url: string | null;
+  source: string | null;
+  publisher_host: string;
+  evidence_tier: string;
+  published_at: string | null;
+};
+export type StoryEvidenceGroup = {
+  candidate_key: string;
+  headline: string;
+  evidence_count: number;
+  distinct_sources: number;
+  primary_count: number;
+  research_count: number;
+  secondary_count: number;
+  verification_status: string;
+  evidence: StoryEvidence[];
+  refreshed_at: string;
+};
+export type StoryEvidenceFeed = { groups: StoryEvidenceGroup[]; available: boolean };
+
+export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
+  try {
+    const rows = await sql()(`
+      SELECT candidate_key, headline, evidence_count, distinct_sources,
+        primary_count, research_count, secondary_count, verification_status,
+        evidence, refreshed_at
+      FROM story_evidence_groups
+      ORDER BY refreshed_at DESC, distinct_sources DESC
+      LIMIT 30
+    `);
+    return { groups: rows as StoryEvidenceGroup[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load cross-source evidence groups", error);
+    return { groups: [], available: false };
+  }
+}
+
