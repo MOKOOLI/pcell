@@ -34,7 +34,8 @@ Required deployment configuration before activation:
 
 ## Abuse controls and remaining launch work
 
-- Implemented: same-origin checks, request-size cap, strict email/interest validation, generic response for duplicate/limited addresses, single-use 24-hour confirmation tokens, explicit confirmation action, and database-backed hourly limits per keyed email plus a global bucket.
+- Implemented: same-origin checks, request-size caps, JSON object validation, strict email/interest validation, generic response for duplicate/limited addresses, single-use 24-hour confirmation tokens, explicit confirmation action, and database-backed hourly limits per keyed email plus a global bucket.
+- Implemented: confirmation/unsubscribe pages are non-indexable, non-cacheable, and send a no-referrer policy to reduce token exposure.
 - Implemented: stale rate-limit bucket cleanup during signup; no raw IP is stored.
 - Remaining: add trusted-proxy-aware IP throttling if the hosting environment's IP header contract is verified; add scheduled expiry cleanup for old pending records.
 - Remaining before bulk campaigns: implement RFC 8058 one-click unsubscribe headers/POST, campaign sending controls, delivery/bounce handling, suppression enforcement, and audit logs.
