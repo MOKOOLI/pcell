@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getCompanyProfiles, getCompanySignals } from "@/lib/intelligence";
+import { getCompanyProfiles, getCompanySignals, getCompanyTrialStudies } from "@/lib/intelligence";
 import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
 import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
@@ -27,7 +27,10 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const companies=await getCompanyProfiles();
  const company=companies.find(c=>c.company.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
- const signals=await getCompanySignals(company.company, company.entity_key);
+ const [signals, pipelineTrials]=await Promise.all([
+  getCompanySignals(company.company, company.entity_key),
+  getCompanyTrialStudies(company.company, company.entity_key),
+ ]);
  const sourceTypes=[...new Set(signals.map(s=>s.source_type).filter((v):v is string=>Boolean(v)))];
  const verifiedSourceCount=signals.filter(s=>Boolean(s.source_name)).length;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
@@ -47,7 +50,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
    </div>
   </section>
 
-  <CompanyPipelineSnapshot signals={signals} lang={lang as "fa" | "en"} />
+  <CompanyPipelineSnapshot trials={pipelineTrials} lang={lang as "fa" | "en"} />
 
   <CompanyDossier company={company} signals={signals} lang={lang as "fa" | "en"} />
 
