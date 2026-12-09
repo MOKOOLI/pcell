@@ -8,6 +8,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL(`/${lang}`, req.url));
   }
   let editorialActor: string | null = null;
+  let editorialRole: string | null = null;
   if (/^\/(fa|en)\/editorial(?:\/|$)/.test(p) || p.startsWith("/api/editorial") || p.startsWith("/api/newsletter/campaigns")) {
     const auth = req.headers.get("authorization") || "";
     let decoded = "";
@@ -36,10 +37,13 @@ export function middleware(req: NextRequest) {
       status: 401, headers: { "WWW-Authenticate": 'Basic realm="PCELL Editorial Studio", charset="UTF-8"' },
     });
     editorialActor = account.username;
+    editorialRole = account.role;
   }
   const requestHeaders = new Headers(req.headers);
   if (editorialActor) requestHeaders.set("x-pcell-editorial-actor", editorialActor);
   else requestHeaders.delete("x-pcell-editorial-actor");
+  if (editorialRole) requestHeaders.set("x-pcell-editorial-role", editorialRole);
+  else requestHeaders.delete("x-pcell-editorial-role");
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   if (/^\/(fa|en)\/newsletter\/(confirm|unsubscribe)(?:\/|$)/.test(p)) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
