@@ -29,6 +29,15 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertEqual(quality["missing_field_counts"]["trial_phase"], 2)
         self.assertEqual(quality["missing_field_counts"]["trial_countries"], 2)
 
+    def test_expected_modality_labels_match_persisted_taxonomy_tags(self):
+        report = build_coverage_report([
+            {"source_type": "news", "title_en": "EV therapy", "original_url": "https://example.org/ev",
+             "source_name": "Example", "tags": ["tech:exosome---ev"]},
+        ], [])
+        expected = {item["modality"]: item["records"] for item in report["modalities"]["expected"]}
+        self.assertEqual(expected["Exosome / EV"], 1)
+        self.assertEqual(expected["CAR-T"], 0)
+
     def test_empty_dataset_is_explicitly_empty_not_zero_global_activity(self):
         report = build_coverage_report([], [])
         self.assertEqual(report["records"]["total"], 0)
