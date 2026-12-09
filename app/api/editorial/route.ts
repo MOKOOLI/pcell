@@ -24,6 +24,7 @@ export async function GET() {
   }
 }
 export async function PATCH(req: NextRequest) {
+  const actor = req.headers.get("x-pcell-editorial-actor") || "editor";
   try {
     const body = await req.json();
     const id = Number(body.id);
@@ -35,7 +36,7 @@ export async function PATCH(req: NextRequest) {
     const rows = await db()`
       UPDATE editorial_queue
       SET status=${status}, review_note=${note}, reviewed_at=now(),
-          reviewed_by='editor', updated_at=now()
+          reviewed_by=${actor}, updated_at=now()
       WHERE id=${id} AND status='pending_review'
       RETURNING id, status
     `;
