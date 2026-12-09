@@ -26,6 +26,19 @@ class TaxonomyTests(unittest.TestCase):
         self.assertIn("manufacturing", result["event_types"])
         self.assertFalse(result["breaking_candidate"])
 
+    def test_covers_modalities_missing_from_core_relevance_gate(self):
+        examples = {
+            "Treg": "Regulatory T cell therapy clinical study",
+            "Gamma-delta T": "Gamma delta T cell clinical trial",
+            "Dendritic cell": "Dendritic cell vaccine clinical trial",
+            "Exosome / EV": "Extracellular vesicle therapy clinical study",
+        }
+        for expected, text in examples.items():
+            with self.subTest(modality=expected):
+                result = classify(text)
+                self.assertTrue(result["relevant"])
+                self.assertIn(expected, result["technologies"])
+
     def test_rejects_unrelated_cell_mentions(self):
         self.assertFalse(classify("New mobile cell phone network announced")["relevant"])
 
