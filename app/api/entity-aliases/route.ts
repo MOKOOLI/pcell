@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { canReviewEntityAliases } from "@/lib/editorial-auth.mjs";
 
 export const dynamic = "force-dynamic";
 function db() {
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
       LIMIT 200
     `;
     return NextResponse.json(
-      { items: rows, can_review: account.role === "admin" },
+      { items: rows, can_review: canReviewEntityAliases(account.role) },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const account = trustedActor(req);
   if (!account) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  if (account.role !== "admin") return NextResponse.json({ error: "Administrator review required" }, { status: 403 });
+  if (!canReviewEntityAliases(account.role)) return NextResponse.json({ error: "Administrator review required" }, { status: 403 });
   if (req.headers.get("origin") !== req.nextUrl.origin) {
     return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   }
