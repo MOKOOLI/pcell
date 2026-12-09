@@ -11,7 +11,7 @@ permissions:
 jobs:
   news-radar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,16 +28,8 @@ jobs:
             echo "::error::PCELL_PREVIEW_DATABASE_URL is missing. News collection is blocked to protect Production."
             exit 2
           fi
-      - name: Run global news discovery and source health checks
+      - name: Run complete API-first global intelligence pipeline
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
-        run: |
-          python -c "import migrations; migrations.run()"
-          python global_radar.py
-          python api_radar.py
-          python rss.py
-          python source_registry.py
-          python story_verification.py
-          python entities.py
-          python editorial_queue.py
+        run: python run_all.py
