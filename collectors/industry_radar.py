@@ -5,7 +5,7 @@ publisher URL/name and provenance tags; it is not treated as an official
 company announcement or a verified event. All candidates enter editorial review.
 """
 from datetime import datetime
-import time
+import re
 from urllib.parse import quote_plus
 
 import feedparser
@@ -28,6 +28,38 @@ QUERIES = [
     ("commercial_launch", '("cell therapy" OR CAR-T) (launch OR commercialization OR reimbursement OR market access)'),
     ("safety_signal", '("cell therapy" OR CAR-T OR TIL) (safety OR toxicity OR "safety signal" OR hold)'),
 ]
+
+# Curated names indicate headline mentions only, not sponsorship or ownership.
+COMPANY_ALIASES = {
+    "CRISPR Therapeutics": ("CRISPR Therapeutics",),
+    "Intellia Therapeutics": ("Intellia Therapeutics",),
+    "Kite / Gilead": ("Kite Pharma", "Kite/Gilead"),
+    "bluebird bio": ("bluebird bio",),
+    "Novartis": ("Novartis",),
+    "Bristol Myers Squibb": ("Bristol Myers Squibb", "Bristol Myers"),
+    "Adaptimmune": ("Adaptimmune",),
+    "Iovance Biotherapeutics": ("Iovance Biotherapeutics", "Iovance"),
+    "Autolus Therapeutics": ("Autolus Therapeutics", "Autolus"),
+    "Legend Biotech": ("Legend Biotech",),
+    "Arcellx": ("Arcellx",),
+    "Allogene Therapeutics": ("Allogene Therapeutics", "Allogene"),
+    "Cellectis": ("Cellectis",),
+    "Fate Therapeutics": ("Fate Therapeutics",),
+    "Nkarta": ("Nkarta",),
+    "Mesoblast": ("Mesoblast",),
+    "Sana Biotechnology": ("Sana Biotechnology",),
+    "Century Therapeutics": ("Century Therapeutics",),
+    "Orca Bio": ("Orca Bio",),
+    "Regeneron": ("Regeneron",),
+}
+
+def detect_company_mentions(text):
+    """Return curated company names explicitly mentioned in the supplied text."""
+    value = text or ""
+    return [
+        canonical for canonical, aliases in COMPANY_ALIASES.items()
+        if any(re.search(r"(?<![\\w])" + re.escape(alias) + r"(?![\\w])", value, re.I) for alias in aliases)
+    ]
 
 EVENT_RULES = (
     ("merger_acquisition", ("acquisition", "acquired", "merger", "takeover")),
@@ -74,9 +106,11 @@ def collect_feed(query, event_hint, session=feedparser):
         classes = classify_event(title + " " + clean(entry.get("summary")))
         if event_hint not in classes and classes != ["industry_update"]:
             classes = sorted(set(classes + [event_hint]))
+        company_mentions = detect_company_mentions(title)
         tags = [
             "industry-radar",
             "event-type:" + event_hint,
+            *["company-mention:" + company for company in company_mentions],
             *["event-class:" + item for item in classes],
             "discovery-source:google-news",
             "evidence-tier:" + source_evidence_tier(publisher_url, "industry_news", publisher_name),
@@ -88,6 +122,7 @@ def collect_feed(query, event_hint, session=feedparser):
             "original_url": link,
             "source_name": publisher_name,
             "source_type": "industry_news",
+            "company": company_mentions[0] if len(company_mentions) == 1 else None,
             "published_at": _published(entry),
             "tags": tags,
             "source_confidence": "discovery_lead",
