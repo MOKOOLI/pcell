@@ -37,7 +37,8 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 9, marginBottom: 16 }}>
-        <Metric label={label("Active / recruiting", "فعال / در حال جذب")} value={activeCount} />
+        <Metric label={label("Active studies", "مطالعات فعال")} value={activeCount} />
+        <Metric label={label("Currently recruiting", "در حال جذب شرکت‌کننده")} value={summary.recruiting} />
         <Metric label={label("Reported phases", "فازهای گزارش‌شده")} value={summary.phaseCount} />
         <Metric label={label("With posted results", "دارای نتایج ثبت‌شده")} value={summary.withResults} />
         <Metric label={label("Average field completeness", "میانگین تکمیل فیلدها")} value={completeness.averagePercent} suffix="%" />
@@ -50,6 +51,7 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
           {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
         </select>
       </div>
+      <p aria-live="polite" style={{ margin: "0 0 10px", color: "#718894", fontSize: 11 }}>{label("Showing", "نمایش")} {filteredTrials.length.toLocaleString(fa ? "fa-IR" : "en-US")} {label("of", "از")} {trials.length.toLocaleString(fa ? "fa-IR" : "en-US")} {label("linked records", "رکورد پیوندخورده")}</p>
       <div style={{ display: "grid", gap: 12 }}>
         {filteredTrials.map((trial) => (
           <article key={trial.id} style={{ border: "1px solid #e3ebee", borderRadius: 12, padding: 14, background: "#fbfdfe" }}>
