@@ -2,7 +2,12 @@
   "name": "pgcell",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test:security": "node --test tests/*.test.mjs"
+  },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
     "next": "^15.1.0",
