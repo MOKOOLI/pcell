@@ -160,7 +160,7 @@ def run(session=requests):
             response = session.get(
                 SEARCH_URL,
                 params={"q": term},
-                headers={"Authorization": "Bearer " + token, "Accept": "application/exchange+xml", "Range": "1-100"},
+                headers={"Authorization": "Bearer " + token, "Accept": "application/exchange+xml", "X-OPS-Range": "1-100"},
                 timeout=45,
             )
             response.raise_for_status()
