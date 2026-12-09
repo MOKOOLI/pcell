@@ -151,3 +151,33 @@ test("sorts intervention groups by frequency and then alphabetically", () => {
   ]);
   assert.deepEqual(groups.map((group) => group.name), ["Alpha cells", "Zeta cells"]);
 });
+
+test("summarizes completeness across an empty set without division errors", async () => {
+  const { summarizeTrialCompleteness } = await import("../lib/pipeline-utils.mjs");
+  assert.deepEqual(summarizeTrialCompleteness([]), {
+    averagePercent: 0, recordsWithAllFields: 0, records: 0,
+  });
+});
+
+test("averages record completeness and counts fully populated records", async () => {
+  const { summarizeTrialCompleteness } = await import("../lib/pipeline-utils.mjs");
+  const result = summarizeTrialCompleteness([
+    {
+      trial_phase: "Phase 1", trial_status: "RECRUITING", study_type: "INTERVENTIONAL",
+      enrollment_count: 12, start_date: "2025-01-01", completion_date: "2026-01-01",
+      conditions: ["Cancer"], interventions: ["CAR-T"], countries: ["Germany"],
+      results_available: true,
+    },
+    { trial_status: "COMPLETED" },
+  ]);
+  assert.equal(result.records, 2);
+  assert.equal(result.recordsWithAllFields, 1);
+  assert.equal(result.averagePercent, 55);
+});
+
+test("does not mistake explicit false and zero values for missing metadata", async () => {
+  const { summarizeTrialCompleteness } = await import("../lib/pipeline-utils.mjs");
+  const result = summarizeTrialCompleteness([{ enrollment_count: 0, results_available: false }]);
+  assert.equal(result.averagePercent, 20);
+  assert.equal(result.recordsWithAllFields, 0);
+});
