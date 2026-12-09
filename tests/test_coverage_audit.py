@@ -42,6 +42,37 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertEqual(expected["Exosome / EV"], 1)
         self.assertEqual(expected["CAR-T"], 0)
 
+    def test_reports_duplicate_url_candidates_and_source_freshness(self):
+        report = build_coverage_report([
+            {"source_type": "news", "original_url": "HTTPS://Example.org/story#top", "tags": []},
+            {"source_type": "journal", "original_url": "https://example.org/story", "tags": []},
+            {"source_type": "news", "original_url": "https://example.org/Other", "tags": []},
+        ], [
+            {"source_key": "fresh", "last_checked_at": "2026-12-09T08:00:00Z"},
+            {"source_key": "aging", "last_checked_at": "2026-12-07T08:00:00Z"},
+            {"source_key": "stale", "last_checked_at": "2026-12-01T08:00:00Z"},
+            {"source_key": "never"},
+        ], now="2026-12-09T09:00:00Z")
+        quality = report["metadata_quality"]
+        self.assertEqual(quality["duplicate_url_groups"], 1)
+        self.assertEqual(quality["duplicate_url_records"], 2)
+        self.assertEqual(quality["duplicate_url_candidates"], {"https://example.org/story": 2})
+        self.assertEqual(report["provenance"]["source_freshness"], {
+            "aging": 1, "fresh": 1, "never_checked": 1, "stale": 1
+        })
+
+    def test_whitespace_only_trial_fields_are_missing(self):
+        report = build_coverage_report([{
+            "source_type": "clinical_trial", "external_id": "  ",
+            "trial_status": " ", "trial_phase": "\\t", "countries": [" "],
+            "tags": [],
+        }], [])
+        missing = report["metadata_quality"]["missing_field_counts"]
+        self.assertEqual(missing["trial_external_id"], 1)
+        self.assertEqual(missing["trial_status"], 1)
+        self.assertEqual(missing["trial_phase"], 1)
+        self.assertEqual(missing["trial_countries"], 1)
+
     def test_empty_dataset_is_explicitly_empty_not_zero_global_activity(self):
         report = build_coverage_report([], [])
         self.assertEqual(report["records"]["total"], 0)
