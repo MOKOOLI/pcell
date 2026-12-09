@@ -98,7 +98,7 @@ def parse_records(xml_text):
         filing_date = None
         if app_ref is not None:
             filing_date = _first_text(app_ref, "date")
-        if filing_date and not re.fullmatch(r"\\d{8}", filing_date):
+        if filing_date and not re.fullmatch(r"\d{8}", filing_date):
             filing_date = None
         if filing_date:
             filing_date = f"{filing_date[:4]}-{filing_date[4:6]}-{filing_date[6:8]}"
