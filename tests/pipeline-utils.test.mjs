@@ -71,3 +71,7 @@ test("trims and lowercases a user search query", () => {
 test("applies an exact normalized status filter", () => {
   assert.equal(matchesTrialFilters({ trial_status: "recruiting" }, { status: "RECRUITING" }), true);
 });
+
+test("rejects a status that does not match the selected filter", () => {
+  assert.equal(matchesTrialFilters({ trial_status: "COMPLETED" }, { status: "RECRUITING" }), false);
+});
