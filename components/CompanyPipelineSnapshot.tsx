@@ -7,7 +7,7 @@ type Props = { trials: PipelineStudy[]; lang: "fa" | "en" };
 
 export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
   const fa = lang === "fa";
-  const active = new Set(["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]);
+  const active = new Set(["RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]);
   const activeCount = trials.filter((item) => item.trial_status && active.has(item.trial_status.toUpperCase())).length;
   const phases = new Map<string, number>();
   for (const trial of trials) {
