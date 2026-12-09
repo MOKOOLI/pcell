@@ -34,6 +34,7 @@ export default function NewsletterCampaignStudio({ lang }: { lang: Lang }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [approvingId, setApprovingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -85,9 +86,10 @@ export default function NewsletterCampaignStudio({ lang }: { lang: Lang }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Save failed");
-      setNotice(fa ? "پیش‌نویس ذخیره شد؛ هنوز هیچ ایمیلی ارسال نشده است." : "Draft saved. No email has been sent.");
-      reset();
+      setEditingId(null);
+      setDraft({ ...emptyDraft, language: lang });
       await load();
+      setNotice(fa ? "پیش‌نویس ذخیره شد؛ هنوز هیچ ایمیلی ارسال نشده است." : "Draft saved. No email has been sent.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : (fa ? "ذخیره انجام نشد." : "Could not save the draft."));
     } finally {
@@ -99,7 +101,7 @@ export default function NewsletterCampaignStudio({ lang }: { lang: Lang }) {
       ? "این پیش‌نویس برای مرحله نهایی آماده علامت‌گذاری شود؟ هیچ ایمیلی ارسال نمی‌شود."
       : "Mark this draft as editorially approved? This will not send any email.");
     if (!confirmed) return;
-    setError(""); setNotice("");
+    setApprovingId(id); setError(""); setNotice("");
     try {
       const response = await fetch("/api/newsletter/campaigns", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
@@ -107,10 +109,12 @@ export default function NewsletterCampaignStudio({ lang }: { lang: Lang }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Approval failed");
-      setNotice(fa ? "پیش‌نویس تأیید شد؛ ارسال همچنان غیرفعال است." : "Draft approved. Sending remains disabled.");
       await load();
+      setNotice(fa ? "پیش‌نویس تأیید شد؛ ارسال همچنان غیرفعال است." : "Draft approved. Sending remains disabled.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : (fa ? "تأیید انجام نشد." : "Could not approve the draft."));
+    } finally {
+      setApprovingId(null);
     }
   }
   const dateFormat = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -173,7 +177,7 @@ export default function NewsletterCampaignStudio({ lang }: { lang: Lang }) {
             <time>{dateFormat.format(new Date(item.updated_at))}</time>
             {item.status === "draft" && <div className="campaign-card-actions">
               <button type="button" onClick={() => edit(item)}>{fa ? "ویرایش" : "Edit"}</button>
-              <button type="button" onClick={() => void approve(item.id)}>{fa ? "تأیید تحریریه" : "Approve draft"}</button>
+              <button type="button" disabled={approvingId === item.id} onClick={() => void approve(item.id)}>{approvingId === item.id ? (fa ? "در حال تأیید..." : "Approving...") : (fa ? "تأیید تحریریه" : "Approve draft")}</button>
             </div>}
             <details><summary>{fa ? "پیش‌نمایش متن" : "Preview text"}</summary><pre>{item.body_text}</pre></details>
           </article>)}</div>}
