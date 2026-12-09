@@ -22,6 +22,7 @@ MODALITIES = {
     "dendritic-cell": "Dendritic cell", "stem-cell": "Stem cell",
     "gene-modified-cell": "Gene-modified cell", "exosome-ev": "Exosome / EV",
     "organoid": "Organoid", "cell-manufacturing": "Cell manufacturing",
+    "exosome---ev": "Exosome / EV",
 }
 
 def normalize_key(value):
