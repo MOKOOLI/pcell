@@ -15,11 +15,9 @@ function validOrigin(req: NextRequest) {
   if (!origin || !configured) return false;
   try { return new URL(origin).origin === new URL(configured).origin; } catch { return false; }
 }
-function htmlEscape(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] || char);
-}
 
 export async function POST(req: NextRequest) {
+  if (Number(req.headers.get("content-length") || "0") > 8192) return NextResponse.json({ message: "Request too large." }, { status: 413 });
   if (!validOrigin(req)) return NextResponse.json({ message: "If the address can be subscribed, confirmation instructions will be sent." }, { status: 202 });
   const secret = process.env.NEWSLETTER_TOKEN_SECRET;
   const apiKey = process.env.RESEND_API_KEY;
@@ -44,6 +42,7 @@ export async function POST(req: NextRequest) {
   const emailKey = keyed("email:" + email, secret);
   const globalKey = keyed("global", secret);
   try {
+    await sql`DELETE FROM newsletter_rate_limits WHERE window_start < now() - interval '48 hours'`;
     const limits = await sql`
       INSERT INTO newsletter_rate_limits (bucket_key, window_start, hits)
       VALUES (${globalKey}, date_trunc('hour', now()), 1)
