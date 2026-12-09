@@ -45,8 +45,9 @@ records before describing the source as operational.
   this is not exhaustive patent landscape coverage.
 - Current collector does not yet retrieve full patent families, claims, citations,
   legal events, assignments, international equivalents, or prosecution histories.
-- EPO OPS and WIPO PATENTSCOPE are currently catalogued health-check endpoints,
-  not confirmed ingestion pipelines.
+- EPO OPS has an optional credentialed bibliographic collector, but its credentials
+  and successful ingestion have not yet been confirmed. WIPO PATENTSCOPE remains
+  manual-only; it is not an automated ingestion pipeline.
 - Duplicate applications are collapsed within each run; database URL conflict
   handling prevents duplicate inserts for an identical canonical application URL.
 - Modality matching is keyword-based and needs human review.
@@ -54,7 +55,7 @@ records before describing the source as operational.
 
 ## EPO Open Patent Services
 
-The optional EPO OPS collector uses the official REST interface and OAuth2 client credentials. Configure GitHub Actions secrets `EPO_OPS_CONSUMER_KEY` and `EPO_OPS_CONSUMER_SECRET` to enable it. Without both values it safely skips. EPO offers a free non-paying tier up to 4 GB per week, subject to registration, terms, and fair-use limits. PCELL uses bounded title searches and a maximum 100-result range per query; this is not exhaustive coverage.
+The optional EPO OPS collector uses the official REST interface and OAuth2 client credentials. Configure GitHub Actions secrets `EPO_OPS_CONSUMER_KEY` and `EPO_OPS_CONSUMER_SECRET` to enable it. Without both values it safely skips. It searches the title-or-abstract index with bounded queries and a maximum 100-result range per query; this is not exhaustive coverage. Applicant names are extracted only from the structured applicants element, not from inventor names. Search requests are paced at least 6.2 seconds apart to remain below EPO's published general guideline of ten searches per minute per IP. EPO offers a free non-paying tier up to 4 GB per week, subject to registration, terms, and fair-use limits.
 
 Official references:
 - https://www.epo.org/en/searching-for-patents/data/web-services/ops
