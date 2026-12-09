@@ -75,3 +75,7 @@ test("applies an exact normalized status filter", () => {
 test("rejects a status that does not match the selected filter", () => {
   assert.equal(matchesTrialFilters({ trial_status: "COMPLETED" }, { status: "RECRUITING" }), false);
 });
+
+test("treats the all-status filter as unfiltered", () => {
+  assert.equal(matchesTrialFilters({ trial_status: "COMPLETED" }, { status: "all" }), true);
+});
