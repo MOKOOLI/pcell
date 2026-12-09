@@ -1,0 +1,122 @@
+"""Cross-source evidence grouping and conservative narrative divergence flags."""
+import json
+import re
+from collections import defaultdict
+try:
+    from .common import conn
+except ImportError:
+    from common import conn
+
+RULES = [
+    ("trial_primary_endpoint", "Primary endpoint outcome language",
+     r"\b(?:met|achieved)\b.{0,80}\bprimary endpoint\b",
+     r"\b(?:failed to meet|did not meet|missed)\b.{0,80}\bprimary endpoint\b"),
+    ("regulatory_decision", "Regulatory approval language",
+     r"\b(?:FDA|EMA|MHRA|PMDA|regulator|agency)\b.{0,45}\bapproved\b|\bapproval granted\b",
+     r"\b(?:not approved|approval denied|rejected|refused approval)\b"),
+    ("safety_signal", "Safety-signal language",
+     r"\bno (?:new )?safety signals?\b|\bno evidence of (?:increased )?toxicity\b",
+     r"\b(?:serious|new|significant) safety signal\b|\bunexpected serious toxicity\b"),
+]
+
+def _source(row):
+    tags = row.get("tags") or []
+    host = next((x.split(":", 1)[1] for x in tags if x.startswith("publisher-host:")), "unknown")
+    tier = next((x.split(":", 1)[1] for x in tags if x.startswith("evidence-tier:")), "unknown")
+    return host, tier
+
+def detect_potential_conflicts(records):
+    """Detect opposing explicit phrases across domains; this is not fact-checking."""
+    seen = []
+    for row in records:
+        host, _ = _source(row)
+        if host in ("", "unknown", "news.google.com"):
+            continue
+        text = " ".join((row.get("title_en") or "", row.get("summary_en") or ""))
+        for code, label, positive, negative in RULES:
+            pos, neg = bool(re.search(positive, text, re.I)), bool(re.search(negative, text, re.I))
+            if pos != neg:
+                seen.append({"type": code, "label": label, "side": "positive" if pos else "negative",
+                             "host": host, "title": row.get("title_en"), "url": row.get("original_url")})
+    conflicts = []
+    for code, label, _, _ in RULES:
+        pos = {x["host"]: x for x in seen if x["type"] == code and x["side"] == "positive"}
+        neg = {x["host"]: x for x in seen if x["type"] == code and x["side"] == "negative"}
+        for hp, a in pos.items():
+            for hn, b in neg.items():
+                if hp != hn:
+                    conflicts.append({"type": code, "label": label,
+                        "interpretation": "potential-narrative-conflict",
+                        "side_a": "positive-language", "side_b": "negative-language",
+                        "source_a": a, "source_b": b})
+                    if len(conflicts) >= 5:
+                        return conflicts
+    return conflicts
+
+def summarize_group(records):
+    publishers = {}
+    for row in records:
+        host, tier = _source(row)
+        if host in ("", "unknown", "news.google.com"):
+            continue
+        item = {"title": row.get("title_en"), "url": row.get("original_url"),
+                "source": row.get("source_name"), "publisher_host": host,
+                "evidence_tier": tier,
+                "published_at": row.get("published_at").isoformat() if row.get("published_at") else None}
+        publishers.setdefault(host, item)
+    values = list(publishers.values())
+    primary = sum(x["evidence_tier"] == "primary" for x in values)
+    research = sum(x["evidence_tier"] == "research" for x in values)
+    secondary = sum(x["evidence_tier"] == "secondary" for x in values)
+    distinct = len(values)
+    if distinct >= 2 and (primary >= 1 or research >= 1 or secondary >= 2):
+        status = "corroborated"
+    elif distinct >= 2:
+        status = "multi-source-unverified"
+    elif distinct == 1:
+        status = "single-source"
+    else:
+        status = "unverified"
+    return {"headline": records[0].get("title_en") or "Untitled story",
+            "evidence_count": len(records), "distinct_sources": distinct,
+            "primary_count": primary, "research_count": research,
+            "secondary_count": secondary, "verification_status": status,
+            "evidence": values, "conflict_flags": detect_potential_conflicts(records)}
+
+def run():
+    grouped = defaultdict(list)
+    with conn() as db, db.cursor() as cur:
+        cur.execute("""
+            SELECT title_en, summary_en, original_url, source_name, source_type, tags, published_at
+            FROM news_items
+            WHERE tags IS NOT NULL AND EXISTS (
+                SELECT 1 FROM unnest(tags) AS tag WHERE tag LIKE 'story-candidate:%'
+            )
+        """)
+        columns = [d[0] for d in cur.description]
+        for raw in cur.fetchall():
+            row = dict(zip(columns, raw))
+            key = next((tag for tag in (row.get("tags") or []) if tag.startswith("story-candidate:")), None)
+            if key:
+                grouped[key].append(row)
+        for key, records in grouped.items():
+            item = summarize_group(records)
+            cur.execute("""
+                INSERT INTO story_evidence_groups
+                  (candidate_key, headline, evidence_count, distinct_sources, primary_count,
+                   research_count, secondary_count, verification_status, evidence, conflict_flags, refreshed_at)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,now())
+                ON CONFLICT (candidate_key) DO UPDATE SET
+                  headline=EXCLUDED.headline, evidence_count=EXCLUDED.evidence_count,
+                  distinct_sources=EXCLUDED.distinct_sources, primary_count=EXCLUDED.primary_count,
+                  research_count=EXCLUDED.research_count, secondary_count=EXCLUDED.secondary_count,
+                  verification_status=EXCLUDED.verification_status, evidence=EXCLUDED.evidence,
+                  conflict_flags=EXCLUDED.conflict_flags, refreshed_at=now()
+            """, (key, item["headline"], item["evidence_count"], item["distinct_sources"],
+                  item["primary_count"], item["research_count"], item["secondary_count"],
+                  item["verification_status"], json.dumps(item["evidence"], ensure_ascii=False),
+                  json.dumps(item["conflict_flags"], ensure_ascii=False)))
+    print("story verification: %s candidate groups refreshed" % len(grouped))
+
+if __name__ == "__main__":
+    run()

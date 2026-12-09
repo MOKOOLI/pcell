@@ -25,7 +25,7 @@ TAXONOMY = {
     "Organoid": (r"organoids?",),
     "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
 }
-CORE = re.compile(r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b", re.I)
+CORE = re.compile(r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|\bdc vaccines?\b|extracellular vesicles?|exosomes?", re.I)
 NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell biology textbook|cell line authentication", re.I)
 
 def classify(text):
@@ -42,3 +42,20 @@ def classify(text):
         score += 1
     importance = "high" if score >= 6 else "medium" if score >= 3 else "low"
     return {"relevant": True, "technologies": technologies, "importance": importance, "score": score}
+
+
+EVENT_RULES = {
+    "regulatory-decision": re.compile(r"\b(approved?|approval|authori[sz]ed|clearance|rejected?|complete response letter|crl|label expansion)\b", re.I),
+    "clinical-hold": re.compile(r"clinical hold|trial suspension|study suspended|enrollment suspended|paused enrollment", re.I),
+    "safety-signal": re.compile(r"serious adverse event|safety alert|safety signal|patient death|fatal adverse|treatment-related death|neurotoxicity|icans|cytokine release syndrome|crs", re.I),
+    "clinical-readout": re.compile(r"topline results|primary endpoint|met (the )?primary endpoint|failed (the )?primary endpoint|phase [123i]+ results|interim analysis|overall survival|complete remission", re.I),
+    "financing-or-ma": re.compile(r"\b(funding|financing|raises? \$|series [abc]|acqui(sition|res)|merger|takeover|strategic partnership|licensing deal)\b", re.I),
+    "manufacturing": re.compile(r"manufacturing (facility|site|capacity)|gmp facility|commercial manufacturing|scale[- ]up|technology transfer", re.I),
+}
+
+def classify_events(text):
+    """Conservative event tagging; tags indicate text matches, not verified facts."""
+    value = re.sub(r"\s+", " ", text or "")
+    matches = [name for name, pattern in EVENT_RULES.items() if pattern.search(value)]
+    urgent = any(name in matches for name in ("clinical-hold", "safety-signal", "regulatory-decision"))
+    return {"event_types": matches, "breaking_candidate": urgent or "clinical-readout" in matches}

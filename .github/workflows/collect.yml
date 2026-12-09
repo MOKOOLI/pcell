@@ -1,13 +1,9 @@
 name: Collect
 on:
-  push:
-    branches: [main, feat/global-intelligence-v2]
-    paths:
-      - 'collectors/**'
-      - '.github/workflows/collect.yml'
-  schedule:
-    - cron: "0 */6 * * *"
   workflow_dispatch:
+concurrency:
+  group: pcell-preview-collector-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -33,6 +29,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
           USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
+          EPO_OPS_CONSUMER_KEY: ${{ secrets.EPO_OPS_CONSUMER_KEY }}
+          EPO_OPS_CONSUMER_SECRET: ${{ secrets.EPO_OPS_CONSUMER_SECRET }}
           DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
           LIBRETRANSLATE_URL: ${{ vars.LIBRETRANSLATE_URL }}
           LIBRETRANSLATE_API_KEY: ${{ secrets.LIBRETRANSLATE_API_KEY }}

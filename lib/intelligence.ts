@@ -6,13 +6,18 @@ const sql = () => {
 };
 
 export type CompanyProfile = {
-  company: string; total_signals: number; trials: number; regulatory: number;
+  company: string; entity_key: string | null; total_signals: number; trials: number; patents: number; regulatory: number;
   news: number; latest_at: string | null; latest_title: string | null;
 };
 export type PipelineStudy = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
   company: string | null; trial_phase: string | null; published_at: string | null;
   source_type?: string | null; source_name?: string | null; tags?: string[] | null;
+  evidence_field?: string | null; evidence_value?: string | null; link_confidence?: string | null;
+  external_id?: string | null; trial_status?: string | null; study_type?: string | null;
+  enrollment_count?: number | null; start_date?: string | null; completion_date?: string | null;
+  conditions?: string[] | null; interventions?: string[] | null; countries?: string[] | null;
+  results_available?: boolean | null; source_confidence?: string | null;
 };
 export type ProductRecord = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
@@ -23,10 +28,36 @@ export type EvidenceCompany = {
 };
 
 export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
+  // Prefer source-linked organization entities when the entity schema is available.
+  try {
+    const linked = await sql()`
+      SELECT e.canonical_name AS company, e.entity_key,
+        COUNT(DISTINCT ni.id)::int AS total_signals,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='clinical_trial')::int AS trials,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='patent')::int AS patents,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news'))::int AS news,
+        MAX(ni.published_at) AS latest_at,
+        (ARRAY_AGG(ni.title_en ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC)
+          FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title
+      FROM intelligence_entities e
+      JOIN story_entity_links l ON l.entity_key=e.entity_key
+      JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
+      WHERE e.entity_type='organization'
+      GROUP BY e.entity_key, e.canonical_name
+      ORDER BY COUNT(DISTINCT ni.id) DESC, MAX(ni.published_at) DESC NULLS LAST
+      LIMIT 100
+    `;
+    if (linked.length > 0) return linked as CompanyProfile[];
+  } catch {
+    // The entity migration may not yet be deployed; use the legacy directory below.
+  }
+
   try {
     const rows = await sql()`
-      SELECT company, COUNT(*)::int AS total_signals,
+      SELECT company, NULL::text AS entity_key, COUNT(*)::int AS total_signals,
         COUNT(*) FILTER (WHERE source_type='clinical_trial')::int AS trials,
+        0::int AS patents,
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
         MAX(published_at) AS latest_at,
@@ -39,13 +70,74 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
   } catch { return []; }
 }
 
-export async function getCompanySignals(company: string): Promise<PipelineStudy[]> {
+export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  if (entityKey) {
+    try {
+      const linked = await sql()`
+        SELECT DISTINCT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
+          ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags,
+          l.evidence_field, l.evidence_value, l.confidence AS link_confidence,
+          ni.external_id, ni.trial_status, ni.study_type, ni.enrollment_count,
+          ni.start_date, ni.completion_date, ni.conditions, ni.interventions,
+          ni.countries, ni.results_available, ni.source_confidence
+        FROM story_entity_links l
+        JOIN news_items ni ON ni.id=l.news_item_id
+        WHERE l.entity_key=${entityKey} AND ni.status='published'
+        ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 100
+      `;
+      if (linked.length > 0) return linked as PipelineStudy[];
+    } catch {
+      // Keep existing company profiles readable before entity migration is deployed.
+    }
+  }
   try {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
-        source_type, source_name, tags
+        source_type, source_name, tags, NULL::text AS evidence_field,
+        NULL::text AS evidence_value, NULL::text AS link_confidence,
+        external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available,
+        source_confidence
       FROM news_items WHERE status='published' AND lower(company)=lower(${company})
       ORDER BY published_at DESC NULLS LAST LIMIT 100
+    `;
+    return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
+export async function getCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  if (entityKey) {
+    try {
+      const linked = await sql()`
+        SELECT DISTINCT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
+          ni.trial_phase, ni.published_at, ni.source_type, ni.source_name, ni.tags,
+          l.evidence_field, l.evidence_value, l.confidence AS link_confidence,
+          ni.external_id, ni.trial_status, ni.study_type, ni.enrollment_count,
+          ni.start_date, ni.completion_date, ni.conditions, ni.interventions,
+          ni.countries, ni.results_available, ni.source_confidence
+        FROM story_entity_links l
+        JOIN news_items ni ON ni.id=l.news_item_id
+        WHERE l.entity_key=${entityKey} AND ni.status='published'
+          AND ni.source_type='clinical_trial'
+        ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 200
+      `;
+      if (linked.length > 0) return linked as PipelineStudy[];
+    } catch {
+      // Fall back to the legacy company-name link while entity data is unavailable.
+    }
+  }
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        source_type, source_name, tags, NULL::text AS evidence_field,
+        NULL::text AS evidence_value, NULL::text AS link_confidence,
+        external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available,
+        source_confidence
+      FROM news_items
+      WHERE status='published' AND source_type='clinical_trial'
+        AND lower(company)=lower(${company})
+      ORDER BY published_at DESC NULLS LAST, id DESC LIMIT 200
     `;
     return rows as PipelineStudy[];
   } catch { return []; }
@@ -54,12 +146,55 @@ export async function getCompanySignals(company: string): Promise<PipelineStudy[
 export async function getPipelineStudies(): Promise<PipelineStudy[]> {
   try {
     const rows = await sql()`
-      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        tags, external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available, source_confidence
       FROM news_items WHERE status='published' AND source_type='clinical_trial'
       ORDER BY published_at DESC NULLS LAST LIMIT 500
     `;
     return rows as PipelineStudy[];
   } catch { return []; }
+}
+
+export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
+  try {
+    const rows = await sql()`
+      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
+        tags, external_id, trial_status, study_type, enrollment_count, start_date,
+        completion_date, conditions, interventions, countries, results_available, source_confidence
+      FROM news_items
+      WHERE status='published' AND source_type='clinical_trial'
+        AND countries IS NOT NULL
+        AND EXISTS (SELECT 1 FROM unnest(countries) AS country WHERE lower(btrim(country))='iran')
+      ORDER BY published_at DESC NULLS LAST, title_en ASC
+      LIMIT 1000
+    `;
+    return rows as PipelineStudy[];
+  } catch { return []; }
+}
+
+export type TrialChangeEvent = {
+  id: number; external_id: string; original_url: string; company: string | null;
+  source_name: string | null; field_name: string; old_value: unknown; new_value: unknown;
+  detected_at: string;
+};
+
+export type TrialChangeFeed = { events: TrialChangeEvent[]; available: boolean };
+
+export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
+  try {
+    const rows = await sql()`
+      SELECT id, external_id, original_url, company, source_name, field_name,
+        old_value, new_value, detected_at
+      FROM trial_field_change_events
+      ORDER BY detected_at DESC, id DESC
+      LIMIT 100
+    `;
+    return { events: rows as TrialChangeEvent[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load trial field-change history", error);
+    return { events: [], available: false };
+  }
 }
 
 export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
@@ -108,4 +243,96 @@ export function companySlug(name: string) {
 }
 export function productSlug(name: string) {
   return encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+}
+
+export type StoryEvidence = {
+  title: string | null;
+  url: string | null;
+  source: string | null;
+  publisher_host: string;
+  evidence_tier: string;
+  published_at: string | null;
+};
+export type StoryEvidenceGroup = {
+  candidate_key: string;
+  headline: string;
+  evidence_count: number;
+  distinct_sources: number;
+  primary_count: number;
+  research_count: number;
+  secondary_count: number;
+  verification_status: string;
+  evidence: StoryEvidence[];
+  conflict_flags: Array<{
+    type: string;
+    label: string;
+    interpretation: string;
+    side_a: string;
+    side_b: string;
+    source_a: { host: string; title: string | null; url: string | null };
+    source_b: { host: string; title: string | null; url: string | null };
+  }>;
+  refreshed_at: string;
+};
+export type StoryEvidenceFeed = { groups: StoryEvidenceGroup[]; available: boolean };
+
+export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
+  try {
+    const rows = await sql()(`
+      SELECT candidate_key, headline, evidence_count, distinct_sources,
+        primary_count, research_count, secondary_count, verification_status,
+        evidence, conflict_flags, refreshed_at
+      FROM story_evidence_groups
+      ORDER BY refreshed_at DESC, distinct_sources DESC
+      LIMIT 30
+    `);
+    return { groups: rows as StoryEvidenceGroup[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load cross-source evidence groups", error);
+    return { groups: [], available: false };
+  }
+}
+
+
+export type EntityGraphEvidenceRecord = {
+  title: string;
+  url: string;
+  source: string | null;
+  published_at: string | null;
+};
+
+export type EntityGraphRow = {
+  entity_key: string;
+  entity_type: string;
+  canonical_name: string;
+  record_count: number;
+  records: EntityGraphEvidenceRecord[];
+};
+
+export type EntityGraphFeed = { rows: EntityGraphRow[]; available: boolean };
+
+export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
+  try {
+    const rows = await sql()`
+      SELECT e.entity_key, e.entity_type, e.canonical_name,
+        COUNT(DISTINCT ni.id)::int AS record_count,
+        COALESCE(
+          json_agg(DISTINCT jsonb_build_object(
+            'title', ni.title_en, 'url', ni.original_url,
+            'source', ni.source_name, 'published_at', ni.published_at
+          )) FILTER (WHERE ni.id IS NOT NULL),
+          '[]'::json
+        ) AS records
+      FROM intelligence_entities e
+      LEFT JOIN story_entity_links l ON l.entity_key=e.entity_key
+      LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
+      GROUP BY e.entity_key, e.entity_type, e.canonical_name
+      ORDER BY e.entity_type ASC, COUNT(DISTINCT ni.id) DESC, e.canonical_name ASC
+      LIMIT 60
+    `;
+    return { rows: rows as EntityGraphRow[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load entity graph summary", error);
+    return { rows: [], available: false };
+  }
 }

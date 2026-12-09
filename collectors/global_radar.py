@@ -2,8 +2,8 @@
 import feedparser
 import time
 from datetime import datetime
-from common import save, clean
-from taxonomy import classify
+from common import save, clean, story_candidate_tag, source_evidence_tier, source_host_tag
+from taxonomy import classify, classify_events
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 QUERIES = [
@@ -47,7 +47,17 @@ def run():
                     continue
                 published = entry.get("published_parsed") or entry.get("updated_parsed")
                 published_at = datetime.fromtimestamp(time.mktime(published)) if published else None
+                event = classify_events(title + " " + summary)
                 tags = ["global-radar", domain, signal["importance"]]
+                candidate_tag = story_candidate_tag(title)
+                if candidate_tag:
+                    tags.append(candidate_tag)
+                publisher_url = (entry.get("source") or {}).get("href") or link
+                tags.append("evidence-tier:" + source_evidence_tier(publisher_url, "news", source))
+                tags.append(source_host_tag(publisher_url))
+                tags += ["event:" + name for name in event["event_types"]]
+                if event["breaking_candidate"]:
+                    tags.append("breaking-candidate")
                 if domain == "investment":
                     tags.append("investment-lead")
                 tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]

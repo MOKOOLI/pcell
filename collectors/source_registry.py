@@ -1,0 +1,103 @@
+"""Catalog and health checks for the first curated global cell-therapy source set.
+
+A catalogued homepage is not represented as a live feed. Only endpoints that
+return parseable RSS/Atom entries are marked connected.
+"""
+import feedparser
+import requests
+from common import conn
+
+SOURCES = [
+    {"key":"biorxiv-cell-biology","name":"bioRxiv Cell Biology","country":"Global","language":"en","kind":"preprint","url":"https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology","mode":"rss"},
+    {"key":"biorxiv-api","name":"bioRxiv REST API","country":"Global","language":"en","kind":"preprint-api","url":"https://api.biorxiv.org/details/biorxiv/7d/0","mode":"http"},
+    {"key":"medrxiv-api","name":"medRxiv REST API","country":"Global","language":"en","kind":"preprint-api","url":"https://api.biorxiv.org/details/medrxiv/7d/0","mode":"http"},
+    {"key":"medrxiv-all","name":"medRxiv","country":"Global","language":"en","kind":"preprint","url":"https://connect.medrxiv.org/medrxiv_xml.php?subject=all","mode":"rss"},
+    {"key":"nature-news","name":"Nature News","country":"Global","language":"en","kind":"journal-news","url":"https://www.nature.com/nature.rss","mode":"rss"},
+    {"key":"google-news-cell-therapy","name":"Google News — Cell Therapy","country":"Global","language":"multi","kind":"news-discovery","url":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22cell+therapy%22+OR+%22CAR-T%22","mode":"rss"},
+    {"key":"google-news-regenerative-medicine","name":"Google News — Regenerative Medicine","country":"Global","language":"multi","kind":"news-discovery","url":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22regenerative+medicine%22+OR+%22stem+cell+therapy%22","mode":"rss"},
+    {"key":"google-news-tcr-nk","name":"Google News — TCR/NK","country":"Global","language":"multi","kind":"news-discovery","url":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22TCR-T%22+OR+%22NK+cell+therapy%22","mode":"rss"},
+    {"key":"google-news-asia-cell-therapy","name":"Google News — Asia Cell Therapy","country":"Asia","language":"multi","kind":"regional-news","url":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22cell+therapy%22+Japan+OR+China+OR+Korea","mode":"rss"},
+    {"key":"clinicaltrialsgov","name":"ClinicalTrials.gov API","country":"United States / Global","language":"en","kind":"registry","url":"https://clinicaltrials.gov/api/v2/studies?format=json&pageSize=1","mode":"http"},
+    {"key":"europepmc","name":"Europe PMC REST API","country":"Europe / Global","language":"en","kind":"literature","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:12345&format=json&pageSize=1","mode":"http"},
+    {"key":"pubmed","name":"NCBI PubMed","country":"United States / Global","language":"en","kind":"literature","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cell+therapy&retmax=1&retmode=json","mode":"http"},
+    {"key":"crossref","name":"Crossref REST API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.crossref.org/works?query=cell+therapy&rows=1","mode":"http"},
+    {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http"},
+    {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products","mode":"http"},
+    {"key":"ema-atmp","name":"European Medicines Agency — ATMP","country":"European Union","language":"en","kind":"regulator","url":"https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview","mode":"http"},
+    {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
+    {"key":"who-ictrp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
+    {"key":"irct","name":"Iranian Registry of Clinical Trials","country":"Iran","language":"fa/en","kind":"trial-registry","url":"https://irct.behdasht.gov.ir/","mode":"http"},
+    {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE (manual search only)","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"manual_only"},
+    {"key":"epo-ops","name":"EPO Open Patent Services (credentialed API)","country":"Europe / Global","language":"en","kind":"patents","url":"https://ops.epo.org/3.2/rest-services/published-data/search/biblio","mode":"credentialed_api"},
+]
+
+def run():
+    with conn() as db, db.cursor() as cur:
+        cur.execute("""
+          CREATE TABLE IF NOT EXISTS intelligence_sources (
+            source_key TEXT PRIMARY KEY, name TEXT NOT NULL, country TEXT NOT NULL,
+            language TEXT NOT NULL, source_kind TEXT NOT NULL, endpoint TEXT NOT NULL,
+            access_mode TEXT NOT NULL, connection_status TEXT NOT NULL DEFAULT 'catalogued',
+            last_checked_at TIMESTAMPTZ, last_success_at TIMESTAMPTZ,
+            http_status INTEGER, entries_seen INTEGER, last_error TEXT,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          )
+        """)
+        for s in SOURCES:
+            cur.execute("""
+              INSERT INTO intelligence_sources
+                (source_key,name,country,language,source_kind,endpoint,access_mode)
+              VALUES (%s,%s,%s,%s,%s,%s,%s)
+              ON CONFLICT (source_key) DO UPDATE SET
+                name=EXCLUDED.name,country=EXCLUDED.country,language=EXCLUDED.language,
+                source_kind=EXCLUDED.source_kind,endpoint=EXCLUDED.endpoint,
+                access_mode=EXCLUDED.access_mode,updated_at=now()
+            """, (s["key"],s["name"],s["country"],s["language"],s["kind"],s["url"],s["mode"]))
+    checked = connected = 0
+    for s in SOURCES:
+        status, entries, error, state = None, 0, None, "unreachable"
+        if s["mode"] in ("manual_only", "credentialed_api"):
+            error = (
+                "Automated queries prohibited by WIPO PATENTSCOPE terms; manual research only"
+                if s["mode"] == "manual_only"
+                else "Credentialed EPO OPS collector health is tracked separately"
+            )
+            with conn() as db, db.cursor() as cur:
+                cur.execute("""
+                  UPDATE intelligence_sources SET connection_status='catalogued',
+                    last_checked_at=now(), http_status=NULL, entries_seen=0,
+                    last_error=%s, updated_at=now()
+                  WHERE source_key=%s
+                """, (error, s["key"]))
+            checked += 1
+            print(f"source-health {s['key']}: catalogued; automated_probe=skipped; note={error}")
+            continue
+        try:
+            response = requests.get(s["url"], timeout=18, headers={"User-Agent":"PCELL-Global-Intelligence/1.1"})
+            status = response.status_code
+            response.raise_for_status()
+            if s["mode"] == "rss":
+                parsed = feedparser.parse(response.content)
+                entries = len(parsed.entries)
+                if parsed.bozo and not entries:
+                    raise ValueError("RSS/Atom parse failed")
+                state = "connected" if entries else "reachable_empty"
+            else:
+                state = "reachable"
+            connected += 1
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {str(exc)[:450]}"
+        with conn() as db, db.cursor() as cur:
+            cur.execute("""
+              UPDATE intelligence_sources SET connection_status=%s,
+                last_checked_at=now(),
+                last_success_at=CASE WHEN %s IN ('connected','reachable','reachable_empty') THEN now() ELSE last_success_at END,
+                http_status=%s,entries_seen=%s,last_error=%s,updated_at=now()
+              WHERE source_key=%s
+            """, (state,state,status,entries,error,s["key"]))
+        checked += 1
+        print(f"source-health {s['key']}: {state}; http={status}; entries={entries}; error={error or '-'}")
+    print(f"source registry: {checked} checked; {connected} reachable; {len(SOURCES)} catalogued")
+
+if __name__ == "__main__":
+    run()

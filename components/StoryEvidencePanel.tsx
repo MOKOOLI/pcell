@@ -1,0 +1,86 @@
+import type { StoryEvidenceGroup } from "@/lib/intelligence";
+
+type Props = { groups: StoryEvidenceGroup[]; available: boolean; lang: "fa" | "en" };
+
+export default function StoryEvidencePanel({ groups, available, lang }: Props) {
+  const fa = lang === "fa";
+  const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
+  const labels: Record<string, { fa: string; en: string }> = {
+    corroborated: { fa: "چندمنبعیِ همسو", en: "Multi-source corroborated" },
+    "multi-source-unverified": { fa: "چندمنبعی؛ تأییدنشده", en: "Multi-source · unverified" },
+    "single-source": { fa: "تک‌منبعی", en: "Single source" },
+    unverified: { fa: "تأییدنشده", en: "Unverified" },
+  };
+  const tier = (value: string) => ({
+    primary: fa ? "منبع رسمی" : "Primary",
+    research: fa ? "پژوهشی" : "Research",
+    secondary: fa ? "رسانه‌ای" : "Media",
+    unknown: fa ? "سطح نامشخص" : "Unknown tier",
+    aggregator: fa ? "تجمیع‌گر خبر" : "News aggregator",
+  }[value] ?? value);
+
+  return (
+    <section style={{ margin: "22px 0 28px", border: "1px solid rgba(88,224,194,.22)", borderRadius: 16, padding: 18, background: "linear-gradient(145deg,rgba(12,35,47,.82),rgba(8,20,31,.7))" }}>
+      <div className="intel-section-head" style={{ marginBottom: 8 }}>
+        <div>
+          <p className="eyebrow">CROSS-SOURCE EVIDENCE</p>
+          <h2>{fa ? "هم‌سنجی شواهد بین منابع" : "Cross-source evidence monitor"}</h2>
+        </div>
+        <span>{fa ? "۳۰ گروه تازه‌تر" : "Latest 30 candidate groups"}</span>
+      </div>
+      <p style={{ color: "#91a8b5", fontSize: ".72rem", lineHeight: 1.8, margin: "0 0 14px" }}>
+        {fa
+          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس دامنه مستقل است؛ این برچسب فقط هم‌پوشانی منابع را نشان می‌دهد و راستی‌آزمایی محتوایی یا اثبات صحت خبر نیست."
+          : "Similar headlines are grouped as candidates. Publisher counts use distinct domains; these labels describe source overlap only, not semantic fact-checking or proof that a claim is true."}
+      </p>
+      {!available ? (
+        <p role="status" style={{ color: "#e6bd83", fontSize: ".76rem" }}>{fa ? "جدول شواهد هنوز در دسترس نیست؛ پس از اجرای Migration و Collector داده‌ها نمایش داده می‌شوند." : "The evidence table is not available yet. Groups appear after the migration and collector have run."}</p>
+      ) : groups.length === 0 ? (
+        <p style={{ color: "#91a8b5", fontSize: ".76rem" }}>{fa ? "هنوز گروه شواهدی ساخته نشده است. این بخش با دریافت خبرهای جدید و اجرای Collector تکمیل می‌شود." : "No evidence groups have been generated yet. This panel populates as new stories are collected and the verifier runs."}</p>
+      ) : (
+        <div style={{ display: "grid", gap: 10 }}>
+          {groups.map((group) => {
+            const status = labels[group.verification_status] ?? labels.unverified;
+            return (
+              <article key={group.candidate_key} style={{ border: "1px solid rgba(153,183,197,.14)", borderRadius: 12, padding: 13, background: "rgba(4,17,27,.35)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10, flexWrap: "wrap" }}>
+                  <h3 style={{ color: "#e5f1f4", fontSize: ".82rem", lineHeight: 1.65, margin: 0, flex: "1 1 280px" }}>{group.headline}</h3>
+                  <span style={{ border: "1px solid rgba(88,224,194,.28)", borderRadius: 18, padding: "4px 8px", color: "#aee8dc", fontSize: ".65rem", whiteSpace: "nowrap" }}>{fa ? status.fa : status.en}</span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
+                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "ناشر مستقل" : "independent publishers"}</span>
+                  <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {number.format(group.evidence_count)} {fa ? "رکورد" : "records"}</span>
+                  <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسمی" : "Primary"}: {number.format(group.primary_count)}</span>
+                  <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "پژوهشی" : "Research"}: {number.format(group.research_count)}</span>
+                  <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسانه‌ای" : "Media"}: {number.format(group.secondary_count)}</span>
+                </div>
+                {group.conflict_flags?.length ? (
+                  <div style={{ marginTop: 11, border: "1px solid rgba(238,176,100,.32)", borderRadius: 9, padding: 10, background: "rgba(105,66,24,.13)" }}>
+                    <strong style={{ color: "#f0c58f", fontSize: ".7rem" }}>{fa ? "تعارض احتمالی در روایت منابع" : "Potential narrative divergence"} · {number.format(group.conflict_flags.length)}</strong>
+                    {group.conflict_flags.map((conflict, index) => (
+                      <div key={conflict.type + index} style={{ marginTop: 7, color: "#c7d4d9", fontSize: ".68rem", lineHeight: 1.65 }}>
+                        <b>{conflict.label}</b>: {conflict.source_a.host} ({conflict.side_a}) ↔ {conflict.source_b.host} ({conflict.side_b})
+                        <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                <details style={{ marginTop: 10 }}>
+                  <summary style={{ cursor: "pointer", color: "#78d8c6", fontSize: ".7rem" }}>{fa ? "مشاهده شواهد و لینک ناشرها" : "Inspect evidence and publisher links"}</summary>
+                  <div style={{ display: "grid", gap: 8, marginTop: 9 }}>
+                    {group.evidence.map((item, index) => (
+                      <div key={item.publisher_host + ":" + index} style={{ borderTop: "1px solid rgba(153,183,197,.1)", paddingTop: 7 }}>
+                        {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host} ↗</a> : <span style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host}</span>}
+                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)}</div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

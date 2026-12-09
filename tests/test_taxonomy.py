@@ -1,5 +1,5 @@
 import unittest
-from collectors.taxonomy import classify
+from collectors.taxonomy import classify, classify_events
 
 class TaxonomyTests(unittest.TestCase):
     def test_distinguishes_cell_therapy_modalities(self):
@@ -13,6 +13,31 @@ class TaxonomyTests(unittest.TestCase):
         result = classify("Mesenchymal stromal cells and natural killer cell therapy")
         self.assertIn("MSC", result["technologies"])
         self.assertIn("NK", result["technologies"])
+
+    def test_detects_breaking_candidate_events(self):
+        result = classify_events("FDA places CAR-T clinical trial on clinical hold after safety signal")
+        self.assertTrue(result["breaking_candidate"])
+        self.assertIn("clinical-hold", result["event_types"])
+        self.assertIn("safety-signal", result["event_types"])
+
+    def test_detects_financing_and_manufacturing_without_breaking_flag(self):
+        result = classify_events("Company announces Series B financing and new GMP manufacturing facility")
+        self.assertIn("financing-or-ma", result["event_types"])
+        self.assertIn("manufacturing", result["event_types"])
+        self.assertFalse(result["breaking_candidate"])
+
+    def test_covers_modalities_missing_from_core_relevance_gate(self):
+        examples = {
+            "Treg": "Regulatory T cell therapy clinical study",
+            "Gamma-delta T": "Gamma delta T cell clinical trial",
+            "Dendritic cell": "Dendritic cell vaccine clinical trial",
+            "Exosome / EV": "Extracellular vesicle therapy clinical study",
+        }
+        for expected, text in examples.items():
+            with self.subTest(modality=expected):
+                result = classify(text)
+                self.assertTrue(result["relevant"])
+                self.assertIn(expected, result["technologies"])
 
     def test_rejects_unrelated_cell_mentions(self):
         self.assertFalse(classify("New mobile cell phone network announced")["relevant"])

@@ -1,43 +1,165 @@
-"""Optional USPTO Open Data Portal patent application search.
+"""USPTO Open Data Portal patent application discovery.
 
-Requires USPTO_ODP_API_KEY. Without it this provider is skipped safely.
-API credentials are never written to the database or logs.
+Requires USPTO_ODP_API_KEY. Missing credentials skip safely. Patent application
+numbers and publication/grant numbers are kept distinct; application numbers
+are never fabricated into publication-number URLs.
 """
-import os, requests
+import os
+import requests
+
 from common import save, clean
 
-API="https://api.uspto.gov/api/v1/patent/applications/search"
-TERMS=['"cell therapy"','"CAR-T"','"stem cell"','"gene therapy"','"mesenchymal stem cell"']
+API = "https://api.uspto.gov/api/v1/patent/applications/search"
+TERMS = (
+    '"cell therapy"',
+    '"CAR-T"',
+    '"T cell therapy"',
+    '"stem cell"',
+    '"mesenchymal stem cell"',
+    '"induced pluripotent stem cell"',
+    '"natural killer cell"',
+    '"tissue engineered"',
+)
 
-def run():
-    key=os.getenv("USPTO_ODP_API_KEY")
+
+def _first(mapping, *keys):
+    for key in keys:
+        value = mapping.get(key) if isinstance(mapping, dict) else None
+        if value not in (None, ""):
+            return value
+    return None
+
+
+def _record_url(application_number, publication_number, patent_number):
+    """Prefer official application detail; use a publication URL only for a publication ID."""
+    if application_number:
+        return "https://patentcenter.uspto.gov/applications/" + str(application_number).replace("/", "")
+    identifier = patent_number or publication_number
+    if identifier:
+        return "https://patents.google.com/patent/US" + str(identifier)
+    return None
+
+
+def _modality_tags(title):
+    text = (title or "").casefold()
+    rules = (
+        ("CAR-T", ("car-t", "chimeric antigen receptor")),
+        ("TCR-T", ("tcr-t", "t cell receptor")),
+        ("NK", ("natural killer", "nk cell")),
+        ("MSC", ("mesenchymal stem cell",)),
+        ("iPSC", ("induced pluripotent", "ipsc")),
+        ("HSC", ("hematopoietic stem cell", "haematopoietic stem cell", "cord blood")),
+        ("TIL", ("tumor infiltrating lymphocyte", "tumour infiltrating lymphocyte", "til therapy")),
+        ("exosome", ("exosome", "extracellular vesicle")),
+        ("cell-manufacturing", ("cell processing", "cell manufacturing", "bioreactor")),
+    )
+    return ["tech:" + label for label, terms in rules if any(term in text for term in terms)]
+
+
+def parse_records(payload):
+    """Convert USPTO response records into PCELL patent candidates."""
+    records = (
+        payload.get("patentFileWrapperDataBag")
+        or payload.get("results")
+        or payload.get("data")
+        or []
+    )
+    items = []
+    seen = set()
+    for record in records:
+        metadata = record.get("applicationMetaData") or record.get("patentApplicationMetaData") or {}
+        title = clean(_first(metadata, "inventionTitle") or _first(record, "inventionTitle"))
+        application_number = _first(record, "applicationNumberText", "applicationNumber") or _first(
+            metadata, "applicationNumberText", "applicationNumber"
+        )
+        publication_number = _first(
+            metadata, "publicationNumber", "publicationNumberText",
+            "applicationPublicationNumber", "publicationNumberFormattedText",
+        )
+        patent_number = _first(metadata, "patentNumber", "patentNumberText")
+        filing_date = _first(metadata, "filingDate", "applicationFilingDate")
+        applicant = _first(metadata, "firstApplicantName", "applicantName", "applicantNameText")
+        if not title or not application_number:
+            continue
+
+        application_number = str(application_number).strip()
+        publication_number = str(publication_number).strip() if publication_number else None
+        patent_number = str(patent_number).strip() if patent_number else None
+        if application_number in seen:
+            continue
+        seen.add(application_number)
+
+        url = _record_url(application_number, publication_number, patent_number)
+        if not url:
+            continue
+        identifiers = [f"Application: {application_number}"]
+        if publication_number:
+            identifiers.append(f"Publication: {publication_number}")
+        if patent_number:
+            identifiers.append(f"Grant: {patent_number}")
+        if applicant:
+            identifiers.append(f"Applicant: {clean(str(applicant))}")
+        if filing_date:
+            identifiers.append(f"Filing date: {filing_date}")
+
+        tags = ["uspto", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(title)]
+        items.append({
+            "title_en": title,
+            "summary_en": "USPTO Open Data Portal application record. " + ". ".join(identifiers) + ".",
+            "original_url": url,
+            "source_name": "USPTO Open Data Portal",
+            "source_type": "patent",
+            # Filing date is not publication date; keep published_at unset.
+            "published_at": None,
+            "patent_number": patent_number or publication_number,
+            "patent_application_number": application_number,
+            "patent_publication_number": publication_number,
+            "patent_filing_date": filing_date,
+            "patent_applicant": clean(str(applicant)) if applicant else None,
+            "company": clean(str(applicant)) if applicant else None,
+            "external_id": "USPTO-APP-" + application_number,
+            "tags": tags,
+            "source_confidence": "primary_registry_record",
+        })
+    return items
+
+
+def run(session=requests):
+    key = os.getenv("USPTO_ODP_API_KEY")
     if not key:
         print("USPTO ODP: skipped (USPTO_ODP_API_KEY not configured)")
-        return
-    items=[]
+        return 0
+
+    items_by_application = {}
+    failures = 0
     for term in TERMS:
         try:
-            response=requests.post(API,headers={"X-API-KEY":key,"Accept":"application/json"},
-                json={"q":f'applicationMetaData.inventionTitle:{term}',"pagination":{"offset":0,"limit":50}},
-                timeout=60)
+            response = session.post(
+                API,
+                headers={"X-API-KEY": key, "Accept": "application/json"},
+                json={
+                    "q": f'applicationMetaData.inventionTitle:{term}',
+                    "pagination": {"offset": 0, "limit": 50},
+                },
+                timeout=60,
+            )
             response.raise_for_status()
-            payload=response.json()
-            records=payload.get("patentFileWrapperDataBag") or payload.get("results") or payload.get("data") or []
-            for rec in records:
-                meta=rec.get("applicationMetaData") or rec.get("patentApplicationMetaData") or {}
-                title=clean(meta.get("inventionTitle") or rec.get("inventionTitle"))
-                app_no=meta.get("applicationNumberText") or meta.get("applicationNumber") or rec.get("applicationNumber")
-                pub_no=meta.get("publicationNumber") or meta.get("publicationNumberText")
-                if not title or not (app_no or pub_no): continue
-                identifier=pub_no or app_no
-                url=f"https://patents.google.com/patent/US{identifier}"
-                filing=meta.get("filingDate") or meta.get("applicationFilingDate")
-                applicants=meta.get("firstApplicantName") or meta.get("applicantName")
-                items.append({"title_en":title,"summary_en":f"USPTO ODP patent application record. Application: {app_no or 'not provided'}. Publication: {pub_no or 'not provided'}. Applicant: {applicants or 'not provided'}. Filing date: {filing or 'not provided'}.",
-                    "original_url":url,"source_name":"USPTO Open Data Portal","source_type":"patent",
-                    "published_at":filing,"patent_number":str(identifier),"company":clean(applicants),
-                    "tags":["uspto","patent","cell-gene-therapy"]})
+            for item in parse_records(response.json()):
+                items_by_application[item["patent_application_number"]] = item
         except Exception as exc:
-            print(f"USPTO query failed ({term}): {type(exc).__name__}: {exc}")
-    print(f"USPTO ODP: {save(items)} records inserted from {len(items)} parsed results")
-if __name__=="__main__": run()
+            failures += 1
+            print(f"USPTO query failed ({term}): {type(exc).__name__}: {str(exc)[:250]}")
+
+    inserted = save(list(items_by_application.values()))
+    print(
+        f"USPTO ODP: {inserted} records inserted from "
+        f"{len(items_by_application)} unique applications; "
+        f"{failures}/{len(TERMS)} queries failed"
+    )
+    if failures == len(TERMS):
+        raise RuntimeError("all USPTO ODP patent searches failed")
+    return inserted
+
+
+if __name__ == "__main__":
+    run()

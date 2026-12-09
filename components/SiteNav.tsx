@@ -37,6 +37,8 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       icon: "◈",
       items: [
         ["companies", fa ? "شرکت‌ها" : "Companies"],
+        ["iran", fa ? "هوشمندی صنعت ایران" : "Iran industry intelligence"],
+        ["competitive-intelligence", fa ? "هوشمندی رقابتی خط توسعه" : "Competitive pipeline intelligence"],
         ["products", fa ? "محصولات" : "Products"],
         ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
       ],
@@ -49,6 +51,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["briefing", fa ? "گزارش روزانه هوشمندی" : "Daily intelligence briefing"],
         ["sources", fa ? "سلامت منابع داده" : "Source health"],
         ["sponsorship", fa ? "اسپانسری و تبلیغات" : "Sponsorship & advertising"],
+        ["newsletter", fa ? "خبرنامه تخصصی PCELL" : "PCELL newsletter"],
       ],
     },
   ] as const;
