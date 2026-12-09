@@ -10,7 +10,7 @@ if not os.getenv("DATABASE_URL", "").strip():
 import migrations
 migrations.run()
 
-import api_radar, clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities, editorial_queue
+import api_radar, clinicaltrials, europepmc, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities, editorial_queue, industry_radar
 from health import record
 
 # API providers are isolated: a temporary outage must not stop other sources.
@@ -19,7 +19,7 @@ from health import record
 modules = (
     clinicaltrials, api_radar, pubmed, europepmc, fda, rss, uspto,
     translate, trial_monitor, global_radar, source_registry,
-    story_verification, entities, editorial_queue, daily_briefing,
+    story_verification, entities, editorial_queue, industry_radar, daily_briefing,
 )
 failures = []
 for module in modules:
