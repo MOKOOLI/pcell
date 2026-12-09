@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { CompanyProfile } from "@/lib/intelligence";
-import { companySlug } from "@/lib/intelligence";
 
 type Props = { companies: CompanyProfile[]; lang: "fa" | "en" };
 type Filter = "all" | "trials" | "patents" | "regulatory";
 type Sort = "signals" | "trials" | "patents" | "recent";
+
+const companySlug = (name: string) => encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
 
 export default function CompanyDirectory({ companies, lang }: Props) {
   const fa = lang === "fa";
