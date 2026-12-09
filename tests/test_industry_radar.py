@@ -1,7 +1,7 @@
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from collectors.industry_radar import classify_event, collect_feed, QUERIES
+from collectors.industry_radar import classify_event, collect_feed, detect_company_mentions, QUERIES
 
 
 class FakeFeedParser:
@@ -53,6 +53,15 @@ class IndustryRadarTests(unittest.TestCase):
         }])
         record = collect_feed("cell therapy partnership", "partnership", session=feed)[0]
         self.assertIn("evidence-tier:aggregator", record["tags"])
+
+
+    def test_curated_company_mention_requires_explicit_name(self):
+        self.assertEqual(detect_company_mentions("Novartis reports new CAR-T data"), ["Novartis"])
+        self.assertEqual(detect_company_mentions("A novel cell therapy company reports data"), [])
+
+    def test_multiple_company_mentions_are_not_collapsed(self):
+        mentions = detect_company_mentions("Novartis and Bristol Myers Squibb announce collaboration")
+        self.assertEqual(mentions, ["Novartis", "Bristol Myers Squibb"])
 
     def test_radar_covers_core_industry_event_categories(self):
         categories = {name for name, _ in QUERIES}
