@@ -1,7 +1,9 @@
 export type EditorialRole = "editor" | "admin";
 export type EditorialAccount = { username: string; password: string; role: EditorialRole };
 export type EditorialAuthResult =
-  | { kind: "invalid_config" | "unconfigured" | "unauthorized" }
+  | { kind: "invalid_config" }
+  | { kind: "unconfigured" }
+  | { kind: "unauthorized" }
   | { kind: "authenticated"; account: EditorialAccount };
 export function resolveEditorialAccount(
   configured: string | undefined,
