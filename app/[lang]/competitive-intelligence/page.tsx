@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getPipelineStudies, getRecentTrialChanges, getStoryEvidenceGroups } from "@/lib/intelligence";
+import { getPipelineStudies, getRecentTrialChanges, getStoryEvidenceGroups, getEntityGraphSummary } from "@/lib/intelligence";
 import StoryEvidencePanel from "@/components/StoryEvidencePanel";
+import EntityGraphPanel from "@/components/EntityGraphPanel";
 import CompetitorWatchlist from "@/components/CompetitorWatchlist";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
-  const [studies, changeFeed, storyEvidence] = await Promise.all([getPipelineStudies(), getRecentTrialChanges(), getStoryEvidenceGroups()]);
+  const [studies, changeFeed, storyEvidence, entityGraph] = await Promise.all([getPipelineStudies(), getRecentTrialChanges(), getStoryEvidenceGroups(), getEntityGraphSummary()]);
   const changes = changeFeed.events;
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const watchlistCompanies = [...new Set(studies.map((study) => study.company?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b));
@@ -126,6 +127,7 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
     <CompetitorWatchlist companies={watchlistCompanies} changes={changes} changesAvailable={changeFeed.available} lang={fa ? "fa" : "en"} />
 
     <StoryEvidencePanel groups={storyEvidence.groups} available={storyEvidence.available} lang={fa ? "fa" : "en"} />
+    <EntityGraphPanel rows={entityGraph.rows} available={entityGraph.available} lang={fa ? "fa" : "en"} />
 
     <section style={{ margin: "18px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.48)" }}>
       <div className="intel-section-head" style={{ marginBottom: 12 }}>
