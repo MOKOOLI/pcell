@@ -16,3 +16,8 @@ import {
 test("normalizes whitespace and hyphenated registry statuses", () => {
   assert.equal(normalizeTrialStatus(" active-not recruiting "), "ACTIVE_NOT_RECRUITING");
 });
+
+test("returns an empty normalized status for non-string values", () => {
+  assert.equal(normalizeTrialStatus(null), "");
+  assert.equal(normalizeTrialStatus(12), "");
+});
