@@ -21,6 +21,19 @@ The feature code now includes the bilingual signup page, opt-in form, API regist
 - Interests are optional and limited to cell-therapy topics; they are not used to infer sensitive traits.
 - Provide a full privacy notice, retention schedule, and data deletion contact before launch.
 
+## Editorial identity
+
+- Preferred configuration: `PCELL_EDITORIAL_USERS` as a JSON array of `{ "username", "password", "role" }` objects. Each password must be at least 16 characters. Store this value only as a server-side deployment secret; never commit it.
+- Each successful Basic Auth request has its authenticated username injected by middleware as a request header after the incoming header is overwritten. Editorial review and campaign lifecycle events record that username rather than a shared literal.
+- Backward-compatible fallback: `PCELL_EDITORIAL_USER` and `PCELL_EDITORIAL_PASSWORD` still work as a single admin account. This fallback does not provide individual attribution.
+- Important limitation: `role` is validated but role-based authorization is not yet enforced; all configured accounts currently have the same editorial permissions. Basic Auth must be used only over HTTPS and should be replaced by individual session-based authentication before broad team use.
+
+## Dispatch idempotency foundation
+
+- Implemented as dormant schema only: one dispatch record per campaign (`UNIQUE(campaign_id)`), unique idempotency key, and one delivery ledger row per `(dispatch_id, subscriber_id)`.
+- Delivery rows store subscriber IDs, not email addresses. Provider message IDs are unique. A `needs_reconciliation` state exists for ambiguous provider outcomes.
+- No dispatch API, provider campaign sender, worker, or bulk-send action exists. The tables do not themselves guarantee exactly-once delivery: a future sender must reconcile ambiguous provider responses and use provider-side idempotency where supported before retrying.
+
 ## Email delivery gate
 
 The application fails closed until a transactional email provider is configured. The current adapter uses Resend through server-side `RESEND_API_KEY` and verified `NEWSLETTER_FROM_EMAIL`. Credentials are never exposed to client code. Do not use personal Gmail for bulk campaigns. Campaign dispatch is not implemented and must remain an explicit editorial action.
@@ -39,8 +52,8 @@ Required deployment configuration before activation:
 - Implemented: stale rate-limit bucket cleanup during signup; no raw IP is stored.
 - Remaining: add trusted-proxy-aware IP throttling if the hosting environment's IP header contract is verified; add scheduled expiry cleanup for old pending records.
 - Implemented: atomic campaign lifecycle audit events for draft creation, edits, and editorial approval. Campaign changes and their audit event are committed in one SQL statement; event metadata excludes email addresses and newsletter body content.
-- Audit identity limitation: the current shared Basic Auth editor is recorded as `editor`, not as a distinct human identity. Add individual accounts before relying on per-person attribution.
-- Remaining before bulk campaigns: implement RFC 8058 one-click unsubscribe headers/POST, campaign sending controls, delivery/bounce handling, suppression enforcement, and immutable/retention-governed audit export.
+- Individual Basic Auth account support is implemented through `PCELL_EDITORIAL_USERS`; legacy single-account mode remains available. Role-based permissions and session-based authentication are still pending.
+- Remaining before bulk campaigns: implement RFC 8058 one-click unsubscribe headers/POST, campaign sending controls, provider-aware idempotency/reconciliation, delivery/bounce handling, suppression enforcement, and immutable/retention-governed audit export.
 - Keep newsletter sends human-triggered; editorial approval must never automatically dispatch an email.
 
 ## Schema and safety boundary
