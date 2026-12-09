@@ -59,3 +59,7 @@ test("searches condition and intervention registry fields", () => {
   assert.equal(matchesTrialFilters(trial, { query: "lymphoma" }), true);
   assert.equal(matchesTrialFilters(trial, { query: "cd19" }), true);
 });
+
+test("searches country metadata", () => {
+  assert.equal(matchesTrialFilters({ countries: ["Germany", "Iran"] }, { query: "iran" }), true);
+});
