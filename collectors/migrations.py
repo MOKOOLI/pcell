@@ -53,8 +53,10 @@ def run():
            secondary_count INTEGER NOT NULL DEFAULT 0,
            verification_status TEXT NOT NULL DEFAULT 'unverified',
            evidence JSONB NOT NULL DEFAULT '[]'::jsonb,
+           conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
            refreshed_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )""",
+        "ALTER TABLE story_evidence_groups ADD COLUMN IF NOT EXISTS conflict_flags JSONB NOT NULL DEFAULT '[]'::jsonb",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
