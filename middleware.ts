@@ -20,6 +20,12 @@ export function middleware(req: NextRequest) {
       });
     }
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (/^\/(fa|en)\/newsletter\/(confirm|unsubscribe)(?:\/|$)/.test(p)) {
+    response.headers.set("Cache-Control", "no-store, max-age=0");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+  return response;
 }
-export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*"] };
+export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*", "/fa/newsletter/:path*", "/en/newsletter/:path*"] };
