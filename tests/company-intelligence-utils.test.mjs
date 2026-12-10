@@ -239,3 +239,10 @@ test("summarizes technology mentions as record counts with explicit caveats", ()
   assert.equal(summary.recordsNeedingReview, 2);
   assert.match(summary.caveat, /not unique products/);
 });
+
+
+test("recognizes the existing tech taxonomy as explicit modality evidence", () => {
+  const result = classifyTherapyTechnology({ tags: ["tech:car-t", "tech:nk"] });
+  assert.deepEqual(result.matches.map((item) => item.technology), ["CAR-T", "NK"]);
+  assert.ok(result.matches.every((item) => item.evidence === "explicit_tag" && !item.reviewRequired));
+});
