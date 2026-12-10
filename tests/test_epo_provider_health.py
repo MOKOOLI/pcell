@@ -28,7 +28,7 @@ class EpoProviderHealthTests(unittest.TestCase):
         self.assertEqual(session.get.call_count, len(epo_ops.TERMS))
         query_calls = [
             entry for entry in record_health.call_args_list
-            if entry.args[0].startswith("EPO OPS query ")
+            if entry.args[0].startswith("EPO OPS ta=")
         ]
         self.assertEqual(len(query_calls), len(epo_ops.TERMS))
         self.assertTrue(all(entry.args[1] == "success" for entry in query_calls))
@@ -62,7 +62,7 @@ class EpoProviderHealthTests(unittest.TestCase):
         save.assert_called_once_with([])
         query_failures = [
             entry for entry in record_health.call_args_list
-            if entry.args[0].startswith("EPO OPS query ")
+            if entry.args[0].startswith("EPO OPS ta=")
             and entry.args[1] == "failed"
         ]
         self.assertEqual(len(query_failures), 1)
