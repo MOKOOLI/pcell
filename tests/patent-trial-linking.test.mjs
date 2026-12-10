@@ -14,7 +14,7 @@ test("extracts canonical NCT identifiers and removes duplicates", () => {
 
 test("does not accept partial or malformed identifiers", () => {
   assert.deepEqual(extractNctIds([
-    "NCT1234567", "NCT123456789", "XNCT12345678", "NCTABCDEFGH",
+    "NCT1234567", "NCT123456789", "XNCT12345678", "NCT12345678ABC", "NCTABCDEFGH",
   ]), []);
 });
 
