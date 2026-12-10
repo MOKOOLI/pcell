@@ -21,6 +21,7 @@ export default async function Intelligence({params,searchParams}:{params:Promise
    <div><span>{fa?"منابع ثبت‌شده":"Catalogued sources"}</span><strong>{sourceHealth.available?sourceHealth.total:"—"}</strong></div>
    <div><span>{fa?"فیدهای متصل":"Connected feeds"}</span><strong>{sourceHealth.available?sourceHealth.connected:"—"}</strong></div>
    <div><span>{fa?"منابع قابل دسترس":"Reachable endpoints"}</span><strong>{sourceHealth.available?sourceHealth.reachable:"—"}</strong></div>
+   <div><span>{fa?"منابع غیرقابل دسترس":"Unreachable endpoints"}</span><strong>{sourceHealth.available?sourceHealth.unreachable:"—"}</strong></div>
    <div><span>{fa?"منابع نیازمند بررسی":"Stale / unchecked (>7d)"}</span><strong>{sourceHealth.available?sourceHealth.stale:"—"}</strong></div>
   </section>
   <p className="intel-disclaimer">{!sourceHealth.available
