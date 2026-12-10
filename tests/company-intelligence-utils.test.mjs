@@ -28,6 +28,19 @@ test("classifies patent applicant attribution separately from current ownership"
   assert.match(result.interpretation, /current ownership/);
 });
 
+test("distinguishes registry collaborator and investigator attributions from sponsorship", () => {
+  const collaborator = classifyCompanyEvidenceLink({
+    source_type: "clinical_trial", evidence_field: "collaborators", link_confidence: "high",
+  });
+  assert.equal(collaborator.relationship, "registry_collaborator_attribution");
+  assert.match(collaborator.interpretation, /does not establish sponsorship/);
+  const investigator = classifyCompanyEvidenceLink({
+    source_type: "clinical_trial", evidence_field: "overall_official", link_confidence: "medium",
+  });
+  assert.equal(investigator.relationship, "trial_investigator_attribution");
+  assert.match(investigator.interpretation, /does not establish sponsor status/);
+});
+
 test("does not infer sponsor or applicant from source type alone", () => {
   assert.equal(
     classifyCompanyEvidenceLink({ source_type: "clinical_trial" }).relationship,
