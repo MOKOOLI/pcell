@@ -826,3 +826,13 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .company-compare-scorecard-track{height:7px;margin-top:5px;overflow:hidden;border-radius:20px;background:#edf2f5}
 .company-compare-scorecard-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#0d9488,#55c5b0);transition:width .25s ease}
 @media(max-width:600px){.company-compare-scorecard{padding:12px}.company-compare-scorecard-grid{grid-template-columns:1fr}}
+
+
+/* Company comparison traceability and freshness */
+.company-compare-traceability{margin:14px 0;padding:16px;border:1px solid #e3ebef;border-radius:13px;background:#f8fbfc}
+.company-compare-traceability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:13px}
+.company-compare-traceability-grid article{min-width:0;padding:12px;border:1px solid #e6edf1;border-radius:10px;background:#fff}
+.company-compare-traceability-grid h4{margin:0 0 12px;color:#344b5e;font-size:.74rem;overflow-wrap:anywhere}
+.company-compare-traceability-grid article>div:not(.company-compare-scorecard-track){display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:#627588;font-size:.67rem}
+.company-compare-traceability-grid strong{color:#24394d;font-variant-numeric:tabular-nums}
+.company-compare-traceability-grid .company-compare-scorecard-track{margin-top:5px}
