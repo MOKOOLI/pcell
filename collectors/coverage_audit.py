@@ -4,7 +4,10 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 import json
 
-from common import conn
+try:
+    from .common import conn
+except ImportError:
+    from common import conn
 
 EXPECTED_MODALITIES = (
     ("CAR-T", "car-t"), ("TCR-T", "tcr-t"), ("TIL", "til"), ("NK", "nk"),
