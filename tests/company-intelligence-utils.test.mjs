@@ -180,3 +180,62 @@ test("returns no evidence share when the denominator or counts are invalid", () 
   assert.equal(companyEvidenceShare(Number.NaN, 10), null);
   assert.equal(companyEvidenceShare(1, Number.POSITIVE_INFINITY), null);
 });
+
+
+import {
+  classifyTherapyTechnology,
+  summarizeTherapyTechnology,
+} from "../lib/company-intelligence-utils.mjs";
+
+test("detects explicit technology tags separately from text-only mentions", () => {
+  const tagged = classifyTherapyTechnology({
+    tags: ["technology:car-t"],
+    title_en: "Cell therapy update",
+  });
+  assert.equal(tagged.matches[0].technology, "CAR-T");
+  assert.equal(tagged.matches[0].evidence, "explicit_tag");
+  assert.equal(tagged.matches[0].reviewRequired, false);
+
+  const mention = classifyTherapyTechnology({
+    title_en: "Study of chimeric antigen receptor T cells",
+  });
+  assert.equal(mention.matches[0].technology, "CAR-T");
+  assert.equal(mention.matches[0].evidence, "text_mention");
+  assert.equal(mention.matches[0].reviewRequired, true);
+});
+
+test("detects the supported therapy modalities only from recorded terms", () => {
+  const result = classifyTherapyTechnology({
+    title_en: "Natural killer cell and mesenchymal stromal cell study",
+    interventions: ["Induced pluripotent stem cell-derived product"],
+    summary_en: "Engineered T-cell receptor therapy",
+  });
+  assert.deepEqual(result.matches.map((item) => item.technology).sort(), ["iPSC", "MSC", "NK", "TCR-T"]);
+  assert.equal(result.classification, "multiple_technology_mentions");
+  assert.ok(result.matches.every((item) => item.reviewRequired));
+});
+
+test("does not infer a modality from generic cell-therapy wording", () => {
+  const result = classifyTherapyTechnology({
+    title_en: "Cell therapy clinical study",
+    summary_en: "A study of immune cells",
+  });
+  assert.equal(result.matches.length, 0);
+  assert.equal(result.classification, "no_detected_mention");
+});
+
+test("summarizes technology mentions as record counts with explicit caveats", () => {
+  const summary = summarizeTherapyTechnology([
+    { tags: ["technology:car-t"] },
+    { title_en: "CAR-T and NK cell study" },
+    { title_en: "MSC study" },
+  ]);
+  assert.equal(summary.totalRecords, 3);
+  assert.equal(summary.recordsWithMentions, 3);
+  assert.equal(summary.technologies["CAR-T"].records, 2);
+  assert.equal(summary.technologies["CAR-T"].explicitTagRecords, 1);
+  assert.equal(summary.technologies["CAR-T"].textMentionRecords, 1);
+  assert.equal(summary.technologies.NK.records, 1);
+  assert.equal(summary.recordsNeedingReview, 2);
+  assert.match(summary.caveat, /not unique products/);
+});
