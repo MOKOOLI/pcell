@@ -50,6 +50,18 @@ test("recognizes investigator role fields without implying sponsor status", () =
   assert.equal(result.relationship, "trial_investigator_attribution");
   assert.match(result.interpretation, /does not establish sponsor status/);
 });
+test("recognizes common investigator role variants without promoting them to sponsor attribution", () => {
+  for (const evidence_field of ["principal_investigator", "co-investigator", "investigators"]) {
+    const result = classifyCompanyEvidenceLink({
+      source_type: "clinical_trial",
+      evidence_field,
+      link_confidence: "medium",
+    });
+    assert.equal(result.relationship, "trial_investigator_attribution", evidence_field);
+    assert.match(result.interpretation, /does not establish sponsor status/);
+  }
+});
+
 test("does not infer sponsor or applicant from source type alone", () => {
   assert.equal(
     classifyCompanyEvidenceLink({ source_type: "clinical_trial" }).relationship,
