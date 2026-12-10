@@ -75,12 +75,40 @@ export default function CompanyCompare({ companies, lang }: Props) {
             </tbody>
           </table>
         </div>
+        <section className="company-compare-scorecard" aria-label={fa ? "نمایه مقایسه شواهد" : "Evidence comparison scorecard"}>
+          <div className="company-compare-scorecard-head">
+            <div>
+              <p className="eyebrow">EVIDENCE FOOTPRINT</p>
+              <h3>{fa ? "نمایه شواهد به تفکیک دسته" : "Indexed evidence by category"}</h3>
+              <p>{fa ? "نوارها هر شرکت را نسبت به بیشترین تعداد در همین انتخاب‌ها مقایسه می‌کنند؛ امتیاز کیفیت یا رتبه‌بندی شرکت نیستند." : "Bars compare each company with the highest count in this selection. They are not quality scores or company rankings."}</p>
+            </div>
+          </div>
+          <div className="company-compare-scorecard-grid">
+            {metrics.map((metric) => {
+              const values = chosen.map((company) => Number(company[metric.key] ?? 0));
+              const max = Math.max(0, ...values);
+              return <article className="company-compare-scorecard-metric" key={metric.key}>
+                <h4>{metric.label}</h4>
+                {chosen.map((company) => {
+                  const value = Number(company[metric.key] ?? 0);
+                  const width = max > 0 ? Math.round((value / max) * 100) : 0;
+                  return <div className="company-compare-scorecard-row" key={company.entity_key || company.company}>
+                    <div className="company-compare-scorecard-label"><span>{company.company}</span><strong>{number.format(value)}</strong></div>
+                    <div className="company-compare-scorecard-track" role="img" aria-label={company.company + ": " + value + " " + (fa ? "رکورد" : "records") + ", " + width + "% of selected maximum"}>
+                      <span style={{ width: width + "%" }} />
+                    </div>
+                  </div>;
+                })}
+              </article>;
+            })}
+          </div>
+        </section>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className="company-compare-reset" onClick={exportCsv}>{fa ? "خروجی CSV" : "Export CSV"} ↓</button>
           <button type="button" className="company-compare-reset" onClick={() => setSelected([])}>{fa ? "پاک‌کردن انتخاب‌ها" : "Clear selection"}</button>
         </div>
       </>}
-      <p className="company-compare-note">{fa ? "درصدها سهم هر دسته از کل رکوردهای نمایه‌شده همان شرکت را نشان می‌دهند؛ دسته‌ها ممکن است هم‌پوشانی داشته باشند و جمع آن‌ها الزاماً ۱۰۰٪ نیست. این اعداد فقط میزان پوشش رکوردهای نمایه‌شده در PCELL را نشان می‌دهند؛ معادل سهم بازار، ارزش‌گذاری، مالکیت فعلی پتنت، کیفیت شواهد یا برتری علمی/بالینی نیستند. نام متقاضی پتنت نیز به‌تنهایی مالک فعلی را اثبات نمی‌کند." : "Percentages show each category as a share of that company’s loaded indexed records; categories may overlap and are not mutually exclusive. These figures describe PCELL’s indexed-record coverage only. They are not market share, valuation, current patent ownership, evidence quality, or scientific/clinical superiority. A patent applicant name alone does not establish current ownership."}</p>
+      <p className="company-compare-note">{fa ? "درصدهای جدول سهم هر دسته از کل رکوردهای نمایه‌شده همان شرکت‌اند؛ دسته‌ها ممکن است هم‌پوشانی داشته باشند. نوارهای نمایه نیز فقط نسبت تعداد رکورد هر دسته به بیشترین مقدار در شرکت‌های انتخاب‌شده را نشان می‌دهند. این شاخص‌ها پوشش داده‌های نمایه‌شده PCELL هستند، نه سهم بازار، ارزش‌گذاری، مالکیت فعلی پتنت، کیفیت شواهد یا برتری علمی/بالینی. صفر به معنی نبود رکورد در مجموعه بارگذاری‌شده است، نه اثبات نبود فعالیت واقعی." : "Table percentages show each category as a share of that company’s indexed records; categories may overlap. Scorecard bars show each category count relative to the highest count among selected companies. These are PCELL indexed-data coverage indicators, not market share, valuation, current patent ownership, evidence quality, or scientific/clinical superiority. Zero means no record in the loaded dataset, not proof of no real-world activity."}</p>
     </section>
   );
 }
