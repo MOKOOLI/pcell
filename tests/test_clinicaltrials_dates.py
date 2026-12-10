@@ -4,9 +4,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
 from clinicaltrials import normalize_date
+from common import source_evidence_tier, source_host_tag
 
 
 class ClinicalTrialsDateTests(unittest.TestCase):
+    def test_clinicaltrials_registry_provenance_tags_are_primary(self):
+        url = "https://clinicaltrials.gov/study/NCT12345678"
+        self.assertEqual(source_evidence_tier(url, "clinical_trial", "ClinicalTrials.gov"), "primary")
+        self.assertEqual(source_host_tag(url), "publisher-host:clinicaltrials.gov")
+
     def test_full_date_is_preserved(self):
         self.assertEqual(normalize_date("2026-04-23"), "2026-04-23")
 
