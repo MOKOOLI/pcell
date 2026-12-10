@@ -26,6 +26,8 @@ class UsptoPatentParserTests(unittest.TestCase):
         self.assertIsNone(item["published_at"])
         self.assertEqual(item["original_url"], "https://patentcenter.uspto.gov/applications/17987654")
         self.assertIn("tech:CAR-T", item["tags"])
+        self.assertIn("evidence-tier:primary", item["tags"])
+        self.assertIn("index-host:api.uspto.gov", item["tags"])
         self.assertEqual(item["source_type"], "patent")
 
     def test_does_not_create_publication_url_from_application_number(self):
