@@ -1,6 +1,7 @@
 "use client";
 
 import type { CompanyProfile, PipelineStudy } from "@/lib/intelligence";
+import { summarizeCompanyEvidenceLinks } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = { company: CompanyProfile; signals: PipelineStudy[]; trials: PipelineStudy[]; lang: "fa" | "en" };
 const labels: Record<string, [string, string]> = {
@@ -25,6 +26,7 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
     typed: signals.filter((s) => Boolean(s.source_type)).length,
   };
   const percent = (count: number) => signals.length ? Math.round((count / signals.length) * 100) : 0;
+  const evidenceAudit = summarizeCompanyEvidenceLinks(signals);
   const label = (value: string | null | undefined) => value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نامشخص" : "Unclassified";
   return (
     <section className="company-dossier">
@@ -50,6 +52,27 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
           <p>{fa ? "دسته‌های منبع موجود در رکوردهای بارگذاری‌شده:" : "Source categories represented in the loaded records:"} {sourceTypes.map(label).join(" · ") || (fa ? "ثبت نشده" : "Not recorded")}</p>
           <p>{fa ? "رکوردهای دارای نام منبع مشخص:" : "Records with a named source:"} {number.format(signals.filter((s) => Boolean(s.source_name)).length)} / {number.format(signals.length)}</p>
           <p>{fa ? "آخرین فعالیت ثبت‌شده:" : "Latest indexed activity:"} {company.latest_at ? date.format(new Date(company.latest_at)) : (fa ? "نامشخص" : "Not available")}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "ممیزی نوع رابطه و سطح اطمینان" : "Relationship & confidence audit"}</h2>
+          <p className="dossier-report-muted">{fa
+            ? "این بخش نوع انتساب ثبت‌شده و سطح اطمینان پیوندهای داده را خلاصه می‌کند؛ انتساب نام شرکت به‌تنهایی مالکیت، مجوز بهره‌برداری یا مشارکت قراردادی را اثبات نمی‌کند."
+            : "This section summarizes the recorded attribution type and link-confidence metadata; a company-name association alone does not establish ownership, licensing or a contractual partnership."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "پیوندهای نیازمند بازبینی" : "Links needing review"}</span><b>{number.format(evidenceAudit.needsReview)} / {number.format(evidenceAudit.total)}</b></div>
+            <div><span>{fa ? "اطمینان بالا" : "High confidence"}</span><b>{number.format(evidenceAudit.confidence.high)}</b></div>
+            <div><span>{fa ? "اطمینان متوسط" : "Medium confidence"}</span><b>{number.format(evidenceAudit.confidence.medium)}</b></div>
+            <div><span>{fa ? "اطمینان پایین یا نامشخص" : "Low or unknown confidence"}</span><b>{number.format(evidenceAudit.confidence.low + evidenceAudit.confidence.unknown)}</b></div>
+          </div>
+          <ul className="dossier-evidence-list">
+            {Object.entries(evidenceAudit.relationships).map(([relationship, count]) => <li key={relationship}>
+              <strong>{relationship.replaceAll("_", " ")}</strong>
+              <span>{number.format(count)} {fa ? "رکورد" : "records"}</span>
+            </li>)}
+          </ul>
+          <p className="dossier-report-muted">{fa
+            ? "سطح اطمینان، کیفیت پیوند در داده‌های نمایه‌شده را توصیف می‌کند و ارزیابی مستقل اعتبار علمی، وضعیت حقوقی یا صحت رابطه نیست."
+            : "Confidence describes the indexed data-link assessment; it is not an independent evaluation of scientific validity, legal status or the truth of a relationship."}</p>
         </section>
         <section className="dossier-report-section">
           <h2>{fa ? "ممیزی قابلیت ردیابی داده‌ها" : "Data traceability audit"}</h2>
