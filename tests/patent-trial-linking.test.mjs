@@ -124,3 +124,9 @@ test("deduplicates duplicate patent and trial rows by their stable identifiers",
   assert.equal(links[0].patent_external_id, "PAT-42");
   assert.equal(links[0].trial_external_id, "NCT01234567");
 });
+
+test("SQL evidence feed keeps one newest indexed trial row per patent and NCT ID", () => {
+  const source = readFileSync(new URL("../lib/intelligence.ts", import.meta.url), "utf8");
+  assert.ok(source.includes("SELECT DISTINCT ON (p.patent_id, p.nct_id)"));
+  assert.ok(source.includes("ORDER BY p.patent_id, p.nct_id, t.published_at DESC NULLS LAST, t.id DESC"));
+});
