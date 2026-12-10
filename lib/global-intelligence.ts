@@ -14,7 +14,7 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
     to_jsonb(news_items)->>'patent_grant_date' AS patent_grant_date,
     to_jsonb(news_items)->>'patent_publication_date' AS patent_publication_date
    FROM news_items WHERE status='published'
-   AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
+   AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_application_number','') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_publication_number','') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
    AND (${phase}='all' OR COALESCE(trial_phase,'Not specified')=${phase})
    ORDER BY published_at DESC NULLS LAST LIMIT ${limit}
