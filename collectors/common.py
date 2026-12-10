@@ -62,7 +62,7 @@ def save(items, update_existing=False):
         "published_at","tags","trial_phase","patent_number","company","image_url",
         "external_id","trial_status","study_type","enrollment_count","start_date",
         "completion_date","conditions","interventions","countries","results_available",
-        "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_applicant",
+        "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_applicant","patent_family_id","patent_family_source",
         "source_confidence"
     ]
     conflict = (
@@ -78,6 +78,7 @@ def save(items, update_existing=False):
         "patent_publication_number=EXCLUDED.patent_publication_number, "
         "patent_publication_date=EXCLUDED.patent_publication_date, "
         "patent_filing_date=EXCLUDED.patent_filing_date, patent_applicant=EXCLUDED.patent_applicant, "
+        "patent_family_id=EXCLUDED.patent_family_id, patent_family_source=EXCLUDED.patent_family_source, "
         "source_confidence=EXCLUDED.source_confidence"
         if update_existing else "DO NOTHING"
     )
