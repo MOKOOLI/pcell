@@ -163,7 +163,7 @@ def parse_records(xml_text):
             "source_name": "European Patent Office — Open Patent Services",
             "source_type": "patent",
             "published_at": pub_date,
-            "patent_number": pub_number,
+            "patent_number": None,
             "patent_application_number": app_number,
             "patent_publication_number": pub_number,
             "patent_publication_date": pub_date,
