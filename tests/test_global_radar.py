@@ -43,6 +43,27 @@ class GlobalRadarTests(unittest.TestCase):
         self.assertIn("publisher-url:https://example.org/article", record["tags"])
         self.assertEqual(record["source_confidence"], "discovery_lead")
 
+    def test_google_news_publisher_href_is_explicitly_marked_as_attribution(self):
+        feed = FakeFeedParser([{
+            "title": "FDA grants approval to a CAR-T cell therapy",
+            "summary": "A regulatory decision for cell therapy.",
+            "link": "https://news.google.com/rss/articles/example",
+            "source": {"title": "FDA", "href": "https://www.fda.gov/news/example"},
+        }])
+        record = collect_feed("FDA CBER", "cell therapy", "regulatory", session=feed)[0]
+        self.assertIn("publisher-attribution:google-news-metadata", record["tags"])
+        self.assertIn("publisher-url:https://www.fda.gov/news/example", record["tags"])
+
+    def test_malformed_publisher_port_is_not_saved_as_direct_link(self):
+        feed = FakeFeedParser([{
+            "title": "A university reports new CAR-T cell therapy results",
+            "link": "https://news.google.com/rss/articles/example",
+            "source": {"title": "Example Publisher", "href": "https://example.org:70000/article"},
+        }])
+        record = collect_feed("FDA CBER", "cell therapy", "regulatory", session=feed)[0]
+        self.assertFalse(any(tag.startswith("publisher-url:") for tag in record["tags"]))
+        self.assertNotIn("publisher-attribution:google-news-metadata", record["tags"])
+
     def test_invalid_publisher_url_is_not_saved_as_direct_link(self):
         feed = FakeFeedParser([{
             "title": "A university reports new CAR-T cell therapy results",
