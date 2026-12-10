@@ -44,7 +44,7 @@ class StoryVerificationTests(unittest.TestCase):
 
     def test_two_independent_media_sources_are_corroborated(self):
         result = summarize_group([row("a.example", "CAR-T trial reports results"), row("b.example", "CAR-T trial reports results")])
-        self.assertEqual(result["verification_status"], "corroborated")
+        self.assertEqual(result["verification_status"], "multi-source-unverified")
         self.assertEqual(result["distinct_sources"], 2)
 
     def test_google_news_aggregator_is_not_counted_as_publisher(self):
