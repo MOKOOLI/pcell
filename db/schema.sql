@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS news_items (
   summary_fa TEXT,
   original_url TEXT NOT NULL UNIQUE,
   source_name TEXT,
-  source_type TEXT NOT NULL CHECK (source_type IN ('clinical_trial','patent','journal','company','news')),
+  source_type TEXT NOT NULL CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news')),
   published_at TIMESTAMPTZ,
   fetched_at TIMESTAMPTZ DEFAULT now(),
   language_original TEXT DEFAULT 'en',
