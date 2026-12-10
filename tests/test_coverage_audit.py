@@ -21,6 +21,9 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertEqual(report["provenance"]["sources_checked"], 1)
         self.assertEqual(report["provenance"]["sources_with_successful_check"], 1)
         self.assertEqual(report["provenance"]["source_check_details"][0]["http_status"], 200)
+        self.assertEqual(report["records"]["quality_by_source_type"]["clinical_trial"]["technology_tagged"], 1)
+        self.assertEqual(report["records"]["quality_by_source_type"]["news"]["technology_untagged"], 1)
+        self.assertEqual(report["records"]["quality_by_source_type"]["news"]["evidence_untagged"], 1)
 
     def test_flags_missing_trial_metadata_and_duplicate_trial_ids(self):
         base = {"source_type": "clinical_trial", "title_en": "Trial", "original_url": "https://example.org/a",
