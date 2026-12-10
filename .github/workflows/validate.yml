@@ -42,3 +42,16 @@ jobs:
         run: npm run test:security
       - name: Type-check Next.js application
         run: npx tsc --noEmit
+
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install web dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build production application
+        run: npm run build
