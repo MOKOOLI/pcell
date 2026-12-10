@@ -52,3 +52,21 @@ test("readiness summary counts missing family lookups transparently", () => {
   assert.equal(summary.requiringFamilyLookup, 2);
   assert.match(summary.caveat, /authoritative family identifier/);
 });
+
+test("does not merge equal bare publication numbers from different jurisdictions", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    { patent_publication_number: "1234567", publication_country: "EP" },
+    { patent_publication_number: "1234567", publication_country: "WO" },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.notEqual(groups[0].identityKey, groups[1].identityKey);
+});
+
+test("groups equal publication numbers only within the same jurisdiction", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    { patent_publication_number: "1234567", publication_country: "EP" },
+    { patent_publication_number: "1234567", publication_country: "EP" },
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].records.length, 2);
+});
