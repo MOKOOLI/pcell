@@ -210,7 +210,7 @@ test("detects the supported therapy modalities only from recorded terms", () => 
     interventions: ["Induced pluripotent stem cell-derived product"],
     summary_en: "Engineered T-cell receptor therapy",
   });
-  assert.deepEqual(result.matches.map((item) => item.technology).sort(), ["iPSC", "MSC", "NK", "TCR-T"]);
+  assert.deepEqual(result.matches.map((item) => item.technology).sort(), ["MSC", "NK", "TCR-T", "iPSC"]);
   assert.equal(result.classification, "multiple_technology_mentions");
   assert.ok(result.matches.every((item) => item.reviewRequired));
 });
