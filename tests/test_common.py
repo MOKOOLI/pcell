@@ -4,6 +4,19 @@ from collectors.common import canonicalize_url, find_duplicate_story_candidates
 
 
 class CanonicalizeUrlTests(unittest.TestCase):
+
+    def test_source_evidence_tier_uses_conservative_host_boundaries(self):
+        from collectors.common import source_evidence_tier
+
+        self.assertEqual(source_evidence_tier("https://www.fda.gov/news-events"), "primary")
+        self.assertEqual(source_evidence_tier("https://clinicaltrials.gov/study/NCT00000000"), "primary")
+        self.assertEqual(source_evidence_tier("https://pubmed.ncbi.nlm.nih.gov/12345/"), "research")
+        self.assertEqual(source_evidence_tier("https://www.reuters.com/business/healthcare"), "secondary")
+        self.assertEqual(source_evidence_tier("https://fda.gov.example.com/fake"), "unknown")
+        self.assertEqual(source_evidence_tier("https://example-fda.gov/article"), "unknown")
+        self.assertEqual(source_evidence_tier("https://www.nature.com/articles/example"), "unknown")
+        self.assertEqual(source_evidence_tier("https://news.google.com/rss"), "aggregator")
+
     def test_removes_tracking_parameters_and_fragment(self):
         self.assertEqual(
             canonicalize_url("HTTPS://Example.ORG:443/article?id=42&utm_source=newsletter&fbclid=abc#section"),
