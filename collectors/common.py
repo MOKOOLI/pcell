@@ -234,9 +234,14 @@ def find_duplicate_story_candidates(records, window_days=30):
 
 
 def source_host_tag(url):
-    """Expose the publisher host as a non-sensitive grouping tag."""
+    """Expose a validated HTTP(S) publisher host as a non-sensitive grouping tag."""
     try:
-        host = (urlsplit(url or "").hostname or "").lower().removeprefix("www.")
+        parts = urlsplit(url or "")
+        if (parts.scheme.lower() not in {"http", "https"} or not parts.hostname
+                or parts.username or parts.password):
+            return "publisher-host:unknown"
+        parts.port  # Reject malformed and out-of-range port syntax.
+        host = (parts.hostname or "").lower().removeprefix("www.")
     except ValueError:
         host = ""
     return "publisher-host:" + host if host else "publisher-host:unknown"
