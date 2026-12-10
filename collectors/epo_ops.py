@@ -36,7 +36,7 @@ TERMS = (
 
 def _epo_date(value):
     """Convert an EPO YYYYMMDD value to ISO only when it is a real date."""
-    if not value or not re.fullmatch(r"\\d{8}", str(value)):
+    if not value or not re.fullmatch(r"\d{8}", str(value)):
         return None
     try:
         return datetime.strptime(str(value), "%Y%m%d").date().isoformat()
@@ -143,14 +143,8 @@ def parse_records(xml_text):
         filing_date = None
         if app_ref is not None:
             filing_date = _first_text(app_ref, "date")
-        if filing_date and not re.fullmatch(r"\d{8}", filing_date):
-            filing_date = None
-        if filing_date:
-            filing_date = f"{filing_date[:4]}-{filing_date[4:6]}-{filing_date[6:8]}"
-        if pub_date and re.fullmatch(r"\d{8}", pub_date):
-            pub_date = f"{pub_date[:4]}-{pub_date[4:6]}-{pub_date[6:8]}"
-        else:
-            pub_date = None
+        filing_date = _epo_date(filing_date)
+        pub_date = _epo_date(pub_date)
         publication_url = (
             "https://worldwide.espacenet.com/publicationDetails/biblio"
             f"?CC={country}&NR={pub_number}&KC={kind}"
