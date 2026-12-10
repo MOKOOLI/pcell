@@ -53,6 +53,8 @@ class PubMedProviderHealthTests(unittest.TestCase):
         self.assertEqual(telemetry[1][2], 1)
         self.assertEqual(telemetry[2][2:4], (1, 1))
         self.assertEqual(save.call_args.args[0][0]["source_type"], "preprint")
+        self.assertIn("evidence-tier:research", save.call_args.args[0][0]["tags"])
+        self.assertIn("index-host:pubmed.ncbi.nlm.nih.gov", save.call_args.args[0][0]["tags"])
         self.assertEqual(save.call_args.args[0][0]["original_url"], "https://doi.org/10.5555/cell.2026.01")
 
     def test_search_failure_is_recorded_and_reraised(self):
