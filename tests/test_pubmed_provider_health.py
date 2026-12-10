@@ -24,7 +24,7 @@ class PubMedProviderHealthTests(unittest.TestCase):
     def test_records_search_fetch_and_merged_ingestion(self):
         xml = """<PubmedArticleSet><PubmedArticle><MedlineCitation>
             <PMID>12345</PMID><Article><ArticleTitle>Cell therapy study</ArticleTitle><PublicationTypeList><PublicationType>Preprint</PublicationType></PublicationTypeList></Article>
-            </MedlineCitation></PubmedArticle></PubmedArticleSet>"""
+            </MedlineCitation><PubmedData><ArticleIdList><ArticleId IdType="doi">10.5555/cell.2026.01</ArticleId></ArticleIdList></PubmedData></PubmedArticle></PubmedArticleSet>"""
         responses = [
             SimpleNamespace(json=lambda: {"esearchresult": {"idlist": ["12345"]}}),
             SimpleNamespace(text=xml),
@@ -53,6 +53,7 @@ class PubMedProviderHealthTests(unittest.TestCase):
         self.assertEqual(telemetry[1][2], 1)
         self.assertEqual(telemetry[2][2:4], (1, 1))
         self.assertEqual(save.call_args.args[0][0]["source_type"], "preprint")
+        self.assertEqual(save.call_args.args[0][0]["original_url"], "https://doi.org/10.5555/cell.2026.01")
 
     def test_search_failure_is_recorded_and_reraised(self):
         telemetry = []
