@@ -163,3 +163,20 @@ test("summarizes explicitly tagged company milestones separately from records ne
   assert.equal(summary.statuses.needs_review, 1);
   assert.match(summary.caveat, /do not independently verify deals/);
 });
+
+
+import { companyEvidenceShare } from "../lib/company-intelligence-utils.mjs";
+
+test("calculates evidence mix as a percentage of the company's indexed records", () => {
+  assert.equal(companyEvidenceShare(25, 100), 25);
+  assert.equal(companyEvidenceShare(1, 3), 33.3);
+  assert.equal(companyEvidenceShare(0, 100), 0);
+});
+
+test("returns no evidence share when the denominator or counts are invalid", () => {
+  assert.equal(companyEvidenceShare(1, 0), null);
+  assert.equal(companyEvidenceShare(1, -2), null);
+  assert.equal(companyEvidenceShare(-1, 10), null);
+  assert.equal(companyEvidenceShare(Number.NaN, 10), null);
+  assert.equal(companyEvidenceShare(1, Number.POSITIVE_INFINITY), null);
+});
