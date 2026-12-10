@@ -70,3 +70,29 @@ test("groups equal publication numbers only within the same jurisdiction", () =>
   assert.equal(groups.length, 1);
   assert.equal(groups[0].records.length, 2);
 });
+
+test("does not merge bare application numbers across jurisdictions", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    { patent_application_number: "23123456", application_country: "EP" },
+    { patent_application_number: "23123456", application_country: "WO" },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.notEqual(groups[0].identityKey, groups[1].identityKey);
+});
+
+test("does not merge bare grant numbers across jurisdictions", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    { patent_number: "1234567", patent_country: "US" },
+    { patent_number: "1234567", patent_country: "EP" },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.notEqual(groups[0].identityKey, groups[1].identityKey);
+});
+
+test("does not group jurisdiction-free bare application or grant numbers", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    { patent_application_number: "23123456" },
+    { patent_number: "1234567" },
+  ]);
+  assert.equal(groups.length, 0);
+});
