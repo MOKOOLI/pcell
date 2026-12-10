@@ -44,6 +44,17 @@ class UsptoPatentParserTests(unittest.TestCase):
         url = _record_url(None, "20240123456", None)
         self.assertEqual(url, "https://patents.google.com/patent/US20240123456")
 
+    def test_does_not_label_publication_number_as_grant_number(self):
+        items = parse_records({"patentFileWrapperDataBag": [{
+            "applicationNumberText": "17987659",
+            "applicationMetaData": {
+                "inventionTitle": "Engineered stem cell therapy",
+                "publicationNumber": "20240123457",
+            },
+        }]})
+        self.assertEqual(items[0]["patent_publication_number"], "20240123457")
+        self.assertIsNone(items[0]["patent_number"])
+
     def test_skips_records_without_title_or_application_number(self):
         items = parse_records({"patentFileWrapperDataBag": [
             {"applicationNumberText": "123", "applicationMetaData": {"inventionTitle": ""}},
