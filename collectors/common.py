@@ -88,7 +88,7 @@ def _conflict_update_assignments():
     )
     nullable_fields = (
         "published_at", "enrollment_count", "start_date", "completion_date",
-        "results_available", "patent_publication_date", "patent_filing_date",
+        "results_available", "patent_publication_date", "patent_filing_date", "patent_grant_date",
         "source_confidence",
     )
     array_fields = ("conditions", "interventions", "countries")
@@ -123,7 +123,7 @@ def save(items, update_existing=False):
         "published_at","tags","trial_phase","patent_number","company","image_url",
         "external_id","trial_status","study_type","enrollment_count","start_date",
         "completion_date","conditions","interventions","countries","results_available",
-        "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_applicant","patent_family_id","patent_family_source",
+        "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_grant_date","patent_applicant","patent_family_id","patent_family_source",
         "source_confidence"
     ]
     conflict = (
