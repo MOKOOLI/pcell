@@ -1,5 +1,9 @@
 name: Global News Radar
 on:
+  # Scheduled runs start only after this workflow reaches the default branch.
+  # The job is hard-pinned to PCELL_PREVIEW_DATABASE_URL below.
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 concurrency:
   group: pcell-global-news-radar
