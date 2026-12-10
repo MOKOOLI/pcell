@@ -6,6 +6,7 @@ Without credentials it skips safely.
 """
 import os
 import re
+from datetime import datetime
 import time
 import xml.etree.ElementTree as ET
 
@@ -31,6 +32,16 @@ TERMS = (
     'ta="cord blood"',
     'ta="tissue engineered"',
 )
+
+
+def _epo_date(value):
+    """Convert an EPO YYYYMMDD value to ISO only when it is a real date."""
+    if not value or not re.fullmatch(r"\\d{8}", str(value)):
+        return None
+    try:
+        return datetime.strptime(str(value), "%Y%m%d").date().isoformat()
+    except ValueError:
+        return None
 
 
 def _local_name(tag):
