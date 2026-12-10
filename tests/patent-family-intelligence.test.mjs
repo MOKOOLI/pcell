@@ -76,7 +76,8 @@ test("readiness summary counts missing family lookups transparently", () => {
   ]);
   assert.equal(summary.totalRecords, 3);
   assert.equal(summary.withSourceReportedFamilyId, 1);
-  assert.equal(summary.requiringFamilyLookup, 2);
+  // An ID without a declared/recognized family type still needs authoritative classification.
+  assert.equal(summary.requiringFamilyLookup, 3);
   assert.match(summary.caveat, /authoritative family identifier/);
 });
 
