@@ -298,6 +298,11 @@ export type EntityGraphEvidenceRecord = {
   title: string;
   url: string;
   source: string | null;
+  source_type: string | null;
+  evidence_field: string | null;
+  evidence_value: string | null;
+  confidence: string | null;
+  external_id: string | null;
   published_at: string | null;
 };
 
@@ -319,7 +324,10 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
         COALESCE(
           json_agg(DISTINCT jsonb_build_object(
             'title', ni.title_en, 'url', ni.original_url,
-            'source', ni.source_name, 'published_at', ni.published_at
+            'source', ni.source_name, 'source_type', ni.source_type,
+            'evidence_field', l.evidence_field, 'evidence_value', l.evidence_value,
+            'confidence', l.confidence, 'external_id', ni.external_id,
+            'published_at', ni.published_at
           )) FILTER (WHERE ni.id IS NOT NULL),
           '[]'::json
         ) AS records
