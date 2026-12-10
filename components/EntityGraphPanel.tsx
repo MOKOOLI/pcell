@@ -49,7 +49,16 @@ export default function EntityGraphPanel({ rows, available, lang }: Props) {
                         {item.records.slice(0, 5).map((record, index) => (
                           <div key={record.url + index}>
                             <a href={record.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".66rem", lineHeight: 1.5, textDecoration: "none" }}>{record.title}</a>
-                            <div style={{ color: "#8199a6", fontSize: ".61rem" }}>{record.source ?? "Source"}{record.published_at ? " · " + new Date(record.published_at).toLocaleDateString(fa ? "fa-IR" : "en-US") : ""}</div>
+                            <div style={{ color: "#8199a6", fontSize: ".61rem" }}>
+                              {record.source ?? "Source"}{record.source_type ? " · " + record.source_type.replaceAll("_", " ") : ""}
+                              {record.published_at ? " · " + new Date(record.published_at).toLocaleDateString(fa ? "fa-IR" : "en-US") : ""}
+                            </div>
+                            <div style={{ color: "#9bc8c5", fontSize: ".6rem", lineHeight: 1.6 }}>
+                              {record.evidence_field ? (fa ? "فیلد شواهد: " : "Evidence field: ") + record.evidence_field : (fa ? "فیلد ارتباط مشخص نشده" : "Relationship field not specified")}
+                              {record.evidence_value ? " · " + record.evidence_value : ""}
+                              {record.confidence ? " · " + (fa ? "اطمینان: " : "Confidence: ") + record.confidence : ""}
+                              {record.external_id ? " · ID: " + record.external_id : ""}
+                            </div>
                           </div>
                         ))}
                         {item.record_count > 5 && <span style={{ color: "#8199a6", fontSize: ".61rem" }}>{fa ? "۵ رکورد اخیر از " : "5 recent records of "}{number.format(item.record_count)}</span>}
