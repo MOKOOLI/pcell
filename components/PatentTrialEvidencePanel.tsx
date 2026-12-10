@@ -39,7 +39,7 @@ export default function PatentTrialEvidencePanel({ links, available, lang }: Pro
                 <div><a href={link.patent_url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".76rem", textDecoration: "none" }}>{link.patent_title}</a></div>
                 <small style={{ color: "#8199a6" }}>{link.patent_source || "Patent source"}{link.patent_external_id ? " · " + link.patent_external_id : ""}</small>
               </div>
-              <div style={{ color: "#58e0c2", fontSize: ".68rem" }}>↕ {link.evidence_value} · {fa ? "شناسه مشترک صریح" : "Explicit shared identifier"}</div>
+              <div style={{ color: "#58e0c2", fontSize: ".68rem" }}>↕ {link.evidence_value} · {fa ? "شناسه مشترک صریح" : "Explicit shared identifier"} · {link.evidence_field}</div>
               <div>
                 <span style={{ color: "#58e0c2", fontSize: ".62rem" }}>{fa ? "کارآزمایی بالینی" : "CLINICAL TRIAL"}</span>
                 <div><a href={link.trial_url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".76rem", textDecoration: "none" }}>{link.trial_title}</a></div>
