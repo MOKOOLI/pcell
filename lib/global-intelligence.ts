@@ -138,3 +138,79 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
   return empty;
  }
 }
+
+export type OpportunitySignal = {
+ category: string;
+ records: number;
+ last30Days: number;
+ latestRecord: string | null;
+ available: boolean;
+};
+export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
+ const categories = [
+  ["Financing & investment", "financing"],
+  ["Partnership & licensing", "partnership"],
+  ["Mergers & acquisitions", "merger_acquisition"],
+  ["Regulatory developments", "regulatory"],
+  ["Clinical milestones", "clinical_milestone"],
+  ["Manufacturing & scale-up", "manufacturing"],
+  ["Patent activity", "patent"],
+ ] as const;
+ const empty = categories.map(([category]) => ({
+  category, records: 0, last30Days: 0, latestRecord: null, available: false,
+ }));
+ try {
+  const rows = await sql()`
+   WITH categories(category, event_key) AS (
+    VALUES
+     ('Financing & investment','financing'),
+     ('Partnership & licensing','partnership'),
+     ('Mergers & acquisitions','merger_acquisition'),
+     ('Regulatory developments','regulatory'),
+     ('Clinical milestones','clinical_milestone'),
+     ('Manufacturing & scale-up','manufacturing'),
+     ('Patent activity','patent')
+   ), tagged AS (
+    SELECT n.id, n.published_at, c.category
+    FROM news_items n
+    CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+    JOIN categories c ON tag = 'event-type:' || c.event_key
+    WHERE n.status='published'
+    UNION
+    SELECT n.id, n.published_at, c.category
+    FROM news_items n
+    CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+    JOIN categories c ON tag = 'event:' || CASE c.event_key
+      WHEN 'financing' THEN 'financing-or-ma'
+      WHEN 'partnership' THEN 'financing-or-ma'
+      WHEN 'merger_acquisition' THEN 'financing-or-ma'
+      WHEN 'regulatory' THEN 'regulatory-decision'
+      WHEN 'clinical_milestone' THEN 'clinical-readout'
+      WHEN 'manufacturing' THEN 'manufacturing'
+      WHEN 'patent' THEN 'patent'
+    END
+    WHERE n.status='published'
+   )
+   SELECT c.category, COUNT(DISTINCT t.id)::int AS records,
+    COUNT(DISTINCT t.id) FILTER (
+      WHERE t.published_at >= now() - interval '30 days'
+    )::int AS last_30_days,
+    MAX(t.published_at) AS latest_record
+   FROM categories c
+   LEFT JOIN tagged t ON t.category=c.category
+   GROUP BY c.category
+  `;
+  const byName = new Map((rows as any[]).map(row => [row.category, row]));
+  return categories.map(([category]) => {
+   const row = byName.get(category);
+   return row ? {
+    category, records: Number(row.records || 0),
+    last30Days: Number(row.last_30_days || 0),
+    latestRecord: row.latest_record ? String(row.latest_record) : null,
+    available: true,
+   } : empty.find(item => item.category === category)!;
+  });
+ } catch {
+  return empty;
+ }
+}
