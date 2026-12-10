@@ -44,6 +44,9 @@ def _source(row):
     tags = row.get("tags") or []
     host = next((x.split(":", 1)[1] for x in tags if x.startswith("publisher-host:")), "unknown")
     tier = next((x.split(":", 1)[1] for x in tags if x.startswith("evidence-tier:")), "unknown")
+    # A Google News source.href is publisher attribution metadata, not verified origin evidence.
+    if "publisher-attribution:google-news-metadata" in tags:
+        tier = "attributed"
     return host, tier
 
 
