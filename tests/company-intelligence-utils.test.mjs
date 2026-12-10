@@ -41,7 +41,16 @@ test("distinguishes registry collaborator and investigator attributions from spo
   assert.match(investigator.interpretation, /does not establish sponsor status/);
 });
 
-test("recognizes investigator role fields without implying sponsor status", () => {\n  const result = classifyCompanyEvidenceLink({\n    source_type: "clinical_trial",\n    evidence_field: "investigator",\n    link_confidence: "medium",\n  });\n  assert.equal(result.relationship, "trial_investigator_attribution");\n  assert.match(result.interpretation, /does not establish sponsor status/);\n});\n\ntest("does not infer sponsor or applicant from source type alone", () => {
+test("recognizes investigator role fields without implying sponsor status", () => {
+  const result = classifyCompanyEvidenceLink({
+    source_type: "clinical_trial",
+    evidence_field: "investigator",
+    link_confidence: "medium",
+  });
+  assert.equal(result.relationship, "trial_investigator_attribution");
+  assert.match(result.interpretation, /does not establish sponsor status/);
+});
+test("does not infer sponsor or applicant from source type alone", () => {
   assert.equal(
     classifyCompanyEvidenceLink({ source_type: "clinical_trial" }).relationship,
     "clinical_trial_record_association",
