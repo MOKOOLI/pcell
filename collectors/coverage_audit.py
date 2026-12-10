@@ -51,6 +51,7 @@ def build_coverage_report(records, sources, now=None):
     modality_counts = Counter()
     country_counts = Counter()
     source_type_counts = Counter()
+    source_type_quality = {}
     evidence_counts = Counter()
     missing = Counter()
     external_ids = Counter()
@@ -61,12 +62,16 @@ def build_coverage_report(records, sources, now=None):
     for row in rows:
         source_type = (row.get("source_type") or "unknown").strip() or "unknown"
         source_type_counts[source_type] += 1
+        quality = source_type_quality.setdefault(source_type, {"records": 0, "technology_tagged": 0, "technology_untagged": 0, "evidence_tagged": 0, "evidence_untagged": 0})
+        quality["records"] += 1
         tags = row.get("tags") or []
         tech_tags = {tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("tech:") and ":" in tag}
         for tag in tech_tags:
             modality_counts[tag] += 1
         evidence = next((tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("evidence-tier:")), "not_tagged")
         evidence_counts[evidence] += 1
+        quality["technology_tagged" if tech_tags else "technology_untagged"] += 1
+        quality["evidence_untagged" if evidence == "not_tagged" else "evidence_tagged"] += 1
 
         normalized_url = _normalized_url(row.get("original_url"))
         if normalized_url:
@@ -141,6 +146,7 @@ def build_coverage_report(records, sources, now=None):
         "records": {
             "total": total,
             "by_source_type": dict(sorted(source_type_counts.items())),
+            "quality_by_source_type": {key: value for key, value in sorted(source_type_quality.items())},
             "clinical_trials": trial_count,
             "clinical_trial_status": dict(sorted(trial_status_counts.items())),
         },
