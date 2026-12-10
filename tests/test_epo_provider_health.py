@@ -38,7 +38,7 @@ class EpoProviderHealthTests(unittest.TestCase):
         ]
         self.assertEqual(len(aggregate), 1)
         self.assertEqual(aggregate[0].args[1], "success")
-        self.assertEqual(aggregate[0].kwargs["records_inserted"], 3)
+        self.assertEqual(aggregate[0].args[4], 3)
 
     @patch.dict("os.environ", {
         "EPO_OPS_CONSUMER_KEY": "test-key",
@@ -72,7 +72,7 @@ class EpoProviderHealthTests(unittest.TestCase):
         ]
         self.assertEqual(len(aggregate), 1)
         self.assertEqual(aggregate[0].args[1], "failed")
-        self.assertEqual(aggregate[0].kwargs["records_inserted"], 1)
+        self.assertEqual(aggregate[0].args[4], 1)
 
 
 if __name__ == "__main__":
