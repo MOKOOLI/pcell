@@ -1,5 +1,5 @@
 import unittest
-from collectors.story_verification import summarize_group, detect_potential_conflicts
+from collectors.story_verification import summarize_group, detect_potential_conflicts, build_story_evidence_groups
 
 def row(host, title, summary="", tier="secondary"):
     return {"title_en": title, "summary_en": summary, "original_url": "https://" + host + "/story",
@@ -7,6 +7,41 @@ def row(host, title, summary="", tier="secondary"):
             "tags": ["publisher-host:" + host, "evidence-tier:" + tier]}
 
 class StoryVerificationTests(unittest.TestCase):
+    def test_story_groups_are_time_bounded_and_keep_distinct_source_evidence(self):
+        records = [
+            {"title_en": "Company reports positive CAR-T trial results - Publisher A",
+             "summary_en": "Trial update", "original_url": "https://a.example/story",
+             "source_name": "A", "published_at": "2026-12-01T10:00:00Z",
+             "tags": ["publisher-host:a.example", "evidence-tier:secondary"]},
+            {"title_en": "Company reports positive CAR-T trial results | Publisher B",
+             "summary_en": "Trial update", "original_url": "https://b.example/story",
+             "source_name": "B", "published_at": "2026-12-12T10:00:00Z",
+             "tags": ["publisher-host:b.example", "evidence-tier:secondary"]},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "summary_en": "Older coverage", "original_url": "https://c.example/story",
+             "source_name": "C", "published_at": "2026-10-01T10:00:00Z",
+             "tags": ["publisher-host:c.example", "evidence-tier:secondary"]},
+        ]
+        groups = build_story_evidence_groups(records, window_days=30)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["evidence_count"], 2)
+        self.assertEqual(groups[0]["distinct_sources"], 2)
+        self.assertEqual(groups[0]["verification_status"], "corroborated")
+        self.assertTrue(groups[0]["candidate_key"].endswith(":2026-12-01"))
+
+    def test_story_groups_do_not_merge_same_url_or_undated_records(self):
+        records = [
+            {"title_en": "CAR-T trial update", "original_url": "https://a.example/story?utm_source=a",
+             "published_at": "2026-12-01", "tags": ["publisher-host:a.example", "evidence-tier:secondary"]},
+            {"title_en": "CAR-T trial update", "original_url": "https://a.example/story?utm_source=b",
+             "published_at": "2026-12-02", "tags": ["publisher-host:a.example", "evidence-tier:secondary"]},
+        ]
+        self.assertEqual(build_story_evidence_groups(records), [])
+        undated = [dict(item, original_url=item["original_url"].replace("a.example", "b.example"),
+                        tags=["publisher-host:b.example", "evidence-tier:secondary"], published_at=None)
+                   for item in records]
+        self.assertEqual(build_story_evidence_groups(undated), [])
+
     def test_two_independent_media_sources_are_corroborated(self):
         result = summarize_group([row("a.example", "CAR-T trial reports results"), row("b.example", "CAR-T trial reports results")])
         self.assertEqual(result["verification_status"], "corroborated")
