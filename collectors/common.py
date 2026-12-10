@@ -237,14 +237,17 @@ def source_evidence_tier(url, source_type=None, source_name=None):
     )
     if any(host == item or host.endswith("." + item) for item in official_hosts):
         return "primary"
-    if host.endswith(".gov") or host.endswith(".gov.uk") or host.endswith(".go.jp"):
-        return "primary"
     research_hosts = (
         "biorxiv.org", "medrxiv.org", "pubmed.ncbi.nlm.nih.gov",
         "europepmc.org", "ebi.ac.uk",
     )
+    # Some research indexes are hosted under government domains (for example
+    # PubMed under nih.gov); classify known research hosts before the generic
+    # government-domain fallback.
     if any(host == item or host.endswith("." + item) for item in research_hosts):
         return "research"
+    if host.endswith(".gov") or host.endswith(".gov.uk") or host.endswith(".go.jp"):
+        return "primary"
     # Nature.com hosts both peer-reviewed research and newsroom content.
     # A domain-only rule cannot distinguish those article types safely, so it
     # remains unknown until article-level metadata is available.
