@@ -436,9 +436,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
             ('title_en', p.title_en),
             ('summary_en', p.summary_en),
             ('original_url', p.original_url),
-            ('external_id', p.external_id),
-            ('patent_application_number', p.patent_application_number),
-            ('patent_publication_number', p.patent_publication_number)
+            ('external_id', p.external_id)
         ) AS evidence(field_name, field_value)
         CROSS JOIN LATERAL regexp_matches(
           upper(coalesce(evidence.field_value, '')),
