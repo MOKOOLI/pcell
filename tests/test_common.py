@@ -1,6 +1,6 @@
 import unittest
 
-from collectors.common import canonicalize_url
+from collectors.common import canonicalize_url, find_duplicate_story_candidates
 
 
 class CanonicalizeUrlTests(unittest.TestCase):
@@ -24,6 +24,50 @@ class CanonicalizeUrlTests(unittest.TestCase):
 
     def test_removes_root_slash_noise_and_default_http_port(self):
         self.assertEqual(canonicalize_url("http://EXAMPLE.org:80"), "http://example.org/")
+
+    def test_groups_same_headline_from_distinct_sources_within_window(self):
+        records = [
+            {"title_en": "Company reports positive CAR-T trial results - Publisher A",
+             "original_url": "https://publisher-a.example/story?utm_source=rss",
+             "source_name": "Publisher A", "published_at": "2026-12-01T10:00:00Z"},
+            {"title_en": "Company reports positive CAR-T trial results | Publisher B",
+             "original_url": "https://publisher-b.example/story",
+             "source_name": "Publisher B", "published_at": "2026-12-10T10:00:00Z"},
+        ]
+        groups = find_duplicate_story_candidates(records)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["record_count"], 2)
+        self.assertEqual(groups[0]["sources"], ["Publisher A", "Publisher B"])
+        self.assertTrue(groups[0]["review_only"])
+
+    def test_does_not_group_same_headline_outside_date_window(self):
+        records = [
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-a.example/story", "published_at": "2026-01-01"},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-b.example/story", "published_at": "2026-03-15"},
+        ]
+        self.assertEqual(find_duplicate_story_candidates(records), [])
+
+    def test_requires_distinct_urls_and_parseable_publication_dates(self):
+        same_url = [
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher.example/story?utm_source=a", "published_at": "2026-12-01"},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher.example/story?utm_source=b", "published_at": "2026-12-02"},
+        ]
+        missing_date = [
+            {"title_en": "Company reports positive CAR-T trial results", "original_url": "https://publisher-a.example/story"},
+            {"title_en": "Company reports positive CAR-T trial results", "original_url": "https://publisher-b.example/story"},
+        ]
+        self.assertEqual(find_duplicate_story_candidates(same_url), [])
+        self.assertEqual(find_duplicate_story_candidates(missing_date), [])
+
+    def test_rejects_negative_or_non_integer_window(self):
+        with self.assertRaises(ValueError):
+            find_duplicate_story_candidates([], window_days=-1)
+        with self.assertRaises(ValueError):
+            find_duplicate_story_candidates([], window_days=1.5)
 
     def test_leaves_non_http_and_malformed_urls_unchanged(self):
         self.assertEqual(canonicalize_url("doi:10.1000/example"), "doi:10.1000/example")
