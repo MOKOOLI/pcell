@@ -8,8 +8,8 @@ from collectors import pubmed
 class PubMedProviderHealthTests(unittest.TestCase):
     def test_records_search_fetch_and_merged_ingestion(self):
         xml = """<PubmedArticleSet><PubmedArticle><MedlineCitation>
-            <PMID>12345</PMID><Article><ArticleTitle>Cell therapy study</Article>
-            </Article></MedlineCitation></PubmedArticle></PubmedArticleSet>"""
+            <PMID>12345</PMID><Article><ArticleTitle>Cell therapy study</ArticleTitle></Article>
+            </MedlineCitation></PubmedArticle></PubmedArticleSet>"""
         responses = [
             SimpleNamespace(json=lambda: {"esearchresult": {"idlist": ["12345"]}}),
             SimpleNamespace(text=xml),
