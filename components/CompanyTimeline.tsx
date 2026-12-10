@@ -45,6 +45,26 @@ export default function CompanyTimeline({ signals, lang }: Props) {
     reported: fa ? "گزارش‌شده" : "Reported",
     needs_review: fa ? "نیازمند بررسی" : "Needs review",
   }[status] || status);
+  const categoryLabel = (category: string) => ({
+    financing: fa ? "تأمین مالی" : "Financing",
+    partnership: fa ? "مشارکت" : "Partnership",
+    merger_acquisition: fa ? "ادغام و تملک" : "Mergers & acquisitions",
+    regulatory: fa ? "تحول مقرراتی" : "Regulatory",
+    clinical_milestone: fa ? "نقطه عطف بالینی" : "Clinical milestone",
+    manufacturing: fa ? "تولید و مقیاس‌پذیری" : "Manufacturing & scale-up",
+    patent: fa ? "فعالیت پتنت" : "Patent activity",
+    patent_record: fa ? "رکورد پتنت؛ بدون برچسب رویداد" : "Patent record; no event tag",
+    clinical_trial_record: fa ? "رکورد کارآزمایی؛ بدون ادعای نقطه عطف" : "Clinical-trial record; no milestone claim",
+    multiple_event_tags: fa ? "چند برچسب رویداد؛ مبهم" : "Multiple event tags; ambiguous",
+    unclassified: fa ? "طبقه‌بندی‌نشده" : "Unclassified",
+  }[category] || category.replaceAll("_", " "));
+  const tierLabel = (tier: string) => ({
+    primary: fa ? "اولیه" : "Primary",
+    research: fa ? "پژوهشی" : "Research",
+    secondary: fa ? "ثانویه" : "Secondary",
+    aggregator: fa ? "تجمیع‌گر" : "Aggregator",
+    unknown: fa ? "نامشخص" : "Unknown",
+  }[tier] || tier);
 
   return (
     <section className="intel-section pcell-company-timeline" aria-label={fa ? "خط زمانی شواهد شرکت" : "Company evidence timeline"}>
@@ -98,7 +118,8 @@ export default function CompanyTimeline({ signals, lang }: Props) {
                   <time dateTime={item.published_at!}>{fmt.format(new Date(item.published_at!))}</time>
                 </div>
                 <h3><a href={item.original_url} target="_blank" rel="noopener noreferrer">{item.title_en}</a></h3>
-                <p className="intel-disclaimer">{fa ? "طبقه‌بندی رویداد: " : "Milestone classification: "}{milestone.category.replaceAll("_", " ")} · {milestoneLabel(milestone.status)}</p>
+                <p className="intel-disclaimer">{fa ? "طبقه‌بندی رویداد: " : "Milestone classification: "}{categoryLabel(milestone.category)} · {milestoneLabel(milestone.status)}</p>
+                <p className="intel-disclaimer">{fa ? "رده منبع: " : "Source tier: "}{tierLabel(milestone.evidenceTier)} · {fa ? "اطمینان منبع: " : "Source confidence: "}{milestone.sourceConfidence} · {fa ? "برچسب صریح رویداد: " : "Explicit event tag: "}{milestone.explicitEventTag ? (fa ? "بله" : "Yes") : (fa ? "خیر" : "No")}</p>
                 {item.source_name && <p>{fa ? "ناشر/منبع: " : "Publisher/source: "}{item.source_name}</p>}
                 {item.summary_en && <p>{item.summary_en.slice(0, 260)}{item.summary_en.length > 260 ? "…" : ""}</p>}
                 {(item.evidence_field || item.evidence_value || item.link_confidence) && (
