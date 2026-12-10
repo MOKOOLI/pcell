@@ -8,7 +8,7 @@ from urllib.parse import quote_plus
 
 import feedparser
 
-from common import save, clean, story_candidate_tag, source_evidence_tier, source_host_tag
+from common import save, clean, story_candidate_tag, source_evidence_tier, source_host_tag, canonicalize_url
 from taxonomy import classify, classify_events
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
@@ -58,7 +58,8 @@ def collect_feed(source, query, domain, session=feedparser):
         event = classify_events(title + " " + summary)
         publisher = entry.get("source") or {}
         publisher_name = clean(publisher.get("title")) or f"Google News discovery ({source} query)"
-        publisher_url = publisher.get("href") or link
+        publisher_href = publisher.get("href")
+        publisher_url = publisher_href or link
         tags = [
             "global-radar",
             "discovery-source:google-news",
@@ -68,6 +69,11 @@ def collect_feed(source, query, domain, session=feedparser):
             "evidence-tier:" + source_evidence_tier(publisher_url, "news", publisher_name),
             source_host_tag(publisher_url),
         ]
+        # Preserve a direct publisher page separately from the Google News discovery URL.
+        if publisher_href:
+            normalized_publisher_url = canonicalize_url(publisher_href)
+            if normalized_publisher_url and normalized_publisher_url.startswith(("http://", "https://")) and "news.google.com" not in normalized_publisher_url.lower():
+                tags.append("publisher-url:" + normalized_publisher_url)
         candidate_tag = story_candidate_tag(title)
         if candidate_tag:
             tags.append(candidate_tag)
