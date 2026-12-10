@@ -65,7 +65,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                           </>
                         ) : (
                           <>
-                            <b>{conflict.label}</b>: {conflict.source_a.host} ({conflict.side_a}) ↔ {conflict.source_b.host} ({conflict.side_b})
+                            <b>{conflict.label || conflict.type}</b>: {conflict.source_a?.host} ({conflict.side_a}) ↔ {conflict.source_b?.host} ({conflict.side_b})
                             <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
                           </>
                         )}
