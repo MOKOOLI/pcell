@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {langs,Lang} from "@/lib/i18n";
-import {getCompetitorLandscape,getIntelOverview,searchIntelligence} from "@/lib/global-intelligence";
+import {getCompetitorLandscape,getIntelOverview,getSourceHealthSummary,searchIntelligence} from "@/lib/global-intelligence";
 import {getEntityGraphSummary,getPatentTrialEvidenceLinks} from "@/lib/intelligence";
 import EntityGraphPanel from "@/components/EntityGraphPanel";
 import PatentTrialEvidencePanel from "@/components/PatentTrialEvidencePanel";
@@ -11,12 +11,22 @@ const types=["all","clinical_trial","journal","patent","company","news"];
 export default async function Intelligence({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{q?:string;type?:string;phase?:string}>}){
  const {lang}=await params;const sp=await searchParams;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const q=(sp.q||"").slice(0,160);const type=types.includes(sp.type||"")?sp.type!:"all";const phase=(sp.phase||"all").slice(0,40);
- const [overview,leaders,results,entityGraph,patentTrialEvidence]=await Promise.all([getIntelOverview(),getCompetitorLandscape(),searchIntelligence(q,type,phase),getEntityGraphSummary(),getPatentTrialEvidenceLinks()]);
+ const [overview,leaders,results,entityGraph,patentTrialEvidence,sourceHealth]=await Promise.all([getIntelOverview(),getCompetitorLandscape(),searchIntelligence(q,type,phase),getEntityGraphSummary(),getPatentTrialEvidenceLinks(),getSourceHealthSummary()]);
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const labels:Record<string,string>=fa?{all:"همه منابع",clinical_trial:"کارآزمایی بالینی",journal:"مقاله علمی",patent:"پتنت",company:"شرکت/محصول",news:"خبر"}:{all:"All sources",clinical_trial:"Clinical trials",journal:"Research papers",patent:"Patents",company:"Company / product",news:"News"};
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / GLOBAL INTELLIGENCE</p><h1>{fa?"جست‌وجو و تحلیل هوشمند جهانی":"Global Cell Therapy Intelligence"}</h1><p className="intel-sub">{fa?"جست‌وجوی یکپارچه در اخبار، مقالات، پتنت‌ها، شرکت‌ها و کارآزمایی‌های ثبت‌شده در PCELL":"Search across indexed news, research, patents, organizations and clinical trials."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/intelligence`}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-stats"><div><span>{fa?"کل رکوردهای ایندکس‌شده":"Indexed records"}</span><strong>{overview.total}</strong></div><div><span>{fa?"کارآزمایی‌ها":"Clinical trials"}</span><strong>{overview.trials}</strong></div><div><span>{fa?"رکوردهای ۳۰ روز اخیر":"Last 30 days"}</span><strong>{overview.recent}</strong></div></section>
+  <section className="intel-stats" aria-label={fa?"سلامت منابع":"Source health"}>
+   <div><span>{fa?"منابع ثبت‌شده":"Catalogued sources"}</span><strong>{sourceHealth.available?sourceHealth.total:"—"}</strong></div>
+   <div><span>{fa?"فیدهای متصل":"Connected feeds"}</span><strong>{sourceHealth.available?sourceHealth.connected:"—"}</strong></div>
+   <div><span>{fa?"منابع قابل دسترس":"Reachable endpoints"}</span><strong>{sourceHealth.available?sourceHealth.reachable:"—"}</strong></div>
+   <div><span>{fa?"منابع نیازمند بررسی":"Stale / unchecked (>7d)"}</span><strong>{sourceHealth.available?sourceHealth.stale:"—"}</strong></div>
+  </section>
+  <p className="intel-disclaimer">{!sourceHealth.available
+   ? (fa?"وضعیت منابع هنوز در دسترس نیست؛ ممکن است پایگاه داده یا جدول پایش منابع آماده نباشد.":"Source health is unavailable; the source registry may not yet be initialized.")
+   : (fa?"آخرین بررسی ثبت‌شده: ":"Latest recorded check: ")+(sourceHealth.latestCheck?fmt.format(new Date(sourceHealth.latestCheck)):(fa?"ثبت نشده":"not recorded"))+(fa?" · قابل دسترس بودن به معنی پاسخ‌گویی endpoint است، نه تأیید محتوای علمی یا اتصال فید خبری.":" · Reachable means the endpoint responded; it does not verify scientific content or confirm a live news feed.")}
+  </p>
   <EntityGraphPanel rows={entityGraph.rows} available={entityGraph.available} lang={lang as "fa" | "en"} />
   <PatentTrialEvidencePanel links={patentTrialEvidence.links} available={patentTrialEvidence.available} lang={lang as "fa" | "en"} />
   <form className="intel-search" action={`/${lang}/intelligence`} method="get">
