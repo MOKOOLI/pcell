@@ -168,7 +168,7 @@ def parse_records(xml_text):
             "patent_family_source": "EPO OPS" if family_id else None,
             "company": applicant,
             "external_id": f"EPO-{country}-{pub_number}-{kind}",
-            "tags": ["epo-ops", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(" ".join((title, abstract or "")))],
+            "tags": ["epo-ops", "patent", "cell-gene-therapy", "evidence-tier:primary", "index-host:ops.epo.org", *_modality_tags(" ".join((title, abstract or "")))],
             "source_confidence": "primary_registry_record",
         })
     return items
