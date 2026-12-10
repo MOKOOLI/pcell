@@ -28,6 +28,33 @@ test("only a source-reported family identifier marks family identity verified", 
   assert.equal(result.familyVerified, true);
 });
 
+test("classifies EPO OPS family IDs as DOCDB simple, not INPADOC extended", () => {
+  const result = classifyPatentIdentity({
+    patent_family_id: "037717388",
+    patent_family_source: "EPO OPS",
+  });
+  assert.equal(result.familyType, "DOCDB_SIMPLE");
+  assert.equal(result.requiresFamilyLookup, false);
+});
+
+test("preserves an explicitly declared INPADOC extended family type", () => {
+  const result = classifyPatentIdentity({
+    patent_family_id: "123456789",
+    patent_family_source: "Patent registry",
+    patent_family_type: "INPADOC_EXTENDED",
+  });
+  assert.equal(result.familyType, "INPADOC_EXTENDED");
+});
+
+test("does not guess the family type for an untyped source-reported ID", () => {
+  const result = classifyPatentIdentity({
+    patent_family_id: "123456789",
+    patent_family_source: "Unknown registry",
+  });
+  assert.equal(result.familyType, "source_reported_unspecified");
+  assert.equal(result.requiresFamilyLookup, true);
+});
+
 test("groups exact identifiers for deduplication and labels groups as non-family", () => {
   const groups = groupPatentRecordsByExactIdentity([
     { patent_publication_number: "US20240123456A1", title: "Record A" },
