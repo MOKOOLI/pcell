@@ -82,7 +82,7 @@ def _conflict_update_assignments():
     """Build conservative upsert assignments that never erase known values with blanks."""
     text_fields = (
         "title_en", "summary_en", "source_name", "trial_phase", "company",
-        "external_id", "trial_status", "study_type", "patent_number",
+        "external_id", "trial_status", "study_type", "patent_number", "image_url",
         "patent_application_number", "patent_publication_number",
         "patent_applicant", "patent_family_id", "patent_family_source",
     )
@@ -93,7 +93,7 @@ def _conflict_update_assignments():
     )
     array_fields = ("conditions", "interventions", "countries")
     assignments = [
-        f"{field}=COALESCE(NULLIF(EXCLUDED.{field}, ''), news_items.{field})"
+        f"{field}=COALESCE(NULLIF(BTRIM(EXCLUDED.{field}), ''), news_items.{field})"
         for field in text_fields
     ]
     assignments.extend(
