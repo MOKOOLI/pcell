@@ -24,9 +24,14 @@ def _publisher_url(row):
     """Return a validated direct publisher URL stored in source tags, if available."""
     tags = row.get("tags") or []
     raw = next((x.split(":", 1)[1] for x in tags if x.startswith("publisher-url:")), "")
+    expected_host = next((x.split(":", 1)[1].lower().removeprefix("www.") for x in tags if x.startswith("publisher-host:")), "")
     try:
         parsed = urlsplit(raw)
-        if parsed.scheme in ("http", "https") and parsed.hostname and parsed.hostname.lower() != "news.google.com":
+        actual_host = (parsed.hostname or "").lower().removeprefix("www.")
+        if (parsed.scheme in ("http", "https") and actual_host
+                and not parsed.username and not parsed.password
+                and actual_host != "news.google.com"
+                and (not expected_host or actual_host == expected_host)):
             return raw
     except ValueError:
         pass
