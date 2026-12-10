@@ -88,6 +88,15 @@ class StoryVerificationTests(unittest.TestCase):
         record["tags"].append("publisher-url:https://news.google.com/article")
         self.assertIsNone(_publisher_url(record))
 
+    def test_publisher_url_with_malformed_or_out_of_range_port_is_ignored(self):
+        for invalid_url in (
+            "https://publisher.example:invalid/article",
+            "https://publisher.example:70000/article",
+        ):
+            record = row("publisher.example", "CAR-T trial update")
+            record["tags"].append("publisher-url:" + invalid_url)
+            self.assertIsNone(_publisher_url(record), invalid_url)
+
     def test_google_news_aggregator_is_not_counted_as_publisher(self):
         result = summarize_group([row("news.google.com", "Cell therapy update", tier="aggregator")])
         self.assertEqual(result["distinct_sources"], 0)
