@@ -291,6 +291,7 @@ export function productSlug(name: string) {
 export type StoryEvidence = {
   title: string | null;
   url: string | null;
+  publisher_url?: string | null;
   source: string | null;
   publisher_host: string;
   evidence_tier: string;
