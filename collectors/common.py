@@ -77,6 +77,41 @@ def should_record_trial_changes(update_existing, previous_exists):
     return bool(update_existing and previous_exists)
 
 
+
+def _conflict_update_assignments():
+    """Build conservative upsert assignments that never erase known values with blanks."""
+    text_fields = (
+        "title_en", "summary_en", "source_name", "trial_phase", "company",
+        "external_id", "trial_status", "study_type", "patent_number",
+        "patent_application_number", "patent_publication_number",
+        "patent_applicant", "patent_family_id", "patent_family_source",
+    )
+    nullable_fields = (
+        "published_at", "enrollment_count", "start_date", "completion_date",
+        "results_available", "patent_publication_date", "patent_filing_date",
+        "source_confidence",
+    )
+    array_fields = ("conditions", "interventions", "countries")
+    assignments = [
+        f"{field}=COALESCE(NULLIF(EXCLUDED.{field}, ''), news_items.{field})"
+        for field in text_fields
+    ]
+    assignments.extend(
+        f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})"
+        for field in nullable_fields
+    )
+    assignments.extend(
+        f"{field}=CASE WHEN COALESCE(cardinality(EXCLUDED.{field}), 0) > 0 "
+        f"THEN EXCLUDED.{field} ELSE news_items.{field} END"
+        for field in array_fields
+    )
+    assignments.append(
+        "tags=ARRAY(SELECT DISTINCT unnest("
+        "COALESCE(news_items.tags, ARRAY[]::text[]) || "
+        "COALESCE(EXCLUDED.tags, ARRAY[]::text[])))"
+    )
+    return ", ".join(assignments)
+
 def save(items, update_existing=False):
     """Save source records by canonical URL; refresh mutable trial metadata on conflict."""
     if not items:
@@ -92,20 +127,7 @@ def save(items, update_existing=False):
         "source_confidence"
     ]
     conflict = (
-        "DO UPDATE SET title_en=EXCLUDED.title_en, summary_en=EXCLUDED.summary_en, "
-        "source_name=EXCLUDED.source_name, published_at=EXCLUDED.published_at, "
-        "tags=EXCLUDED.tags, trial_phase=EXCLUDED.trial_phase, company=EXCLUDED.company, "
-        "external_id=EXCLUDED.external_id, trial_status=EXCLUDED.trial_status, "
-        "study_type=EXCLUDED.study_type, enrollment_count=EXCLUDED.enrollment_count, "
-        "start_date=EXCLUDED.start_date, completion_date=EXCLUDED.completion_date, "
-        "conditions=EXCLUDED.conditions, interventions=EXCLUDED.interventions, "
-        "countries=EXCLUDED.countries, results_available=EXCLUDED.results_available, "
-        "patent_application_number=EXCLUDED.patent_application_number, "
-        "patent_publication_number=EXCLUDED.patent_publication_number, "
-        "patent_publication_date=EXCLUDED.patent_publication_date, "
-        "patent_filing_date=EXCLUDED.patent_filing_date, patent_applicant=EXCLUDED.patent_applicant, "
-        "patent_family_id=EXCLUDED.patent_family_id, patent_family_source=EXCLUDED.patent_family_source, "
-        "source_confidence=EXCLUDED.source_confidence"
+        "DO UPDATE SET " + _conflict_update_assignments()
         if update_existing else "DO NOTHING"
     )
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
