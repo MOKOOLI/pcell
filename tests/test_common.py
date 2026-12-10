@@ -123,9 +123,11 @@ class CanonicalizeUrlTests(unittest.TestCase):
             {"title_en": "Company reports positive CAR-T trial results",
              "original_url": "https://publisher-a.example/story", "published_at": "2026-12-01T10:00:00Z"},
             {"title_en": "Company reports positive CAR-T trial results",
-             "original_url": "https://publisher-b.example/story", "published_at": "2026-12-02T05:00:00-05:00"},
+             "original_url": "https://publisher-b.example/story", "published_at": "2026-12-01T05:00:00-05:00"},
         ]
-        self.assertEqual(find_duplicate_story_candidates(records), [])
+        groups = find_duplicate_story_candidates(records)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["record_count"], 2)
 
     def test_rejects_negative_or_non_integer_window(self):
         with self.assertRaises(ValueError):
