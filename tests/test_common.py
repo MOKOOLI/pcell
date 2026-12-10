@@ -27,6 +27,7 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertIn("summary_en=COALESCE(NULLIF(BTRIM(EXCLUDED.summary_en), ''), news_items.summary_en)", assignments)
         self.assertIn("image_url=COALESCE(NULLIF(BTRIM(EXCLUDED.image_url), ''), news_items.image_url)", assignments)
         self.assertIn("published_at=COALESCE(EXCLUDED.published_at, news_items.published_at)", assignments)
+        self.assertIn("patent_grant_date=COALESCE(EXCLUDED.patent_grant_date, news_items.patent_grant_date)", assignments)
         self.assertIn("THEN EXCLUDED.conditions ELSE news_items.conditions END", assignments)
         self.assertIn("COALESCE(news_items.tags, ARRAY[]::text[]) || COALESCE(EXCLUDED.tags, ARRAY[]::text[])", assignments)
 
@@ -40,7 +41,9 @@ class CanonicalizeUrlTests(unittest.TestCase):
             self.assertIn(source_type, schema)
             self.assertIn(source_type, migration)
         self.assertIn("DO $$ BEGIN", migration)
-        self.assertIn("END $$", migration)
+        self.assertIn("END $", migration)
+        self.assertIn("patent_grant_date DATE", schema)
+        self.assertIn("ADD COLUMN IF NOT EXISTS patent_grant_date DATE", migration)
 
     def test_removes_tracking_parameters_and_fragment(self):
         self.assertEqual(
