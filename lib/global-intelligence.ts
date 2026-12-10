@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
-export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null};
+export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
 export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
@@ -12,7 +12,10 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
     to_jsonb(news_items)->>'patent_number' AS patent_number,
     to_jsonb(news_items)->>'patent_filing_date' AS patent_filing_date,
     to_jsonb(news_items)->>'patent_grant_date' AS patent_grant_date,
-    to_jsonb(news_items)->>'patent_publication_date' AS patent_publication_date
+    to_jsonb(news_items)->>'patent_publication_date' AS patent_publication_date,
+    to_jsonb(news_items)->>'patent_family_id' AS patent_family_id,
+    to_jsonb(news_items)->>'patent_family_source' AS patent_family_source,
+    to_jsonb(news_items)->>'patent_family_type' AS patent_family_type
    FROM news_items WHERE status='published'
    AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_application_number','') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_publication_number','') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
