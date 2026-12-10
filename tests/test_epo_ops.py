@@ -47,6 +47,8 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertEqual(item["company"], "Example Cell Therapeutics")
         self.assertEqual(item["external_id"], "EPO-EP-1234567-A1")
         self.assertIn("tech:CAR-T", item["tags"])
+        self.assertIn("evidence-tier:primary", item["tags"])
+        self.assertIn("index-host:ops.epo.org", item["tags"])
         self.assertEqual(item["source_type"], "patent")
         self.assertEqual(item["source_name"], "European Patent Office — Open Patent Services")
         self.assertIn("CC=EP&NR=1234567&KC=A1", item["original_url"])
