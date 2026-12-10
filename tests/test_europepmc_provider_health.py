@@ -25,6 +25,8 @@ class EuropePMCProviderHealthTests(unittest.TestCase):
             },
         ])
         self.assertEqual([item["source_type"] for item in items], ["preprint", "journal"])
+        self.assertTrue(all("evidence-tier:research" in item["tags"] for item in items))
+        self.assertTrue(all("index-host:europepmc.org" in item["tags"] for item in items))
 
     def test_records_page_and_merged_ingestion_success(self):
         record = {
