@@ -109,6 +109,24 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(result[0]["type"], "trial_primary_endpoint")
         self.assertEqual(result[0]["interpretation"], "potential-narrative-conflict")
 
+    def test_regulatory_negative_phrase_is_not_misclassified_as_approval(self):
+        result = detect_potential_conflicts([
+            row("a.example", "FDA has not approved the therapy"),
+            row("b.example", "FDA approved the therapy"),
+        ])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["type"], "regulatory_decision")
+        self.assertEqual(result[0]["source_a"]["host"], "b.example")
+        self.assertEqual(result[0]["source_b"]["host"], "a.example")
+
+    def test_regulatory_did_not_approve_phrase_is_detected(self):
+        result = detect_potential_conflicts([
+            row("a.example", "FDA did not approve the therapy"),
+            row("b.example", "FDA approval granted for the therapy"),
+        ])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["type"], "regulatory_decision")
+
     def test_same_publisher_does_not_create_cross_source_conflict(self):
         self.assertEqual(detect_potential_conflicts([row("a.example", "Trial met its primary endpoint"), row("a.example", "Trial failed to meet its primary endpoint")]), [])
 
