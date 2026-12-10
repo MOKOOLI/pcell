@@ -58,8 +58,17 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                     <strong style={{ color: "#f0c58f", fontSize: ".7rem" }}>{fa ? "تعارض احتمالی در روایت منابع" : "Potential narrative divergence"} · {number.format(group.conflict_flags.length)}</strong>
                     {group.conflict_flags.map((conflict, index) => (
                       <div key={conflict.type + index} style={{ marginTop: 7, color: "#c7d4d9", fontSize: ".68rem", lineHeight: 1.65 }}>
-                        <b>{conflict.label}</b>: {conflict.source_a.host} ({conflict.side_a}) ↔ {conflict.source_b.host} ({conflict.side_b})
-                        <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                        {conflict.type === "possible_syndication" ? (
+                          <>
+                            <b>{fa ? "احتمال بازنشر یا متن مشترک" : "Possible syndication / shared copy"}</b>: {(conflict.hosts || []).join(" · ")}
+                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "خلاصه‌های طولانی یکسان در چند دامنه دیده شده‌اند؛ این فقط سرنخ بررسی است و منشأ مشترک را اثبات نمی‌کند." : "Identical substantial summaries appear across domains; this is a review lead, not proof of common origin."}</div>
+                          </>
+                        ) : (
+                          <>
+                            <b>{conflict.label}</b>: {conflict.source_a.host} ({conflict.side_a}) ↔ {conflict.source_b.host} ({conflict.side_b})
+                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
