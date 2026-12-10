@@ -5,6 +5,7 @@ numbers and publication/grant numbers are kept distinct; application numbers
 are never fabricated into publication-number URLs.
 """
 import os
+from datetime import date
 import requests
 
 from common import save, clean
@@ -28,6 +29,16 @@ def _first(mapping, *keys):
         if value not in (None, ""):
             return value
     return None
+
+
+def _iso_date(value):
+    """Return a valid ISO calendar date, otherwise None."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value).strip()).isoformat()
+    except (TypeError, ValueError):
+        return None
 
 
 def _record_url(application_number, publication_number, patent_number):
@@ -78,7 +89,11 @@ def parse_records(payload):
         )
         patent_number = _first(metadata, "patentNumber", "patentNumberText")
         filing_date = _first(metadata, "filingDate", "applicationFilingDate")
-        grant_date = _first(metadata, "grantDate")
+        grant_date = _iso_date(_first(metadata, "grantDate"))
+        publication_dates = metadata.get("publicationDateBag") or []
+        publication_date = _iso_date(_first(metadata, "earliestPublicationDate"))
+        if not publication_date and isinstance(publication_dates, list):
+            publication_date = next((_iso_date(value) for value in publication_dates if _iso_date(value)), None)
         applicant = _first(metadata, "firstApplicantName", "applicantName", "applicantNameText")
         if not title or not application_number:
             continue
@@ -104,6 +119,8 @@ def parse_records(payload):
             identifiers.append(f"Filing date: {filing_date}")
         if grant_date:
             identifiers.append(f"Grant date: {grant_date}")
+        if publication_date:
+            identifiers.append(f"Publication date: {publication_date}")
 
         tags = ["uspto", "patent", "cell-gene-therapy", "evidence-tier:primary", "index-host:api.uspto.gov", *_modality_tags(title)]
         items.append({
@@ -112,13 +129,14 @@ def parse_records(payload):
             "original_url": url,
             "source_name": "USPTO Open Data Portal",
             "source_type": "patent",
-            # Filing and grant dates are not publication dates; keep published_at unset.
-            "published_at": None,
+            # Only the USPTO publication date populates published_at.
+            "published_at": publication_date,
             "patent_number": patent_number or publication_number,
             "patent_application_number": application_number,
             "patent_publication_number": publication_number,
             "patent_filing_date": filing_date,
             "patent_grant_date": grant_date,
+            "patent_publication_date": publication_date,
             "patent_applicant": clean(str(applicant)) if applicant else None,
             "company": clean(str(applicant)) if applicant else None,
             "external_id": "USPTO-APP-" + application_number,
