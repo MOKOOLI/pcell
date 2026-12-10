@@ -6,7 +6,7 @@ from collectors.epo_ops import parse_records
 SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
 <ops:world-patent-data xmlns:ops="http://ops.epo.org" xmlns="http://www.epo.org/exchange">
   <exchange-documents>
-    <exchange-document country="EP" doc-number="1234567" kind="A1">
+    <exchange-document country="EP" doc-number="1234567" kind="A1" family-id="037717388">
       <bibliographic-data>
         <publication-reference>
           <document-id><country>EP</country><doc-number>1234567</doc-number><kind>A1</kind><date>20240117</date></document-id>
@@ -14,8 +14,7 @@ SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
         <application-reference>
           <document-id><country>EP</country><doc-number>23123456</doc-number><date>20230620</date></document-id>
         </application-reference>
-        <invention-title lang="en">Engineered CAR-T cell therapy</invention-title>\n        <family-id>DOCDB-12345</family-id>
-        <parties><inventors><inventor><inventor-name><name>Inventor Person</name></inventor-name></inventor></inventors><applicants><applicant><applicant-name><name>Example Cell Therapeutics</name></applicant-name></applicant></applicants></parties>
+        <invention-title lang="en">Engineered CAR-T cell therapy</invention-title>\n        <parties><inventors><inventor><inventor-name><name>Inventor Person</name></inventor-name></inventor></inventors><applicants><applicant><applicant-name><name>Example Cell Therapeutics</name></applicant-name></applicant></applicants></parties>
       </bibliographic-data>
     </exchange-document>
     <exchange-document country="EP" doc-number="1234567" kind="A1">
@@ -45,7 +44,7 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertEqual(item["application_country"], "EP")
         self.assertEqual(item["patent_filing_date"], "2023-06-20")
         self.assertEqual(item["patent_applicant"], "Example Cell Therapeutics")
-        self.assertEqual(item["patent_family_id"], "DOCDB-12345")
+        self.assertEqual(item["patent_family_id"], "037717388")
         self.assertEqual(item["patent_family_source"], "EPO OPS")
         self.assertEqual(item["company"], "Example Cell Therapeutics")
         self.assertEqual(item["external_id"], "EPO-EP-1234567-A1")
@@ -71,3 +70,15 @@ class EpoOpsParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_ignores_nonconforming_family_id_attribute(self):
+        xml = SAMPLE.replace('family-id="037717388"', 'family-id="DOCDB-12345"')
+        item = parse_records(xml)[0]
+        self.assertIsNone(item["patent_family_id"])
+        self.assertIsNone(item["patent_family_source"])
+
+    def test_family_id_is_not_invented_when_registry_omits_attribute(self):
+        xml = SAMPLE.replace(' family-id="037717388"', '')
+        item = parse_records(xml)[0]
+        self.assertIsNone(item["patent_family_id"])
+        self.assertIsNone(item["patent_family_source"])
