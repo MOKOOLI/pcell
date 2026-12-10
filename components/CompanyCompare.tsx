@@ -30,7 +30,7 @@ export default function CompanyCompare({ companies, lang }: Props) {
     ];
     const safeCell = (value: string | number | null) => {
       let text = String(value ?? "");
-      if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+      if (/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text)) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
     };
     const csv = [headers, ...rows].map((row) => row.map((value) => safeCell(value)).join(",")).join("\r\n");
