@@ -28,7 +28,9 @@ def _publisher_url(row):
     try:
         parsed = urlsplit(raw)
         actual_host = (parsed.hostname or "").lower().removeprefix("www.")
-        if (parsed.scheme in ("http", "https") and actual_host
+        # Accessing .port validates malformed and out-of-range port syntax.
+        parsed.port
+        if (parsed.scheme.lower() in ("http", "https") and actual_host
                 and not parsed.username and not parsed.password
                 and actual_host != "news.google.com"
                 and (not expected_host or actual_host == expected_host)):
