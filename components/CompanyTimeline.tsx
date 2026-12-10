@@ -87,7 +87,7 @@ export default function CompanyTimeline({ signals, lang }: Props) {
         <div className="intel-empty">{fa ? "برای این شرکت رکورد تاریخ‌دار قابل نمایش نیست." : "No dated records are available for this company."}</div>
       ) : (
         <ol style={{ listStyle: "none", margin: "22px 0", padding: 0, borderInlineStart: "2px solid rgba(95,190,180,.32)" }}>
-          {visible.map((item) => (
+          {visible.map((item) => {\n            const milestone = classifyCompanyMilestone(item);\n            return (
             <li key={item.id} style={{ position: "relative", padding: "0 18px 22px 18px", marginInlineStart: 2 }}>
               <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: -7, top: 5, width: 12, height: 12, borderRadius: "50%", background: "#65c8b7", boxShadow: "0 0 0 4px rgba(101,200,183,.12)" }} />
               <article className="intel-record" style={{ margin: 0 }}>
