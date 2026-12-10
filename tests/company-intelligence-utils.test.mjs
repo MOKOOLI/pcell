@@ -116,3 +116,30 @@ test("does not infer a clinical milestone from clinical-trial record type alone"
   assert.equal(result.status, "needs_review");
   assert.equal(result.explicitEventTag, false);
 });
+
+
+import { classifyTrialChangeEvent } from "../lib/company-intelligence-utils.mjs";
+
+test("prioritizes registry status and results-availability changes for prompt review", () => {
+  const result = classifyTrialChangeEvent({ change_type: "summary, status, results_available" });
+  assert.equal(result.attention, "high");
+  assert.deepEqual(result.attentionFields, ["status", "results_available"]);
+  assert.match(result.caveat, /not a clinical-impact/);
+});
+
+test("flags phase, sponsor, enrollment and completion changes for review", () => {
+  const result = classifyTrialChangeEvent({ change_type: "phase, sponsor, enrollment_count, completion_date" });
+  assert.equal(result.attention, "review");
+  assert.equal(result.attentionFields.length, 4);
+});
+
+test("keeps other field changes routine and handles unknown fields conservatively", () => {
+  const result = classifyTrialChangeEvent({ change_type: "title, conditions, newly_added_field" });
+  assert.equal(result.attention, "routine");
+  assert.deepEqual(result.fields, ["title", "conditions", "newly_added_field"]);
+});
+
+test("handles malformed or empty change records without throwing", () => {
+  assert.equal(classifyTrialChangeEvent({}).attention, "routine");
+  assert.equal(classifyTrialChangeEvent({ change_type: null }).fields.length, 0);
+});
