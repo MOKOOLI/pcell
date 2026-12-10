@@ -42,6 +42,13 @@ def text(node):
     return clean("".join(node.itertext())) if node is not None else ""
 
 
+def article_url(article, pmid):
+    """Prefer DOI identity so PubMed and Europe PMC converge on one record URL."""
+    doi = next((text(node) for node in article.findall(".//PubmedData/ArticleIdList/ArticleId")
+                if (node.get("IdType") or "").lower() == "doi" and text(node)), None)
+    return f"https://doi.org/{doi}" if doi else f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
+
+
 def article_source_type(article):
     """Classify indexed PubMed preprints from explicit publication-type metadata."""
     publication_types = [
@@ -113,7 +120,7 @@ def run():
             journal = text(article.find(".//Journal/Title")) or "PubMed"
             items.append({
                 "title_en": title, "summary_en": abstract[:1500],
-                "original_url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+                "original_url": article_url(article, pmid),
                 "source_name": journal, "source_type": article_source_type(article),
                 "published_at": date_value, "tags": ["pubmed", "research"],
             })
