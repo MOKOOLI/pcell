@@ -122,7 +122,7 @@ def run():
                 "title_en": title, "summary_en": abstract[:1500],
                 "original_url": article_url(article, pmid),
                 "source_name": journal, "source_type": article_source_type(article),
-                "published_at": date_value, "tags": ["pubmed", "research"],
+                "published_at": date_value, "tags": ["pubmed", "research", "evidence-tier:research", "index-host:pubmed.ncbi.nlm.nih.gov"],
             })
 
         inserted = save(items)
