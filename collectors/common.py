@@ -193,9 +193,6 @@ def find_duplicate_story_candidates(records, window_days=30):
                 seen_urls.add(item["original_url"])
         if len(seen_urls) >= 2:
             groups.append(cluster)
-        for group in groups:
-            if group and group[0].get("_candidate") == candidate:
-                pass
     result = []
     for group in groups:
         dates = [item["_published"] for item in group]
