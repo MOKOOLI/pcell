@@ -6,6 +6,12 @@ from collectors import rss
 
 
 class RssProviderHealthTests(unittest.TestCase):
+    def test_scientific_and_news_feeds_have_distinct_source_types(self):
+        source_types = {name: source_type for name, _url, source_type, _company, _filter in rss.FEEDS}
+        self.assertEqual(source_types["bioRxiv"], "preprint")
+        self.assertEqual(source_types["medRxiv"], "preprint")
+        self.assertEqual(source_types["Nature News"], "news")
+
     def test_partial_feed_failure_is_recorded_and_fails_module_run(self):
         feeds = [
             ("working-feed", "https://example.org/working.rss", "news", None, False),
