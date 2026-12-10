@@ -88,7 +88,7 @@ def parse_records(payload):
             "applicationPublicationNumber", "publicationNumberFormattedText",
         )
         patent_number = _first(metadata, "patentNumber", "patentNumberText")
-        filing_date = _first(metadata, "filingDate", "applicationFilingDate")
+        filing_date = _iso_date(_first(metadata, "filingDate", "applicationFilingDate"))
         grant_date = _iso_date(_first(metadata, "grantDate"))
         publication_dates = metadata.get("publicationDateBag") or []
         publication_date = _iso_date(_first(metadata, "earliestPublicationDate"))
