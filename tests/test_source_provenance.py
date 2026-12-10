@@ -37,6 +37,30 @@ class SourceProvenanceTests(unittest.TestCase):
     def test_unrecognized_host_stays_unknown(self):
         self.assertEqual(source_evidence_tier("https://example.org/story"), "unknown")
 
+    def test_official_domain_lookalike_is_not_primary(self):
+        self.assertEqual(
+            source_evidence_tier("https://fda.gov.attacker.example/story"),
+            "unknown",
+        )
+
+    def test_official_domain_suffix_is_not_confused_with_prefix(self):
+        self.assertEqual(
+            source_evidence_tier("https://notfda.gov/story"),
+            "unknown",
+        )
+
+    def test_credentials_in_official_looking_url_are_not_trusted(self):
+        self.assertEqual(
+            source_evidence_tier("https://fda.gov@attacker.example/story"),
+            "unknown",
+        )
+
+    def test_non_web_scheme_cannot_receive_primary_tier(self):
+        self.assertEqual(source_evidence_tier("javascript://fda.gov/story"), "unknown")
+
+    def test_malformed_port_cannot_receive_primary_tier(self):
+        self.assertEqual(source_evidence_tier("https://fda.gov:invalid/story"), "unknown")
+
     def test_syndicated_publisher_suffix_groups_same_headline(self):
         first = story_candidate_tag("Company announces Phase 2 CAR-T results")
         second = story_candidate_tag("Company announces Phase 2 CAR-T results - Reuters")
