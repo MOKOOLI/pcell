@@ -18,6 +18,13 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
   const date = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const sourceTypes = [...new Set(signals.map((s) => s.source_type).filter((v): v is string => Boolean(v)))].sort();
   const recent = signals.slice(0, 30);
+  const traceability = {
+    source: signals.filter((s) => Boolean(s.source_name?.trim())).length,
+    url: signals.filter((s) => Boolean(s.original_url?.trim())).length,
+    date: signals.filter((s) => Boolean(s.published_at)).length,
+    typed: signals.filter((s) => Boolean(s.source_type)).length,
+  };
+  const percent = (count: number) => signals.length ? Math.round((count / signals.length) * 100) : 0;
   const label = (value: string | null | undefined) => value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نامشخص" : "Unclassified";
   return (
     <section className="company-dossier">
@@ -43,6 +50,17 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
           <p>{fa ? "دسته‌های منبع موجود در رکوردهای بارگذاری‌شده:" : "Source categories represented in the loaded records:"} {sourceTypes.map(label).join(" · ") || (fa ? "ثبت نشده" : "Not recorded")}</p>
           <p>{fa ? "رکوردهای دارای نام منبع مشخص:" : "Records with a named source:"} {number.format(signals.filter((s) => Boolean(s.source_name)).length)} / {number.format(signals.length)}</p>
           <p>{fa ? "آخرین فعالیت ثبت‌شده:" : "Latest indexed activity:"} {company.latest_at ? date.format(new Date(company.latest_at)) : (fa ? "نامشخص" : "Not available")}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "ممیزی قابلیت ردیابی داده‌ها" : "Data traceability audit"}</h2>
+          <p className="dossier-report-muted">{fa ? "این شاخص‌ها فقط کیفیت فراداده در رکوردهای بارگذاری‌شده را توصیف می‌کنند؛ اعتبار علمی یا صحت محتوای منبع را ارزیابی نمی‌کنند." : "These indicators describe metadata completeness in the loaded records only; they do not assess scientific validity or source accuracy."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "دارای نام منبع" : "Named source"}</span><b>{number.format(traceability.source)} / {number.format(signals.length)} · {percent(traceability.source)}%</b></div>
+            <div><span>{fa ? "دارای لینک منبع" : "Source URL"}</span><b>{number.format(traceability.url)} / {number.format(signals.length)} · {percent(traceability.url)}%</b></div>
+            <div><span>{fa ? "دارای تاریخ انتشار" : "Publication date"}</span><b>{number.format(traceability.date)} / {number.format(signals.length)} · {percent(traceability.date)}%</b></div>
+            <div><span>{fa ? "دارای نوع منبع" : "Source category"}</span><b>{number.format(traceability.typed)} / {number.format(signals.length)} · {percent(traceability.typed)}%</b></div>
+          </div>
+          <p>{fa ? "رکوردهای فاقد نام منبع: " : "Records missing a named source: "}{number.format(signals.length - traceability.source)} · {fa ? "فاقد لینک: " : "missing URL: "}{number.format(signals.length - traceability.url)} · {fa ? "فاقد تاریخ: " : "missing date: "}{number.format(signals.length - traceability.date)}</p>
         </section>
         <section className="dossier-report-section">
           <h2>{fa ? "نمای کارآزمایی‌های بالینی" : "Clinical-trial snapshot"}</h2>
