@@ -1,5 +1,5 @@
 import os, re, json, hashlib, psycopg2, psycopg2.extras
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
@@ -9,6 +9,31 @@ TRIAL_CHANGE_FIELDS = (
     "start_date", "completion_date", "conditions", "interventions", "countries",
     "results_available", "study_type",
 )
+
+
+TRACKING_QUERY_KEYS = {"gclid", "fbclid", "dclid", "mc_cid", "mc_eid", "ref_src"}
+
+
+def canonicalize_url(url):
+    """Normalize safe URL noise without removing parameters that may identify a record."""
+    if not isinstance(url, str) or not url.strip():
+        return url
+    raw = url.strip()
+    try:
+        parts = urlsplit(raw)
+        if parts.scheme.lower() not in {"http", "https"} or not parts.hostname or parts.username or parts.password:
+            return raw
+        host = parts.hostname.lower()
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        port = parts.port
+        netloc = host if port is None or (parts.scheme.lower() == "https" and port == 443) or (parts.scheme.lower() == "http" and port == 80) else f"{host}:{port}"
+        query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                 if not key.lower().startswith("utm_") and key.lower() not in TRACKING_QUERY_KEYS]
+        query.sort(key=lambda pair: (pair[0], pair[1]))
+        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", urlencode(query, doseq=True), ""))
+    except (TypeError, ValueError):
+        return raw
 
 
 def conn():
