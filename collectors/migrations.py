@@ -26,6 +26,10 @@ def run():
            ADD COLUMN IF NOT EXISTS patent_applicant TEXT,
            ADD COLUMN IF NOT EXISTS patent_family_id TEXT,
            ADD COLUMN IF NOT EXISTS patent_family_source TEXT""",
+        """ALTER TABLE news_items
+           DROP CONSTRAINT IF EXISTS news_items_source_type_check,
+           ADD CONSTRAINT news_items_source_type_check
+           CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news'))""",
         """ALTER TABLE trial_snapshots
            ADD COLUMN IF NOT EXISTS snapshot_data JSONB""",
         """CREATE INDEX IF NOT EXISTS idx_news_trial_status
