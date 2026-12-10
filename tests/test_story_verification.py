@@ -146,6 +146,13 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["type"], "regulatory_decision")
 
+    def test_unrelated_rejection_is_not_misclassified_as_regulatory_denial(self):
+        result = detect_potential_conflicts([
+            row("a.example", "Company rejected a proposed partnership"),
+            row("b.example", "FDA approved the therapy"),
+        ])
+        self.assertEqual(result, [])
+
     def test_same_publisher_does_not_create_cross_source_conflict(self):
         self.assertEqual(detect_potential_conflicts([row("a.example", "Trial met its primary endpoint"), row("a.example", "Trial failed to meet its primary endpoint")]), [])
 
