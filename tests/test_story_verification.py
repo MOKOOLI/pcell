@@ -1,5 +1,5 @@
 import unittest
-from collectors.story_verification import summarize_group, detect_potential_conflicts, detect_possible_syndication, build_story_evidence_groups
+from collectors.story_verification import summarize_group, detect_potential_conflicts, detect_possible_syndication, build_story_evidence_groups, _publisher_url
 
 def row(host, title, summary="", tier="secondary"):
     return {"title_en": title, "summary_en": summary, "original_url": "https://" + host + "/story",
@@ -65,6 +65,20 @@ class StoryVerificationTests(unittest.TestCase):
         records = [row("a.example", "CAR-T trial update", "Short text"),
                    row("news.google.com", "CAR-T trial update", "Short text")]
         self.assertEqual(detect_possible_syndication(records), [])
+
+    def test_direct_publisher_url_is_exposed_separately_from_discovery_url(self):
+        record = row("publisher.example", "CAR-T trial update")
+        record["original_url"] = "https://news.google.com/rss/articles/example"
+        record["tags"].append("publisher-url:https://publisher.example/article")
+        self.assertEqual(_publisher_url(record), "https://publisher.example/article")
+        evidence = summarize_group([record])["evidence"][0]
+        self.assertEqual(evidence["publisher_url"], "https://publisher.example/article")
+        self.assertEqual(evidence["url"], "https://news.google.com/rss/articles/example")
+
+    def test_invalid_or_aggregator_publisher_url_is_ignored(self):
+        record = row("publisher.example", "CAR-T trial update")
+        record["tags"].append("publisher-url:https://news.google.com/article")
+        self.assertIsNone(_publisher_url(record))
 
     def test_google_news_aggregator_is_not_counted_as_publisher(self):
         result = summarize_group([row("news.google.com", "Cell therapy update", tier="aggregator")])
