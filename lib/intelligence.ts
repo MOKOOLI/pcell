@@ -181,6 +181,49 @@ export type TrialChangeEvent = {
 
 export type TrialChangeFeed = { events: TrialChangeEvent[]; available: boolean };
 
+export type CompanyTrialChangeEvent = {
+  id: number;
+  nct_id: string;
+  title: string;
+  source_url: string;
+  change_type: string;
+  previous_data: Record<string, unknown> | null;
+  current_data: Record<string, unknown> | null;
+  detected_at: string;
+};
+
+export type CompanyTrialChangeFeed = { events: CompanyTrialChangeEvent[]; available: boolean };
+
+export async function getCompanyTrialChanges(company: string, entityKey?: string | null): Promise<CompanyTrialChangeFeed> {
+  try {
+    const rows = await sql()`
+      SELECT DISTINCT ev.id, ev.nct_id, ev.title, ev.source_url, ev.change_type,
+        ev.previous_data, ev.current_data, ev.detected_at
+      FROM trial_change_events ev
+      JOIN news_items ni
+        ON upper(COALESCE(ni.external_id, '')) = upper(ev.nct_id)
+        AND ni.source_type = 'clinical_trial'
+        AND ni.status = 'published'
+      WHERE (
+        lower(COALESCE(ni.company, '')) = lower(${company})
+        OR (
+          ${entityKey ?? null}::text IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM story_entity_links l
+            WHERE l.news_item_id = ni.id AND l.entity_key = ${entityKey ?? null}
+          )
+        )
+      )
+      ORDER BY ev.detected_at DESC, ev.id DESC
+      LIMIT 100
+    `;
+    return { events: rows as CompanyTrialChangeEvent[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load company trial change history", error);
+    return { events: [], available: false };
+  }
+}
+
 export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
   try {
     const rows = await sql()`
