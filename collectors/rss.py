@@ -5,9 +5,9 @@ from provider_health import record_provider_run
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 FEEDS = [
-  ("bioRxiv", "https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology", "journal", None, True),
-  ("medRxiv", "https://connect.medrxiv.org/medrxiv_xml.php?subject=all", "journal", None, True),
-  ("Nature News", "https://www.nature.com/nature.rss", "journal", None, True),
+  ("bioRxiv", "https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology", "preprint", None, True),
+  ("medRxiv", "https://connect.medrxiv.org/medrxiv_xml.php?subject=all", "preprint", None, True),
+  ("Nature News", "https://www.nature.com/nature.rss", "news", None, True),
   ("Cell therapy news", GN + '"CAR-T"+OR+"cell therapy"+when:3d', "news", None, False),
   ("Patent monitoring news", GN + '"cell therapy"+patent+when:14d', "news", None, False),
   ("CRISPR Therapeutics", GN + '"CRISPR Therapeutics"+when:7d', "company", "CRISPR Therapeutics", False),
@@ -55,7 +55,7 @@ def run():
                     continue
                 pp = e.get("published_parsed") or e.get("updated_parsed")
                 tags = [typ, "company-monitor"] if typ == "company" else [typ]
-                candidate_tag = story_candidate_tag(title) if typ in {"news", "journal"} else None
+                candidate_tag = story_candidate_tag(title) if typ in {"news", "journal", "research", "preprint"} else None
                 if candidate_tag:
                     tags.append(candidate_tag)
                 publisher_url = (e.get("source") or {}).get("href") or e.get("link")
