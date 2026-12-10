@@ -1,6 +1,6 @@
 import unittest
 
-from collectors.common import source_evidence_tier, story_candidate_tag
+from collectors.common import source_evidence_tier, source_host_tag, story_candidate_tag
 
 
 class SourceProvenanceTests(unittest.TestCase):
@@ -60,6 +60,17 @@ class SourceProvenanceTests(unittest.TestCase):
 
     def test_malformed_port_cannot_receive_primary_tier(self):
         self.assertEqual(source_evidence_tier("https://fda.gov:invalid/story"), "unknown")
+
+    def test_publisher_host_tag_rejects_non_web_and_credentialed_urls(self):
+        self.assertEqual(source_host_tag("javascript://fda.gov/story"), "publisher-host:unknown")
+        self.assertEqual(source_host_tag("https://fda.gov@attacker.example/story"), "publisher-host:unknown")
+
+    def test_publisher_host_tag_rejects_malformed_and_out_of_range_ports(self):
+        self.assertEqual(source_host_tag("https://fda.gov:invalid/story"), "publisher-host:unknown")
+        self.assertEqual(source_host_tag("https://fda.gov:70000/story"), "publisher-host:unknown")
+
+    def test_publisher_host_tag_normalizes_valid_web_host(self):
+        self.assertEqual(source_host_tag("https://www.fda.gov/story"), "publisher-host:fda.gov")
 
     def test_syndicated_publisher_suffix_groups_same_headline(self):
         first = story_candidate_tag("Company announces Phase 2 CAR-T results")
