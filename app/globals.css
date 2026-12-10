@@ -809,3 +809,37 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
   .dossier-report-disclaimer span{color:#087f79;font-size:7pt;font-weight:700}
   a{color:#087f79!important;text-decoration:none!important}
 }
+
+
+/* Transparent company evidence footprint scorecard */
+.company-compare-scorecard{margin:18px 0 8px;padding:16px;border:1px solid #e3ebef;border-radius:13px;background:#f8fbfc}
+.company-compare-scorecard-head h3{margin:0;color:#1b3044;font-size:.95rem}
+.company-compare-scorecard-head .eyebrow{margin:0 0 5px;color:#087f79;font-size:.62rem;font-weight:850;letter-spacing:.1em}
+.company-compare-scorecard-head p:last-child{margin:6px 0 0;color:#718294;font-size:.7rem;line-height:1.65}
+.company-compare-scorecard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:13px}
+.company-compare-scorecard-metric{min-width:0;padding:12px;border:1px solid #e6edf1;border-radius:10px;background:#fff}
+.company-compare-scorecard-metric h4{margin:0 0 12px;color:#344b5e;font-size:.74rem}
+.company-compare-scorecard-row+.company-compare-scorecard-row{margin-top:10px}
+.company-compare-scorecard-label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#627588;font-size:.65rem}
+.company-compare-scorecard-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-compare-scorecard-label strong{flex:none;color:#24394d;font-variant-numeric:tabular-nums}
+.company-compare-scorecard-track{height:7px;margin-top:5px;overflow:hidden;border-radius:20px;background:#edf2f5}
+.company-compare-scorecard-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#0d9488,#55c5b0);transition:width .25s ease}
+@media(max-width:600px){.company-compare-scorecard{padding:12px}.company-compare-scorecard-grid{grid-template-columns:1fr}}
+
+
+/* Company comparison traceability and freshness */
+.company-compare-traceability{margin:14px 0;padding:16px;border:1px solid #e3ebef;border-radius:13px;background:#f8fbfc}
+.company-compare-traceability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:13px}
+.company-compare-traceability-grid article{min-width:0;padding:12px;border:1px solid #e6edf1;border-radius:10px;background:#fff}
+.company-compare-traceability-grid h4{margin:0 0 12px;color:#344b5e;font-size:.74rem;overflow-wrap:anywhere}
+.company-compare-traceability-grid article>div:not(.company-compare-scorecard-track){display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:#627588;font-size:.67rem}
+.company-compare-traceability-grid strong{color:#24394d;font-variant-numeric:tabular-nums}
+.company-compare-traceability-grid .company-compare-scorecard-track{margin-top:5px}
+
+/* Data freshness is distinct from collector execution success/failure. */
+.freshness-fresh,.freshness-aging,.freshness-stale,.freshness-unknown{display:inline-flex;align-items:center;font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.freshness-fresh{background:rgba(22,163,74,.12);color:#16a34a}
+.freshness-aging{background:rgba(217,119,6,.13);color:#b45309}
+.freshness-stale{background:rgba(220,38,38,.12);color:#dc2626}
+.freshness-unknown{background:rgba(100,116,139,.12);color:#64748b}

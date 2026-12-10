@@ -8,6 +8,7 @@ const sql = () => {
 export type CompanyProfile = {
   company: string; entity_key: string | null; total_signals: number; trials: number; patents: number; regulatory: number;
   news: number; latest_at: string | null; latest_title: string | null;
+  source_attributed_signals?: number; dated_signals?: number; source_category_count?: number;
 };
 export type PipelineStudy = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
@@ -39,7 +40,10 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news'))::int AS news,
         MAX(ni.published_at) AS latest_at,
         (ARRAY_AGG(ni.title_en ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC)
-          FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title
+          FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title,
+        COUNT(DISTINCT ni.id) FILTER (WHERE NULLIF(BTRIM(ni.source_name), '') IS NOT NULL)::int AS source_attributed_signals,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.published_at IS NOT NULL)::int AS dated_signals,
+        COUNT(DISTINCT ni.source_type) FILTER (WHERE ni.source_type IS NOT NULL)::int AS source_category_count
       FROM intelligence_entities e
       JOIN story_entity_links l ON l.entity_key=e.entity_key
       JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
@@ -61,7 +65,10 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
         MAX(published_at) AS latest_at,
-        (ARRAY_AGG(title_en ORDER BY published_at DESC NULLS LAST))[1] AS latest_title
+        (ARRAY_AGG(title_en ORDER BY published_at DESC NULLS LAST))[1] AS latest_title,
+        COUNT(*) FILTER (WHERE NULLIF(BTRIM(source_name), '') IS NOT NULL)::int AS source_attributed_signals,
+        COUNT(*) FILTER (WHERE published_at IS NOT NULL)::int AS dated_signals,
+        COUNT(DISTINCT source_type) FILTER (WHERE source_type IS NOT NULL)::int AS source_category_count
       FROM news_items
       WHERE status='published' AND company IS NOT NULL AND btrim(company) <> ''
       GROUP BY company ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST LIMIT 100
@@ -181,6 +188,51 @@ export type TrialChangeEvent = {
 
 export type TrialChangeFeed = { events: TrialChangeEvent[]; available: boolean };
 
+export type CompanyTrialChangeEvent = {
+  id: number;
+  nct_id: string;
+  title: string;
+  source_url: string;
+  change_type: string;
+  previous_data: Record<string, unknown> | null;
+  current_data: Record<string, unknown> | null;
+  detected_at: string;
+};
+
+export type CompanyTrialChangeFeed = { events: CompanyTrialChangeEvent[]; available: boolean };
+
+export async function getCompanyTrialChanges(company: string, entityKey?: string | null): Promise<CompanyTrialChangeFeed> {
+  try {
+    const rows = await sql()`
+      SELECT DISTINCT ev.id, ev.nct_id, ev.title, ev.source_url, ev.change_type,
+        ev.previous_data, ev.current_data, ev.detected_at
+      FROM trial_change_events ev
+      JOIN news_items ni
+        ON upper(COALESCE(ni.external_id, '')) = upper(ev.nct_id)
+        AND ni.source_type = 'clinical_trial'
+        AND ni.status = 'published'
+      WHERE (
+        lower(COALESCE(ni.company, '')) = lower(${company})
+        OR (
+          ${entityKey ?? null}::text IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM story_entity_links l
+            WHERE l.news_item_id = ni.id
+              AND l.entity_key = ${entityKey ?? null}
+              AND l.confidence IN ('high', 'medium')
+          )
+        )
+      )
+      ORDER BY ev.detected_at DESC, ev.id DESC
+      LIMIT 100
+    `;
+    return { events: rows as CompanyTrialChangeEvent[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load company trial change history", error);
+    return { events: [], available: false };
+  }
+}
+
 export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
   try {
     const rows = await sql()`
@@ -248,6 +300,7 @@ export function productSlug(name: string) {
 export type StoryEvidence = {
   title: string | null;
   url: string | null;
+  publisher_url?: string | null;
   source: string | null;
   publisher_host: string;
   evidence_tier: string;
@@ -265,12 +318,15 @@ export type StoryEvidenceGroup = {
   evidence: StoryEvidence[];
   conflict_flags: Array<{
     type: string;
-    label: string;
+    label?: string;
     interpretation: string;
-    side_a: string;
-    side_b: string;
-    source_a: { host: string; title: string | null; url: string | null };
-    source_b: { host: string; title: string | null; url: string | null };
+    side_a?: string;
+    side_b?: string;
+    hosts?: string[];
+    sources?: Array<{ host: string; title: string | null; url: string | null }>;
+    source_a?: { host: string; title: string | null; url: string | null };
+    source_b?: { host: string; title: string | null; url: string | null };
+
   }>;
   refreshed_at: string;
 };
@@ -298,6 +354,11 @@ export type EntityGraphEvidenceRecord = {
   title: string;
   url: string;
   source: string | null;
+  source_type: string | null;
+  evidence_field: string | null;
+  evidence_value: string | null;
+  confidence: string | null;
+  external_id: string | null;
   published_at: string | null;
 };
 
@@ -319,7 +380,10 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
         COALESCE(
           json_agg(DISTINCT jsonb_build_object(
             'title', ni.title_en, 'url', ni.original_url,
-            'source', ni.source_name, 'published_at', ni.published_at
+            'source', ni.source_name, 'source_type', ni.source_type,
+            'evidence_field', l.evidence_field, 'evidence_value', l.evidence_value,
+            'confidence', l.confidence, 'external_id', ni.external_id,
+            'published_at', ni.published_at
           )) FILTER (WHERE ni.id IS NOT NULL),
           '[]'::json
         ) AS records
@@ -334,5 +398,80 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
   } catch (error) {
     console.error("[PCELL] Failed to load entity graph summary", error);
     return { rows: [], available: false };
+  }
+}
+
+
+export type PatentTrialEvidenceLink = {
+  patent_id: number;
+  patent_title: string;
+  patent_url: string;
+  patent_source: string | null;
+  patent_external_id: string | null;
+  trial_id: number;
+  trial_title: string;
+  trial_url: string;
+  trial_external_id: string;
+  trial_status: string | null;
+  trial_phase: string | null;
+  evidence_value: string;
+  evidence_field: string;
+};
+
+export type PatentTrialEvidenceFeed = {
+  links: PatentTrialEvidenceLink[];
+  available: boolean;
+};
+
+/**
+ * Only joins a patent to a trial when the patent record itself explicitly
+ * contains the exact ClinicalTrials.gov NCT identifier.
+ */
+export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidenceFeed> {
+  try {
+    const rows = await sql()`
+      WITH patent_references AS (
+        SELECT
+          p.id AS patent_id,
+          p.title_en AS patent_title,
+          p.original_url AS patent_url,
+          p.source_name AS patent_source,
+          p.external_id AS patent_external_id,
+          regexp_replace(m.parts[2], '[^A-Z0-9]', '', 'g') AS nct_id,
+          string_agg(DISTINCT evidence.field_name, ', ' ORDER BY evidence.field_name) AS evidence_field
+        FROM news_items p
+        CROSS JOIN LATERAL (
+          VALUES
+            ('title_en', p.title_en),
+            ('summary_en', p.summary_en),
+            ('original_url', p.original_url),
+            ('external_id', p.external_id)
+        ) AS evidence(field_name, field_value)
+        CROSS JOIN LATERAL regexp_matches(
+          upper(coalesce(evidence.field_value, '')),
+          '(^|[^A-Z0-9])(NCT[[:space:]-:]?[0-9]{8})([^0-9]|$)',
+          'g'
+        ) AS m(parts)
+        WHERE p.status='published' AND p.source_type='patent'
+        GROUP BY p.id, p.title_en, p.original_url, p.source_name, p.external_id, m.parts[2]
+      )
+      SELECT
+        p.patent_id, p.patent_title, p.patent_url, p.patent_source,
+        p.patent_external_id,
+        t.id AS trial_id, t.title_en AS trial_title, t.original_url AS trial_url,
+        t.external_id AS trial_external_id, t.trial_status, t.trial_phase,
+        p.nct_id AS evidence_value, p.evidence_field
+      FROM patent_references p
+      JOIN news_items t
+        ON t.source_type='clinical_trial'
+       AND t.status='published'
+       AND upper(t.external_id)=p.nct_id
+      ORDER BY t.published_at DESC NULLS LAST, p.patent_title ASC
+      LIMIT 200
+    `;
+    return { links: rows as PatentTrialEvidenceLink[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load explicit patent-trial references", error);
+    return { links: [], available: false };
   }
 }

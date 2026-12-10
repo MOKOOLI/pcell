@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  normalizePatentIdentifier,
+  classifyPatentIdentity,
+  groupPatentRecordsByExactIdentity,
+  summarizePatentFamilyReadiness,
+} from "../lib/patent-family-intelligence.mjs";
+
+test("normalizes patent identifiers without changing their alphanumeric identity", () => {
+  assert.equal(normalizePatentIdentifier(" US 2024-0123456 A1 "), "US20240123456A1");
+  assert.equal(normalizePatentIdentifier(""), null);
+});
+
+test("does not mistake publication or application identifiers for family IDs", () => {
+  const result = classifyPatentIdentity({
+    patent_application_number: "US 18/123,456",
+    patent_publication_number: "US20240123456A1",
+  });
+  assert.equal(result.identityStatus, "publication_identifier_only");
+  assert.equal(result.familyVerified, false);
+  assert.equal(result.requiresFamilyLookup, true);
+});
+
+test("only a source-reported family identifier marks family identity verified", () => {
+  const result = classifyPatentIdentity({ patent_family_id: "DOCDB-12345" });
+  assert.equal(result.identityStatus, "source_reported_family_id");
+  assert.equal(result.familyVerified, true);
+});
+
+test("groups exact identifiers for deduplication and labels groups as non-family", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    { patent_publication_number: "US20240123456A1", title: "Record A" },
+    { patent_publication_number: "US 2024 0123456 A1", title: "Record B" },
+    { patent_application_number: "EP1234567", title: "Record C" },
+    { title: "No identifiers" },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].records.length, 2);
+  assert.equal(groups[0].familyVerified, false);
+  assert.equal(groups[0].groupingMeaning, "exact_identifier_match_only");
+});
+
+test("readiness summary counts missing family lookups transparently", () => {
+  const summary = summarizePatentFamilyReadiness([
+    { patent_publication_number: "US20240123456A1" },
+    { patent_family_id: "DOCDB-12345" },
+    {},
+  ]);
+  assert.equal(summary.totalRecords, 3);
+  assert.equal(summary.withSourceReportedFamilyId, 1);
+  assert.equal(summary.requiringFamilyLookup, 2);
+  assert.match(summary.caveat, /authoritative family identifier/);
+});

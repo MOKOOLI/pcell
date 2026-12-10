@@ -1,5 +1,5 @@
 import os, re, json, hashlib, psycopg2, psycopg2.extras
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
@@ -9,6 +9,30 @@ TRIAL_CHANGE_FIELDS = (
     "start_date", "completion_date", "conditions", "interventions", "countries",
     "results_available", "study_type",
 )
+
+
+TRACKING_QUERY_KEYS = {"gclid", "fbclid", "dclid", "mc_cid", "mc_eid", "ref_src"}
+
+
+def canonicalize_url(url):
+    """Normalize safe URL noise without removing parameters that may identify a record."""
+    if not isinstance(url, str) or not url.strip():
+        return url
+    raw = url.strip()
+    try:
+        parts = urlsplit(raw)
+        if parts.scheme.lower() not in {"http", "https"} or not parts.hostname or parts.username or parts.password:
+            return raw
+        host = parts.hostname.lower()
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        port = parts.port
+        netloc = host if port is None or (parts.scheme.lower() == "https" and port == 443) or (parts.scheme.lower() == "http" and port == 80) else f"{host}:{port}"
+        query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                 if not key.lower().startswith("utm_") and key.lower() not in TRACKING_QUERY_KEYS]
+        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", urlencode(query, doseq=True), ""))
+    except (TypeError, ValueError):
+        return raw
 
 
 def conn():
@@ -53,32 +77,57 @@ def should_record_trial_changes(update_existing, previous_exists):
     return bool(update_existing and previous_exists)
 
 
+
+def _conflict_update_assignments():
+    """Build conservative upsert assignments that never erase known values with blanks."""
+    text_fields = (
+        "title_en", "summary_en", "source_name", "trial_phase", "company",
+        "external_id", "trial_status", "study_type", "patent_number", "image_url",
+        "patent_application_number", "patent_publication_number",
+        "patent_applicant", "patent_family_id", "patent_family_source",
+    )
+    nullable_fields = (
+        "published_at", "enrollment_count", "start_date", "completion_date",
+        "results_available", "patent_publication_date", "patent_filing_date",
+        "source_confidence",
+    )
+    array_fields = ("conditions", "interventions", "countries")
+    assignments = [
+        f"{field}=COALESCE(NULLIF(BTRIM(EXCLUDED.{field}), ''), news_items.{field})"
+        for field in text_fields
+    ]
+    assignments.extend(
+        f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})"
+        for field in nullable_fields
+    )
+    assignments.extend(
+        f"{field}=CASE WHEN COALESCE(cardinality(EXCLUDED.{field}), 0) > 0 "
+        f"THEN EXCLUDED.{field} ELSE news_items.{field} END"
+        for field in array_fields
+    )
+    assignments.append(
+        "tags=ARRAY(SELECT DISTINCT unnest("
+        "COALESCE(news_items.tags, ARRAY[]::text[]) || "
+        "COALESCE(EXCLUDED.tags, ARRAY[]::text[])))"
+    )
+    return ", ".join(assignments)
+
 def save(items, update_existing=False):
     """Save source records by canonical URL; refresh mutable trial metadata on conflict."""
     if not items:
         return 0
+    # Normalize incoming URLs before conflict handling; preserve meaningful query parameters.
+    items = [{**item, "original_url": canonicalize_url(item.get("original_url"))} for item in items]
     cols = [
         "title_en","summary_en","original_url","source_name","source_type",
         "published_at","tags","trial_phase","patent_number","company","image_url",
         "external_id","trial_status","study_type","enrollment_count","start_date",
         "completion_date","conditions","interventions","countries","results_available",
-        "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_applicant",
+        "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_applicant","patent_family_id","patent_family_source",
         "source_confidence"
     ]
     conflict = (
-        "DO UPDATE SET title_en=EXCLUDED.title_en, summary_en=EXCLUDED.summary_en, "
-        "source_name=EXCLUDED.source_name, published_at=EXCLUDED.published_at, "
-        "tags=EXCLUDED.tags, trial_phase=EXCLUDED.trial_phase, company=EXCLUDED.company, "
-        "external_id=EXCLUDED.external_id, trial_status=EXCLUDED.trial_status, "
-        "study_type=EXCLUDED.study_type, enrollment_count=EXCLUDED.enrollment_count, "
-        "start_date=EXCLUDED.start_date, completion_date=EXCLUDED.completion_date, "
-        "conditions=EXCLUDED.conditions, interventions=EXCLUDED.interventions, "
-        "countries=EXCLUDED.countries, results_available=EXCLUDED.results_available, "
-        "patent_application_number=EXCLUDED.patent_application_number, "
-        "patent_publication_number=EXCLUDED.patent_publication_number, "
-        "patent_publication_date=EXCLUDED.patent_publication_date, "
-        "patent_filing_date=EXCLUDED.patent_filing_date, patent_applicant=EXCLUDED.patent_applicant, "
-        "source_confidence=EXCLUDED.source_confidence"
+        "DO UPDATE SET " + _conflict_update_assignments()
         if update_existing else "DO NOTHING"
     )
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
@@ -112,6 +161,78 @@ def save(items, update_existing=False):
         return cur.rowcount
 
 
+def _published_datetime(value):
+    """Parse a publication timestamp for conservative duplicate-candidate grouping."""
+    from datetime import date, datetime, time, timezone
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, date):
+        parsed = datetime.combine(value, time.min)
+    elif isinstance(value, str) and value.strip():
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def find_duplicate_story_candidates(records, window_days=30):
+    """Group same-headline, nearby-dated records for human review; never merge or delete."""
+    from datetime import timedelta
+    if not isinstance(window_days, int) or window_days < 0:
+        raise ValueError("window_days must be a non-negative integer")
+    prepared = []
+    for record in records or []:
+        if not isinstance(record, dict):
+            continue
+        title = clean(record.get("title_en") or record.get("title"))
+        url = canonicalize_url(record.get("original_url"))
+        published = _published_datetime(record.get("published_at"))
+        candidate = story_candidate_tag(title)
+        if not candidate or not url or not published:
+            continue
+        prepared.append({**record, "title_en": title, "original_url": url, "_published": published, "_candidate": candidate})
+    by_candidate = {}
+    for item in prepared:
+        by_candidate.setdefault(item["_candidate"], []).append(item)
+    groups = []
+    for candidate, items in by_candidate.items():
+        items.sort(key=lambda item: item["_published"])
+        cluster = []
+        cluster_start = None
+        seen_urls = set()
+        for item in items:
+            if cluster_start is None or item["_published"] - cluster_start > timedelta(days=window_days):
+                if len(seen_urls) >= 2:
+                    groups.append(cluster)
+                cluster = []
+                seen_urls = set()
+                cluster_start = item["_published"]
+            if item["original_url"] not in seen_urls:
+                cluster.append(item)
+                seen_urls.add(item["original_url"])
+        if len(seen_urls) >= 2:
+            groups.append(cluster)
+    result = []
+    for group in groups:
+        dates = [item["_published"] for item in group]
+        result.append({
+            "candidate_tag": group[0]["_candidate"],
+            "title": group[0]["title_en"],
+            "record_count": len(group),
+            "sources": sorted({str(item.get("source_name") or item.get("source_type") or "Unknown") for item in group}),
+            "first_published_at": min(dates).isoformat(),
+            "last_published_at": max(dates).isoformat(),
+            "records": [{key: value for key, value in item.items() if not key.startswith("_")} for item in group],
+            "review_only": True,
+        })
+    return sorted(result, key=lambda group: group["last_published_at"], reverse=True)
+
+
 def source_host_tag(url):
     """Expose the publisher host as a non-sensitive grouping tag."""
     try:
@@ -124,9 +245,16 @@ def source_host_tag(url):
 def source_evidence_tier(url, source_type=None, source_name=None):
     """Classify source provenance from its observed host; never infer verification."""
     try:
-        host = (urlsplit(url or "").hostname or "").lower().removeprefix("www.")
+        parts = urlsplit(url or "")
+        # Evidence tiers describe web sources only; non-web schemes and URLs
+        # containing user-info must never inherit trust from a familiar hostname.
+        if (parts.scheme.lower() not in {"http", "https"} or not parts.hostname
+                or parts.username or parts.password):
+            return "unknown"
+        parts.port  # Force validation of malformed port syntax.
+        host = (parts.hostname or "").lower().removeprefix("www.")
     except ValueError:
-        host = ""
+        return "unknown"
     if not host:
         return "unknown"
     if host == "news.google.com":
@@ -138,18 +266,23 @@ def source_evidence_tier(url, source_type=None, source_name=None):
     )
     if any(host == item or host.endswith("." + item) for item in official_hosts):
         return "primary"
-    if host.endswith(".gov") or host.endswith(".gov.uk") or host.endswith(".go.jp"):
-        return "primary"
     research_hosts = (
         "biorxiv.org", "medrxiv.org", "pubmed.ncbi.nlm.nih.gov",
         "europepmc.org", "ebi.ac.uk",
     )
+    # Some research indexes are hosted under government domains (for example
+    # PubMed under nih.gov); classify known research hosts before the generic
+    # government-domain fallback.
     if any(host == item or host.endswith("." + item) for item in research_hosts):
         return "research"
+    if host.endswith(".gov") or host.endswith(".gov.uk") or host.endswith(".go.jp"):
+        return "primary"
+    # Nature.com hosts both peer-reviewed research and newsroom content.
+    # A domain-only rule cannot distinguish those article types safely, so it
+    # remains unknown until article-level metadata is available.
     media_hosts = (
         "reuters.com", "statnews.com", "fiercebiotech.com", "endpts.com",
         "biopharmadive.com", "theguardian.com", "bbc.com", "bbc.co.uk",
-        "nature.com",
     )
     if any(host == item or host.endswith("." + item) for item in media_hosts):
         return "secondary"

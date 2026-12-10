@@ -1,12 +1,13 @@
 import feedparser, time
 from datetime import datetime
 from common import save, clean, relevant, story_candidate_tag, source_evidence_tier, source_host_tag
+from provider_health import record_provider_run
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 FEEDS = [
-  ("bioRxiv", "https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology", "journal", None, True),
-  ("medRxiv", "https://connect.medrxiv.org/medrxiv_xml.php?subject=all", "journal", None, True),
-  ("Nature News", "https://www.nature.com/nature.rss", "journal", None, True),
+  ("bioRxiv", "https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology", "preprint", None, True),
+  ("medRxiv", "https://connect.medrxiv.org/medrxiv_xml.php?subject=all", "preprint", None, True),
+  ("Nature News", "https://www.nature.com/nature.rss", "news", None, True),
   ("Cell therapy news", GN + '"CAR-T"+OR+"cell therapy"+when:3d', "news", None, False),
   ("Patent monitoring news", GN + '"cell therapy"+patent+when:14d', "news", None, False),
   ("CRISPR Therapeutics", GN + '"CRISPR Therapeutics"+when:7d', "company", "CRISPR Therapeutics", False),
@@ -34,12 +35,17 @@ FEEDS = [
 
 def run():
     total = 0
-    failed = 0
+    failed = []
     for name, url, typ, company, filt in FEEDS:
+        started = time.monotonic()
+        seen = inserted = 0
         try:
             # Google News query strings contain quoted phrases with spaces.
             # urllib/feedparser rejects literal spaces in URLs.
             d = feedparser.parse(url.replace(" ", "%20"))
+            if d.bozo and not d.entries:
+                raise ValueError("RSS/Atom parsing failed without usable entries")
+            seen = len(d.entries)
             items = []
             for e in d.entries[:40]:
                 title, sm = clean(e.get("title")), clean(e.get("summary"))
@@ -49,7 +55,7 @@ def run():
                     continue
                 pp = e.get("published_parsed") or e.get("updated_parsed")
                 tags = [typ, "company-monitor"] if typ == "company" else [typ]
-                candidate_tag = story_candidate_tag(title) if typ in {"news", "journal"} else None
+                candidate_tag = story_candidate_tag(title) if typ in {"news", "journal", "research", "preprint"} else None
                 if candidate_tag:
                     tags.append(candidate_tag)
                 publisher_url = (e.get("source") or {}).get("href") or e.get("link")
@@ -58,11 +64,20 @@ def run():
                 items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
                     "source_name": name, "source_type": typ, "company": company, "tags": tags,
                     "published_at": datetime.fromtimestamp(time.mktime(pp)) if pp else None})
-            n = save(items); total += n
-            print(f"{name}: {n}")
+            inserted = save(items)
+            total += inserted
+            record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
+            if d.bozo:
+                print(f"{name}: parser warning with {seen} usable entries")
+            print(f"{name}: {inserted} inserted from {seen} feed entries")
         except Exception as ex:
-            failed += 1
-            print(f"{name} failed: {type(ex).__name__}: {ex}")
-    print(f"rss total: {total}; failed feeds: {failed}/{len(FEEDS)}")
-    if failed == len(FEEDS):
-        raise RuntimeError("all RSS feeds failed")
+            failed.append(name)
+            message = f"{type(ex).__name__}: {str(ex)[:250]}"
+            print(f"{name} failed: {message}")
+            try:
+                record_provider_run(name, "failed", time.monotonic() - started, seen, inserted, message)
+            except Exception as telemetry_error:
+                print(f"{name} health telemetry failed: {type(telemetry_error).__name__}")
+    print(f"rss total: {total}; failed feeds: {len(failed)}/{len(FEEDS)}")
+    if failed:
+        raise RuntimeError("RSS feeds failed: " + ", ".join(failed))

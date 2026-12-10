@@ -23,7 +23,22 @@ def run():
            ADD COLUMN IF NOT EXISTS patent_publication_number TEXT,
            ADD COLUMN IF NOT EXISTS patent_publication_date DATE,
            ADD COLUMN IF NOT EXISTS patent_filing_date DATE,
-           ADD COLUMN IF NOT EXISTS patent_applicant TEXT""",
+           ADD COLUMN IF NOT EXISTS patent_applicant TEXT,
+           ADD COLUMN IF NOT EXISTS patent_family_id TEXT,
+           ADD COLUMN IF NOT EXISTS patent_family_source TEXT""",
+        """DO $ BEGIN
+           IF NOT EXISTS (
+             SELECT 1 FROM pg_constraint
+             WHERE conrelid = 'news_items'::regclass
+               AND conname = 'news_items_source_type_check'
+               AND pg_get_constraintdef(oid) LIKE '%research%'
+               AND pg_get_constraintdef(oid) LIKE '%preprint%'
+           ) THEN
+             ALTER TABLE news_items DROP CONSTRAINT IF EXISTS news_items_source_type_check;
+             ALTER TABLE news_items ADD CONSTRAINT news_items_source_type_check
+               CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news'));
+           END IF;
+        END $""",
         """ALTER TABLE trial_snapshots
            ADD COLUMN IF NOT EXISTS snapshot_data JSONB""",
         """CREATE INDEX IF NOT EXISTS idx_news_trial_status

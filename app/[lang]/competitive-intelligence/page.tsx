@@ -5,6 +5,8 @@ import { getPipelineStudies, getRecentTrialChanges, getStoryEvidenceGroups, getE
 import StoryEvidencePanel from "@/components/StoryEvidencePanel";
 import EntityGraphPanel from "@/components/EntityGraphPanel";
 import CompetitorWatchlist from "@/components/CompetitorWatchlist";
+import TherapeuticCompanyMatrix from "@/components/TherapeuticCompanyMatrix";
+import { summarizeTherapyTechnology } from "@/lib/company-intelligence-utils.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,7 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const [studies, changeFeed, storyEvidence, entityGraph] = await Promise.all([getPipelineStudies(), getRecentTrialChanges(), getStoryEvidenceGroups(), getEntityGraphSummary()]);
   const changes = changeFeed.events;
+  const therapyTechnology = summarizeTherapyTechnology(studies);
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const watchlistCompanies = [...new Set(studies.map((study) => study.company?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b));
   type Portfolio = {
@@ -124,6 +127,15 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   }
   const modalityLandscape = [...modalityMap.entries()]
     .sort((a, b) => b[1].records.length - a[1].records.length);
+  const matrixTechnologies = ["car-t", "tcr-t", "nk", "msc", "ipsc"];
+  const technologyMatrix = named.map(([company, portfolio]) => ({
+    company,
+    cells: matrixTechnologies.map((technology) => ({
+      technology,
+      records: portfolio.records.filter((study) => (study.tags ?? []).includes("tech:" + technology)),
+    })),
+  })).filter((row) => row.cells.some((cell) => cell.records.length > 0)).slice(0, 30);
+
 
 
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
@@ -216,6 +228,31 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
     <p style={{ color: "#91a8b5", fontSize: ".7rem", margin: "0 0 26px" }}>{fa ? "یک مطالعه ممکن است چند برچسب فناوری داشته باشد؛ بنابراین جمع رکوردهای کارت‌ها الزاماً برابر تعداد کل مطالعات نیست. این آمار پوشش داده‌های نمایه‌شده را نشان می‌دهد، نه سهم بازار یا برتری بالینی." : "A study may carry multiple modality tags, so card totals can exceed the number of unique studies. These figures describe indexed-data coverage, not market share or clinical superiority."}</p>
 
     <div className="intel-section-head">
+    <section style={{ margin: "18px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.48)" }}>
+      <div className="intel-section-head" style={{ marginBottom: 12 }}>
+        <div><p className="eyebrow">GLOBAL THERAPEUTIC TECHNOLOGY LANDSCAPE</p><h2>{fa ? "نقشه جهانی فناوری‌های درمانی" : "Global therapeutic technology landscape"}</h2></div>
+        <span>{fa ? "بر پایه زیرمجموعه رکوردهای کارآزمایی بارگذاری‌شده" : "Based on the loaded clinical-trial record subset"}</span>
+      </div>
+      <div className="intel-stats">
+        <div><span>{fa ? "رکوردهای بررسی‌شده" : "Records assessed"}</span><strong>{nf.format(therapyTechnology.totalRecords)}</strong></div>
+        <div><span>{fa ? "دارای اشاره فناوری" : "With modality mention"}</span><strong>{nf.format(therapyTechnology.recordsWithMentions)}</strong></div>
+        <div><span>{fa ? "نیازمند بازبینی" : "Text-only / review"}</span><strong>{nf.format(therapyTechnology.recordsNeedingReview)}</strong></div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 9, marginTop: 12 }}>
+        {Object.entries(therapyTechnology.technologies).map(([technology, item]) => <article key={technology} style={{ border: "1px solid rgba(120,170,190,.16)", borderRadius: 10, padding: 12 }}>
+          <strong style={{ color: "#58e0c2", fontSize: "1rem" }}>{technology}</strong>
+          <div style={{ color: "#e1edf0", fontSize: "1.25rem", fontWeight: 700, marginTop: 5 }}>{nf.format(item.records)}</div>
+          <small style={{ color: "#91a8b5" }}>{fa ? "رکورد" : "records"} · {nf.format(item.explicitTagRecords)} {fa ? "برچسب صریح" : "explicit tags"}</small>
+          <div style={{ color: "#91a8b5", fontSize: ".68rem", marginTop: 4 }}>{nf.format(item.textMentionRecords)} {fa ? "اشاره متنی نیازمند بازبینی" : "text mentions to review"}</div>
+        </article>)}
+      </div>
+      <p className="intel-disclaimer">{fa
+        ? "این نما فقط زیرمجموعه حداکثر ۵۰۰ رکورد کارآزمایی بارگذاری‌شده را تحلیل می‌کند، نه کل بازار جهانی. برچسب‌های صریح و اشاره‌های متنی جدا شده‌اند؛ یک رکورد می‌تواند چند فناوری را شامل شود. تعدادها شاخص پوشش داده‌اند، نه تعداد محصولات منحصربه‌فرد، سهم بازار یا اعتبارسنجی بالینی."
+        : "This view analyzes only the loaded subset of up to 500 trial records, not the entire global market. Explicit tags are separated from text mentions; one record may mention multiple modalities. Counts describe indexed-data coverage, not unique products, market share or clinical validation."}</p>
+    </section>
+
+    <TherapeuticCompanyMatrix rows={technologyMatrix} technologies={matrixTechnologies} lang={fa ? "fa" : "en"} />
+
       <div><p className="eyebrow">INDICATION COMPETITIVE LANDSCAPE</p><h2>{fa ? "نقشه رقابت بر اساس اندیکاسیون" : "Competitive landscape by indication"}</h2></div>
       <span>{fa ? "۲۰ اندیکاسیون پرتکرار در رکوردهای فعلی" : "Top 20 conditions in the indexed subset"}</span>
     </div>

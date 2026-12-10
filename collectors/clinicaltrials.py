@@ -1,7 +1,9 @@
 """ClinicalTrials.gov API v2 collector with structured trial metadata."""
+import time
 import requests
 from common import save, clean
 from taxonomy import classify
+from provider_health import record_provider_run
 
 API = "https://clinicaltrials.gov/api/v2/studies"
 MAX_PAGES = 10
@@ -54,20 +56,39 @@ def fetch_studies(location=None):
 
 
 def run():
+    ingestion_started = time.perf_counter()
     items = []
     # Global search plus a dedicated Iran location pass. Merge by NCT ID so
     # Iran-based studies are not lost behind the global page limit.
     studies_by_id = {}
-    for study in fetch_studies():
-        protocol = study.get("protocolSection") or {}
-        nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
-        if nct_id:
-            studies_by_id[nct_id] = study
-    for study in fetch_studies(location="Iran"):
-        protocol = study.get("protocolSection") or {}
-        nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
-        if nct_id:
-            studies_by_id[nct_id] = study
+    provider_errors = []
+    provider_seen = {}
+    for provider, location in (("ClinicalTrials.gov global search", None),
+                               ("ClinicalTrials.gov Iran location search", "Iran")):
+        started = time.perf_counter()
+        seen = 0
+        error = None
+        try:
+            for study in fetch_studies(location=location):
+                seen += 1
+                protocol = study.get("protocolSection") or {}
+                nct_id = ((protocol.get("identificationModule") or {}).get("nctId"))
+                if nct_id:
+                    studies_by_id[nct_id] = study
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {str(exc)[:800]}"
+            provider_errors.append(f"{provider}: {error}")
+        provider_seen[provider] = seen
+        try:
+            record_provider_run(
+                provider, "failed" if error else "success",
+                time.perf_counter() - started, seen, 0, error,
+            )
+        except Exception as telemetry_error:
+            print(f"clinicaltrials telemetry warning ({provider}): {type(telemetry_error).__name__}: {telemetry_error}")
+
+    if not studies_by_id and provider_errors:
+        raise RuntimeError("ClinicalTrials.gov providers failed: " + "; ".join(provider_errors))
 
     for study in studies_by_id.values():
         p = study.get("protocolSection") or {}
@@ -134,8 +155,19 @@ def run():
             "source_confidence": "primary_registry",
         })
     changed = save(items, update_existing=True)
+    try:
+        record_provider_run(
+            "ClinicalTrials.gov merged ingestion",
+            "failed" if provider_errors else "success",
+            time.perf_counter() - ingestion_started, sum(provider_seen.values()), changed,
+            "; ".join(provider_errors) if provider_errors else None,
+        )
+    except Exception as telemetry_error:
+        print(f"clinicaltrials telemetry warning (merged ingestion): {type(telemetry_error).__name__}: {telemetry_error}")
     iran_count = sum(1 for item in items if any(str(country).strip().lower() == "iran" for country in item.get("countries", [])))
     print(f"clinicaltrials: {changed} inserted/refreshed from {len(items)} unique API studies; {iran_count} include an Iran site (global + dedicated Iran pass)")
+    if provider_errors:
+        raise RuntimeError("ClinicalTrials.gov partial provider failure: " + "; ".join(provider_errors))
 
 
 if __name__ == "__main__":

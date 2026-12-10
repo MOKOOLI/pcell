@@ -2,12 +2,15 @@ name: Collect
 on:
   workflow_dispatch:
 concurrency:
-  group: pcell-preview-collector-${{ github.ref }}
+  group: pcell-preview-database-collector
   cancel-in-progress: false
 permissions:
   contents: read
+# All collection remains disabled until the repository owner explicitly confirms
+# that PCELL_PREVIEW_DATABASE_URL targets an isolated Preview database.
 jobs:
   collect:
+    if: vars.PCELL_PREVIEW_DB_ISOLATED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

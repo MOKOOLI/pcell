@@ -6,7 +6,6 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
   const fa = lang === "fa";
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const labels: Record<string, { fa: string; en: string }> = {
-    corroborated: { fa: "چندمنبعیِ همسو", en: "Multi-source corroborated" },
     "multi-source-unverified": { fa: "چندمنبعی؛ تأییدنشده", en: "Multi-source · unverified" },
     "single-source": { fa: "تک‌منبعی", en: "Single source" },
     unverified: { fa: "تأییدنشده", en: "Unverified" },
@@ -30,7 +29,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
       </div>
       <p style={{ color: "#91a8b5", fontSize: ".72rem", lineHeight: 1.8, margin: "0 0 14px" }}>
         {fa
-          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس دامنه مستقل است؛ این برچسب فقط هم‌پوشانی منابع را نشان می‌دهد و راستی‌آزمایی محتوایی یا اثبات صحت خبر نیست."
+          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس دامنه محاسبه می‌شود؛ این موضوع استقلال گزارش‌ها یا صحت خبر را اثبات نمی‌کند و فقط هم‌پوشانی منابع را نشان می‌دهد."
           : "Similar headlines are grouped as candidates. Publisher counts use distinct domains; these labels describe source overlap only, not semantic fact-checking or proof that a claim is true."}
       </p>
       {!available ? (
@@ -48,7 +47,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                   <span style={{ border: "1px solid rgba(88,224,194,.28)", borderRadius: 18, padding: "4px 8px", color: "#aee8dc", fontSize: ".65rem", whiteSpace: "nowrap" }}>{fa ? status.fa : status.en}</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
-                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "ناشر مستقل" : "independent publishers"}</span>
+                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "دامنه ناشر" : "publisher domains"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {number.format(group.evidence_count)} {fa ? "رکورد" : "records"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسمی" : "Primary"}: {number.format(group.primary_count)}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "پژوهشی" : "Research"}: {number.format(group.research_count)}</span>
@@ -59,8 +58,17 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                     <strong style={{ color: "#f0c58f", fontSize: ".7rem" }}>{fa ? "تعارض احتمالی در روایت منابع" : "Potential narrative divergence"} · {number.format(group.conflict_flags.length)}</strong>
                     {group.conflict_flags.map((conflict, index) => (
                       <div key={conflict.type + index} style={{ marginTop: 7, color: "#c7d4d9", fontSize: ".68rem", lineHeight: 1.65 }}>
-                        <b>{conflict.label}</b>: {conflict.source_a.host} ({conflict.side_a}) ↔ {conflict.source_b.host} ({conflict.side_b})
-                        <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                        {conflict.type === "possible_syndication" ? (
+                          <>
+                            <b>{fa ? "احتمال بازنشر یا متن مشترک" : "Possible syndication / shared copy"}</b>: {(conflict.hosts || []).join(" · ")}
+                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "خلاصه‌های طولانی یکسان در چند دامنه دیده شده‌اند؛ این فقط سرنخ بررسی است و منشأ مشترک را اثبات نمی‌کند." : "Identical substantial summaries appear across domains; this is a review lead, not proof of common origin."}</div>
+                          </>
+                        ) : (
+                          <>
+                            <b>{conflict.label || conflict.type}</b>: {conflict.source_a?.host} ({conflict.side_a}) ↔ {conflict.source_b?.host} ({conflict.side_b})
+                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -70,8 +78,8 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                   <div style={{ display: "grid", gap: 8, marginTop: 9 }}>
                     {group.evidence.map((item, index) => (
                       <div key={item.publisher_host + ":" + index} style={{ borderTop: "1px solid rgba(153,183,197,.1)", paddingTop: 7 }}>
-                        {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host} ↗</a> : <span style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host}</span>}
-                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)}</div>
+                        {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host} ↗</a> : <span style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host}</span>}{item.publisher_url ? <a href={item.publisher_url} target="_blank" rel="noopener noreferrer" style={{ color: "#78d8c6", fontSize: ".65rem", marginInlineStart: 8 }}>{fa ? "وب‌سایت ناشر ↗" : "Publisher website ↗"}</a> : null}
+                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)}{item.url?.includes("news.google.com") ? (fa ? " · لینک واسط کشف خبر" : " · Google News discovery URL") : (fa ? " · نشانی رکورد منبع" : " · source record URL")}</div>
                       </div>
                     ))}
                   </div>

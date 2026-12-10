@@ -1,13 +1,20 @@
 name: Global News Radar
 on:
+  # Scheduled runs start only after this workflow reaches the default branch.
+  # The job is hard-pinned to PCELL_PREVIEW_DATABASE_URL below.
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 concurrency:
-  group: pcell-global-news-radar
+  group: pcell-preview-database-collector
   cancel-in-progress: false
 permissions:
   contents: read
+# All collection remains disabled until the repository owner explicitly confirms
+# that PCELL_PREVIEW_DATABASE_URL targets an isolated Preview database.
 jobs:
   news-radar:
+    if: vars.PCELL_PREVIEW_DB_ISOLATED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,4 +38,9 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
           USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
+          EPO_OPS_CONSUMER_KEY: ${{ secrets.EPO_OPS_CONSUMER_KEY }}
+          EPO_OPS_CONSUMER_SECRET: ${{ secrets.EPO_OPS_CONSUMER_SECRET }}
+          DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
+          LIBRETRANSLATE_URL: ${{ vars.LIBRETRANSLATE_URL }}
+          LIBRETRANSLATE_API_KEY: ${{ secrets.LIBRETRANSLATE_API_KEY }}
         run: python run_all.py

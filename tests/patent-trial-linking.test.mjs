@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildExplicitPatentTrialLinks,
+  extractNctIds,
+} from "../lib/patent-trial-linking.mjs";
+
+test("extracts canonical NCT identifiers and removes duplicates", () => {
+  assert.deepEqual(extractNctIds([
+    "Clinical study NCT01234567 and nct 76543210",
+    "https://clinicaltrials.gov/study/NCT01234567",
+  ]), ["NCT01234567", "NCT76543210"]);
+});
+
+test("does not accept partial or malformed identifiers", () => {
+  assert.deepEqual(extractNctIds([
+    "NCT1234567", "NCT123456789", "XNCT12345678", "NCTABCDEFGH",
+  ]), []);
+});
+
+test("links a patent only when its own evidence text explicitly cites the NCT ID", () => {
+  const trial = {
+    source_type: "clinical_trial",
+    external_id: "NCT01234567",
+    original_url: "https://clinicaltrials.gov/study/NCT01234567",
+  };
+  const patent = {
+    source_type: "patent",
+    external_id: "EPO-EP-123456-A1",
+    title_en: "Engineered cell composition",
+    summary_en: "Related study: NCT01234567.",
+    original_url: "https://patents.example/123456",
+  };
+  assert.deepEqual(buildExplicitPatentTrialLinks([trial, patent]), [{
+    patent_external_id: "EPO-EP-123456-A1",
+    patent_url: "https://patents.example/123456",
+    trial_external_id: "NCT01234567",
+    trial_url: trial.original_url,
+    evidence_field: "explicit_nct_reference",
+    evidence_value: "NCT01234567",
+    confidence: "high",
+  }]);
+});
+
+test("does not treat patent application or publication numbers as trial evidence", () => {
+  const trial = { source_type: "clinical_trial", external_id: "NCT01234567" };
+  const patent = {
+    source_type: "patent",
+    patent_application_number: "NCT01234567",
+    patent_publication_number: "NCT01234567",
+    title_en: "Engineered cell composition",
+  };
+  assert.deepEqual(buildExplicitPatentTrialLinks([trial, patent]), []);
+});
+
+test("does not infer links from a shared company name or technology", () => {
+  const trial = { source_type: "clinical_trial", external_id: "NCT01234567" };
+  const patent = {
+    source_type: "patent",
+    company: "Example Bio",
+    title_en: "CAR-T platform",
+    summary_en: "Example Bio develops CAR-T products.",
+  };
+  assert.deepEqual(buildExplicitPatentTrialLinks([trial, patent]), []);
+});
+
+test("ignores NCT references on non-patent records and deduplicates repeated references", () => {
+  const trial = {
+    source_type: "clinical_trial",
+    external_id: "NCT01234567",
+    original_url: "https://clinicaltrials.gov/study/NCT01234567",
+  };
+  const patent = {
+    source_type: "patent",
+    external_id: "PAT-1",
+    summary_en: "NCT01234567; see also NCT01234567",
+    title_en: "Patent referencing NCT01234567",
+  };
+  assert.equal(buildExplicitPatentTrialLinks([trial, patent, {
+    source_type: "news",
+    summary_en: "NCT01234567",
+  }]).length, 1);
+});

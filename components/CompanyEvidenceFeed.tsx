@@ -19,25 +19,31 @@ export default function CompanyEvidenceFeed({ signals, lang }: Props) {
   const fa = lang === "fa";
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("all");
+  const [modality, setModality] = useState("all");
+  const [condition, setCondition] = useState("all");
   const [sort, setSort] = useState<Sort>("newest");
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const sources = useMemo(() => [...new Set(signals.map(s => s.source_type).filter((v): v is string => Boolean(v)))].sort(), [signals]);
+  const modalities = useMemo(() => [...new Set(signals.flatMap(s => (s.tags ?? []).filter(tag => /^tech:(car-t|tcr-t|nk|msc|ipsc)$/i.test(tag)).map(tag => tag.slice(5).toLowerCase())))].sort(), [signals]);
+  const conditions = useMemo(() => [...new Set(signals.flatMap(s => s.conditions ?? []).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [signals]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     return signals.filter(s => {
       const matchesSource = source === "all" || s.source_type === source;
+      const matchesModality = modality === "all" || (s.tags ?? []).some(tag => tag.toLowerCase() === `tech:${modality}`);
+      const matchesCondition = condition === "all" || (s.conditions ?? []).some(value => value.toLocaleLowerCase() === condition.toLocaleLowerCase());
       const haystack = [s.title_en, s.summary_en, s.source_name, s.company, s.evidence_field, s.evidence_value, ...(s.tags ?? [])]
         .filter(Boolean).join(" ").toLocaleLowerCase();
-      return matchesSource && (!q || haystack.includes(q));
+      return matchesSource && matchesModality && matchesCondition && (!q || haystack.includes(q));
     }).sort((a, b) => {
       if (sort === "source") return (a.source_type || "").localeCompare(b.source_type || "") ||
         new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
       const delta = new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
       return sort === "newest" ? delta : -delta;
     });
-  }, [signals, query, source, sort]);
+  }, [signals, query, source, modality, condition, sort]);
 
   const sourceName = (value: string | null | undefined) =>
     value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نوع منبع ثبت نشده" : "Source type not recorded";
@@ -62,6 +68,23 @@ export default function CompanyEvidenceFeed({ signals, lang }: Props) {
         </label>
       </div>
 
+      {(modalities.length > 0 || conditions.length > 0) && <div className="evidence-toolbar" style={{ marginTop: 10 }}>
+        {modalities.length > 0 && <label className="evidence-sort">
+          <span>{fa ? "فناوری درمانی" : "Therapeutic modality"}</span>
+          <select value={modality} onChange={e => setModality(e.target.value)}>
+            <option value="all">{fa ? "همه فناوری‌ها" : "All modalities"}</option>
+            {modalities.map(item => <option key={item} value={item}>{item.toUpperCase()}</option>)}
+          </select>
+        </label>}
+        {conditions.length > 0 && <label className="evidence-sort">
+          <span>{fa ? "اندیکاسیون" : "Indication"}</span>
+          <select value={condition} onChange={e => setCondition(e.target.value)}>
+            <option value="all">{fa ? "همه اندیکاسیون‌ها" : "All indications"}</option>
+            {conditions.map(item => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>}
+      </div>}
+
       <div className="evidence-filter-row" role="group" aria-label={fa ? "فیلتر نوع منبع" : "Filter by source type"}>
         <button type="button" className={source === "all" ? "is-active" : ""} onClick={() => setSource("all")}>
           {fa ? "همه منابع" : "All sources"}
@@ -75,7 +98,7 @@ export default function CompanyEvidenceFeed({ signals, lang }: Props) {
         <div className="company-evidence-empty">
           <b>{fa ? "موردی با این فیلترها پیدا نشد" : "No evidence matches these filters"}</b>
           <p>{fa ? "عبارت جست‌وجو یا نوع منبع را تغییر دهید." : "Change the search term or source filter."}</p>
-          <button type="button" onClick={() => { setQuery(""); setSource("all"); setSort("newest"); }}>
+          <button type="button" onClick={() => { setQuery(""); setSource("all"); setModality("all"); setCondition("all"); setSort("newest"); }}>
             {fa ? "نمایش همه شواهد" : "Show all evidence"}
           </button>
         </div>

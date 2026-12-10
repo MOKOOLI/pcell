@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
-export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[]};
+export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
 export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
@@ -21,7 +21,7 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
    SELECT company,COUNT(*)::int records,
     COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
     COUNT(*) FILTER(WHERE source_type='patent')::int patents,
-    COUNT(*) FILTER(WHERE source_type='journal')::int research,
+    COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
     MAX(published_at) latest
    FROM news_items WHERE status='published' AND company IS NOT NULL AND btrim(company)<>''
    GROUP BY company ORDER BY COUNT(*) DESC,MAX(published_at) DESC NULLS LAST LIMIT 30
@@ -33,9 +33,212 @@ export async function getIntelOverview(){
  SELECT COUNT(*)::int total,
  COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
  COUNT(*) FILTER(WHERE source_type='patent')::int patents,
- COUNT(*) FILTER(WHERE source_type='journal')::int research,
+ COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
  COUNT(*) FILTER(WHERE source_type='company')::int companies,
  COUNT(*) FILTER(WHERE published_at >= now()-interval '30 days')::int recent
  FROM news_items WHERE status='published'`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
  }catch{return {total:0,trials:0,patents:0,research:0,companies:0,recent:0}}
+}
+
+export type SourceHealthSummary = {
+ total: number;
+ connected: number;
+ reachable: number;
+ catalogued: number;
+ unreachable: number;
+ stale: number;
+ latestCheck: string | null;
+ available: boolean;
+};
+export async function getSourceHealthSummary(): Promise<SourceHealthSummary> {
+ const empty: SourceHealthSummary = {
+  total: 0, connected: 0, reachable: 0, catalogued: 0,
+  unreachable: 0, stale: 0, latestCheck: null, available: false,
+ };
+ try {
+  const rows = await sql()`
+   SELECT COUNT(*)::int AS total,
+    COUNT(*) FILTER (WHERE connection_status='connected')::int AS connected,
+    COUNT(*) FILTER (WHERE connection_status IN ('reachable','reachable_empty'))::int AS reachable,
+    COUNT(*) FILTER (WHERE connection_status='catalogued')::int AS catalogued,
+    COUNT(*) FILTER (WHERE connection_status='unreachable')::int AS unreachable,
+    COUNT(*) FILTER (WHERE last_checked_at IS NULL OR last_checked_at < now()-interval '7 days')::int AS stale,
+    MAX(last_checked_at) AS latest_check
+   FROM intelligence_sources
+  `;
+  const row = rows[0] as {
+   total: number; connected: number; reachable: number; catalogued: number;
+   unreachable: number; stale: number; latest_check: string | null;
+  };
+  return {
+   total: row.total, connected: row.connected, reachable: row.reachable,
+   catalogued: row.catalogued, unreachable: row.unreachable, stale: row.stale,
+   latestCheck: row.latest_check, available: true,
+  };
+ } catch {
+  return empty;
+ }
+}
+
+export type TechnologyFreshness = {
+ technology: string;
+ records: number;
+ last7Days: number;
+ last30Days: number;
+ latestRecord: string | null;
+ available: boolean;
+};
+export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
+ const technologies = [
+  ["CAR-T", "tech:car-t"],
+  ["TCR-T", "tech:tcr-t"],
+  ["NK", "tech:nk"],
+  ["MSC", "tech:msc"],
+  ["iPSC", "tech:ipsc"],
+ ] as const;
+ const empty = technologies.map(([technology]) => ({
+  technology, records: 0, last7Days: 0, last30Days: 0, latestRecord: null, available: false,
+ }));
+ try {
+  const rows = await sql()`
+   WITH technology_tags(technology, tag) AS (
+    VALUES
+     ('CAR-T','tech:car-t'),
+     ('TCR-T','tech:tcr-t'),
+     ('NK','tech:nk'),
+     ('MSC','tech:msc'),
+     ('iPSC','tech:ipsc')
+   )
+   SELECT t.technology,
+    COUNT(DISTINCT n.id)::int AS records,
+    COUNT(DISTINCT n.id) FILTER (
+      WHERE n.published_at >= now() - interval '7 days'
+    )::int AS last_7_days,
+    COUNT(DISTINCT n.id) FILTER (
+      WHERE n.published_at >= now() - interval '30 days'
+    )::int AS last_30_days,
+    MAX(n.published_at) AS latest_record
+   FROM technology_tags t
+   LEFT JOIN news_items n
+    ON n.status='published' AND t.tag = ANY(COALESCE(n.tags, ARRAY[]::text[]))
+   GROUP BY t.technology
+  `;
+  const byName = new Map((rows as any[]).map(row => [row.technology, row]));
+  return technologies.map(([technology]) => {
+   const row = byName.get(technology);
+   return row ? {
+    technology, records: Number(row.records || 0),
+    last7Days: Number(row.last_7_days || 0),
+    last30Days: Number(row.last_30_days || 0),
+    latestRecord: row.latest_record ? String(row.latest_record) : null,
+    available: true,
+   } : empty.find(item => item.technology === technology)!;
+  });
+ } catch {
+  return empty;
+ }
+}
+
+export type OpportunitySignal = {
+ category: string;
+ records: number;
+ last30Days: number;
+ latestRecord: string | null;
+ available: boolean;
+};
+export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
+ const categories = [
+  ["Financing & investment", "financing"],
+  ["Partnership & licensing", "partnership"],
+  ["Mergers & acquisitions", "merger_acquisition"],
+  ["Regulatory developments", "regulatory"],
+  ["Clinical milestones", "clinical_milestone"],
+  ["Manufacturing & scale-up", "manufacturing"],
+  ["Patent activity", "patent"],
+ ] as const;
+ const empty = categories.map(([category]) => ({
+  category, records: 0, last30Days: 0, latestRecord: null, available: false,
+ }));
+ try {
+  const rows = await sql()`
+   WITH categories(category, event_key) AS (
+    VALUES
+     ('Financing & investment','financing'),
+     ('Partnership & licensing','partnership'),
+     ('Mergers & acquisitions','merger_acquisition'),
+     ('Regulatory developments','regulatory'),
+     ('Clinical milestones','clinical_milestone'),
+     ('Manufacturing & scale-up','manufacturing'),
+     ('Patent activity','patent')
+   ), tagged AS (
+    SELECT n.id, n.published_at, c.category
+    FROM news_items n
+    CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+    JOIN categories c ON tag = 'event-type:' || c.event_key
+    WHERE n.status='published'
+    UNION
+    SELECT n.id, n.published_at, c.category
+    FROM news_items n
+    CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+    JOIN categories c ON tag = 'event:' || CASE c.event_key
+      WHEN 'financing' THEN NULL
+      WHEN 'partnership' THEN NULL
+      WHEN 'merger_acquisition' THEN NULL
+      WHEN 'regulatory' THEN 'regulatory-decision'
+      WHEN 'clinical_milestone' THEN 'clinical-readout'
+      WHEN 'manufacturing' THEN 'manufacturing'
+      WHEN 'patent' THEN 'patent'
+    END
+    WHERE n.status='published'
+   )
+   SELECT c.category, COUNT(DISTINCT t.id)::int AS records,
+    COUNT(DISTINCT t.id) FILTER (
+      WHERE t.published_at >= now() - interval '30 days'
+    )::int AS last_30_days,
+    MAX(t.published_at) AS latest_record
+   FROM categories c
+   LEFT JOIN tagged t ON t.category=c.category
+   GROUP BY c.category
+  `;
+  const byName = new Map((rows as any[]).map(row => [row.category, row]));
+  return categories.map(([category]) => {
+   const row = byName.get(category);
+   return row ? {
+    category, records: Number(row.records || 0),
+    last30Days: Number(row.last_30_days || 0),
+    latestRecord: row.latest_record ? String(row.latest_record) : null,
+    available: true,
+   } : empty.find(item => item.category === category)!;
+  });
+ } catch {
+  return empty;
+ }
+}
+
+
+export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
+ const allowed = new Set(["financing","partnership","merger_acquisition","regulatory","clinical_milestone","manufacturing","patent"]);
+ if (!allowed.has(eventKey)) return [];
+ const explicitEventTag = ({
+  regulatory: "event:regulatory-decision",
+  clinical_milestone: "event:clinical-readout",
+  manufacturing: "event:manufacturing",
+  patent: "event:patent",
+ } as Record<string,string>)[eventKey] || null;
+ try {
+  const rows = await sql()`
+   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,source_confidence
+   FROM news_items n
+   WHERE n.status='published'
+    AND (
+     ('event-type:' || ${eventKey}) = ANY(COALESCE(n.tags, ARRAY[]::text[]))
+     OR (${explicitEventTag} IS NOT NULL AND ${explicitEventTag} = ANY(COALESCE(n.tags, ARRAY[]::text[])))
+    )
+   ORDER BY n.published_at DESC NULLS LAST
+   LIMIT 50
+  `;
+  return rows as IntelResult[];
+ } catch {
+  return [];
+ }
 }

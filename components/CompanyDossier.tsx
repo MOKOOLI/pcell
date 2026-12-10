@@ -1,6 +1,7 @@
 "use client";
 
 import type { CompanyProfile, PipelineStudy } from "@/lib/intelligence";
+import { summarizeCompanyEvidenceLinks, summarizeCompanyMilestones, summarizeTherapyTechnology } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = { company: CompanyProfile; signals: PipelineStudy[]; trials: PipelineStudy[]; lang: "fa" | "en" };
 const labels: Record<string, [string, string]> = {
@@ -18,6 +19,16 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
   const date = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const sourceTypes = [...new Set(signals.map((s) => s.source_type).filter((v): v is string => Boolean(v)))].sort();
   const recent = signals.slice(0, 30);
+  const traceability = {
+    source: signals.filter((s) => Boolean(s.source_name?.trim())).length,
+    url: signals.filter((s) => Boolean(s.original_url?.trim())).length,
+    date: signals.filter((s) => Boolean(s.published_at)).length,
+    typed: signals.filter((s) => Boolean(s.source_type)).length,
+  };
+  const percent = (count: number) => signals.length ? Math.round((count / signals.length) * 100) : 0;
+  const evidenceAudit = summarizeCompanyEvidenceLinks(signals);
+  const milestoneAudit = summarizeCompanyMilestones(signals);
+  const technologyAudit = summarizeTherapyTechnology(signals);
   const label = (value: string | null | undefined) => value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نامشخص" : "Unclassified";
   return (
     <section className="company-dossier">
@@ -43,6 +54,79 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
           <p>{fa ? "دسته‌های منبع موجود در رکوردهای بارگذاری‌شده:" : "Source categories represented in the loaded records:"} {sourceTypes.map(label).join(" · ") || (fa ? "ثبت نشده" : "Not recorded")}</p>
           <p>{fa ? "رکوردهای دارای نام منبع مشخص:" : "Records with a named source:"} {number.format(signals.filter((s) => Boolean(s.source_name)).length)} / {number.format(signals.length)}</p>
           <p>{fa ? "آخرین فعالیت ثبت‌شده:" : "Latest indexed activity:"} {company.latest_at ? date.format(new Date(company.latest_at)) : (fa ? "نامشخص" : "Not available")}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "ممیزی نوع رابطه و سطح اطمینان" : "Relationship & confidence audit"}</h2>
+          <p className="dossier-report-muted">{fa
+            ? "این بخش نوع انتساب ثبت‌شده و سطح اطمینان پیوندهای داده را خلاصه می‌کند؛ انتساب نام شرکت به‌تنهایی مالکیت، مجوز بهره‌برداری یا مشارکت قراردادی را اثبات نمی‌کند."
+            : "This section summarizes the recorded attribution type and link-confidence metadata; a company-name association alone does not establish ownership, licensing or a contractual partnership."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "پیوندهای نیازمند بازبینی" : "Links needing review"}</span><b>{number.format(evidenceAudit.needsReview)} / {number.format(evidenceAudit.total)}</b></div>
+            <div><span>{fa ? "اطمینان بالا" : "High confidence"}</span><b>{number.format(evidenceAudit.confidence.high)}</b></div>
+            <div><span>{fa ? "اطمینان متوسط" : "Medium confidence"}</span><b>{number.format(evidenceAudit.confidence.medium)}</b></div>
+            <div><span>{fa ? "اطمینان پایین یا نامشخص" : "Low or unknown confidence"}</span><b>{number.format(evidenceAudit.confidence.low + evidenceAudit.confidence.unknown)}</b></div>
+          </div>
+          <ul className="dossier-evidence-list">
+            {Object.entries(evidenceAudit.relationships).map(([relationship, count]) => <li key={relationship}>
+              <strong>{relationship.replaceAll("_", " ")}</strong>
+              <span>{number.format(count)} {fa ? "رکورد" : "records"}</span>
+            </li>)}
+          </ul>
+          <p className="dossier-report-muted">{fa
+            ? "سطح اطمینان، کیفیت پیوند در داده‌های نمایه‌شده را توصیف می‌کند و ارزیابی مستقل اعتبار علمی، وضعیت حقوقی یا صحت رابطه نیست."
+            : "Confidence describes the indexed data-link assessment; it is not an independent evaluation of scientific validity, legal status or the truth of a relationship."}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "نمای رویدادهای تجاری و نقاط عطف" : "Business events & milestone overview"}</h2>
+          <p className="dossier-report-muted">{fa
+            ? "شمارش زیر از برچسب‌های صریح رویداد و فراداده منابع استخراج شده است؛ گزارش خبری یا رکورد اولیه به‌تنهایی وقوع قطعی معامله یا مشارکت را اثبات نمی‌کند."
+            : "Counts below are derived from explicit event tags and source metadata; a news report or primary-source record alone does not establish that a deal or partnership is conclusively verified."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "کل رکوردهای بررسی‌شده" : "Records assessed"}</span><b>{number.format(milestoneAudit.total)}</b></div>
+            <div><span>{fa ? "دارای برچسب صریح رویداد" : "Explicitly tagged events"}</span><b>{number.format(milestoneAudit.explicitlyTagged)}</b></div>
+            <div><span>{fa ? "رکورد از منبع اولیه" : "Primary-source records"}</span><b>{number.format(milestoneAudit.statuses.primary_source_record)}</b></div>
+            <div><span>{fa ? "نیازمند بررسی" : "Needs review"}</span><b>{number.format(milestoneAudit.statuses.needs_review)}</b></div>
+          </div>
+          <ul className="dossier-evidence-list">
+            {Object.entries(milestoneAudit.categories).map(([category, count]) => <li key={category}>
+              <strong>{category.replaceAll("_", " ")}</strong>
+              <span>{number.format(count)} {fa ? "رکورد" : "records"}</span>
+            </li>)}
+          </ul>
+          <p className="dossier-report-muted">{fa
+            ? "این شمارش‌ها خلاصه برچسب‌ها و فراداده رکوردهای نمایه‌شده هستند و صحت مستقل معاملات، مشارکت‌ها، تصمیم‌های نظارتی یا نتایج بالینی را تأیید نمی‌کنند."
+            : "These counts summarize indexed tags and metadata; they do not independently verify transactions, partnerships, regulatory decisions or clinical outcomes."}</p>
+        </section>
+        <section className="dossier-report-section">
+        <section className="dossier-report-section">
+          <h2>{fa ? "نقشه فناوری‌های درمانی" : "Therapeutic technology landscape"}</h2>
+          <p className="dossier-report-muted">{fa
+            ? "این نما فقط اشاره‌های صریح در برچسب‌ها یا متن رکوردهای بارگذاری‌شده را دسته‌بندی می‌کند؛ اشاره متنی تأییدشده نیست و ممکن است نیازمند بازبینی انسانی باشد."
+            : "This view classifies explicit tags or text mentions in the loaded records; a text mention is not a verified modality assignment and may require human review."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "رکوردهای بررسی‌شده" : "Records assessed"}</span><b>{number.format(technologyAudit.totalRecords)}</b></div>
+            <div><span>{fa ? "دارای اشاره فناوری" : "Records with a technology mention"}</span><b>{number.format(technologyAudit.recordsWithMentions)}</b></div>
+            <div><span>{fa ? "نیازمند بازبینی" : "Records needing review"}</span><b>{number.format(technologyAudit.recordsNeedingReview)}</b></div>
+          </div>
+          <ul className="dossier-evidence-list">
+            {Object.entries(technologyAudit.technologies).map(([technology, counts]) => <li key={technology}>
+              <strong>{technology}</strong>
+              <span>{number.format(counts.records)} {fa ? "رکورد" : "records"} · {number.format(counts.explicitTagRecords)} {fa ? "برچسب صریح" : "explicit tags"} · {number.format(counts.textMentionRecords)} {fa ? "اشاره متنی" : "text mentions"}</span>
+            </li>)}
+          </ul>
+          <p className="dossier-report-muted">{fa
+            ? "شمارش‌ها تعداد رکوردهای دارای اشاره به هر فناوری هستند؛ معادل تعداد محصولات منحصربه‌فرد، خط لوله تأییدشده، نتیجه بالینی یا سهم بازار نیستند. یک رکورد ممکن است به چند فناوری اشاره کند."
+            : "Counts represent records mentioning each modality, not unique products, validated pipelines, clinical outcomes, or market share. One record may mention multiple modalities."}</p>
+        </section>
+          <h2>{fa ? "ممیزی قابلیت ردیابی داده‌ها" : "Data traceability audit"}</h2>
+          <p className="dossier-report-muted">{fa ? "این شاخص‌ها فقط کیفیت فراداده در رکوردهای بارگذاری‌شده را توصیف می‌کنند؛ اعتبار علمی یا صحت محتوای منبع را ارزیابی نمی‌کنند." : "These indicators describe metadata completeness in the loaded records only; they do not assess scientific validity or source accuracy."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "دارای نام منبع" : "Named source"}</span><b>{number.format(traceability.source)} / {number.format(signals.length)} · {percent(traceability.source)}%</b></div>
+            <div><span>{fa ? "دارای لینک منبع" : "Source URL"}</span><b>{number.format(traceability.url)} / {number.format(signals.length)} · {percent(traceability.url)}%</b></div>
+            <div><span>{fa ? "دارای تاریخ انتشار" : "Publication date"}</span><b>{number.format(traceability.date)} / {number.format(signals.length)} · {percent(traceability.date)}%</b></div>
+            <div><span>{fa ? "دارای نوع منبع" : "Source category"}</span><b>{number.format(traceability.typed)} / {number.format(signals.length)} · {percent(traceability.typed)}%</b></div>
+          </div>
+          <p>{fa ? "رکوردهای فاقد نام منبع: " : "Records missing a named source: "}{number.format(signals.length - traceability.source)} · {fa ? "فاقد لینک: " : "missing URL: "}{number.format(signals.length - traceability.url)} · {fa ? "فاقد تاریخ: " : "missing date: "}{number.format(signals.length - traceability.date)}</p>
         </section>
         <section className="dossier-report-section">
           <h2>{fa ? "نمای کارآزمایی‌های بالینی" : "Clinical-trial snapshot"}</h2>

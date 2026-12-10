@@ -1,5 +1,5 @@
 import unittest
-from collectors.story_verification import summarize_group, detect_potential_conflicts
+from collectors.story_verification import summarize_group, detect_potential_conflicts, detect_possible_syndication, build_story_evidence_groups, _publisher_url
 
 def row(host, title, summary="", tier="secondary"):
     return {"title_en": title, "summary_en": summary, "original_url": "https://" + host + "/story",
@@ -7,10 +7,86 @@ def row(host, title, summary="", tier="secondary"):
             "tags": ["publisher-host:" + host, "evidence-tier:" + tier]}
 
 class StoryVerificationTests(unittest.TestCase):
+    def test_story_groups_are_time_bounded_and_keep_distinct_source_evidence(self):
+        records = [
+            {"title_en": "Company reports positive CAR-T trial results - Publisher A",
+             "summary_en": "Trial update", "original_url": "https://a.example/story",
+             "source_name": "A", "published_at": "2026-12-01T10:00:00Z",
+             "tags": ["publisher-host:a.example", "evidence-tier:secondary"]},
+            {"title_en": "Company reports positive CAR-T trial results | Publisher B",
+             "summary_en": "Trial update", "original_url": "https://b.example/story",
+             "source_name": "B", "published_at": "2026-12-12T10:00:00Z",
+             "tags": ["publisher-host:b.example", "evidence-tier:secondary"]},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "summary_en": "Older coverage", "original_url": "https://c.example/story",
+             "source_name": "C", "published_at": "2026-10-01T10:00:00Z",
+             "tags": ["publisher-host:c.example", "evidence-tier:secondary"]},
+        ]
+        groups = build_story_evidence_groups(records, window_days=30)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["evidence_count"], 2)
+        self.assertEqual(groups[0]["distinct_sources"], 2)
+        self.assertEqual(groups[0]["verification_status"], "multi-source-unverified")
+        self.assertTrue(groups[0]["candidate_key"].endswith(":2026-12-01"))
+
+    def test_story_groups_do_not_merge_same_url_or_undated_records(self):
+        records = [
+            {"title_en": "CAR-T trial update", "original_url": "https://a.example/story?utm_source=a",
+             "published_at": "2026-12-01", "tags": ["publisher-host:a.example", "evidence-tier:secondary"]},
+            {"title_en": "CAR-T trial update", "original_url": "https://a.example/story?utm_source=b",
+             "published_at": "2026-12-02", "tags": ["publisher-host:a.example", "evidence-tier:secondary"]},
+        ]
+        self.assertEqual(build_story_evidence_groups(records), [])
+        undated = [dict(item, original_url=item["original_url"].replace("a.example", "b.example"),
+                        tags=["publisher-host:b.example", "evidence-tier:secondary"], published_at=None)
+                   for item in records]
+        self.assertEqual(build_story_evidence_groups(undated), [])
+
     def test_two_independent_media_sources_are_corroborated(self):
         result = summarize_group([row("a.example", "CAR-T trial reports results"), row("b.example", "CAR-T trial reports results")])
-        self.assertEqual(result["verification_status"], "corroborated")
+        self.assertEqual(result["verification_status"], "multi-source-unverified")
         self.assertEqual(result["distinct_sources"], 2)
+
+    def test_identical_substantial_summaries_flag_possible_syndication(self):
+        summary = "The company announced a detailed clinical update with the same wording and substantial factual description. " * 2
+        records = [row("a.example", "CAR-T trial update", summary),
+                   row("b.example", "CAR-T trial update", summary)]
+        flags = detect_possible_syndication(records)
+        self.assertEqual(len(flags), 1)
+        self.assertEqual(flags[0]["type"], "possible_syndication")
+        self.assertEqual(flags[0]["hosts"], ["a.example", "b.example"])
+
+    def test_different_summaries_do_not_flag_possible_syndication(self):
+        records = [row("a.example", "CAR-T trial update", "A distinct summary with enough words " * 4),
+                   row("b.example", "CAR-T trial update", "A different summary describing another report " * 4)]
+        self.assertEqual(detect_possible_syndication(records), [])
+
+    def test_short_or_aggregator_summaries_do_not_flag_syndication(self):
+        records = [row("a.example", "CAR-T trial update", "Short text"),
+                   row("news.google.com", "CAR-T trial update", "Short text")]
+        self.assertEqual(detect_possible_syndication(records), [])
+
+    def test_publisher_website_is_exposed_separately_from_article_discovery_url(self):
+        record = row("publisher.example", "CAR-T trial update")
+        record["original_url"] = "https://news.google.com/rss/articles/example"
+        record["tags"].append("publisher-url:https://publisher.example/article")
+        self.assertEqual(_publisher_url(record), "https://publisher.example/article")
+        evidence = summarize_group([record])["evidence"][0]
+        self.assertEqual(evidence["publisher_url"], "https://publisher.example/article")  # publisher website URL
+        self.assertEqual(evidence["url"], "https://news.google.com/rss/articles/example")
+
+    def test_publisher_url_with_credentials_or_mismatched_host_is_ignored(self):
+        credentialed = row("publisher.example", "CAR-T trial update")
+        credentialed["tags"].append("publisher-url:https://user:pass@publisher.example/article")
+        self.assertIsNone(_publisher_url(credentialed))
+        mismatched = row("publisher.example", "CAR-T trial update")
+        mismatched["tags"].append("publisher-url:https://other.example/article")
+        self.assertIsNone(_publisher_url(mismatched))
+
+    def test_invalid_or_aggregator_publisher_url_is_ignored(self):
+        record = row("publisher.example", "CAR-T trial update")
+        record["tags"].append("publisher-url:https://news.google.com/article")
+        self.assertIsNone(_publisher_url(record))
 
     def test_google_news_aggregator_is_not_counted_as_publisher(self):
         result = summarize_group([row("news.google.com", "Cell therapy update", tier="aggregator")])
@@ -24,7 +100,7 @@ class StoryVerificationTests(unittest.TestCase):
 
     def test_primary_plus_independent_source_is_corroborated(self):
         result = summarize_group([row("fda.gov", "Regulatory decision", tier="primary"), row("news.example", "Regulatory decision")])
-        self.assertEqual(result["verification_status"], "corroborated")
+        self.assertEqual(result["verification_status"], "multi-source-unverified")
         self.assertEqual(result["primary_count"], 1)
 
     def test_opposing_endpoint_phrases_flag_potential_conflict(self):
