@@ -57,6 +57,14 @@ class EpoOpsParserTests(unittest.TestCase):
         with self.assertRaises(Exception):
             parse_records("not xml")
 
+    def test_rejects_impossible_publication_and_filing_dates(self):
+        xml = SAMPLE.replace("<date>20240117</date>", "<date>20241340</date>", 1)
+        xml = xml.replace("<date>20230620</date>", "<date>20230230</date>", 1)
+        item = parse_records(xml)[0]
+        self.assertIsNone(item["patent_publication_date"])
+        self.assertIsNone(item["published_at"])
+        self.assertIsNone(item["patent_filing_date"])
+
 
 if __name__ == "__main__":
     unittest.main()
