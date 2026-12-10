@@ -1,4 +1,5 @@
 import unittest
+import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -6,6 +7,20 @@ from collectors import pubmed
 
 
 class PubMedProviderHealthTests(unittest.TestCase):
+    def test_classifies_preprints_from_publication_type_metadata(self):
+        preprint = ET.fromstring(
+            "<PubmedArticle><MedlineCitation><Article>"
+            "<PublicationTypeList><PublicationType>Preprint</PublicationType>"
+            "</PublicationTypeList></Article></MedlineCitation></PubmedArticle>"
+        )
+        journal = ET.fromstring(
+            "<PubmedArticle><MedlineCitation><Article>"
+            "<PublicationTypeList><PublicationType>Journal Article</PublicationType>"
+            "</PublicationTypeList></Article></MedlineCitation></PubmedArticle>"
+        )
+        self.assertEqual(pubmed.article_source_type(preprint), "preprint")
+        self.assertEqual(pubmed.article_source_type(journal), "journal")
+
     def test_records_search_fetch_and_merged_ingestion(self):
         xml = """<PubmedArticleSet><PubmedArticle><MedlineCitation>
             <PMID>12345</PMID><Article><ArticleTitle>Cell therapy study</ArticleTitle></Article>
