@@ -211,6 +211,9 @@ def run(session=requests):
     run_started = time.monotonic()
     try:
         token = _access_token(session, key, secret)
+        _record_health(
+            "EPO OPS OAuth token", "success", time.monotonic() - run_started,
+        )
     except Exception as exc:
         _record_health(
             "EPO OPS OAuth token", "failed", time.monotonic() - run_started,
@@ -242,13 +245,13 @@ def run(session=requests):
             for item in parsed:
                 items_by_id[item["external_id"]] = item
             _record_health(
-                f"EPO OPS query {index:02d}", "success",
+                f"EPO OPS {term}"[:120], "success",
                 time.monotonic() - query_started, records_seen=query_seen,
             )
         except Exception as exc:
             failures += 1
             _record_health(
-                f"EPO OPS query {index:02d}", "failed",
+                f"EPO OPS {term}"[:120], "failed",
                 time.monotonic() - query_started, records_seen=query_seen,
                 error=f"{type(exc).__name__}: {str(exc)[:800]}",
             )
