@@ -88,3 +88,17 @@ test("SQL patent-to-trial matcher uses explicit full-token NCT boundaries", () =
   const source = readFileSync(new URL("../lib/intelligence.ts", import.meta.url), "utf8");
   assert.ok(source.includes("'(^|[^A-Z0-9])(NCT[[:space:]:-]?[0-9]{8})([^A-Z0-9]|$)'"));
 });
+
+test("requires a canonical NCT external_id on the trial record, not only an NCT URL", () => {
+  const patent = { source_type: "patent", summary_en: "Study NCT01234567" };
+  assert.deepEqual(buildExplicitPatentTrialLinks([patent, {
+    source_type: "clinical_trial",
+    external_id: null,
+    original_url: "https://clinicaltrials.gov/study/NCT01234567",
+  }]), []);
+  assert.deepEqual(buildExplicitPatentTrialLinks([patent, {
+    source_type: "clinical_trial",
+    external_id: "trial-NCT01234567",
+    original_url: "https://clinicaltrials.gov/study/NCT01234567",
+  }]), []);
+});
