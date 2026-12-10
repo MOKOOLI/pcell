@@ -2,18 +2,21 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {langs,Lang} from "@/lib/i18n";
 import {getCompetitorLandscape,getIntelOverview,searchIntelligence} from "@/lib/global-intelligence";
+import {getEntityGraphSummary} from "@/lib/intelligence";
+import EntityGraphPanel from "@/components/EntityGraphPanel";
 export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 const types=["all","clinical_trial","journal","patent","company","news"];
 export default async function Intelligence({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{q?:string;type?:string;phase?:string}>}){
  const {lang}=await params;const sp=await searchParams;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const q=(sp.q||"").slice(0,160);const type=types.includes(sp.type||"")?sp.type!:"all";const phase=(sp.phase||"all").slice(0,40);
- const [overview,leaders,results]=await Promise.all([getIntelOverview(),getCompetitorLandscape(),searchIntelligence(q,type,phase)]);
+ const [overview,leaders,results,entityGraph]=await Promise.all([getIntelOverview(),getCompetitorLandscape(),searchIntelligence(q,type,phase),getEntityGraphSummary()]);
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const labels:Record<string,string>=fa?{all:"همه منابع",clinical_trial:"کارآزمایی بالینی",journal:"مقاله علمی",patent:"پتنت",company:"شرکت/محصول",news:"خبر"}:{all:"All sources",clinical_trial:"Clinical trials",journal:"Research papers",patent:"Patents",company:"Company / product",news:"News"};
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / GLOBAL INTELLIGENCE</p><h1>{fa?"جست‌وجو و تحلیل هوشمند جهانی":"Global Cell Therapy Intelligence"}</h1><p className="intel-sub">{fa?"جست‌وجوی یکپارچه در اخبار، مقالات، پتنت‌ها، شرکت‌ها و کارآزمایی‌های ثبت‌شده در PCELL":"Search across indexed news, research, patents, organizations and clinical trials."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/intelligence`}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-stats"><div><span>{fa?"کل رکوردهای ایندکس‌شده":"Indexed records"}</span><strong>{overview.total}</strong></div><div><span>{fa?"کارآزمایی‌ها":"Clinical trials"}</span><strong>{overview.trials}</strong></div><div><span>{fa?"رکوردهای ۳۰ روز اخیر":"Last 30 days"}</span><strong>{overview.recent}</strong></div></section>
+  <EntityGraphPanel rows={entityGraph.rows} available={entityGraph.available} lang={lang as "fa" | "en"} />
   <form className="intel-search" action={`/${lang}/intelligence`} method="get">
    <label>{fa?"جست‌وجوی کلیدواژه":"Search keywords"}<input name="q" defaultValue={q} placeholder={fa?"مثلاً CAR-T، mesenchymal stem cell، نام شرکت یا محصول":"e.g. CAR-T, mesenchymal stem cell, company or product"} /></label>
    <label>{fa?"نوع منبع":"Source type"}<select name="type" defaultValue={type}>{types.map(t=><option key={t} value={t}>{labels[t]}</option>)}</select></label>
