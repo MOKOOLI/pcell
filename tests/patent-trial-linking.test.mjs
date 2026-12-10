@@ -102,3 +102,25 @@ test("requires a canonical NCT external_id on the trial record, not only an NCT 
     original_url: "https://clinicaltrials.gov/study/NCT01234567",
   }]), []);
 });
+
+test("deduplicates duplicate patent and trial rows by their stable identifiers", () => {
+  const trial = {
+    source_type: "clinical_trial",
+    external_id: "NCT01234567",
+    original_url: "https://clinicaltrials.gov/study/NCT01234567",
+  };
+  const patent = {
+    source_type: "patent",
+    external_id: "PAT-42",
+    original_url: "https://patents.example/PAT-42",
+    summary_en: "Explicit reference to NCT01234567",
+  };
+  const duplicateTrial = { ...trial, title_en: "Duplicate imported trial row" };
+  const duplicatePatent = { ...patent, title_en: "Duplicate imported patent row" };
+  const links = buildExplicitPatentTrialLinks([
+    trial, duplicateTrial, patent, duplicatePatent,
+  ]);
+  assert.equal(links.length, 1);
+  assert.equal(links[0].patent_external_id, "PAT-42");
+  assert.equal(links[0].trial_external_id, "NCT01234567");
+});
