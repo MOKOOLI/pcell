@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { CompanyProfile } from "@/lib/intelligence";
+import { companyEvidenceShare } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = { companies: CompanyProfile[]; lang: "fa" | "en" };
 const slug = (name: string) => encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
@@ -22,6 +23,9 @@ export default function CompanyCompare({ companies, lang }: Props) {
       [fa ? "رکوردهای پتنت" : "Patent records", ...chosen.map((company) => company.patents)],
       [fa ? "سیگنال‌های نظارتی" : "Regulatory signals", ...chosen.map((company) => company.regulatory)],
       [fa ? "رکوردهای خبر/شرکت" : "News / company records", ...chosen.map((company) => company.news)],
+      [fa ? "سهم کارآزمایی از کل رکوردها (%)" : "Trial records (% of total)", ...chosen.map((company) => companyEvidenceShare(company.trials, company.total_signals) ?? "")],
+      [fa ? "سهم پتنت از کل رکوردها (%)" : "Patent records (% of total)", ...chosen.map((company) => companyEvidenceShare(company.patents, company.total_signals) ?? "")],
+      [fa ? "سهم نظارتی از کل رکوردها (%)" : "Regulatory records (% of total)", ...chosen.map((company) => companyEvidenceShare(company.regulatory, company.total_signals) ?? "")],
       [fa ? "آخرین فعالیت" : "Latest indexed activity", ...chosen.map((company) => company.latest_at ?? "")],
     ];
     const safeCell = (value: string | number | null) => {
@@ -66,7 +70,7 @@ export default function CompanyCompare({ companies, lang }: Props) {
           <table className="company-compare-table">
             <thead><tr><th>{fa ? "شاخص" : "Metric"}</th>{chosen.map((company) => <th key={company.entity_key || company.company}><Link href={`/${lang}/companies/${slug(company.company)}`}>{company.company}</Link></th>)}</tr></thead>
             <tbody>
-              {metrics.map((metric) => <tr key={metric.key}><th scope="row">{metric.label}</th>{chosen.map((company) => <td key={company.entity_key || company.company}>{number.format(Number(company[metric.key] || 0))}</td>)}</tr>)}
+              {metrics.map((metric) => <tr key={metric.key}><th scope="row">{metric.label}</th>{chosen.map((company) => { const count = Number(company[metric.key] || 0); const share = metric.key === "total_signals" ? null : companyEvidenceShare(count, company.total_signals); return <td key={company.entity_key || company.company}><strong>{number.format(count)}</strong>{share !== null && <small className="company-compare-share">{number.format(share)}% {fa ? "از کل رکوردها" : "of indexed records"}</small>}</td>; })}</tr>)}
               <tr><th scope="row">{fa ? "آخرین فعالیت ثبت‌شده" : "Latest indexed activity"}</th>{chosen.map((company) => <td key={company.entity_key || company.company}>{company.latest_at ? date.format(new Date(company.latest_at)) : fa ? "نامشخص" : "Not available"}</td>)}</tr>
             </tbody>
           </table>
@@ -76,7 +80,7 @@ export default function CompanyCompare({ companies, lang }: Props) {
           <button type="button" className="company-compare-reset" onClick={() => setSelected([])}>{fa ? "پاک‌کردن انتخاب‌ها" : "Clear selection"}</button>
         </div>
       </>}
-      <p className="company-compare-note">{fa ? "این اعداد فقط میزان پوشش رکوردهای نمایه‌شده در PCELL را نشان می‌دهند؛ معادل سهم بازار، ارزش‌گذاری، مالکیت فعلی پتنت، کیفیت شواهد یا برتری علمی/بالینی نیستند. نام متقاضی پتنت نیز به‌تنهایی مالک فعلی را اثبات نمی‌کند." : "These figures describe PCELL’s indexed-record coverage only. They are not market share, valuation, current patent ownership, evidence quality, or scientific/clinical superiority. A patent applicant name alone does not establish current ownership."}</p>
+      <p className="company-compare-note">{fa ? "درصدها سهم هر دسته از کل رکوردهای نمایه‌شده همان شرکت را نشان می‌دهند؛ دسته‌ها ممکن است هم‌پوشانی داشته باشند و جمع آن‌ها الزاماً ۱۰۰٪ نیست. این اعداد فقط میزان پوشش رکوردهای نمایه‌شده در PCELL را نشان می‌دهند؛ معادل سهم بازار، ارزش‌گذاری، مالکیت فعلی پتنت، کیفیت شواهد یا برتری علمی/بالینی نیستند. نام متقاضی پتنت نیز به‌تنهایی مالک فعلی را اثبات نمی‌کند." : "Percentages show each category as a share of that company’s loaded indexed records; categories may overlap and are not mutually exclusive. These figures describe PCELL’s indexed-record coverage only. They are not market share, valuation, current patent ownership, evidence quality, or scientific/clinical superiority. A patent applicant name alone does not establish current ownership."}</p>
     </section>
   );
 }
