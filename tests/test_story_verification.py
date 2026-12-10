@@ -75,6 +75,14 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(evidence["publisher_url"], "https://publisher.example/article")
         self.assertEqual(evidence["url"], "https://news.google.com/rss/articles/example")
 
+    def test_publisher_url_with_credentials_or_mismatched_host_is_ignored(self):
+        credentialed = row("publisher.example", "CAR-T trial update")
+        credentialed["tags"].append("publisher-url:https://user:pass@publisher.example/article")
+        self.assertIsNone(_publisher_url(credentialed))
+        mismatched = row("publisher.example", "CAR-T trial update")
+        mismatched["tags"].append("publisher-url:https://other.example/article")
+        self.assertIsNone(_publisher_url(mismatched))
+
     def test_invalid_or_aggregator_publisher_url_is_ignored(self):
         record = row("publisher.example", "CAR-T trial update")
         record["tags"].append("publisher-url:https://news.google.com/article")
