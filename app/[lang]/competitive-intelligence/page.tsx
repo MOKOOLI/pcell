@@ -5,6 +5,7 @@ import { getPipelineStudies, getRecentTrialChanges, getStoryEvidenceGroups, getE
 import StoryEvidencePanel from "@/components/StoryEvidencePanel";
 import EntityGraphPanel from "@/components/EntityGraphPanel";
 import CompetitorWatchlist from "@/components/CompetitorWatchlist";
+import TherapeuticCompanyMatrix from "@/components/TherapeuticCompanyMatrix";
 import { summarizeTherapyTechnology } from "@/lib/company-intelligence-utils.mjs";
 
 export const dynamic = "force-dynamic";
@@ -250,35 +251,7 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
         : "This view analyzes only the loaded subset of up to 500 trial records, not the entire global market. Explicit tags are separated from text mentions; one record may mention multiple modalities. Counts describe indexed-data coverage, not unique products, market share or clinical validation."}</p>
     </section>
 
-    <section style={{ margin: "18px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.48)" }}>
-      <div className="intel-section-head" style={{ marginBottom: 12 }}>
-        <div><p className="eyebrow">THERAPEUTIC COMPANY MATRIX</p><h2>{fa ? "ماتریس رقابتی شرکت‌ها بر اساس فناوری" : "Therapeutic company matrix"}</h2></div>
-        <span>{fa ? "حداکثر ۳۰ حامی دارای رکورد فناوری صریح" : "Up to 30 sponsors with explicit modality-tagged records"}</span>
-      </div>
-      {technologyMatrix.length === 0 ? <div className="intel-empty">{fa ? "در زیرمجموعه فعلی، رکورد دارای برچسب صریح برای این فناوری‌ها پیدا نشد." : "No explicitly tagged records for these modalities were found in the loaded subset."}</div> : <div className="intel-table-wrap">
-        <table className="intel-table">
-          <thead><tr><th>{fa ? "حامی اصلی ثبت‌شده" : "Recorded lead sponsor"}</th>{matrixTechnologies.map((technology) => <th key={technology}>{technology.toUpperCase()}</th>)}</tr></thead>
-          <tbody>{technologyMatrix.map((row) => <tr key={row.company}>
-            <th scope="row">{row.company}</th>
-            {row.cells.map((cell) => <td key={cell.technology}>
-              {cell.records.length === 0 ? <span style={{ color: "#8199a6" }}>—</span> : <details>
-                <summary style={{ cursor: "pointer", color: "#58e0c2", fontWeight: 700 }}>{nf.format(cell.records.length)}</summary>
-                <div style={{ minWidth: 190, maxWidth: 320, whiteSpace: "normal", padding: "8px 0", display: "grid", gap: 7 }}>
-                  {cell.records.slice(0, 8).map((study) => <div key={study.id}>
-                    <a href={study.original_url} target="_blank" rel="noopener noreferrer" style={{ color: "#dce9ed", fontSize: ".7rem" }}>{study.title_en || study.external_id}</a>
-                    <small style={{ display: "block", color: "#91a8b5" }}>{study.external_id || "Registry ID not reported"} · {study.trial_phase || (fa ? "فاز نامشخص" : "Phase not reported")}</small>
-                  </div>)}
-                  {cell.records.length > 8 && <small style={{ color: "#91a8b5" }}>{fa ? "و " : "and "}{nf.format(cell.records.length - 8)} {fa ? "رکورد دیگر" : "more records"}</small>}
-                </div>
-              </details>}
-            </td>)}
-          </tr>)}</tbody>
-        </table>
-      </div>}
-      <p className="intel-disclaimer">{fa
-        ? "ماتریس فقط برچسب‌های صریح tech: در زیرمجموعه رکوردهای بارگذاری‌شده را می‌شمارد. نام حامی از فیلد Lead Sponsor رجیستری می‌آید و اثبات‌کننده مالکیت محصول یا توسعه‌دهنده فناوری نیست. نبود عدد به معنی نبود فعالیت نیست؛ پوشش جست‌وجو محدود است."
-        : "The matrix counts only explicit tech: tags in the loaded trial subset. Sponsor names come from the registry's Lead Sponsor field and do not establish product ownership or technology development. A blank cell does not mean no activity; search coverage is limited."}</p>
-    </section>
+    <TherapeuticCompanyMatrix rows={technologyMatrix} technologies={matrixTechnologies} lang={fa ? "fa" : "en"} />
 
       <div><p className="eyebrow">INDICATION COMPETITIVE LANDSCAPE</p><h2>{fa ? "نقشه رقابت بر اساس اندیکاسیون" : "Competitive landscape by indication"}</h2></div>
       <span>{fa ? "۲۰ اندیکاسیون پرتکرار در رکوردهای فعلی" : "Top 20 conditions in the indexed subset"}</span>
