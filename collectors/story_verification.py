@@ -64,7 +64,7 @@ def summarize_group(records):
         item = {"title": row.get("title_en"), "url": row.get("original_url"),
                 "source": row.get("source_name"), "publisher_host": host,
                 "evidence_tier": tier,
-                "published_at": row.get("published_at").isoformat() if row.get("published_at") else None}
+                "published_at": (row.get("published_at").isoformat() if hasattr(row.get("published_at"), "isoformat") else str(row.get("published_at"))) if row.get("published_at") else None}
         publishers.setdefault(host, item)
     values = list(publishers.values())
     primary = sum(x["evidence_tier"] == "primary" for x in values)
