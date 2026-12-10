@@ -71,9 +71,8 @@ def summarize_group(records):
     research = sum(x["evidence_tier"] == "research" for x in values)
     secondary = sum(x["evidence_tier"] == "secondary" for x in values)
     distinct = len(values)
-    if distinct >= 2 and (primary >= 1 or research >= 1 or secondary >= 2):
-        status = "corroborated"
-    elif distinct >= 2:
+    if distinct >= 2:
+        # Distinct publisher domains do not prove independent reporting or truth.
         status = "multi-source-unverified"
     elif distinct == 1:
         status = "single-source"
