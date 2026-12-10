@@ -102,7 +102,7 @@ def parse_records(payload):
         if filing_date:
             identifiers.append(f"Filing date: {filing_date}")
 
-        tags = ["uspto", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(title)]
+        tags = ["uspto", "patent", "cell-gene-therapy", "evidence-tier:primary", "index-host:api.uspto.gov", *_modality_tags(title)]
         items.append({
             "title_en": title,
             "summary_en": "USPTO Open Data Portal application record. " + ". ".join(identifiers) + ".",
