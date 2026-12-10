@@ -13,6 +13,7 @@ class UsptoPatentParserTests(unittest.TestCase):
                     "publicationNumber": "20240123456",
                     "patentNumber": "12345678",
                     "filingDate": "2023-04-12",
+                    "grantDate": "2025-02-18",
                     "firstApplicantName": "Example Therapeutics Inc.",
                 },
             }]
@@ -23,6 +24,7 @@ class UsptoPatentParserTests(unittest.TestCase):
         self.assertEqual(item["patent_publication_number"], "20240123456")
         self.assertEqual(item["patent_number"], "12345678")
         self.assertEqual(item["patent_filing_date"], "2023-04-12")
+        self.assertEqual(item["patent_grant_date"], "2025-02-18")
         self.assertIsNone(item["published_at"])
         self.assertEqual(item["original_url"], "https://patentcenter.uspto.gov/applications/17987654")
         self.assertIn("tech:CAR-T", item["tags"])
