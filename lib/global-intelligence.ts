@@ -214,3 +214,31 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
   return empty;
  }
 }
+
+
+export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
+ const allowed = new Set(["financing","partnership","merger_acquisition","regulatory","clinical_milestone","manufacturing","patent"]);
+ if (!allowed.has(eventKey)) return [];
+ const explicitEventTag = ({
+  regulatory: "event:regulatory-decision",
+  clinical_milestone: "event:clinical-readout",
+  manufacturing: "event:manufacturing",
+  patent: "event:patent",
+ } as Record<string,string>)[eventKey] || null;
+ try {
+  const rows = await sql()`
+   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags
+   FROM news_items n
+   WHERE n.status='published'
+    AND (
+     ('event-type:' || ${eventKey}) = ANY(COALESCE(n.tags, ARRAY[]::text[]))
+     OR (${explicitEventTag} IS NOT NULL AND ${explicitEventTag} = ANY(COALESCE(n.tags, ARRAY[]::text[])))
+    )
+   ORDER BY n.published_at DESC NULLS LAST
+   LIMIT 50
+  `;
+  return rows as IntelResult[];
+ } catch {
+  return [];
+ }
+}
