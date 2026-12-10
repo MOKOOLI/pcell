@@ -37,6 +37,7 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         item = items[0]
         self.assertEqual(item["patent_publication_number"], "1234567")
+        self.assertEqual(item["publication_country"], "EP")
         self.assertIsNone(item["patent_number"])
         self.assertEqual(item["patent_publication_date"], "2024-01-17")
         self.assertEqual(item["published_at"], "2024-01-17")
