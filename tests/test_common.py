@@ -1,6 +1,6 @@
 import unittest
 
-from collectors.common import canonicalize_url, find_duplicate_story_candidates
+from collectors.common import canonicalize_url, find_duplicate_story_candidates, _conflict_update_assignments
 
 
 class CanonicalizeUrlTests(unittest.TestCase):
@@ -20,6 +20,14 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertEqual(source_evidence_tier("ftp://clinicaltrials.gov/study/NCT00000000"), "unknown")
         self.assertEqual(source_evidence_tier("https://fda.gov@evil.example/story"), "unknown")
         self.assertEqual(source_evidence_tier("https://fda.gov:invalid/story"), "unknown")
+
+    def test_upsert_preserves_existing_values_when_incoming_fields_are_blank(self):
+        assignments = _conflict_update_assignments()
+        self.assertIn("title_en=COALESCE(NULLIF(EXCLUDED.title_en, ''), news_items.title_en)", assignments)
+        self.assertIn("summary_en=COALESCE(NULLIF(EXCLUDED.summary_en, ''), news_items.summary_en)", assignments)
+        self.assertIn("published_at=COALESCE(EXCLUDED.published_at, news_items.published_at)", assignments)
+        self.assertIn("THEN EXCLUDED.conditions ELSE news_items.conditions END", assignments)
+        self.assertIn("COALESCE(news_items.tags, ARRAY[]::text[]) || COALESCE(EXCLUDED.tags, ARRAY[]::text[])", assignments)
 
     def test_removes_tracking_parameters_and_fragment(self):
         self.assertEqual(
