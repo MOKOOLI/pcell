@@ -1,6 +1,7 @@
 """Cross-source evidence grouping and conservative narrative divergence flags."""
 import json
 import re
+from urllib.parse import urlsplit
 try:
     from .common import conn, find_duplicate_story_candidates
 except ImportError:
@@ -17,6 +18,19 @@ RULES = [
      r"\bno (?:new )?safety signals?\b|\bno evidence of (?:increased )?toxicity\b",
      r"\b(?:serious|new|significant) safety signal\b|\bunexpected serious toxicity\b"),
 ]
+
+
+def _publisher_url(row):
+    """Return a validated direct publisher URL stored in source tags, if available."""
+    tags = row.get("tags") or []
+    raw = next((x.split(":", 1)[1] for x in tags if x.startswith("publisher-url:")), "")
+    try:
+        parsed = urlsplit(raw)
+        if parsed.scheme in ("http", "https") and parsed.hostname and parsed.hostname.lower() != "news.google.com":
+            return raw
+    except ValueError:
+        pass
+    return None
 
 
 def _source(row):
@@ -38,7 +52,7 @@ def detect_potential_conflicts(records):
             pos, neg = bool(re.search(positive, text, re.I)), bool(re.search(negative, text, re.I))
             if pos != neg:
                 seen.append({"type": code, "label": label, "side": "positive" if pos else "negative",
-                             "host": host, "title": row.get("title_en"), "url": row.get("original_url")})
+                             "host": host, "title": row.get("title_en"), "url": row.get("original_url"), "publisher_url": _publisher_url(row)})
     conflicts = []
     for code, label, _, _ in RULES:
         pos = {x["host"]: x for x in seen if x["type"] == code and x["side"] == "positive"}
@@ -87,7 +101,7 @@ def summarize_group(records):
         if host in ("", "unknown", "news.google.com"):
             continue
         item = {"title": row.get("title_en"), "url": row.get("original_url"),
-                "source": row.get("source_name"), "publisher_host": host,
+                "publisher_url": _publisher_url(row), "source": row.get("source_name"), "publisher_host": host,
                 "evidence_tier": tier,
                 "published_at": (row.get("published_at").isoformat() if hasattr(row.get("published_at"), "isoformat") else str(row.get("published_at"))) if row.get("published_at") else None}
         publishers.setdefault(host, item)
