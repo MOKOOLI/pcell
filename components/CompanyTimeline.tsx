@@ -107,7 +107,8 @@ export default function CompanyTimeline({ signals, lang }: Props) {
                 <a href={item.original_url} target="_blank" rel="noopener noreferrer">{fa ? "بازکردن رکورد منبع" : "Open source record"} ↗</a>
               </article>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
       {undated.length > 0 && <p className="intel-disclaimer">
