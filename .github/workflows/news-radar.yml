@@ -6,7 +6,7 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
 concurrency:
-  group: pcell-global-news-radar
+  group: pcell-preview-database-collector
   cancel-in-progress: false
 permissions:
   contents: read
