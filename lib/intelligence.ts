@@ -359,6 +359,7 @@ export type PatentTrialEvidenceLink = {
   trial_status: string | null;
   trial_phase: string | null;
   evidence_value: string;
+  evidence_field: string;
 };
 
 export type PatentTrialEvidenceFeed = {
@@ -374,27 +375,36 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
   try {
     const rows = await sql()`
       WITH patent_references AS (
-        SELECT DISTINCT
+        SELECT
           p.id AS patent_id,
           p.title_en AS patent_title,
           p.original_url AS patent_url,
           p.source_name AS patent_source,
           p.external_id AS patent_external_id,
-          regexp_replace(match.parts[1], '[^A-Z0-9]', '', 'g') AS nct_id
+          regexp_replace(m.parts[2], '[^A-Z0-9]', '', 'g') AS nct_id,
+          string_agg(DISTINCT evidence.field_name, ', ' ORDER BY evidence.field_name) AS evidence_field
         FROM news_items p
+        CROSS JOIN LATERAL (
+          VALUES
+            ('title_en', p.title_en),
+            ('summary_en', p.summary_en),
+            ('original_url', p.original_url),
+            ('external_id', p.external_id)
+        ) AS evidence(field_name, field_value)
         CROSS JOIN LATERAL regexp_matches(
-          upper(concat_ws(' ', p.title_en, p.summary_en, p.original_url, p.external_id)),
-          '(NCT[[:space:]-:]?[0-9]{8})',
+          upper(coalesce(evidence.field_value, '')),
+          '(^|[^A-Z0-9])(NCT[[:space:]-:]?[0-9]{8})([^0-9]|$)',
           'g'
-        ) AS match(parts)
+        ) AS m(parts)
         WHERE p.status='published' AND p.source_type='patent'
+        GROUP BY p.id, p.title_en, p.original_url, p.source_name, p.external_id, m.parts[2]
       )
       SELECT
         p.patent_id, p.patent_title, p.patent_url, p.patent_source,
         p.patent_external_id,
         t.id AS trial_id, t.title_en AS trial_title, t.original_url AS trial_url,
         t.external_id AS trial_external_id, t.trial_status, t.trial_phase,
-        p.nct_id AS evidence_value
+        p.nct_id AS evidence_value, p.evidence_field
       FROM patent_references p
       JOIN news_items t
         ON t.source_type='clinical_trial'
