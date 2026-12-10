@@ -5,6 +5,7 @@ numbers and publication/grant numbers are kept distinct; application numbers
 are never fabricated into publication-number URLs.
 """
 import os
+import re
 from datetime import date
 import requests
 
@@ -35,8 +36,11 @@ def _iso_date(value):
     """Return a valid ISO calendar date, otherwise None."""
     if not value:
         return None
+    normalized = str(value).strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", normalized):
+        return None
     try:
-        return date.fromisoformat(str(value).strip()).isoformat()
+        return date.fromisoformat(normalized).isoformat()
     except (TypeError, ValueError):
         return None
 
