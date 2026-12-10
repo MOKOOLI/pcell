@@ -92,7 +92,7 @@ def run():
             "title_en": product, "summary_en": summary, "original_url": product_url,
             "source_name": "US FDA – CBER", "source_type": "company",
             "company": manufacturer,
-            "tags": ["regulatory", "fda", "licensed-product", "cell-gene-therapy"],
+            "tags": ["regulatory", "fda", "licensed-product", "cell-gene-therapy", "evidence-tier:primary", "index-host:fda.gov"],
         })
     inserted = save(items)
     print(f"FDA CBER: {inserted} licensed product records inserted from {len(items)} parsed rows")
