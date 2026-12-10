@@ -8,6 +8,7 @@ const sql = () => {
 export type CompanyProfile = {
   company: string; entity_key: string | null; total_signals: number; trials: number; patents: number; regulatory: number;
   news: number; latest_at: string | null; latest_title: string | null;
+  source_attributed_signals?: number; dated_signals?: number; source_category_count?: number;
 };
 export type PipelineStudy = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
@@ -39,7 +40,10 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news'))::int AS news,
         MAX(ni.published_at) AS latest_at,
         (ARRAY_AGG(ni.title_en ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC)
-          FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title
+          FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title,
+        COUNT(DISTINCT ni.id) FILTER (WHERE NULLIF(BTRIM(ni.source_name), '') IS NOT NULL)::int AS source_attributed_signals,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.published_at IS NOT NULL)::int AS dated_signals,
+        COUNT(DISTINCT ni.source_type) FILTER (WHERE ni.source_type IS NOT NULL)::int AS source_category_count
       FROM intelligence_entities e
       JOIN story_entity_links l ON l.entity_key=e.entity_key
       JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
@@ -61,7 +65,10 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
         COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
         MAX(published_at) AS latest_at,
-        (ARRAY_AGG(title_en ORDER BY published_at DESC NULLS LAST))[1] AS latest_title
+        (ARRAY_AGG(title_en ORDER BY published_at DESC NULLS LAST))[1] AS latest_title,
+        COUNT(*) FILTER (WHERE NULLIF(BTRIM(source_name), '') IS NOT NULL)::int AS source_attributed_signals,
+        COUNT(*) FILTER (WHERE published_at IS NOT NULL)::int AS dated_signals,
+        COUNT(DISTINCT source_type) FILTER (WHERE source_type IS NOT NULL)::int AS source_category_count
       FROM news_items
       WHERE status='published' AND company IS NOT NULL AND btrim(company) <> ''
       GROUP BY company ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST LIMIT 100
