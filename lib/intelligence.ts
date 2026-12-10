@@ -455,7 +455,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
         WHERE p.status='published' AND p.source_type='patent'
         GROUP BY p.id, p.title_en, p.original_url, p.source_name, p.external_id, m.parts[2]
       )
-      SELECT
+      SELECT DISTINCT ON (p.patent_id, p.nct_id)
         p.patent_id, p.patent_title, p.patent_url, p.patent_source,
         p.patent_external_id,
         t.id AS trial_id, t.title_en AS trial_title, t.original_url AS trial_url,
@@ -466,7 +466,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
         ON t.source_type='clinical_trial'
        AND t.status='published'
        AND upper(t.external_id)=p.nct_id
-      ORDER BY t.published_at DESC NULLS LAST, p.patent_title ASC
+      ORDER BY p.patent_id, p.nct_id, t.published_at DESC NULLS LAST, t.id DESC
       LIMIT 200
     `;
     return { links: rows as PatentTrialEvidenceLink[], available: true };
