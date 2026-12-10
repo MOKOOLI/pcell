@@ -81,10 +81,13 @@ def collect_feed(source, query, domain, session=feedparser):
                     and not parsed_publisher_url.password
                     and parsed_publisher_url.hostname.lower() != "news.google.com"
                 )
+                parsed_publisher_url.port  # Reject malformed and out-of-range ports.
             except ValueError:
                 valid_publisher_url = False
             if valid_publisher_url:
                 tags.append("publisher-url:" + normalized_publisher_url)
+                # Google News supplies this attribution metadata; it is not independent verification.
+                tags.append("publisher-attribution:google-news-metadata")
         candidate_tag = story_candidate_tag(title)
         if candidate_tag:
             tags.append(candidate_tag)
