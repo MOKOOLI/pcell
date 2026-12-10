@@ -308,12 +308,15 @@ export type StoryEvidenceGroup = {
   evidence: StoryEvidence[];
   conflict_flags: Array<{
     type: string;
-    label: string;
+    label?: string;
     interpretation: string;
-    side_a: string;
-    side_b: string;
-    source_a: { host: string; title: string | null; url: string | null };
-    source_b: { host: string; title: string | null; url: string | null };
+    side_a?: string;
+    side_b?: string;
+    hosts?: string[];
+    sources?: Array<{ host: string; title: string | null; url: string | null }>;
+    source_a?: { host: string; title: string | null; url: string | null };
+    source_b?: { host: string; title: string | null; url: string | null };
+
   }>;
   refreshed_at: string;
 };
