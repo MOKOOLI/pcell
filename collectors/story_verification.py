@@ -21,7 +21,7 @@ RULES = [
 
 
 def _publisher_url(row):
-    """Return a validated direct publisher URL stored in source tags, if available."""
+    """Return a validated publisher website URL stored in source tags, if available."""
     tags = row.get("tags") or []
     raw = next((x.split(":", 1)[1] for x in tags if x.startswith("publisher-url:")), "")
     expected_host = next((x.split(":", 1)[1].lower().removeprefix("www.") for x in tags if x.startswith("publisher-host:")), "")
