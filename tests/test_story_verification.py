@@ -66,13 +66,13 @@ class StoryVerificationTests(unittest.TestCase):
                    row("news.google.com", "CAR-T trial update", "Short text")]
         self.assertEqual(detect_possible_syndication(records), [])
 
-    def test_direct_publisher_url_is_exposed_separately_from_discovery_url(self):
+    def test_publisher_website_is_exposed_separately_from_article_discovery_url(self):
         record = row("publisher.example", "CAR-T trial update")
         record["original_url"] = "https://news.google.com/rss/articles/example"
         record["tags"].append("publisher-url:https://publisher.example/article")
         self.assertEqual(_publisher_url(record), "https://publisher.example/article")
         evidence = summarize_group([record])["evidence"][0]
-        self.assertEqual(evidence["publisher_url"], "https://publisher.example/article")
+        self.assertEqual(evidence["publisher_url"], "https://publisher.example/article")  # publisher website URL
         self.assertEqual(evidence["url"], "https://news.google.com/rss/articles/example")
 
     def test_publisher_url_with_credentials_or_mismatched_host_is_ignored(self):
