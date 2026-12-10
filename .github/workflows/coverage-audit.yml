@@ -29,6 +29,18 @@ jobs:
             echo "PCELL_PREVIEW_DATABASE_URL is required; refusing to run against any fallback database."
             exit 1
           fi
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+
+          expected_host = "ep-withered-frog-bdt61ubq.c-8.us-east-2.aws.neon.tech"
+          actual_host = urlparse(os.environ["PCELL_PREVIEW_DATABASE_URL"]).hostname
+          if actual_host != expected_host:
+              raise SystemExit(
+                  "Preview database URL does not match the approved Preview endpoint; refusing to run."
+              )
+          print("Preview database endpoint host verified.")
+          PY
       - name: Run read-only coverage audit
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
