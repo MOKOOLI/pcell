@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getCompanyProfiles, getCompanySignals, getCompanyTrialStudies } from "@/lib/intelligence";
+import { getCompanyProfiles, getCompanySignals, getCompanyTrialStudies, getCompanyTrialChanges } from "@/lib/intelligence";
 import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
 import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
 import CompanyInterventionLandscape from "@/components/CompanyInterventionLandscape";
 import CompanyTimeline from "@/components/CompanyTimeline";
+import CompanyChangeFeed from "@/components/CompanyChangeFeed";
 
 export const revalidate = 600;
 
@@ -29,9 +30,10 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const companies=await getCompanyProfiles();
  const company=companies.find(c=>c.company.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
- const [signals, pipelineTrials]=await Promise.all([
+ const [signals, pipelineTrials, trialChanges]=await Promise.all([
   getCompanySignals(company.company, company.entity_key),
   getCompanyTrialStudies(company.company, company.entity_key),
+  getCompanyTrialChanges(company.company, company.entity_key),
  ]);
  const sourceTypes=[...new Set(signals.map(s=>s.source_type).filter((v):v is string=>Boolean(v)))];
  const verifiedSourceCount=signals.filter(s=>Boolean(s.source_name)).length;
@@ -56,6 +58,8 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
   <CompanyInterventionLandscape trials={pipelineTrials} lang={lang as "fa" | "en"} />
 
   <CompanyTimeline signals={signals} lang={lang as "fa" | "en"} />
+
+  <CompanyChangeFeed events={trialChanges.events} available={trialChanges.available} lang={lang as "fa" | "en"} />
 
   <CompanyDossier company={company} signals={signals} trials={pipelineTrials} lang={lang as "fa" | "en"} />
 
