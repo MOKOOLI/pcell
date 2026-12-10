@@ -35,6 +35,25 @@ export default function CompanyTimeline({ signals, lang }: Props) {
   const sourceNamed = signals.filter((item) => Boolean(item.source_name?.trim())).length;
   const sourceLinked = signals.filter((item) => Boolean(item.original_url?.trim())).length;
   const latest = dated[0]?.published_at;
+  const coverage = {
+    publicationDate: dated.length,
+    namedSource: sourceNamed,
+    sourceUrl: sourceLinked,
+    sourceType: signals.filter((item) => Boolean(item.source_type?.trim())).length,
+    summary: signals.filter((item) => Boolean(item.summary_en?.trim())).length,
+    knownEvidenceTier: signals.filter((item) => classifyCompanyMilestone(item).evidenceTier !== "unknown").length,
+    explicitEventTag: signals.filter((item) => classifyCompanyMilestone(item).explicitEventTag).length,
+  };
+  const coverageMetrics: [string, number][] = [
+    [fa ? "تاریخ انتشار معتبر" : "Valid publication date", coverage.publicationDate],
+    [fa ? "نام ناشر/منبع" : "Named publisher/source", coverage.namedSource],
+    [fa ? "پیوند به رکورد منبع" : "Source record URL", coverage.sourceUrl],
+    [fa ? "نوع رکورد" : "Record type", coverage.sourceType],
+    [fa ? "خلاصه قابل نمایش" : "Readable summary", coverage.summary],
+    [fa ? "رده‌بندی منشأ شواهد" : "Evidence-tier metadata", coverage.knownEvidenceTier],
+    [fa ? "برچسب صریح رویداد" : "Explicit event tag", coverage.explicitEventTag],
+  ];
+  const coveragePercent = (count: number) => signals.length ? Math.round((count / signals.length) * 100) : 0;
   const milestoneCounts = signals.reduce<Record<string, number>>((counts, item) => {
     const milestone = classifyCompanyMilestone(item);
     counts[milestone.status] = (counts[milestone.status] || 0) + 1;
@@ -91,6 +110,34 @@ export default function CompanyTimeline({ signals, lang }: Props) {
           <strong>{number.format(sourceLinked)} / {number.format(signals.length)}</strong>
         </div>
       </div>
+      <section className="intel-record" aria-label={fa ? "پروفایل پوشش اطلاعات شرکت" : "Company intelligence coverage profile"} style={{ margin: "16px 0", padding: 16 }}>
+        <div className="intel-section-head">
+          <div><p className="eyebrow">INTELLIGENCE COVERAGE PROFILE</p><h3>{fa ? "پروفایل پوشش اطلاعاتی" : "Intelligence coverage profile"}</h3></div>
+          <strong>{number.format(signals.length)} {fa ? "رکورد بررسی‌شده" : "records assessed"}</strong>
+        </div>
+        <p className="intel-disclaimer">
+          {fa
+            ? "این نمایه کامل‌بودن فیلدهای اطلاعاتی را در رکوردهای بارگذاری‌شده می‌سنجد؛ امتیاز کیفیت علمی، اعتبار منبع، عملکرد شرکت یا جامعیت پوشش جهانی نیست."
+            : "This profile measures field completeness in the loaded records; it is not a score of scientific quality, source validity, company performance or global coverage."}
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 14 }}>
+          {coverageMetrics.map(([label, count]) => (
+            <div key={label} style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: ".76rem", color: "#b8d2d7" }}>
+                <span>{label}</span><strong>{number.format(count)} / {number.format(signals.length)} · {number.format(coveragePercent(count))}%</strong>
+              </div>
+              <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={coveragePercent(count)} style={{ height: 6, borderRadius: 99, background: "rgba(120,170,190,.16)", overflow: "hidden", marginTop: 7 }}>
+                <div style={{ width: coveragePercent(count) + "%", height: "100%", borderRadius: 99, background: "#65c8b7" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="intel-disclaimer" style={{ marginTop: 14 }}>
+          {fa
+            ? "نبود برچسب رویداد یا رده منبع به معنی نبود فعالیت واقعی شرکت نیست؛ ممکن است داده هنوز گردآوری یا طبقه‌بندی نشده باشد."
+            : "Missing event tags or source-tier metadata do not mean the company had no real-world activity; records may not yet have been collected or classified."}
+        </p>
+      </section>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 7, margin: "12px 0 18px" }} aria-label={fa ? "ترکیب انواع رکورد" : "Record type composition"}>
         {typeCounts.map(([type, count]) => (
           <span key={type} style={{ border: "1px solid rgba(120,170,190,.2)", borderRadius: 999, padding: "5px 10px", color: "#b8d2d7", fontSize: ".7rem" }}>
