@@ -170,10 +170,16 @@ test("prioritizes registry status and results-availability changes for prompt re
   assert.match(result.caveat, /not a clinical-impact/);
 });
 
-test("flags phase, sponsor, enrollment and completion changes for review", () => {
-  const result = classifyTrialChangeEvent({ change_type: "phase, sponsor, enrollment_count, completion_date" });
+test("prioritizes sponsor changes alongside status and newly available results", () => {
+  const result = classifyTrialChangeEvent({ change_type: "phase, sponsor, status, results_available" });
+  assert.equal(result.attention, "high");
+  assert.deepEqual(result.attentionFields, ["sponsor", "status", "results_available"]);
+});
+
+test("keeps phase, enrollment and completion changes in the review queue", () => {
+  const result = classifyTrialChangeEvent({ change_type: "phase, enrollment_count, completion_date" });
   assert.equal(result.attention, "review");
-  assert.equal(result.attentionFields.length, 4);
+  assert.equal(result.attentionFields.length, 3);
 });
 
 test("keeps other field changes routine and handles unknown fields conservatively", () => {
