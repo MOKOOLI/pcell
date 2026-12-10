@@ -2,7 +2,7 @@ name: Collect
 on:
   workflow_dispatch:
 concurrency:
-  group: pcell-preview-collector-${{ github.ref }}
+  group: pcell-preview-database-collector
   cancel-in-progress: false
 permissions:
   contents: read
