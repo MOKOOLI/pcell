@@ -33,7 +33,12 @@ Bilingual intelligence platform for cell-therapy research, clinical trials, regu
 - Machine translations should be checked against original sources before scientific use.
 
 ## Scheduled collection
-The GitHub Actions collector workflow is configured for six-hour intervals and manual dispatch. GitHub scheduled workflows run only from the repository's default branch; this schedule will therefore become active after the workflow is merged into `main`. The workflow intentionally reads only the repository secret `PCELL_PREVIEW_DATABASE_URL` and fails closed when it is missing, so automated collection writes to the isolated Neon Preview database rather than Production. Configure that secret in GitHub Actions settings before enabling the workflow. A successful run is visible in `collector_runs`; schedule configuration alone does not guarantee every future run will succeed.
+- **Global News Radar** is configured to run daily at 03:17 UTC (`17 3 * * *`). GitHub scheduled workflows run from the repository's default branch. The job is gated by the repository variable `PCELL_PREVIEW_DB_ISOLATED == 'true'` and reads only the `PCELL_PREVIEW_DATABASE_URL` secret; it refuses to proceed when the Preview database configuration is missing.
+- **General collector workflow** (`.github/workflows/collect.yml`) supports manual dispatch only; it has no six-hour schedule.
+- **Read-only coverage audit** (`.github/workflows/coverage-audit.yml`) also supports manual dispatch only and verifies the approved Preview endpoint before running.
+- These safeguards are intended to prevent accidental Production writes. A configured schedule does not guarantee that a future run will succeed, and no collection is represented as active unless the required isolation variable and secret are configured.
+
+For local collection, set `DATABASE_URL` to the intended database connection string in your local environment.
 
 For local collection, set `DATABASE_URL` to the intended database connection string in your local environment.
 
