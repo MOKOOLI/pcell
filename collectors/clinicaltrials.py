@@ -1,7 +1,7 @@
 """ClinicalTrials.gov API v2 collector with structured trial metadata."""
 import time
 import requests
-from common import save, clean
+from common import save, clean, source_evidence_tier, source_host_tag
 from taxonomy import classify
 from provider_health import record_provider_run
 
@@ -139,12 +139,15 @@ def run():
         # a cell-therapy-related concept before indexing the record.
         if not signal["relevant"]:
             continue
+        trial_url = f"https://clinicaltrials.gov/study/{nct}"
         tags = ["clinical-trial", "cell-therapy"] + conditions[:8]
+        tags += ["evidence-tier:" + source_evidence_tier(trial_url, "clinical_trial", "ClinicalTrials.gov")]
+        tags.append(source_host_tag(trial_url))
         tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
         tags += [signal["importance"]]
         items.append({
             "title_en": title, "summary_en": summary,
-            "original_url": f"https://clinicaltrials.gov/study/{nct}",
+            "original_url": trial_url,
             "source_name": "ClinicalTrials.gov", "source_type": "clinical_trial",
             "published_at": updated, "tags": tags, "trial_phase": phase,
             "company": lead, "external_id": nct, "trial_status": overall,
