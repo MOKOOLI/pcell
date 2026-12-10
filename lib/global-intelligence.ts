@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
-export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[]};
+export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
 export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
@@ -227,7 +227,7 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
  } as Record<string,string>)[eventKey] || null;
  try {
   const rows = await sql()`
-   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags
+   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,source_confidence
    FROM news_items n
    WHERE n.status='published'
     AND (
