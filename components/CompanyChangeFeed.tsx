@@ -1,4 +1,5 @@
 import type { CompanyTrialChangeEvent } from "@/lib/intelligence";
+import { classifyTrialChangeEvent } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = {
   events: CompanyTrialChangeEvent[];
@@ -47,20 +48,31 @@ export default function CompanyChangeFeed({ events, available, lang }: Props) {
           ? "این موارد از مقایسه نسخه‌های متوالی رکوردهای ClinicalTrials.gov توسط پایشگر ثبت شده‌اند؛ زمان تشخیص، زمان مشاهده تغییر در پایگاه است و لزوماً زمان وقوع تغییر نیست."
           : "These events are recorded by comparing successive ClinicalTrials.gov snapshots. Detection time is when the monitor observed the change, not necessarily when the change occurred."}
       </p>
+      <p className="intel-disclaimer">{fa ? "اولویت‌بندی فقط برای مرتب‌سازی صف بررسی بر اساس نوع فیلد تغییرکرده است و ارزیابی اثر بالینی، ایمنی، اثربخشی یا توصیه سرمایه‌گذاری نیست." : "Priority is only a review-queue aid based on changed field types; it is not an assessment of clinical impact, safety, efficacy, or investment merit."}</p>
       {!available ? (
         <div className="intel-empty">{fa ? "تاریخچه تغییرات در حال حاضر در دسترس نیست؛ ممکن است جدول پایش هنوز آماده یا قابل دسترسی نباشد." : "Change history is currently unavailable; the monitoring table may not yet be available."}</div>
       ) : events.length === 0 ? (
         <div className="intel-empty">{fa ? "برای کارآزمایی‌های پیوندخورده با این شرکت، تغییر ثبت‌شده‌ای در تاریخچه موجود نیست. این به معنی نبود تغییر در دنیای واقعی نیست." : "No recorded changes are available for this company's linked trials. This does not mean no real-world changes occurred."}</div>
       ) : (
         <ol style={{ listStyle: "none", padding: 0, margin: "16px 0", display: "grid", gap: 12 }}>
-          {events.map((event) => {
-            const fields = event.change_type.split(",").map((field) => field.trim()).filter(Boolean);
+          {[...events].sort((a, b) => {
+            const rank = { high: 0, review: 1, routine: 2 };
+            return rank[classifyTrialChangeEvent(a).attention] - rank[classifyTrialChangeEvent(b).attention]
+              || new Date(b.detected_at).getTime() - new Date(a.detected_at).getTime();
+          }).map((event) => {
+            const classification = classifyTrialChangeEvent(event);
+            const fields = classification.fields;
             return (
               <li key={event.id} className="intel-record">
                 <div className="intel-record-meta">
                   <span>{event.nct_id}</span>
                   <time dateTime={event.detected_at}>{date.format(new Date(event.detected_at))}</time>
                 </div>
+                <p style={{ margin: "8px 0", fontSize: ".78rem", fontWeight: 700, color: classification.attention === "high" ? "#f0c27b" : classification.attention === "review" ? "#9fd4cf" : "#91a8b5" }}>
+                  {fa
+                    ? classification.attention === "high" ? "نیازمند بررسی سریع" : classification.attention === "review" ? "قابل بررسی" : "تغییر فراداده‌ای معمول"
+                    : classification.label}
+                </p>
                 <h3><a href={event.source_url} target="_blank" rel="noopener noreferrer">{event.title}</a></h3>
                 {fields.map((field) => (
                   <div key={field} style={{ borderTop: "1px solid rgba(120,170,190,.14)", paddingTop: 9, marginTop: 9 }}>
