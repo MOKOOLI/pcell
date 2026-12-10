@@ -1,11 +1,18 @@
-"""Global Cell Therapy News Radar: institutions, regulators and developers."""
-import feedparser
-import time
+"""Global Cell Therapy News Radar: source-transparent discovery candidates.
+
+Google News is a discovery aggregator, not the originating regulator or institution.
+Publisher attribution is preserved separately and all records remain unverified leads.
+"""
 from datetime import datetime
+from urllib.parse import quote_plus
+
+import feedparser
+
 from common import save, clean, story_candidate_tag, source_evidence_tier, source_host_tag
 from taxonomy import classify, classify_events
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
+WINDOW = "when:14d"
 QUERIES = [
     ("FDA CBER", '"FDA CBER" cell therapy OR gene therapy', "regulatory"),
     ("EMA", '"European Medicines Agency" ATMP OR cell therapy', "regulatory"),
@@ -28,54 +35,76 @@ QUERIES = [
     ("Investment and M&A leads", '("cell therapy" OR CAR-T OR "stem cell") (funding OR financing OR investment OR acquisition OR merger OR partnership)', "investment"),
 ]
 
+
+def collect_feed(source, query, domain, session=feedparser):
+    """Fetch one Google News discovery query and preserve actual publisher provenance."""
+    url = GN + quote_plus(f"({query}) {WINDOW}")
+    feed = session.parse(url)
+    batch = []
+    for entry in feed.entries[:35]:
+        title = clean(entry.get("title"))
+        summary = clean(entry.get("summary"))
+        link = entry.get("link")
+        if not title or not link:
+            continue
+        signal = classify(title + " " + summary)
+        if not signal["relevant"]:
+            continue
+        published = entry.get("published_parsed") or entry.get("updated_parsed")
+        try:
+            published_at = datetime(*published[:6]) if published else None
+        except (TypeError, ValueError):
+            published_at = None
+        event = classify_events(title + " " + summary)
+        publisher = entry.get("source") or {}
+        publisher_name = clean(publisher.get("title")) or f"Google News discovery ({source} query)"
+        publisher_url = publisher.get("href") or link
+        tags = [
+            "global-radar",
+            "discovery-source:google-news",
+            "discovery-topic:" + domain,
+            "discovery-query:" + source.lower().replace(" ", "-"),
+            signal["importance"],
+            "evidence-tier:" + source_evidence_tier(publisher_url, "news", publisher_name),
+            source_host_tag(publisher_url),
+        ]
+        candidate_tag = story_candidate_tag(title)
+        if candidate_tag:
+            tags.append(candidate_tag)
+        tags += ["event:" + name for name in event["event_types"]]
+        if event["breaking_candidate"]:
+            tags.append("breaking-candidate")
+        if domain == "investment":
+            tags.append("investment-lead")
+        tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
+        batch.append({
+            "title_en": title,
+            "summary_en": summary[:1500],
+            "original_url": link,
+            "source_name": publisher_name,
+            "source_type": "news",
+            "published_at": published_at,
+            "tags": tags,
+            "source_confidence": "discovery_lead",
+        })
+    return batch
+
+
 def run():
     inserted = 0
     failed = 0
     for source, query, domain in QUERIES:
         try:
-            url = GN + query.replace(" ", "%20")
-            feed = feedparser.parse(url)
-            batch = []
-            for entry in feed.entries[:35]:
-                title = clean(entry.get("title"))
-                summary = clean(entry.get("summary"))
-                link = entry.get("link")
-                if not title or not link:
-                    continue
-                signal = classify(title + " " + summary)
-                if not signal["relevant"]:
-                    continue
-                published = entry.get("published_parsed") or entry.get("updated_parsed")
-                published_at = datetime.fromtimestamp(time.mktime(published)) if published else None
-                event = classify_events(title + " " + summary)
-                tags = ["global-radar", domain, signal["importance"]]
-                candidate_tag = story_candidate_tag(title)
-                if candidate_tag:
-                    tags.append(candidate_tag)
-                publisher_url = (entry.get("source") or {}).get("href") or link
-                tags.append("evidence-tier:" + source_evidence_tier(publisher_url, "news", source))
-                tags.append(source_host_tag(publisher_url))
-                tags += ["event:" + name for name in event["event_types"]]
-                if event["breaking_candidate"]:
-                    tags.append("breaking-candidate")
-                if domain == "investment":
-                    tags.append("investment-lead")
-                tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
-                batch.append({
-                    "title_en": title, "summary_en": summary[:1500],
-                    "original_url": link, "source_name": source,
-                    "source_type": "news", "published_at": published_at,
-                    "tags": tags, "source_confidence": "discovery_lead",
-                })
+            batch = collect_feed(source, query, domain)
             count = save(batch)
             inserted += count
-            print(f"global_radar/{source}: {count} inserted; {len(batch)} relevant")
+            print(f"global_radar/{source}: {count} inserted; {len(batch)} relevant candidates")
         except Exception as exc:
             failed += 1
             print(f"global_radar/{source} failed: {type(exc).__name__}")
-    print(f"global radar complete: {inserted} inserted; {failed}/{len(QUERIES)} feeds failed")
+    print(f"global radar complete: {inserted} inserted; {failed}/{len(QUERIES)} queries failed")
     if failed == len(QUERIES):
-        raise RuntimeError("all global radar feeds failed")
+        raise RuntimeError("all global radar queries failed")
 
 
 if __name__ == "__main__":
