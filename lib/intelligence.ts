@@ -344,3 +344,68 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
     return { rows: [], available: false };
   }
 }
+
+
+export type PatentTrialEvidenceLink = {
+  patent_id: number;
+  patent_title: string;
+  patent_url: string;
+  patent_source: string | null;
+  patent_external_id: string | null;
+  trial_id: number;
+  trial_title: string;
+  trial_url: string;
+  trial_external_id: string;
+  trial_status: string | null;
+  trial_phase: string | null;
+  evidence_value: string;
+};
+
+export type PatentTrialEvidenceFeed = {
+  links: PatentTrialEvidenceLink[];
+  available: boolean;
+};
+
+/**
+ * Only joins a patent to a trial when the patent record itself explicitly
+ * contains the exact ClinicalTrials.gov NCT identifier.
+ */
+export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidenceFeed> {
+  try {
+    const rows = await sql()`
+      WITH patent_references AS (
+        SELECT DISTINCT
+          p.id AS patent_id,
+          p.title_en AS patent_title,
+          p.original_url AS patent_url,
+          p.source_name AS patent_source,
+          p.external_id AS patent_external_id,
+          regexp_replace(match.parts[1], '[^A-Z0-9]', '', 'g') AS nct_id
+        FROM news_items p
+        CROSS JOIN LATERAL regexp_matches(
+          upper(concat_ws(' ', p.title_en, p.summary_en, p.original_url, p.external_id)),
+          '(NCT[[:space:]-:]?[0-9]{8})',
+          'g'
+        ) AS match(parts)
+        WHERE p.status='published' AND p.source_type='patent'
+      )
+      SELECT
+        p.patent_id, p.patent_title, p.patent_url, p.patent_source,
+        p.patent_external_id,
+        t.id AS trial_id, t.title_en AS trial_title, t.original_url AS trial_url,
+        t.external_id AS trial_external_id, t.trial_status, t.trial_phase,
+        p.nct_id AS evidence_value
+      FROM patent_references p
+      JOIN news_items t
+        ON t.source_type='clinical_trial'
+       AND t.status='published'
+       AND upper(t.external_id)=p.nct_id
+      ORDER BY t.published_at DESC NULLS LAST, p.patent_title ASC
+      LIMIT 200
+    `;
+    return { links: rows as PatentTrialEvidenceLink[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load explicit patent-trial references", error);
+    return { links: [], available: false };
+  }
+}
