@@ -96,7 +96,7 @@ def _build_items(records):
             "published_at": rec.get("firstPublicationDate") or (
                 f"{rec.get('pubYear')}-01-01" if rec.get("pubYear") else None
             ),
-            "tags": ["europe-pmc", "research"],
+            "tags": ["europe-pmc", "research", "evidence-tier:research", "index-host:europepmc.org"],
         })
     return items
 
