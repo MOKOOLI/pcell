@@ -15,7 +15,17 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
     to_jsonb(news_items)->>'patent_publication_date' AS patent_publication_date,
     to_jsonb(news_items)->>'patent_family_id' AS patent_family_id,
     to_jsonb(news_items)->>'patent_family_source' AS patent_family_source,
-    to_jsonb(news_items)->>'patent_family_type' AS patent_family_type
+    COALESCE(
+     NULLIF(to_jsonb(news_items)->>'patent_family_type', ''),
+     CASE
+      WHEN NULLIF(to_jsonb(news_items)->>'patent_family_id', '') IS NOT NULL
+       AND UPPER(COALESCE(to_jsonb(news_items)->>'patent_family_source', '')) LIKE '%EPO OPS%'
+      THEN 'DOCDB_SIMPLE'
+      WHEN NULLIF(to_jsonb(news_items)->>'patent_family_id', '') IS NOT NULL
+      THEN 'SOURCE_REPORTED_UNSPECIFIED'
+      ELSE NULL
+     END
+    ) AS patent_family_type
    FROM news_items WHERE status='published'
    AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_application_number','') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_publication_number','') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
