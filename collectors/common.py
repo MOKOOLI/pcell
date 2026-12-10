@@ -81,6 +81,8 @@ def save(items, update_existing=False):
     """Save source records by canonical URL; refresh mutable trial metadata on conflict."""
     if not items:
         return 0
+    # Normalize incoming URLs before conflict handling; preserve meaningful query parameters.
+    items = [{**item, "original_url": canonicalize_url(item.get("original_url"))} for item in items]
     cols = [
         "title_en","summary_en","original_url","source_name","source_type",
         "published_at","tags","trial_phase","patent_number","company","image_url",
