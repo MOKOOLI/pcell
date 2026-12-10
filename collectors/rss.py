@@ -1,6 +1,7 @@
 import feedparser, time
 from datetime import datetime
 from common import save, clean, relevant, story_candidate_tag, source_evidence_tier, source_host_tag
+from provider_health import record_provider_run
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 FEEDS = [
@@ -34,12 +35,17 @@ FEEDS = [
 
 def run():
     total = 0
-    failed = 0
+    failed = []
     for name, url, typ, company, filt in FEEDS:
+        started = time.monotonic()
+        seen = inserted = 0
         try:
             # Google News query strings contain quoted phrases with spaces.
             # urllib/feedparser rejects literal spaces in URLs.
             d = feedparser.parse(url.replace(" ", "%20"))
+            if d.bozo and not d.entries:
+                raise ValueError("RSS/Atom parsing failed without usable entries")
+            seen = len(d.entries)
             items = []
             for e in d.entries[:40]:
                 title, sm = clean(e.get("title")), clean(e.get("summary"))
@@ -58,11 +64,20 @@ def run():
                 items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
                     "source_name": name, "source_type": typ, "company": company, "tags": tags,
                     "published_at": datetime.fromtimestamp(time.mktime(pp)) if pp else None})
-            n = save(items); total += n
-            print(f"{name}: {n}")
+            inserted = save(items)
+            total += inserted
+            record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
+            if d.bozo:
+                print(f"{name}: parser warning with {seen} usable entries")
+            print(f"{name}: {inserted} inserted from {seen} feed entries")
         except Exception as ex:
-            failed += 1
-            print(f"{name} failed: {type(ex).__name__}: {ex}")
-    print(f"rss total: {total}; failed feeds: {failed}/{len(FEEDS)}")
-    if failed == len(FEEDS):
-        raise RuntimeError("all RSS feeds failed")
+            failed.append(name)
+            message = f"{type(ex).__name__}: {str(ex)[:250]}"
+            print(f"{name} failed: {message}")
+            try:
+                record_provider_run(name, "failed", time.monotonic() - started, seen, inserted, message)
+            except Exception as telemetry_error:
+                print(f"{name} health telemetry failed: {type(telemetry_error).__name__}")
+    print(f"rss total: {total}; failed feeds: {len(failed)}/{len(FEEDS)}")
+    if failed:
+        raise RuntimeError("RSS feeds failed: " + ", ".join(failed))
