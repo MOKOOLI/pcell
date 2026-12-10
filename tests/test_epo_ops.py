@@ -68,9 +68,6 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertIsNone(item["patent_filing_date"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_ignores_nonconforming_family_id_attribute(self):
         xml = SAMPLE.replace('family-id="037717388"', 'family-id="DOCDB-12345"')
         item = parse_records(xml)[0]
@@ -82,3 +79,7 @@ if __name__ == "__main__":
         item = parse_records(xml)[0]
         self.assertIsNone(item["patent_family_id"])
         self.assertIsNone(item["patent_family_source"])
+
+
+if __name__ == "__main__":
+    unittest.main()
