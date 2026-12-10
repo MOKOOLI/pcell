@@ -22,7 +22,7 @@ Official API onboarding and documentation:
 
 - `patent_application_number` stores the application identifier.
 - `patent_publication_number` stores the published application identifier when supplied.
-- `patent_number` stores the granted patent number when supplied, otherwise the publication number.
+- `patent_number` stores only an actual granted patent number. A publication identifier belongs in `patent_publication_number` and is never used as a substitute grant number.
 - `patent_filing_date` stores the filing date. It is not copied into `published_at`.
 - `patent_applicant` stores the applicant name as returned by USPTO.
 - The official Patent Center application URL is preferred when an application number exists.
