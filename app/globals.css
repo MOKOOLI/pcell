@@ -836,3 +836,10 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .company-compare-traceability-grid article>div:not(.company-compare-scorecard-track){display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:#627588;font-size:.67rem}
 .company-compare-traceability-grid strong{color:#24394d;font-variant-numeric:tabular-nums}
 .company-compare-traceability-grid .company-compare-scorecard-track{margin-top:5px}
+
+/* Data freshness is distinct from collector execution success/failure. */
+.freshness-fresh,.freshness-aging,.freshness-stale,.freshness-unknown{display:inline-flex;align-items:center;font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.freshness-fresh{background:rgba(22,163,74,.12);color:#16a34a}
+.freshness-aging{background:rgba(217,119,6,.13);color:#b45309}
+.freshness-stale{background:rgba(220,38,38,.12);color:#dc2626}
+.freshness-unknown{background:rgba(100,116,139,.12);color:#64748b}
