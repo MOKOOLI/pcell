@@ -87,7 +87,9 @@ export default function CompanyTimeline({ signals, lang }: Props) {
         <div className="intel-empty">{fa ? "برای این شرکت رکورد تاریخ‌دار قابل نمایش نیست." : "No dated records are available for this company."}</div>
       ) : (
         <ol style={{ listStyle: "none", margin: "22px 0", padding: 0, borderInlineStart: "2px solid rgba(95,190,180,.32)" }}>
-          {visible.map((item) => {\n            const milestone = classifyCompanyMilestone(item);\n            return (
+          {visible.map((item) => {
+            const milestone = classifyCompanyMilestone(item);
+            return (
             <li key={item.id} style={{ position: "relative", padding: "0 18px 22px 18px", marginInlineStart: 2 }}>
               <span aria-hidden="true" style={{ position: "absolute", insetInlineStart: -7, top: 5, width: 12, height: 12, borderRadius: "50%", background: "#65c8b7", boxShadow: "0 0 0 4px rgba(101,200,183,.12)" }} />
               <article className="intel-record" style={{ margin: 0 }}>
@@ -96,7 +98,8 @@ export default function CompanyTimeline({ signals, lang }: Props) {
                   <time dateTime={item.published_at!}>{fmt.format(new Date(item.published_at!))}</time>
                 </div>
                 <h3><a href={item.original_url} target="_blank" rel="noopener noreferrer">{item.title_en}</a></h3>
-                <p className="intel-disclaimer">{fa ? "طبقه‌بندی رویداد: " : "Milestone classification: "}{milestone.category.replaceAll("_", " ")} · {milestoneLabel(milestone.status)}</p>\n                {item.source_name && <p>{fa ? "ناشر/منبع: " : "Publisher/source: "}{item.source_name}</p>}
+                <p className="intel-disclaimer">{fa ? "طبقه‌بندی رویداد: " : "Milestone classification: "}{milestone.category.replaceAll("_", " ")} · {milestoneLabel(milestone.status)}</p>
+                {item.source_name && <p>{fa ? "ناشر/منبع: " : "Publisher/source: "}{item.source_name}</p>}
                 {item.summary_en && <p>{item.summary_en.slice(0, 260)}{item.summary_en.length > 260 ? "…" : ""}</p>}
                 {(item.evidence_field || item.evidence_value || item.link_confidence) && (
                   <p className="intel-disclaimer">
