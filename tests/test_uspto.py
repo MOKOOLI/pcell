@@ -93,6 +93,20 @@ class UsptoPatentParserTests(unittest.TestCase):
         self.assertIsNone(items[0]["patent_publication_date"])
         self.assertIsNone(items[0]["published_at"])
 
+    def test_rejects_non_iso_date_shapes(self):
+        items = parse_records({"patentFileWrapperDataBag": [{
+            "applicationNumberText": "17987658",
+            "applicationMetaData": {
+                "inventionTitle": "CAR-T manufacturing platform",
+                "filingDate": "20240412",
+                "grantDate": "2025-W08-1",
+                "earliestPublicationDate": "2024-10-24",
+            },
+        }]})
+        self.assertIsNone(items[0]["patent_filing_date"])
+        self.assertIsNone(items[0]["patent_grant_date"])
+        self.assertEqual(items[0]["patent_publication_date"], "2024-10-24")
+
 
 if __name__ == "__main__":
     unittest.main()
