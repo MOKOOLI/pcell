@@ -1,12 +1,14 @@
 import { neon } from "@neondatabase/serverless";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
-export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null};
+export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
 export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
   const q=sql();const needle=`%${term.trim()}%`;
   const rows=await q`
-   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags
+   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,
+    patent_application_number,patent_publication_number,patent_number,
+    patent_filing_date,patent_grant_date,patent_publication_date
    FROM news_items WHERE status='published'
    AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
