@@ -69,7 +69,7 @@ def collect_feed(source, query, domain, session=feedparser):
             "evidence-tier:" + source_evidence_tier(publisher_url, "news", publisher_name),
             source_host_tag(publisher_url),
         ]
-        # Preserve a direct publisher page separately from the Google News discovery URL.
+        # Preserve the publisher website URL separately from the Google News article-discovery URL.
         if publisher_href:
             normalized_publisher_url = canonicalize_url(publisher_href)
             try:
