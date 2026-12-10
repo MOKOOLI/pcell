@@ -137,6 +137,81 @@ def save(items, update_existing=False):
         return cur.rowcount
 
 
+def _published_datetime(value):
+    """Parse a publication timestamp for conservative duplicate-candidate grouping."""
+    from datetime import date, datetime, time, timezone
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, date):
+        parsed = datetime.combine(value, time.min)
+    elif isinstance(value, str) and value.strip():
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def find_duplicate_story_candidates(records, window_days=30):
+    """Group same-headline, nearby-dated records for human review; never merge or delete."""
+    from datetime import timedelta
+    if not isinstance(window_days, int) or window_days < 0:
+        raise ValueError("window_days must be a non-negative integer")
+    prepared = []
+    for record in records or []:
+        if not isinstance(record, dict):
+            continue
+        title = clean(record.get("title_en") or record.get("title"))
+        url = canonicalize_url(record.get("original_url"))
+        published = _published_datetime(record.get("published_at"))
+        candidate = story_candidate_tag(title)
+        if not candidate or not url or not published:
+            continue
+        prepared.append({**record, "title_en": title, "original_url": url, "_published": published, "_candidate": candidate})
+    by_candidate = {}
+    for item in prepared:
+        by_candidate.setdefault(item["_candidate"], []).append(item)
+    groups = []
+    for candidate, items in by_candidate.items():
+        items.sort(key=lambda item: item["_published"])
+        cluster = []
+        cluster_start = None
+        seen_urls = set()
+        for item in items:
+            if cluster_start is None or item["_published"] - cluster_start > timedelta(days=window_days):
+                if len(seen_urls) >= 2:
+                    groups.append(cluster)
+                cluster = []
+                seen_urls = set()
+                cluster_start = item["_published"]
+            if item["original_url"] not in seen_urls:
+                cluster.append(item)
+                seen_urls.add(item["original_url"])
+        if len(seen_urls) >= 2:
+            groups.append(cluster)
+        for group in groups:
+            if group and group[0].get("_candidate") == candidate:
+                pass
+    result = []
+    for group in groups:
+        dates = [item["_published"] for item in group]
+        result.append({
+            "candidate_tag": group[0]["_candidate"],
+            "title": group[0]["title_en"],
+            "record_count": len(group),
+            "sources": sorted({str(item.get("source_name") or item.get("source_type") or "Unknown") for item in group}),
+            "first_published_at": min(dates).isoformat(),
+            "last_published_at": max(dates).isoformat(),
+            "records": [{key: value for key, value in item.items() if not key.startswith("_")} for item in group],
+            "review_only": True,
+        })
+    return sorted(result, key=lambda group: group["last_published_at"], reverse=True)
+
+
 def source_host_tag(url):
     """Expose the publisher host as a non-sensitive grouping tag."""
     try:
