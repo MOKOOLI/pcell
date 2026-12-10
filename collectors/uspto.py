@@ -135,7 +135,7 @@ def parse_records(payload):
             "source_type": "patent",
             # Only the USPTO publication date populates published_at.
             "published_at": publication_date,
-            "patent_number": patent_number or publication_number,
+            "patent_number": patent_number,
             "patent_application_number": application_number,
             "patent_publication_number": publication_number,
             "patent_filing_date": filing_date,
