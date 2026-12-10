@@ -217,7 +217,9 @@ export async function getCompanyTrialChanges(company: string, entityKey?: string
           ${entityKey ?? null}::text IS NOT NULL
           AND EXISTS (
             SELECT 1 FROM story_entity_links l
-            WHERE l.news_item_id = ni.id AND l.entity_key = ${entityKey ?? null}
+            WHERE l.news_item_id = ni.id
+              AND l.entity_key = ${entityKey ?? null}
+              AND l.confidence IN ('high', 'medium')
           )
         )
       )
