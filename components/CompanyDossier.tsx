@@ -1,7 +1,7 @@
 "use client";
 
 import type { CompanyProfile, PipelineStudy } from "@/lib/intelligence";
-import { summarizeCompanyEvidenceLinks } from "@/lib/company-intelligence-utils.mjs";
+import { summarizeCompanyEvidenceLinks, summarizeCompanyMilestones } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = { company: CompanyProfile; signals: PipelineStudy[]; trials: PipelineStudy[]; lang: "fa" | "en" };
 const labels: Record<string, [string, string]> = {
@@ -27,6 +27,7 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
   };
   const percent = (count: number) => signals.length ? Math.round((count / signals.length) * 100) : 0;
   const evidenceAudit = summarizeCompanyEvidenceLinks(signals);
+  const milestoneAudit = summarizeCompanyMilestones(signals);
   const label = (value: string | null | undefined) => value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نامشخص" : "Unclassified";
   return (
     <section className="company-dossier">
@@ -73,6 +74,27 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
           <p className="dossier-report-muted">{fa
             ? "سطح اطمینان، کیفیت پیوند در داده‌های نمایه‌شده را توصیف می‌کند و ارزیابی مستقل اعتبار علمی، وضعیت حقوقی یا صحت رابطه نیست."
             : "Confidence describes the indexed data-link assessment; it is not an independent evaluation of scientific validity, legal status or the truth of a relationship."}</p>
+        </section>
+        <section className="dossier-report-section">
+          <h2>{fa ? "نمای رویدادهای تجاری و نقاط عطف" : "Business events & milestone overview"}</h2>
+          <p className="dossier-report-muted">{fa
+            ? "شمارش زیر از برچسب‌های صریح رویداد و فراداده منابع استخراج شده است؛ گزارش خبری یا رکورد اولیه به‌تنهایی وقوع قطعی معامله یا مشارکت را اثبات نمی‌کند."
+            : "Counts below are derived from explicit event tags and source metadata; a news report or primary-source record alone does not establish that a deal or partnership is conclusively verified."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "کل رکوردهای بررسی‌شده" : "Records assessed"}</span><b>{number.format(milestoneAudit.total)}</b></div>
+            <div><span>{fa ? "دارای برچسب صریح رویداد" : "Explicitly tagged events"}</span><b>{number.format(milestoneAudit.explicitlyTagged)}</b></div>
+            <div><span>{fa ? "رکورد از منبع اولیه" : "Primary-source records"}</span><b>{number.format(milestoneAudit.statuses.primary_source_record)}</b></div>
+            <div><span>{fa ? "نیازمند بررسی" : "Needs review"}</span><b>{number.format(milestoneAudit.statuses.needs_review)}</b></div>
+          </div>
+          <ul className="dossier-evidence-list">
+            {Object.entries(milestoneAudit.categories).map(([category, count]) => <li key={category}>
+              <strong>{category.replaceAll("_", " ")}</strong>
+              <span>{number.format(count)} {fa ? "رکورد" : "records"}</span>
+            </li>)}
+          </ul>
+          <p className="dossier-report-muted">{fa
+            ? "این شمارش‌ها خلاصه برچسب‌ها و فراداده رکوردهای نمایه‌شده هستند و صحت مستقل معاملات، مشارکت‌ها، تصمیم‌های نظارتی یا نتایج بالینی را تأیید نمی‌کنند."
+            : "These counts summarize indexed tags and metadata; they do not independently verify transactions, partnerships, regulatory decisions or clinical outcomes."}</p>
         </section>
         <section className="dossier-report-section">
           <h2>{fa ? "ممیزی قابلیت ردیابی داده‌ها" : "Data traceability audit"}</h2>
