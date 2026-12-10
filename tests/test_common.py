@@ -23,11 +23,22 @@ class CanonicalizeUrlTests(unittest.TestCase):
 
     def test_upsert_preserves_existing_values_when_incoming_fields_are_blank(self):
         assignments = _conflict_update_assignments()
-        self.assertIn("title_en=COALESCE(NULLIF(EXCLUDED.title_en, ''), news_items.title_en)", assignments)
-        self.assertIn("summary_en=COALESCE(NULLIF(EXCLUDED.summary_en, ''), news_items.summary_en)", assignments)
+        self.assertIn("title_en=COALESCE(NULLIF(BTRIM(EXCLUDED.title_en), ''), news_items.title_en)", assignments)
+        self.assertIn("summary_en=COALESCE(NULLIF(BTRIM(EXCLUDED.summary_en), ''), news_items.summary_en)", assignments)
+        self.assertIn("image_url=COALESCE(NULLIF(BTRIM(EXCLUDED.image_url), ''), news_items.image_url)", assignments)
         self.assertIn("published_at=COALESCE(EXCLUDED.published_at, news_items.published_at)", assignments)
         self.assertIn("THEN EXCLUDED.conditions ELSE news_items.conditions END", assignments)
         self.assertIn("COALESCE(news_items.tags, ARRAY[]::text[]) || COALESCE(EXCLUDED.tags, ARRAY[]::text[])", assignments)
+
+    def test_database_schema_accepts_research_and_preprint_source_types(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        schema = (root / "db" / "schema.sql").read_text(encoding="utf-8")
+        migration = (root / "collectors" / "migrations.py").read_text(encoding="utf-8")
+        for source_type in ("research", "preprint"):
+            self.assertIn(source_type, schema)
+            self.assertIn(source_type, migration)
 
     def test_removes_tracking_parameters_and_fragment(self):
         self.assertEqual(
