@@ -72,3 +72,47 @@ test("normalizes whitespace and case in provenance fields", () => {
   assert.equal(result.relationship, "patent_applicant_attribution");
   assert.equal(result.evidenceValue, "Example Ltd");
 });
+
+
+import { classifyCompanyMilestone } from "../lib/company-intelligence-utils.mjs";
+
+test("classifies an explicitly tagged financing signal as reported when source is not primary", () => {
+  const result = classifyCompanyMilestone({
+    tags: ["event-type:financing", "evidence-tier:secondary"],
+    source_type: "news",
+    source_confidence: "discovery_lead",
+  });
+  assert.equal(result.category, "financing");
+  assert.equal(result.status, "reported");
+  assert.equal(result.explicitEventTag, true);
+});
+
+test("labels primary-source records without claiming independent event verification", () => {
+  const result = classifyCompanyMilestone({
+    tags: ["event-type:regulatory", "evidence-tier:primary"],
+    source_type: "regulatory",
+    source_confidence: "high",
+  });
+  assert.equal(result.category, "regulatory");
+  assert.equal(result.status, "primary_source_record");
+  assert.match(result.caveat, /does not independently verify/);
+});
+
+test("requires review for ambiguous or absent event tags", () => {
+  const ambiguous = classifyCompanyMilestone({
+    tags: ["event-type:financing", "event-type:partnership"],
+    source_type: "news",
+  });
+  assert.equal(ambiguous.category, "multiple_event_tags");
+  assert.equal(ambiguous.needsReview, true);
+  const missing = classifyCompanyMilestone({ source_type: "news" });
+  assert.equal(missing.category, "unclassified");
+  assert.equal(missing.status, "needs_review");
+});
+
+test("does not infer a clinical milestone from clinical-trial record type alone", () => {
+  const result = classifyCompanyMilestone({ source_type: "clinical_trial", tags: [] });
+  assert.equal(result.category, "clinical_trial_record");
+  assert.equal(result.status, "needs_review");
+  assert.equal(result.explicitEventTag, false);
+});
