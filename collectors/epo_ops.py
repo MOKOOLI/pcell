@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 import requests
 
 from common import clean, save
+from provider_health import record_provider_run
 
 TOKEN_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SEARCH_URL = "https://ops.epo.org/3.2/rest-services/published-data/search/biblio"
@@ -188,6 +189,18 @@ def _access_token(session=requests, key=None, secret=None):
     return token
 
 
+def _record_health(provider, status, duration_seconds, records_seen=0,
+                   records_inserted=0, error=None):
+    """Telemetry must never hide the provider's actual collection outcome."""
+    try:
+        record_provider_run(
+            provider, status, duration_seconds, records_seen,
+            records_inserted, error,
+        )
+    except Exception as exc:
+        print(f"EPO OPS telemetry warning ({provider}): {type(exc).__name__}: {str(exc)[:200]}")
+
+
 def run(session=requests):
     key = os.getenv("EPO_OPS_CONSUMER_KEY")
     secret = os.getenv("EPO_OPS_CONSUMER_SECRET")
@@ -195,14 +208,25 @@ def run(session=requests):
         print("EPO OPS: skipped (EPO_OPS_CONSUMER_KEY/SECRET not configured)")
         return 0
 
-    token = _access_token(session, key, secret)
-    items_by_id, failures = {}, 0
+    run_started = time.monotonic()
+    try:
+        token = _access_token(session, key, secret)
+    except Exception as exc:
+        _record_health(
+            "EPO OPS OAuth token", "failed", time.monotonic() - run_started,
+            error=f"{type(exc).__name__}: {str(exc)[:800]}",
+        )
+        raise
+
+    items_by_id, failures, records_seen = {}, 0, 0
     last_search_at = None
-    for term in TERMS:
+    for index, term in enumerate(TERMS, start=1):
         if last_search_at is not None:
             wait_seconds = 6.2 - (time.monotonic() - last_search_at)
             if wait_seconds > 0:
                 time.sleep(wait_seconds)
+        query_started = time.monotonic()
+        query_seen = 0
         try:
             last_search_at = time.monotonic()
             response = session.get(
@@ -212,18 +236,47 @@ def run(session=requests):
                 timeout=45,
             )
             response.raise_for_status()
-            for item in parse_records(response.text):
+            parsed = parse_records(response.text)
+            query_seen = len(parsed)
+            records_seen += query_seen
+            for item in parsed:
                 items_by_id[item["external_id"]] = item
+            _record_health(
+                f"EPO OPS query {index:02d}", "success",
+                time.monotonic() - query_started, records_seen=query_seen,
+            )
         except Exception as exc:
             failures += 1
+            _record_health(
+                f"EPO OPS query {index:02d}", "failed",
+                time.monotonic() - query_started, records_seen=query_seen,
+                error=f"{type(exc).__name__}: {str(exc)[:800]}",
+            )
             print(f"EPO OPS query failed ({term}): {type(exc).__name__}: {str(exc)[:250]}")
 
-    inserted = save(list(items_by_id.values()))
+    try:
+        inserted = save(list(items_by_id.values()))
+    except Exception as exc:
+        _record_health(
+            "EPO OPS merged ingestion", "failed", time.monotonic() - run_started,
+            records_seen=records_seen,
+            error=f"{type(exc).__name__}: {str(exc)[:800]}",
+        )
+        raise
+
+    aggregate_status = "failed" if failures else "success"
+    _record_health(
+        "EPO OPS merged ingestion", aggregate_status,
+        time.monotonic() - run_started, records_seen=records_seen,
+        records_inserted=inserted,
+        error=f"{failures}/{len(TERMS)} EPO OPS queries failed" if failures else None,
+    )
     print(f"EPO OPS: {inserted} records inserted from {len(items_by_id)} unique publications; {failures}/{len(TERMS)} queries failed")
     if failures == len(TERMS):
         raise RuntimeError("all EPO OPS patent searches failed")
+    if failures:
+        raise RuntimeError(f"{failures}/{len(TERMS)} EPO OPS patent searches failed")
     return inserted
-
 
 if __name__ == "__main__":
     run()
