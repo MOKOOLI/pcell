@@ -26,10 +26,11 @@ def _record_health(provider, status, duration_seconds, records_seen=0,
 
 
 def article_url(rec):
+    # Prefer DOI identity across indexes; PubMed and Europe PMC may assign different record URLs.
+    if rec.get("doi"):
+        return f"https://doi.org/{str(rec['doi']).strip()}"
     if rec.get("pmid"):
         return f"https://pubmed.ncbi.nlm.nih.gov/{rec['pmid']}/"
-    if rec.get("doi"):
-        return f"https://doi.org/{rec['doi']}"
     if rec.get("source") and rec.get("id"):
         return f"https://europepmc.org/article/{rec['source']}/{rec['id']}"
     return None
