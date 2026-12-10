@@ -217,8 +217,10 @@ def run():
     print(f"API radar complete: {total} inserted; failed providers: {len(failures)}/{len(providers)}")
     if failures:
         print("Provider failures: " + ", ".join(failures))
-    if len(failures) == len(providers):
-        raise RuntimeError("all API literature providers failed")
+        raise RuntimeError(
+            f"API radar partially failed: {len(failures)}/{len(providers)} providers failed: "
+            + ", ".join(failures)
+        )
 
 
 if __name__ == "__main__":
