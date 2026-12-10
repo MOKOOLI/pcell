@@ -166,6 +166,7 @@ def parse_records(xml_text):
             "patent_number": None,
             "patent_application_number": app_number,
             "patent_publication_number": pub_number,
+            "publication_country": country,
             "patent_publication_date": pub_date,
             "patent_filing_date": filing_date,
             "patent_applicant": applicant,
