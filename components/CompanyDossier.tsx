@@ -1,7 +1,7 @@
 "use client";
 
 import type { CompanyProfile, PipelineStudy } from "@/lib/intelligence";
-import { summarizeCompanyEvidenceLinks, summarizeCompanyMilestones } from "@/lib/company-intelligence-utils.mjs";
+import { summarizeCompanyEvidenceLinks, summarizeCompanyMilestones, summarizeTherapyTechnology } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = { company: CompanyProfile; signals: PipelineStudy[]; trials: PipelineStudy[]; lang: "fa" | "en" };
 const labels: Record<string, [string, string]> = {
@@ -28,6 +28,7 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
   const percent = (count: number) => signals.length ? Math.round((count / signals.length) * 100) : 0;
   const evidenceAudit = summarizeCompanyEvidenceLinks(signals);
   const milestoneAudit = summarizeCompanyMilestones(signals);
+  const technologyAudit = summarizeTherapyTechnology(signals);
   const label = (value: string | null | undefined) => value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نامشخص" : "Unclassified";
   return (
     <section className="company-dossier">
@@ -97,6 +98,26 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
             : "These counts summarize indexed tags and metadata; they do not independently verify transactions, partnerships, regulatory decisions or clinical outcomes."}</p>
         </section>
         <section className="dossier-report-section">
+        <section className="dossier-report-section">
+          <h2>{fa ? "نقشه فناوری‌های درمانی" : "Therapeutic technology landscape"}</h2>
+          <p className="dossier-report-muted">{fa
+            ? "این نما فقط اشاره‌های صریح در برچسب‌ها یا متن رکوردهای بارگذاری‌شده را دسته‌بندی می‌کند؛ اشاره متنی تأییدشده نیست و ممکن است نیازمند بازبینی انسانی باشد."
+            : "This view classifies explicit tags or text mentions in the loaded records; a text mention is not a verified modality assignment and may require human review."}</p>
+          <div className="dossier-report-metrics">
+            <div><span>{fa ? "رکوردهای بررسی‌شده" : "Records assessed"}</span><b>{number.format(technologyAudit.totalRecords)}</b></div>
+            <div><span>{fa ? "دارای اشاره فناوری" : "Records with a technology mention"}</span><b>{number.format(technologyAudit.recordsWithMentions)}</b></div>
+            <div><span>{fa ? "نیازمند بازبینی" : "Records needing review"}</span><b>{number.format(technologyAudit.recordsNeedingReview)}</b></div>
+          </div>
+          <ul className="dossier-evidence-list">
+            {Object.entries(technologyAudit.technologies).map(([technology, counts]) => <li key={technology}>
+              <strong>{technology}</strong>
+              <span>{number.format(counts.records)} {fa ? "رکورد" : "records"} · {number.format(counts.explicitTagRecords)} {fa ? "برچسب صریح" : "explicit tags"} · {number.format(counts.textMentionRecords)} {fa ? "اشاره متنی" : "text mentions"}</span>
+            </li>)}
+          </ul>
+          <p className="dossier-report-muted">{fa
+            ? "شمارش‌ها تعداد رکوردهای دارای اشاره به هر فناوری هستند؛ معادل تعداد محصولات منحصربه‌فرد، خط لوله تأییدشده، نتیجه بالینی یا سهم بازار نیستند. یک رکورد ممکن است به چند فناوری اشاره کند."
+            : "Counts represent records mentioning each modality, not unique products, validated pipelines, clinical outcomes, or market share. One record may mention multiple modalities."}</p>
+        </section>
           <h2>{fa ? "ممیزی قابلیت ردیابی داده‌ها" : "Data traceability audit"}</h2>
           <p className="dossier-report-muted">{fa ? "این شاخص‌ها فقط کیفیت فراداده در رکوردهای بارگذاری‌شده را توصیف می‌کنند؛ اعتبار علمی یا صحت محتوای منبع را ارزیابی نمی‌کنند." : "These indicators describe metadata completeness in the loaded records only; they do not assess scientific validity or source accuracy."}</p>
           <div className="dossier-report-metrics">
