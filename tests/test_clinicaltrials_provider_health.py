@@ -21,9 +21,11 @@ class ClinicalTrialsProviderHealthTests(unittest.TestCase):
         def record_side_effect(provider, status, duration, seen, inserted, error=None):
             telemetry.append((provider, status, seen, inserted, error))
 
-        with patch.object(clinicaltrials, "fetch_studies", side_effect=fetch_side_effect), \\
-             patch.object(clinicaltrials, "record_provider_run", side_effect=record_side_effect), \\
-             patch.object(clinicaltrials, "save", return_value=0):
+        with (
+            patch.object(clinicaltrials, "fetch_studies", side_effect=fetch_side_effect),
+            patch.object(clinicaltrials, "record_provider_run", side_effect=record_side_effect),
+            patch.object(clinicaltrials, "save", return_value=0),
+        ):
             with self.assertRaisesRegex(RuntimeError, "partial provider failure"):
                 clinicaltrials.run()
 
@@ -53,9 +55,11 @@ class ClinicalTrialsProviderHealthTests(unittest.TestCase):
         def record_side_effect(provider, status, duration, seen, inserted, error=None):
             telemetry.append((provider, status, seen, inserted, error))
 
-        with patch.object(clinicaltrials, "fetch_studies", side_effect=fetch_side_effect), \\
-             patch.object(clinicaltrials, "record_provider_run", side_effect=record_side_effect), \\
-             patch.object(clinicaltrials, "save", return_value=1):
+        with (
+            patch.object(clinicaltrials, "fetch_studies", side_effect=fetch_side_effect),
+            patch.object(clinicaltrials, "record_provider_run", side_effect=record_side_effect),
+            patch.object(clinicaltrials, "save", return_value=1),
+        ):
             clinicaltrials.run()
 
         self.assertEqual(telemetry[-1][0], "ClinicalTrials.gov merged ingestion")
