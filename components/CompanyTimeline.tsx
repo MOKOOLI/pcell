@@ -15,13 +15,25 @@ export default function CompanyTimeline({ signals, lang }: Props) {
   const fa = lang === "fa";
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
+  const isValidDate = (value: string | null | undefined) =>
+    Boolean(value && !Number.isNaN(new Date(value).getTime()));
   const dated = signals
-    .filter((item) => item.published_at && !Number.isNaN(new Date(item.published_at).getTime()))
+    .filter((item) => isValidDate(item.published_at))
     .sort((a, b) => new Date(b.published_at!).getTime() - new Date(a.published_at!).getTime());
-  const undated = signals.filter((item) => !item.published_at || Number.isNaN(new Date(item.published_at).getTime()));
+  const undated = signals.filter((item) => !isValidDate(item.published_at));
   const visible = dated.slice(0, 60);
   const typeLabel = (value: string | null | undefined) =>
     value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نوع ثبت‌نشده" : "Unclassified";
+  const typeCounts = Object.entries(
+    signals.reduce<Record<string, number>>((counts, item) => {
+      const key = item.source_type || "unclassified";
+      counts[key] = (counts[key] || 0) + 1;
+      return counts;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
+  const sourceNamed = signals.filter((item) => Boolean(item.source_name?.trim())).length;
+  const sourceLinked = signals.filter((item) => Boolean(item.original_url?.trim())).length;
+  const latest = dated[0]?.published_at;
 
   return (
     <section className="intel-section pcell-company-timeline" aria-label={fa ? "خط زمانی شواهد شرکت" : "Company evidence timeline"}>
@@ -33,6 +45,32 @@ export default function CompanyTimeline({ signals, lang }: Props) {
         {fa
           ? "ترتیب رویدادها بر اساس تاریخ انتشار ثبت‌شده در منبع است، نه تاریخ قطعی وقوع رویداد. هر مورد فقط یک رکورد عمومی نمایه‌شده است و به‌تنهایی مالکیت، رابطه قراردادی یا نتیجه بالینی را اثبات نمی‌کند."
           : "Events are ordered by the publication date recorded in the source, not necessarily the date the event occurred. Each item is an indexed public record and does not by itself prove ownership, a contractual relationship or a clinical outcome."}
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 9, margin: "16px 0" }}>
+        <div className="intel-record">
+          <span className="intel-disclaimer">{fa ? "آخرین تاریخ انتشار" : "Latest publication date"}</span>
+          <strong>{latest ? fmt.format(new Date(latest)) : (fa ? "در دسترس نیست" : "Not available")}</strong>
+        </div>
+        <div className="intel-record">
+          <span className="intel-disclaimer">{fa ? "دارای نام منبع" : "Named source"}</span>
+          <strong>{number.format(sourceNamed)} / {number.format(signals.length)}</strong>
+        </div>
+        <div className="intel-record">
+          <span className="intel-disclaimer">{fa ? "دارای لینک منبع" : "Source URL present"}</span>
+          <strong>{number.format(sourceLinked)} / {number.format(signals.length)}</strong>
+        </div>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 7, margin: "12px 0 18px" }} aria-label={fa ? "ترکیب انواع رکورد" : "Record type composition"}>
+        {typeCounts.map(([type, count]) => (
+          <span key={type} style={{ border: "1px solid rgba(120,170,190,.2)", borderRadius: 999, padding: "5px 10px", color: "#b8d2d7", fontSize: ".7rem" }}>
+            {typeLabel(type === "unclassified" ? null : type)} · {number.format(count)}
+          </span>
+        ))}
+      </div>
+      <p className="intel-disclaimer">
+        {fa
+          ? "ترکیب بالا دسته‌بندی رکوردهای نمایه‌شده را نشان می‌دهد؛ این شمارش به معنی تأیید مستقل نقاط عطف، موفقیت محصول یا جامع‌بودن فعالیت شرکت نیست."
+          : "The breakdown above describes indexed record categories; counts are not independent milestone verification, product success or a complete view of company activity."}
       </p>
       {visible.length === 0 ? (
         <div className="intel-empty">{fa ? "برای این شرکت رکورد تاریخ‌دار قابل نمایش نیست." : "No dated records are available for this company."}</div>
@@ -62,7 +100,7 @@ export default function CompanyTimeline({ signals, lang }: Props) {
         </ol>
       )}
       {undated.length > 0 && <p className="intel-disclaimer">
-        {fa ? "رکوردهای فاقد تاریخ انتشار: " : "Records without a publication date: "}{number.format(undated.length)}. {fa ? "این موارد در خط زمانی تاریخ‌دار قرار نگرفته‌اند." : "These items are excluded from the dated timeline."}
+        {fa ? "رکوردهای فاقد تاریخ انتشار معتبر: " : "Records without a valid publication date: "}{number.format(undated.length)}. {fa ? "این موارد در خط زمانی تاریخ‌دار قرار نگرفته‌اند." : "These items are excluded from the dated timeline."}
       </p>}
       {dated.length > visible.length && <p className="intel-disclaimer">
         {fa ? "برای خوانایی، فقط ۶۰ رکورد تاریخ‌دار جدیدتر در این نما نمایش داده شده‌اند؛ فهرست کامل‌تر در بخش سوابق شرکت موجود است." : "For readability, only the 60 most recent dated records are shown here; the company evidence feed contains the broader record list."}
