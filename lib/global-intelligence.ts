@@ -181,9 +181,9 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
     FROM news_items n
     CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
     JOIN categories c ON tag = 'event:' || CASE c.event_key
-      WHEN 'financing' THEN 'financing-or-ma'
-      WHEN 'partnership' THEN 'financing-or-ma'
-      WHEN 'merger_acquisition' THEN 'financing-or-ma'
+      WHEN 'financing' THEN NULL
+      WHEN 'partnership' THEN NULL
+      WHEN 'merger_acquisition' THEN NULL
       WHEN 'regulatory' THEN 'regulatory-decision'
       WHEN 'clinical_milestone' THEN 'clinical-readout'
       WHEN 'manufacturing' THEN 'manufacturing'
