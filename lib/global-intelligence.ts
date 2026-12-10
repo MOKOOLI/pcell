@@ -39,3 +39,43 @@ export async function getIntelOverview(){
  FROM news_items WHERE status='published'`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
  }catch{return {total:0,trials:0,patents:0,research:0,companies:0,recent:0}}
 }
+
+export type SourceHealthSummary = {
+ total: number;
+ connected: number;
+ reachable: number;
+ catalogued: number;
+ unreachable: number;
+ stale: number;
+ latestCheck: string | null;
+ available: boolean;
+};
+export async function getSourceHealthSummary(): Promise<SourceHealthSummary> {
+ const empty: SourceHealthSummary = {
+  total: 0, connected: 0, reachable: 0, catalogued: 0,
+  unreachable: 0, stale: 0, latestCheck: null, available: false,
+ };
+ try {
+  const rows = await sql()`
+   SELECT COUNT(*)::int AS total,
+    COUNT(*) FILTER (WHERE connection_status='connected')::int AS connected,
+    COUNT(*) FILTER (WHERE connection_status IN ('reachable','reachable_empty'))::int AS reachable,
+    COUNT(*) FILTER (WHERE connection_status='catalogued')::int AS catalogued,
+    COUNT(*) FILTER (WHERE connection_status='unreachable')::int AS unreachable,
+    COUNT(*) FILTER (WHERE last_checked_at IS NULL OR last_checked_at < now()-interval '7 days')::int AS stale,
+    MAX(last_checked_at) AS latest_check
+   FROM intelligence_sources
+  `;
+  const row = rows[0] as {
+   total: number; connected: number; reachable: number; catalogued: number;
+   unreachable: number; stale: number; latest_check: string | null;
+  };
+  return {
+   total: row.total, connected: row.connected, reachable: row.reachable,
+   catalogued: row.catalogued, unreachable: row.unreachable, stale: row.stale,
+   latestCheck: row.latest_check, available: true,
+  };
+ } catch {
+  return empty;
+ }
+}
