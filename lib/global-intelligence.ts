@@ -79,3 +79,60 @@ export async function getSourceHealthSummary(): Promise<SourceHealthSummary> {
   return empty;
  }
 }
+
+export type TechnologyFreshness = {
+ technology: string;
+ records: number;
+ last7Days: number;
+ last30Days: number;
+ latestRecord: string | null;
+};
+export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
+ const technologies = [
+  ["CAR-T", "tech:car-t"],
+  ["TCR-T", "tech:tcr-t"],
+  ["NK", "tech:nk"],
+  ["MSC", "tech:msc"],
+  ["iPSC", "tech:ipsc"],
+ ] as const;
+ const empty = technologies.map(([technology]) => ({
+  technology, records: 0, last7Days: 0, last30Days: 0, latestRecord: null,
+ }));
+ try {
+  const rows = await sql()`
+   WITH technology_tags(technology, tag) AS (
+    VALUES
+     ('CAR-T','tech:car-t'),
+     ('TCR-T','tech:tcr-t'),
+     ('NK','tech:nk'),
+     ('MSC','tech:msc'),
+     ('iPSC','tech:ipsc')
+   )
+   SELECT t.technology,
+    COUNT(DISTINCT n.id)::int AS records,
+    COUNT(DISTINCT n.id) FILTER (
+      WHERE n.published_at >= now() - interval '7 days'
+    )::int AS last_7_days,
+    COUNT(DISTINCT n.id) FILTER (
+      WHERE n.published_at >= now() - interval '30 days'
+    )::int AS last_30_days,
+    MAX(n.published_at) AS latest_record
+   FROM technology_tags t
+   LEFT JOIN news_items n
+    ON n.status='published' AND t.tag = ANY(COALESCE(n.tags, ARRAY[]::text[]))
+   GROUP BY t.technology
+  `;
+  const byName = new Map((rows as any[]).map(row => [row.technology, row]));
+  return technologies.map(([technology]) => {
+   const row = byName.get(technology);
+   return row ? {
+    technology, records: Number(row.records || 0),
+    last7Days: Number(row.last_7_days || 0),
+    last30Days: Number(row.last_30_days || 0),
+    latestRecord: row.latest_record ? String(row.latest_record) : null,
+   } : empty.find(item => item.technology === technology)!;
+  });
+ } catch {
+  return empty;
+ }
+}
