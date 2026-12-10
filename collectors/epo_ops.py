@@ -141,7 +141,7 @@ def parse_records(xml_text):
         # OPS exposes the DOCDB simple-family identifier as an exchange-document
         # attribute (not a child element). The documented identifier is 9 digits.
         raw_family_id = exchange_doc.attrib.get("family-id")
-        family_id = raw_family_id if raw_family_id and re.fullmatch(r"\\d{9}", raw_family_id) else None
+        family_id = raw_family_id if raw_family_id and re.fullmatch(r"\d{9}", raw_family_id) else None
         filing_date = None
         if app_ref is not None:
             filing_date = _first_text(app_ref, "date")
