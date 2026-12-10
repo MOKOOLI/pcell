@@ -6,7 +6,6 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
   const fa = lang === "fa";
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const labels: Record<string, { fa: string; en: string }> = {
-    corroborated: { fa: "چندمنبعیِ همسو", en: "Multi-source corroborated" },
     "multi-source-unverified": { fa: "چندمنبعی؛ تأییدنشده", en: "Multi-source · unverified" },
     "single-source": { fa: "تک‌منبعی", en: "Single source" },
     unverified: { fa: "تأییدنشده", en: "Unverified" },
@@ -30,7 +29,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
       </div>
       <p style={{ color: "#91a8b5", fontSize: ".72rem", lineHeight: 1.8, margin: "0 0 14px" }}>
         {fa
-          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس دامنه مستقل است؛ این برچسب فقط هم‌پوشانی منابع را نشان می‌دهد و راستی‌آزمایی محتوایی یا اثبات صحت خبر نیست."
+          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس دامنه محاسبه می‌شود؛ این موضوع استقلال گزارش‌ها یا صحت خبر را اثبات نمی‌کند و فقط هم‌پوشانی منابع را نشان می‌دهد."
           : "Similar headlines are grouped as candidates. Publisher counts use distinct domains; these labels describe source overlap only, not semantic fact-checking or proof that a claim is true."}
       </p>
       {!available ? (
@@ -48,7 +47,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                   <span style={{ border: "1px solid rgba(88,224,194,.28)", borderRadius: 18, padding: "4px 8px", color: "#aee8dc", fontSize: ".65rem", whiteSpace: "nowrap" }}>{fa ? status.fa : status.en}</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
-                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "ناشر مستقل" : "independent publishers"}</span>
+                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "دامنه ناشر" : "publisher domains"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {number.format(group.evidence_count)} {fa ? "رکورد" : "records"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسمی" : "Primary"}: {number.format(group.primary_count)}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "پژوهشی" : "Research"}: {number.format(group.research_count)}</span>
