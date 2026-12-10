@@ -84,10 +84,14 @@ def _build_items(records):
         summary = " ".join(
             x for x in [abstract, " | ".join(x for x in details if x)] if x
         )
+        pub_types = (rec.get("pubTypeList") or {}).get("pubType") or []
+        if isinstance(pub_types, str):
+            pub_types = [pub_types]
+        is_preprint = any("preprint" in str(pub_type).lower() for pub_type in pub_types)
         items.append({
             "title_en": title, "summary_en": summary[:1500],
             "original_url": url, "source_name": journal or "Europe PMC",
-            "source_type": "journal",
+            "source_type": "preprint" if is_preprint else "journal",
             "published_at": rec.get("firstPublicationDate") or (
                 f"{rec.get('pubYear')}-01-01" if rec.get("pubYear") else None
             ),
