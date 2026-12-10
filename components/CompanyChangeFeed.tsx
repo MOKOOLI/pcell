@@ -56,12 +56,12 @@ export default function CompanyChangeFeed({ events, available, lang }: Props) {
       ) : (
         <ol style={{ listStyle: "none", padding: 0, margin: "16px 0", display: "grid", gap: 12 }}>
           {[...events].sort((a, b) => {
-            const rank = { high: 0, review: 1, routine: 2 };
+            const rank: Record<string, number> = { high: 0, review: 1, routine: 2 };
             return rank[classifyTrialChangeEvent(a).attention] - rank[classifyTrialChangeEvent(b).attention]
               || new Date(b.detected_at).getTime() - new Date(a.detected_at).getTime();
           }).map((event) => {
             const classification = classifyTrialChangeEvent(event);
-            const fields = classification.fields;
+            const fields: string[] = classification.fields as string[];
             return (
               <li key={event.id} className="intel-record">
                 <div className="intel-record-meta">
