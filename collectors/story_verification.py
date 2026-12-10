@@ -62,7 +62,7 @@ def detect_possible_syndication(records):
         host, _ = _source(row)
         if host in ("", "unknown", "news.google.com"):
             continue
-        summary = re.sub(r"\\s+", " ", re.sub(r"[^\\w]+", " ", (row.get("summary_en") or "").casefold())).strip()
+        summary = re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", (row.get("summary_en") or "").casefold())).strip()
         if len(summary) < 80:
             continue
         fingerprints.setdefault(summary, {}).setdefault(host, {
