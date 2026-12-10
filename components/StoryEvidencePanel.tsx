@@ -78,8 +78,8 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                   <div style={{ display: "grid", gap: 8, marginTop: 9 }}>
                     {group.evidence.map((item, index) => (
                       <div key={item.publisher_host + ":" + index} style={{ borderTop: "1px solid rgba(153,183,197,.1)", paddingTop: 7 }}>
-                        {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host} ↗</a> : <span style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host}</span>}
-                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)}</div>
+                        {(item.publisher_url || item.url) ? <a href={item.publisher_url || item.url || undefined} target="_blank" rel="noopener noreferrer" style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host} ↗</a> : <span style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host}</span>}
+                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)}{item.publisher_url ? (fa ? " · لینک مستقیم ناشر" : " · direct publisher link") : (fa ? " · لینک کشف خبر" : " · discovery link")}</div>
                       </div>
                     ))}
                   </div>
