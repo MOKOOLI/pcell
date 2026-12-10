@@ -67,6 +67,32 @@ class UsptoPatentParserTests(unittest.TestCase):
         self.assertIn("tech:cell-manufacturing", items[0]["tags"])
         self.assertNotIn("tech:CAR-T", items[0]["tags"])
 
+    def test_uses_publication_date_bag_when_earliest_date_missing(self):
+        items = parse_records({"patentFileWrapperDataBag": [{
+            "applicationNumberText": "17987656",
+            "applicationMetaData": {
+                "inventionTitle": "Stem cell processing platform",
+                "publicationDateBag": ["not-a-date", "2024-08-15"],
+            },
+        }]})
+        self.assertEqual(items[0]["patent_publication_date"], "2024-08-15")
+        self.assertEqual(items[0]["published_at"], "2024-08-15")
+
+    def test_ignores_invalid_patent_dates(self):
+        items = parse_records({"patentFileWrapperDataBag": [{
+            "applicationNumberText": "17987657",
+            "applicationMetaData": {
+                "inventionTitle": "CAR-T cell manufacturing",
+                "filingDate": "not-a-date",
+                "grantDate": "2025-99-99",
+                "earliestPublicationDate": "2024-99-99",
+            },
+        }]})
+        self.assertIsNone(items[0]["patent_filing_date"])
+        self.assertIsNone(items[0]["patent_grant_date"])
+        self.assertIsNone(items[0]["patent_publication_date"])
+        self.assertIsNone(items[0]["published_at"])
+
 
 if __name__ == "__main__":
     unittest.main()
