@@ -126,6 +126,8 @@ def parse_records(xml_text):
             continue
         seen.add(unique)
         applicant = _applicant_name(biblio)
+        # Only accept a family identifier explicitly present in the registry payload.
+        family_id = _first_text(exchange_doc, "family-id")
         filing_date = None
         if app_ref is not None:
             filing_date = _first_text(app_ref, "date")
@@ -161,6 +163,8 @@ def parse_records(xml_text):
             "patent_publication_date": pub_date,
             "patent_filing_date": filing_date,
             "patent_applicant": applicant,
+            "patent_family_id": family_id,
+            "patent_family_source": "EPO OPS" if family_id else None,
             "company": applicant,
             "external_id": f"EPO-{country}-{pub_number}-{kind}",
             "tags": ["epo-ops", "patent", "cell-gene-therapy", "evidence-tier:primary", *_modality_tags(" ".join((title, abstract or "")))],
