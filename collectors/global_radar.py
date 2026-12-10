@@ -4,7 +4,7 @@ Google News is a discovery aggregator, not the originating regulator or institut
 Publisher attribution is preserved separately and all records remain unverified leads.
 """
 from datetime import datetime
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlsplit
 
 import feedparser
 
@@ -72,7 +72,18 @@ def collect_feed(source, query, domain, session=feedparser):
         # Preserve a direct publisher page separately from the Google News discovery URL.
         if publisher_href:
             normalized_publisher_url = canonicalize_url(publisher_href)
-            if normalized_publisher_url and normalized_publisher_url.startswith(("http://", "https://")) and "news.google.com" not in normalized_publisher_url.lower():
+            try:
+                parsed_publisher_url = urlsplit(normalized_publisher_url or "")
+                valid_publisher_url = (
+                    parsed_publisher_url.scheme in ("http", "https")
+                    and bool(parsed_publisher_url.hostname)
+                    and not parsed_publisher_url.username
+                    and not parsed_publisher_url.password
+                    and parsed_publisher_url.hostname.lower() != "news.google.com"
+                )
+            except ValueError:
+                valid_publisher_url = False
+            if valid_publisher_url:
                 tags.append("publisher-url:" + normalized_publisher_url)
         candidate_tag = story_candidate_tag(title)
         if candidate_tag:
