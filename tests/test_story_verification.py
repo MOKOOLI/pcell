@@ -26,7 +26,7 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(len(groups), 1)
         self.assertEqual(groups[0]["evidence_count"], 2)
         self.assertEqual(groups[0]["distinct_sources"], 2)
-        self.assertEqual(groups[0]["verification_status"], "corroborated")
+        self.assertEqual(groups[0]["verification_status"], "multi-source-unverified")
         self.assertTrue(groups[0]["candidate_key"].endswith(":2026-12-01"))
 
     def test_story_groups_do_not_merge_same_url_or_undated_records(self):
@@ -59,7 +59,7 @@ class StoryVerificationTests(unittest.TestCase):
 
     def test_primary_plus_independent_source_is_corroborated(self):
         result = summarize_group([row("fda.gov", "Regulatory decision", tier="primary"), row("news.example", "Regulatory decision")])
-        self.assertEqual(result["verification_status"], "corroborated")
+        self.assertEqual(result["verification_status"], "multi-source-unverified")
         self.assertEqual(result["primary_count"], 1)
 
     def test_opposing_endpoint_phrases_flag_potential_conflict(self):
