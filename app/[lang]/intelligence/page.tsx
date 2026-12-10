@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {langs,Lang} from "@/lib/i18n";
-import {getCompetitorLandscape,getIntelOverview,getSourceHealthSummary,getTechnologyFreshness,searchIntelligence} from "@/lib/global-intelligence";
+import {getCompetitorLandscape,getIntelOverview,getSourceHealthSummary,getTechnologyFreshness,getOpportunitySignals,searchIntelligence} from "@/lib/global-intelligence";
 import {getEntityGraphSummary,getPatentTrialEvidenceLinks} from "@/lib/intelligence";
 import EntityGraphPanel from "@/components/EntityGraphPanel";
 import PatentTrialEvidencePanel from "@/components/PatentTrialEvidencePanel";
@@ -11,7 +11,7 @@ const types=["all","clinical_trial","journal","patent","company","news"];
 export default async function Intelligence({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{q?:string;type?:string;phase?:string}>}){
  const {lang}=await params;const sp=await searchParams;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const q=(sp.q||"").slice(0,160);const type=types.includes(sp.type||"")?sp.type!:"all";const phase=(sp.phase||"all").slice(0,40);
- const [overview,leaders,results,entityGraph,patentTrialEvidence,sourceHealth,technologyFreshness]=await Promise.all([getIntelOverview(),getCompetitorLandscape(),searchIntelligence(q,type,phase),getEntityGraphSummary(),getPatentTrialEvidenceLinks(),getSourceHealthSummary(),getTechnologyFreshness()]);
+ const [overview,leaders,results,entityGraph,patentTrialEvidence,sourceHealth,technologyFreshness,opportunitySignals]=await Promise.all([getIntelOverview(),getCompetitorLandscape(),searchIntelligence(q,type,phase),getEntityGraphSummary(),getPatentTrialEvidenceLinks(),getSourceHealthSummary(),getTechnologyFreshness(),getOpportunitySignals()]);
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const labels:Record<string,string>=fa?{all:"همه منابع",clinical_trial:"کارآزمایی بالینی",journal:"مقاله علمی",patent:"پتنت",company:"شرکت/محصول",news:"خبر"}:{all:"All sources",clinical_trial:"Clinical trials",journal:"Research papers",patent:"Patents",company:"Company / product",news:"News"};
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
@@ -32,6 +32,11 @@ export default async function Intelligence({params,searchParams}:{params:Promise
    <div className="intel-section-head"><div><p className="eyebrow">DATA FRESHNESS RADAR</p><h2>{fa?"تازگی داده بر اساس فناوری":"Technology data freshness"}</h2></div><span>{fa?"بر اساس برچسب‌های فناوری ثبت‌شده":"Based on explicit technology tags"}</span></div>
    {!technologyFreshness.some(item=>item.available)?<div className="intel-empty">{fa?"داده تازگی فناوری‌ها در دسترس نیست؛ اتصال پایگاه داده را بررسی کنید.":"Technology freshness is unavailable; check the database connection."}</div>:<div className="intel-table-wrap"><table className="intel-table"><thead><tr><th>{fa?"فناوری":"Technology"}</th><th>{fa?"کل رکوردها":"All records"}</th><th>{fa?"۷ روز اخیر":"Last 7 days"}</th><th>{fa?"۳۰ روز اخیر":"Last 30 days"}</th><th>{fa?"آخرین رکورد":"Latest record"}</th></tr></thead><tbody>{technologyFreshness.map(item=><tr key={item.technology}><td><b>{item.technology}</b></td><td>{item.available?item.records:"—"}</td><td>{item.available?item.last7Days:"—"}</td><td>{item.available?item.last30Days:"—"}</td><td>{item.latestRecord?fmt.format(new Date(item.latestRecord)):"—"}</td></tr>)}</tbody></table></div>}
    <p className="intel-disclaimer">{fa?"تعدادها بر اساس رکوردهای منتشرشده و دارای برچسب صریح فناوری محاسبه می‌شوند؛ صفر به معنی نبود رکورد منطبق در داده فعلی است، نه نبود فعالیت جهانی.":"Counts include published records with an explicit technology tag; zero means no matching indexed record, not no global activity."}</p>
+  </section>
+  <section className="intel-section">
+   <div className="intel-section-head"><div><p className="eyebrow">GLOBAL OPPORTUNITY RADAR</p><h2>{fa?"رادار سرنخ‌های تجاری جهانی":"Global commercial signal radar"}</h2></div><span>{fa?"سرنخ‌های استخراج‌شده از برچسب‌های صریح رویداد":"Leads derived from explicit event tags"}</span></div>
+   {!opportunitySignals.some(item=>item.available)?<div className="intel-empty">{fa?"داده سرنخ‌های تجاری در دسترس نیست؛ اتصال پایگاه داده را بررسی کنید.":"Commercial signal data is unavailable; check the database connection."}</div>:<div className="intel-table-wrap"><table className="intel-table"><thead><tr><th>{fa?"نوع سرنخ":"Signal category"}</th><th>{fa?"کل رکوردها":"All records"}</th><th>{fa?"۳۰ روز اخیر":"Last 30 days"}</th><th>{fa?"آخرین رکورد":"Latest record"}</th></tr></thead><tbody>{opportunitySignals.map(item=><tr key={item.category}><td><b>{fa?({"Financing & investment":"تأمین مالی و سرمایه‌گذاری","Partnership & licensing":"همکاری و اعطای مجوز","Mergers & acquisitions":"ادغام و تملک","Regulatory developments":"تحولات مقرراتی","Clinical milestones":"نقاط عطف بالینی","Manufacturing & scale-up":"تولید و افزایش مقیاس","Patent activity":"فعالیت پتنت"} as Record<string,string>)[item.category]:item.category}</b></td><td>{item.available?item.records:"—"}</td><td>{item.available?item.last30Days:"—"}</td><td>{item.latestRecord?fmt.format(new Date(item.latestRecord)):"—"}</td></tr>)}</tbody></table></div>}
+   <p className="intel-disclaimer">{fa?"این شاخص‌ها سرنخ‌های کشف‌شده از متن و برچسب منابع هستند؛ نه تأیید وقوع معامله، سرمایه‌گذاری، مجوز یا تصمیم مقرراتی. دسته‌بندی‌های مالی فقط در صورت وجود برچسب اختصاصی محاسبه می‌شوند.":"These are discovery leads based on source text and tags, not confirmation of a deal, investment, license or regulatory decision. Commercial subcategories are counted only when a specific event tag exists."}</p>
   </section>
   <EntityGraphPanel rows={entityGraph.rows} available={entityGraph.available} lang={lang as "fa" | "en"} />
   <PatentTrialEvidencePanel links={patentTrialEvidence.links} available={patentTrialEvidence.available} lang={lang as "fa" | "en"} />
