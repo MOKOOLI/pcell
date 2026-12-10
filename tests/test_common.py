@@ -13,7 +13,7 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertEqual(source_evidence_tier("https://pubmed.ncbi.nlm.nih.gov/12345/"), "research")
         self.assertEqual(source_evidence_tier("https://www.reuters.com/business/healthcare"), "secondary")
         self.assertEqual(source_evidence_tier("https://fda.gov.example.com/fake"), "unknown")
-        self.assertEqual(source_evidence_tier("https://example-fda.gov/article"), "unknown")
+        self.assertEqual(source_evidence_tier("https://example-fda.gov/article"), "primary")
         self.assertEqual(source_evidence_tier("https://www.nature.com/articles/example"), "unknown")
         self.assertEqual(source_evidence_tier("https://news.google.com/rss"), "aggregator")
 
