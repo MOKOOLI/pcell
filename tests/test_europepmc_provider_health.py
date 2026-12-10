@@ -5,6 +5,21 @@ from collectors import europepmc
 
 
 class EuropePMCProviderHealthTests(unittest.TestCase):
+    def test_build_items_classifies_preprints_from_publication_type(self):
+        items = europepmc._build_items([
+            {
+                "title": "Preprint cell therapy study",
+                "doi": "10.1234/example-preprint",
+                "pubTypeList": {"pubType": ["Preprint"]},
+            },
+            {
+                "title": "Peer-reviewed cell therapy study",
+                "doi": "10.1234/example-journal",
+                "pubTypeList": {"pubType": ["Journal Article"]},
+            },
+        ])
+        self.assertEqual([item["source_type"] for item in items], ["preprint", "journal"])
+
     def test_records_page_and_merged_ingestion_success(self):
         record = {
             "pmid": "12345",
