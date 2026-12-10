@@ -449,7 +449,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
         ) AS evidence(field_name, field_value)
         CROSS JOIN LATERAL regexp_matches(
           upper(coalesce(evidence.field_value, '')),
-          '(^|[^A-Z0-9])(NCT[[:space:]-:]?[0-9]{8})([^A-Z0-9]|$)',
+          '(^|[^A-Z0-9])(NCT[[:space:]:-]?[0-9]{8})([^A-Z0-9]|$)',
           'g'
         ) AS m(parts)
         WHERE p.status='published' AND p.source_type='patent'
