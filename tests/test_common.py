@@ -101,6 +101,32 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertEqual(find_duplicate_story_candidates(same_url), [])
         self.assertEqual(find_duplicate_story_candidates(missing_date), [])
 
+    def test_duplicate_window_does_not_chain_from_the_previous_record(self):
+        records = [
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-a.example/story", "published_at": "2026-12-01T10:00:00Z"},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-b.example/story", "published_at": "2026-12-20T10:00:00Z"},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-c.example/story", "published_at": "2027-01-01T10:00:00Z"},
+        ]
+        groups = find_duplicate_story_candidates(records, window_days=30)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["record_count"], 2)
+        self.assertEqual(
+            {record["original_url"] for record in groups[0]["records"]},
+            {"https://publisher-a.example/story", "https://publisher-b.example/story"},
+        )
+
+    def test_duplicate_candidates_normalize_mixed_timezones(self):
+        records = [
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-a.example/story", "published_at": "2026-12-01T10:00:00Z"},
+            {"title_en": "Company reports positive CAR-T trial results",
+             "original_url": "https://publisher-b.example/story", "published_at": "2026-12-02T05:00:00-05:00"},
+        ]
+        self.assertEqual(find_duplicate_story_candidates(records), [])
+
     def test_rejects_negative_or_non_integer_window(self):
         with self.assertRaises(ValueError):
             find_duplicate_story_candidates([], window_days=-1)
