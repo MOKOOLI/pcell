@@ -42,6 +42,17 @@ test("links a patent only when its own evidence text explicitly cites the NCT ID
   }]);
 });
 
+test("does not treat patent application or publication numbers as trial evidence", () => {
+  const trial = { source_type: "clinical_trial", external_id: "NCT01234567" };
+  const patent = {
+    source_type: "patent",
+    patent_application_number: "NCT01234567",
+    patent_publication_number: "NCT01234567",
+    title_en: "Engineered cell composition",
+  };
+  assert.deepEqual(buildExplicitPatentTrialLinks([trial, patent]), []);
+});
+
 test("does not infer links from a shared company name or technology", () => {
   const trial = { source_type: "clinical_trial", external_id: "NCT01234567" };
   const patent = {
