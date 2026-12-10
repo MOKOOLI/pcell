@@ -245,10 +245,12 @@ def source_evidence_tier(url, source_type=None, source_name=None):
     )
     if any(host == item or host.endswith("." + item) for item in research_hosts):
         return "research"
+    # Nature.com hosts both peer-reviewed research and newsroom content.
+    # A domain-only rule cannot distinguish those article types safely, so it
+    # remains unknown until article-level metadata is available.
     media_hosts = (
         "reuters.com", "statnews.com", "fiercebiotech.com", "endpts.com",
         "biopharmadive.com", "theguardian.com", "bbc.com", "bbc.co.uk",
-        "nature.com",
     )
     if any(host == item or host.endswith("." + item) for item in media_hosts):
         return "secondary"
