@@ -78,6 +78,7 @@ def parse_records(payload):
         )
         patent_number = _first(metadata, "patentNumber", "patentNumberText")
         filing_date = _first(metadata, "filingDate", "applicationFilingDate")
+        grant_date = _first(metadata, "grantDate")
         applicant = _first(metadata, "firstApplicantName", "applicantName", "applicantNameText")
         if not title or not application_number:
             continue
@@ -101,6 +102,8 @@ def parse_records(payload):
             identifiers.append(f"Applicant: {clean(str(applicant))}")
         if filing_date:
             identifiers.append(f"Filing date: {filing_date}")
+        if grant_date:
+            identifiers.append(f"Grant date: {grant_date}")
 
         tags = ["uspto", "patent", "cell-gene-therapy", "evidence-tier:primary", "index-host:api.uspto.gov", *_modality_tags(title)]
         items.append({
@@ -109,12 +112,13 @@ def parse_records(payload):
             "original_url": url,
             "source_name": "USPTO Open Data Portal",
             "source_type": "patent",
-            # Filing date is not publication date; keep published_at unset.
+            # Filing and grant dates are not publication dates; keep published_at unset.
             "published_at": None,
             "patent_number": patent_number or publication_number,
             "patent_application_number": application_number,
             "patent_publication_number": publication_number,
             "patent_filing_date": filing_date,
+            "patent_grant_date": grant_date,
             "patent_applicant": clean(str(applicant)) if applicant else None,
             "company": clean(str(applicant)) if applicant else None,
             "external_id": "USPTO-APP-" + application_number,
