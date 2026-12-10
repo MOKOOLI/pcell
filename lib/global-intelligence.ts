@@ -21,7 +21,7 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
    SELECT company,COUNT(*)::int records,
     COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
     COUNT(*) FILTER(WHERE source_type='patent')::int patents,
-    COUNT(*) FILTER(WHERE source_type='journal')::int research,
+    COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
     MAX(published_at) latest
    FROM news_items WHERE status='published' AND company IS NOT NULL AND btrim(company)<>''
    GROUP BY company ORDER BY COUNT(*) DESC,MAX(published_at) DESC NULLS LAST LIMIT 30
@@ -33,7 +33,7 @@ export async function getIntelOverview(){
  SELECT COUNT(*)::int total,
  COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
  COUNT(*) FILTER(WHERE source_type='patent')::int patents,
- COUNT(*) FILTER(WHERE source_type='journal')::int research,
+ COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
  COUNT(*) FILTER(WHERE source_type='company')::int companies,
  COUNT(*) FILTER(WHERE published_at >= now()-interval '30 days')::int recent
  FROM news_items WHERE status='published'`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
