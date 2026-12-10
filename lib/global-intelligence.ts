@@ -7,8 +7,12 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
   const q=sql();const needle=`%${term.trim()}%`;
   const rows=await q`
    SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,
-    patent_application_number,patent_publication_number,patent_number,
-    patent_filing_date,patent_grant_date,patent_publication_date
+    to_jsonb(news_items)->>'patent_application_number' AS patent_application_number,
+    to_jsonb(news_items)->>'patent_publication_number' AS patent_publication_number,
+    to_jsonb(news_items)->>'patent_number' AS patent_number,
+    to_jsonb(news_items)->>'patent_filing_date' AS patent_filing_date,
+    to_jsonb(news_items)->>'patent_grant_date' AS patent_grant_date,
+    to_jsonb(news_items)->>'patent_publication_date' AS patent_publication_date
    FROM news_items WHERE status='published'
    AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
