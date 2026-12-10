@@ -39,8 +39,8 @@ class CanonicalizeUrlTests(unittest.TestCase):
         for source_type in ("research", "preprint"):
             self.assertIn(source_type, schema)
             self.assertIn(source_type, migration)
-        self.assertIn("DO $ BEGIN", migration)
-        self.assertIn("END $", migration)
+        self.assertIn("DO $$ BEGIN", migration)
+        self.assertIn("END $$", migration)
 
     def test_removes_tracking_parameters_and_fragment(self):
         self.assertEqual(
