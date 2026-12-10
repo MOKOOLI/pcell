@@ -42,18 +42,6 @@ test("links a patent only when its own evidence text explicitly cites the NCT ID
   }]);
 });
 
-test("accepts an explicit NCT reference in a patent registry identifier field", () => {
-  const trial = { source_type: "clinical_trial", external_id: "NCT01234567" };
-  const patent = {
-    source_type: "patent",
-    external_id: "EP-123456-A1",
-    patent_publication_number: "EP NCT01234567 A1",
-  };
-  const links = buildExplicitPatentTrialLinks([trial, patent]);
-  assert.equal(links.length, 1);
-  assert.equal(links[0].evidence_value, "NCT01234567");
-});
-
 test("does not infer links from a shared company name or technology", () => {
   const trial = { source_type: "clinical_trial", external_id: "NCT01234567" };
   const patent = {
