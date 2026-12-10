@@ -12,7 +12,7 @@ class FDAProvenanceTests(unittest.TestCase):
           <tr><td><a href="/vaccines-blood-biologics/cellular-gene-therapy-products/example">Example Cell Product</a></td><td>Example Manufacturer</td></tr>
         </table>
         """
-        response = SimpleNamespace(status_code=200, url=fda.URL, text=html)
+        response = SimpleNamespace(status_code=200, url=fda.URL, text=html, raise_for_status=lambda: None)
         with (
             patch.object(fda.requests, "get", return_value=response),
             patch.object(fda, "save", return_value=1) as save,
