@@ -1,11 +1,10 @@
 """Cross-source evidence grouping and conservative narrative divergence flags."""
 import json
 import re
-from collections import defaultdict
 try:
-    from .common import conn
+    from .common import conn, find_duplicate_story_candidates
 except ImportError:
-    from common import conn
+    from common import conn, find_duplicate_story_candidates
 
 RULES = [
     ("trial_primary_endpoint", "Primary endpoint outcome language",
@@ -19,11 +18,13 @@ RULES = [
      r"\b(?:serious|new|significant) safety signal\b|\bunexpected serious toxicity\b"),
 ]
 
+
 def _source(row):
     tags = row.get("tags") or []
     host = next((x.split(":", 1)[1] for x in tags if x.startswith("publisher-host:")), "unknown")
     tier = next((x.split(":", 1)[1] for x in tags if x.startswith("evidence-tier:")), "unknown")
     return host, tier
+
 
 def detect_potential_conflicts(records):
     """Detect opposing explicit phrases across domains; this is not fact-checking."""
@@ -52,6 +53,7 @@ def detect_potential_conflicts(records):
                     if len(conflicts) >= 5:
                         return conflicts
     return conflicts
+
 
 def summarize_group(records):
     publishers = {}
@@ -83,8 +85,21 @@ def summarize_group(records):
             "secondary_count": secondary, "verification_status": status,
             "evidence": values, "conflict_flags": detect_potential_conflicts(records)}
 
+
+def build_story_evidence_groups(records, window_days=30):
+    """Build time-bounded, distinct-URL candidate groups for review; never merge records."""
+    output = []
+    for candidate in find_duplicate_story_candidates(records, window_days=window_days):
+        summary = summarize_group(candidate["records"])
+        summary["headline"] = candidate["title"] or summary["headline"]
+        output.append({
+            "candidate_key": candidate["candidate_tag"] + ":" + candidate["first_published_at"][:10],
+            **summary,
+        })
+    return output
+
+
 def run():
-    grouped = defaultdict(list)
     with conn() as db, db.cursor() as cur:
         cur.execute("""
             SELECT title_en, summary_en, original_url, source_name, source_type, tags, published_at
@@ -94,29 +109,22 @@ def run():
             )
         """)
         columns = [d[0] for d in cur.description]
-        for raw in cur.fetchall():
-            row = dict(zip(columns, raw))
-            key = next((tag for tag in (row.get("tags") or []) if tag.startswith("story-candidate:")), None)
-            if key:
-                grouped[key].append(row)
-        for key, records in grouped.items():
-            item = summarize_group(records)
+        records = [dict(zip(columns, raw)) for raw in cur.fetchall()]
+        groups = build_story_evidence_groups(records, window_days=30)
+        # Rebuild the derived review table atomically so obsolete group keys disappear.
+        cur.execute("DELETE FROM story_evidence_groups")
+        for item in groups:
             cur.execute("""
                 INSERT INTO story_evidence_groups
                   (candidate_key, headline, evidence_count, distinct_sources, primary_count,
                    research_count, secondary_count, verification_status, evidence, conflict_flags, refreshed_at)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,now())
-                ON CONFLICT (candidate_key) DO UPDATE SET
-                  headline=EXCLUDED.headline, evidence_count=EXCLUDED.evidence_count,
-                  distinct_sources=EXCLUDED.distinct_sources, primary_count=EXCLUDED.primary_count,
-                  research_count=EXCLUDED.research_count, secondary_count=EXCLUDED.secondary_count,
-                  verification_status=EXCLUDED.verification_status, evidence=EXCLUDED.evidence,
-                  conflict_flags=EXCLUDED.conflict_flags, refreshed_at=now()
-            """, (key, item["headline"], item["evidence_count"], item["distinct_sources"],
+            """, (item["candidate_key"], item["headline"], item["evidence_count"], item["distinct_sources"],
                   item["primary_count"], item["research_count"], item["secondary_count"],
                   item["verification_status"], json.dumps(item["evidence"], ensure_ascii=False),
                   json.dumps(item["conflict_flags"], ensure_ascii=False)))
-    print("story verification: %s candidate groups refreshed" % len(grouped))
+    print("story verification: %s time-bounded candidate groups refreshed" % len(groups))
+
 
 if __name__ == "__main__":
     run()
