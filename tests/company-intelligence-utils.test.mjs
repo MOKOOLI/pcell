@@ -62,6 +62,15 @@ test("recognizes common investigator role variants without promoting them to spo
   }
 });
 
+test("does not promote unrelated trial contact fields to investigator attribution", () => {
+  const result = classifyCompanyEvidenceLink({
+    source_type: "clinical_trial",
+    evidence_field: "study_contact",
+    link_confidence: "medium",
+  });
+  assert.equal(result.relationship, "clinical_trial_record_association");
+});
+
 test("does not infer sponsor or applicant from source type alone", () => {
   assert.equal(
     classifyCompanyEvidenceLink({ source_type: "clinical_trial" }).relationship,
