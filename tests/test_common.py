@@ -41,7 +41,7 @@ class CanonicalizeUrlTests(unittest.TestCase):
             self.assertIn(source_type, schema)
             self.assertIn(source_type, migration)
         self.assertIn("DO $$ BEGIN", migration)
-        self.assertIn("END $", migration)
+        self.assertIn("END " + "$", migration)
         self.assertIn("patent_grant_date DATE", schema)
         self.assertIn("ADD COLUMN IF NOT EXISTS patent_grant_date DATE", migration)
 
