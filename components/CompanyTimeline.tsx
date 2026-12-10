@@ -1,4 +1,5 @@
 import type { PipelineStudy } from "@/lib/intelligence";
+import { classifyCompanyMilestone } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = { signals: PipelineStudy[]; lang: "fa" | "en" };
 
@@ -34,6 +35,16 @@ export default function CompanyTimeline({ signals, lang }: Props) {
   const sourceNamed = signals.filter((item) => Boolean(item.source_name?.trim())).length;
   const sourceLinked = signals.filter((item) => Boolean(item.original_url?.trim())).length;
   const latest = dated[0]?.published_at;
+  const milestoneCounts = signals.reduce<Record<string, number>>((counts, item) => {
+    const milestone = classifyCompanyMilestone(item);
+    counts[milestone.status] = (counts[milestone.status] || 0) + 1;
+    return counts;
+  }, {});
+  const milestoneLabel = (status: string) => ({
+    primary_source_record: fa ? "رکورد از منبع اولیه" : "Primary-source record",
+    reported: fa ? "گزارش‌شده" : "Reported",
+    needs_review: fa ? "نیازمند بررسی" : "Needs review",
+  }[status] || status);
 
   return (
     <section className="intel-section pcell-company-timeline" aria-label={fa ? "خط زمانی شواهد شرکت" : "Company evidence timeline"}>
@@ -85,7 +96,7 @@ export default function CompanyTimeline({ signals, lang }: Props) {
                   <time dateTime={item.published_at!}>{fmt.format(new Date(item.published_at!))}</time>
                 </div>
                 <h3><a href={item.original_url} target="_blank" rel="noopener noreferrer">{item.title_en}</a></h3>
-                {item.source_name && <p>{fa ? "ناشر/منبع: " : "Publisher/source: "}{item.source_name}</p>}
+                <p className="intel-disclaimer">{fa ? "طبقه‌بندی رویداد: " : "Milestone classification: "}{milestone.category.replaceAll("_", " ")} · {milestoneLabel(milestone.status)}</p>\n                {item.source_name && <p>{fa ? "ناشر/منبع: " : "Publisher/source: "}{item.source_name}</p>}
                 {item.summary_en && <p>{item.summary_en.slice(0, 260)}{item.summary_en.length > 260 ? "…" : ""}</p>}
                 {(item.evidence_field || item.evidence_value || item.link_confidence) && (
                   <p className="intel-disclaimer">
