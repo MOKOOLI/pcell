@@ -25,6 +25,8 @@ class UsptoPatentParserTests(unittest.TestCase):
         self.assertEqual(item["patent_application_number"], "17987654")
         self.assertEqual(item["patent_publication_number"], "20240123456")
         self.assertEqual(item["patent_number"], "12345678")
+        self.assertEqual(item["patent_country"], "US")
+        self.assertEqual(item["application_country"], "US")
         self.assertEqual(item["patent_filing_date"], "2023-04-12")
         self.assertEqual(item["patent_grant_date"], "2025-02-18")
         self.assertEqual(item["patent_publication_date"], "2024-10-24")
