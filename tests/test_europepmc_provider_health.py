@@ -5,6 +5,12 @@ from collectors import europepmc
 
 
 class EuropePMCProviderHealthTests(unittest.TestCase):
+    def test_article_url_prefers_doi_for_cross_index_identity(self):
+        self.assertEqual(
+            europepmc.article_url({"pmid": "12345", "doi": "10.5555/cell.2026.01"}),
+            "https://doi.org/10.5555/cell.2026.01",
+        )
+
     def test_build_items_classifies_preprints_from_publication_type(self):
         items = europepmc._build_items([
             {
