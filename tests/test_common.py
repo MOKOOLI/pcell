@@ -16,6 +16,10 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertEqual(source_evidence_tier("https://example-fda.gov/article"), "primary")
         self.assertEqual(source_evidence_tier("https://www.nature.com/articles/example"), "unknown")
         self.assertEqual(source_evidence_tier("https://news.google.com/rss"), "aggregator")
+        self.assertEqual(source_evidence_tier("javascript://fda.gov/payload"), "unknown")
+        self.assertEqual(source_evidence_tier("ftp://clinicaltrials.gov/study/NCT00000000"), "unknown")
+        self.assertEqual(source_evidence_tier("https://fda.gov@evil.example/story"), "unknown")
+        self.assertEqual(source_evidence_tier("https://fda.gov:invalid/story"), "unknown")
 
     def test_removes_tracking_parameters_and_fragment(self):
         self.assertEqual(
