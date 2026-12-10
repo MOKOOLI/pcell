@@ -1,5 +1,5 @@
 import unittest
-from collectors.story_verification import summarize_group, detect_potential_conflicts, build_story_evidence_groups
+from collectors.story_verification import summarize_group, detect_potential_conflicts, detect_possible_syndication, build_story_evidence_groups
 
 def row(host, title, summary="", tier="secondary"):
     return {"title_en": title, "summary_en": summary, "original_url": "https://" + host + "/story",
@@ -46,6 +46,25 @@ class StoryVerificationTests(unittest.TestCase):
         result = summarize_group([row("a.example", "CAR-T trial reports results"), row("b.example", "CAR-T trial reports results")])
         self.assertEqual(result["verification_status"], "multi-source-unverified")
         self.assertEqual(result["distinct_sources"], 2)
+
+    def test_identical_substantial_summaries_flag_possible_syndication(self):
+        summary = "The company announced a detailed clinical update with the same wording and substantial factual description. " * 2
+        records = [row("a.example", "CAR-T trial update", summary),
+                   row("b.example", "CAR-T trial update", summary)]
+        flags = detect_possible_syndication(records)
+        self.assertEqual(len(flags), 1)
+        self.assertEqual(flags[0]["type"], "possible_syndication")
+        self.assertEqual(flags[0]["hosts"], ["a.example", "b.example"])
+
+    def test_different_summaries_do_not_flag_possible_syndication(self):
+        records = [row("a.example", "CAR-T trial update", "A distinct summary with enough words " * 4),
+                   row("b.example", "CAR-T trial update", "A different summary describing another report " * 4)]
+        self.assertEqual(detect_possible_syndication(records), [])
+
+    def test_short_or_aggregator_summaries_do_not_flag_syndication(self):
+        records = [row("a.example", "CAR-T trial update", "Short text"),
+                   row("news.google.com", "CAR-T trial update", "Short text")]
+        self.assertEqual(detect_possible_syndication(records), [])
 
     def test_google_news_aggregator_is_not_counted_as_publisher(self):
         result = summarize_group([row("news.google.com", "Cell therapy update", tier="aggregator")])
