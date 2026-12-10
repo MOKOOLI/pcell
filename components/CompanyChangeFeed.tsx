@@ -48,6 +48,11 @@ export default function CompanyChangeFeed({ events, available, lang }: Props) {
           ? "این موارد از مقایسه نسخه‌های متوالی رکوردهای ClinicalTrials.gov توسط پایشگر ثبت شده‌اند؛ زمان تشخیص، زمان مشاهده تغییر در پایگاه است و لزوماً زمان وقوع تغییر نیست."
           : "These events are recorded by comparing successive ClinicalTrials.gov snapshots. Detection time is when the monitor observed the change, not necessarily when the change occurred."}
       </p>
+      <p className="intel-disclaimer">
+        {fa
+          ? "تاریخچه هر مطالعه از نخستین snapshot ثبت‌شده توسط پایشگر آغاز می‌شود؛ تغییرات پیش از ایجاد این نقطه مبنا قابل بازسازی نیستند."
+          : "Each study's history starts with its first snapshot recorded by the monitor; changes before that baseline cannot be reconstructed."}
+      </p>
       <p className="intel-disclaimer">{fa ? "اولویت‌بندی فقط برای مرتب‌سازی صف بررسی بر اساس نوع فیلد تغییرکرده است و ارزیابی اثر بالینی، ایمنی، اثربخشی یا توصیه سرمایه‌گذاری نیست." : "Priority is only a review-queue aid based on changed field types; it is not an assessment of clinical impact, safety, efficacy, or investment merit."}</p>
       {!available ? (
         <div className="intel-empty">{fa ? "تاریخچه تغییرات در حال حاضر در دسترس نیست؛ ممکن است جدول پایش هنوز آماده یا قابل دسترسی نباشد." : "Change history is currently unavailable; the monitoring table may not yet be available."}</div>
