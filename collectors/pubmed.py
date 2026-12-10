@@ -42,6 +42,15 @@ def text(node):
     return clean("".join(node.itertext())) if node is not None else ""
 
 
+def article_source_type(article):
+    """Classify indexed PubMed preprints from explicit publication-type metadata."""
+    publication_types = [
+        text(node).lower()
+        for node in article.findall(".//PublicationTypeList/PublicationType")
+    ]
+    return "preprint" if any("preprint" in value for value in publication_types) else "journal"
+
+
 def run():
     started = time.monotonic()
     query = '("cell therapy"[Title/Abstract] OR "CAR-T"[Title/Abstract] OR "CAR T"[Title/Abstract] OR "stem cell therapy"[Title/Abstract] OR "mesenchymal stem cell"[Title/Abstract] OR "natural killer cell"[Title/Abstract])'
@@ -105,7 +114,7 @@ def run():
             items.append({
                 "title_en": title, "summary_en": abstract[:1500],
                 "original_url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                "source_name": journal, "source_type": "journal",
+                "source_name": journal, "source_type": article_source_type(article),
                 "published_at": date_value, "tags": ["pubmed", "research"],
             })
 
