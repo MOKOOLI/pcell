@@ -23,6 +23,7 @@ def run():
            ADD COLUMN IF NOT EXISTS patent_publication_number TEXT,
            ADD COLUMN IF NOT EXISTS patent_publication_date DATE,
            ADD COLUMN IF NOT EXISTS patent_filing_date DATE,
+           ADD COLUMN IF NOT EXISTS patent_grant_date DATE,
            ADD COLUMN IF NOT EXISTS patent_applicant TEXT,
            ADD COLUMN IF NOT EXISTS patent_family_id TEXT,
            ADD COLUMN IF NOT EXISTS patent_family_source TEXT""",
