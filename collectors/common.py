@@ -223,9 +223,16 @@ def source_host_tag(url):
 def source_evidence_tier(url, source_type=None, source_name=None):
     """Classify source provenance from its observed host; never infer verification."""
     try:
-        host = (urlsplit(url or "").hostname or "").lower().removeprefix("www.")
+        parts = urlsplit(url or "")
+        # Evidence tiers describe web sources only; non-web schemes and URLs
+        # containing user-info must never inherit trust from a familiar hostname.
+        if (parts.scheme.lower() not in {"http", "https"} or not parts.hostname
+                or parts.username or parts.password):
+            return "unknown"
+        parts.port  # Force validation of malformed port syntax.
+        host = (parts.hostname or "").lower().removeprefix("www.")
     except ValueError:
-        host = ""
+        return "unknown"
     if not host:
         return "unknown"
     if host == "news.google.com":
