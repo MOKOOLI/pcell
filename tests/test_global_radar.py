@@ -40,7 +40,17 @@ class GlobalRadarTests(unittest.TestCase):
         self.assertIn("discovery-topic:regulatory", record["tags"])
         self.assertIn("discovery-query:fda-cber", record["tags"])
         self.assertIn("evidence-tier:unknown", record["tags"])
+        self.assertIn("publisher-url:https://example.org/article", record["tags"])
         self.assertEqual(record["source_confidence"], "discovery_lead")
+
+    def test_invalid_publisher_url_is_not_saved_as_direct_link(self):
+        feed = FakeFeedParser([{
+            "title": "A university reports new CAR-T cell therapy results",
+            "link": "https://news.google.com/rss/articles/example",
+            "source": {"title": "Example Publisher", "href": "https://user:pass@example.org/article"},
+        }])
+        record = collect_feed("FDA CBER", "cell therapy", "regulatory", session=feed)[0]
+        self.assertFalse(any(tag.startswith("publisher-url:") for tag in record["tags"]))
 
     def test_missing_publisher_is_not_mislabeled_as_regulator(self):
         feed = FakeFeedParser([{
