@@ -56,6 +56,7 @@ def fetch_studies(location=None):
 
 
 def run():
+    ingestion_started = time.perf_counter()
     items = []
     # Global search plus a dedicated Iran location pass. Merge by NCT ID so
     # Iran-based studies are not lost behind the global page limit.
@@ -158,7 +159,7 @@ def run():
         record_provider_run(
             "ClinicalTrials.gov merged ingestion",
             "failed" if provider_errors else "success",
-            0, sum(provider_seen.values()), changed,
+            time.perf_counter() - ingestion_started, sum(provider_seen.values()), changed,
             "; ".join(provider_errors) if provider_errors else None,
         )
     except Exception as telemetry_error:
