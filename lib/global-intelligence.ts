@@ -86,6 +86,7 @@ export type TechnologyFreshness = {
  last7Days: number;
  last30Days: number;
  latestRecord: string | null;
+ available: boolean;
 };
 export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
  const technologies = [
@@ -96,7 +97,7 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
   ["iPSC", "tech:ipsc"],
  ] as const;
  const empty = technologies.map(([technology]) => ({
-  technology, records: 0, last7Days: 0, last30Days: 0, latestRecord: null,
+  technology, records: 0, last7Days: 0, last30Days: 0, latestRecord: null, available: false,
  }));
  try {
   const rows = await sql()`
@@ -130,6 +131,7 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
     last7Days: Number(row.last_7_days || 0),
     last30Days: Number(row.last_30_days || 0),
     latestRecord: row.latest_record ? String(row.latest_record) : null,
+    available: true,
    } : empty.find(item => item.technology === technology)!;
   });
  } catch {
