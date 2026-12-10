@@ -6,6 +6,7 @@ import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
 import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
 import CompanyInterventionLandscape from "@/components/CompanyInterventionLandscape";
+import CompanyTimeline from "@/components/CompanyTimeline";
 
 export const revalidate = 600;
 
@@ -53,6 +54,8 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
 
   <CompanyPipelineSnapshot trials={pipelineTrials} lang={lang as "fa" | "en"} />
   <CompanyInterventionLandscape trials={pipelineTrials} lang={lang as "fa" | "en"} />
+
+  <CompanyTimeline signals={signals} lang={lang as "fa" | "en"} />
 
   <CompanyDossier company={company} signals={signals} trials={pipelineTrials} lang={lang as "fa" | "en"} />
 
