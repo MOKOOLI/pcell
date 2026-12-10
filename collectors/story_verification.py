@@ -55,6 +55,31 @@ def detect_potential_conflicts(records):
     return conflicts
 
 
+def detect_possible_syndication(records):
+    """Flag identical substantial summaries across publisher domains for human review."""
+    fingerprints = {}
+    for row in records:
+        host, _ = _source(row)
+        if host in ("", "unknown", "news.google.com"):
+            continue
+        summary = re.sub(r"\\s+", " ", re.sub(r"[^\\w]+", " ", (row.get("summary_en") or "").casefold())).strip()
+        if len(summary) < 80:
+            continue
+        fingerprints.setdefault(summary, {}).setdefault(host, {
+            "host": host, "title": row.get("title_en"), "url": row.get("original_url")
+        })
+    flags = []
+    for sources in fingerprints.values():
+        if len(sources) >= 2:
+            flags.append({
+                "type": "possible_syndication",
+                "interpretation": "identical-substantial-summary-across-publishers",
+                "hosts": sorted(sources),
+                "sources": list(sources.values()),
+            })
+    return flags[:5]
+
+
 def summarize_group(records):
     publishers = {}
     for row in records:
@@ -82,7 +107,7 @@ def summarize_group(records):
             "evidence_count": len(records), "distinct_sources": distinct,
             "primary_count": primary, "research_count": research,
             "secondary_count": secondary, "verification_status": status,
-            "evidence": values, "conflict_flags": detect_potential_conflicts(records)}
+            "evidence": values, "conflict_flags": detect_potential_conflicts(records) + detect_possible_syndication(records)}
 
 
 def build_story_evidence_groups(records, window_days=30):
