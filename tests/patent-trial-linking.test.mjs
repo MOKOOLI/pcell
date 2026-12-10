@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   buildExplicitPatentTrialLinks,
   extractNctIds,
@@ -80,4 +81,10 @@ test("ignores NCT references on non-patent records and deduplicates repeated ref
     source_type: "news",
     summary_en: "NCT01234567",
   }]).length, 1);
+});
+
+
+test("SQL patent-to-trial matcher uses explicit full-token NCT boundaries", () => {
+  const source = readFileSync(new URL("../lib/intelligence.ts", import.meta.url), "utf8");
+  assert.ok(source.includes("'(^|[^A-Z0-9])(NCT[[:space:]:-]?[0-9]{8})([^A-Z0-9]|$)'"));
 });
