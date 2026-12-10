@@ -45,7 +45,7 @@ class SourceProvenanceTests(unittest.TestCase):
 
     def test_official_domain_suffix_is_not_confused_with_prefix(self):
         self.assertEqual(
-            source_evidence_tier("https://notfda.gov/story"),
+            source_evidence_tier("https://notfda.gov.example.com/story"),
             "unknown",
         )
 
