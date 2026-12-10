@@ -119,6 +119,16 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(result[0]["source_a"]["host"], "b.example")
         self.assertEqual(result[0]["source_b"]["host"], "a.example")
 
+    def test_regulatory_not_yet_approved_phrase_is_not_positive(self):
+        result = detect_potential_conflicts([
+            row("a.example", "FDA has not yet approved the therapy"),
+            row("b.example", "FDA approved the therapy"),
+        ])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["type"], "regulatory_decision")
+        self.assertEqual(result[0]["source_a"]["host"], "b.example")
+        self.assertEqual(result[0]["source_b"]["host"], "a.example")
+
     def test_regulatory_did_not_approve_phrase_is_detected(self):
         result = detect_potential_conflicts([
             row("a.example", "FDA did not approve the therapy"),

@@ -12,7 +12,7 @@ RULES = [
      r"\b(?:met|achieved)\b.{0,80}\bprimary endpoint\b",
      r"\b(?:failed to meet|did not meet|missed)\b.{0,80}\bprimary endpoint\b"),
     ("regulatory_decision", "Regulatory approval language",
-     r"\b(?:FDA|EMA|MHRA|PMDA|regulator|agency)\b.{0,45}\b(?<!not )approved\b|\bapproval granted\b",
+     r"\b(?:FDA|EMA|MHRA|PMDA|regulator|agency)\b(?![^.!?]{0,45}\b(?:not|never|failed|declined)\b)[^.!?]{0,45}\bapproved\b|\bapproval granted\b",
      r"\b(?:not approved|(?:did|does|has) not approve(?:d)?|approval denied|rejected|refused approval|declined to approve)\b"),
     ("safety_signal", "Safety-signal language",
      r"\bno (?:new )?safety signals?\b|\bno evidence of (?:increased )?toxicity\b",
