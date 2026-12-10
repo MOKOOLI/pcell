@@ -143,3 +143,23 @@ test("handles malformed or empty change records without throwing", () => {
   assert.equal(classifyTrialChangeEvent({}).attention, "routine");
   assert.equal(classifyTrialChangeEvent({ change_type: null }).fields.length, 0);
 });
+
+
+import { summarizeCompanyMilestones } from "../lib/company-intelligence-utils.mjs";
+
+test("summarizes explicitly tagged company milestones separately from records needing review", () => {
+  const summary = summarizeCompanyMilestones([
+    { source_type: "news", tags: ["event-type:financing", "evidence-tier:secondary"] },
+    { source_type: "news", tags: ["event-type:partnership", "evidence-tier:primary"] },
+    { source_type: "clinical_trial", tags: [] },
+  ]);
+  assert.equal(summary.total, 3);
+  assert.equal(summary.explicitlyTagged, 2);
+  assert.equal(summary.categories.financing, 1);
+  assert.equal(summary.categories.partnership, 1);
+  assert.equal(summary.categories.clinical_trial_record, 1);
+  assert.equal(summary.statuses.reported, 1);
+  assert.equal(summary.statuses.primary_source_record, 1);
+  assert.equal(summary.statuses.needs_review, 1);
+  assert.match(summary.caveat, /do not independently verify deals/);
+});
