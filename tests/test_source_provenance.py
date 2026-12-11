@@ -1,9 +1,24 @@
 import unittest
 
-from collectors.common import source_evidence_tier, source_host_tag, story_candidate_tag
+from datetime import datetime, timezone, timedelta, time as datetime_time\n\nfrom collectors.common import feed_publication_datetime, source_evidence_tier, source_host_tag, story_candidate_tag
 
 
 class SourceProvenanceTests(unittest.TestCase):
+    def test_publication_timestamp_uses_explicit_published_value_only(self):
+        published = datetime(2026, 12, 10, 9, 30, tzinfo=timezone.utc).timetuple()
+        updated = datetime(2026, 12, 11, 11, 0, tzinfo=timezone.utc).timetuple()
+        self.assertEqual(
+            feed_publication_datetime({"published_parsed": published, "updated_parsed": updated}),
+            datetime(2026, 12, 10, 9, 30, tzinfo=timezone.utc),
+        )
+
+    def test_missing_publication_timestamp_does_not_fall_back_to_updated(self):
+        updated = datetime(2026, 12, 11, 11, 0, tzinfo=timezone.utc).timetuple()
+        self.assertIsNone(feed_publication_datetime({"updated_parsed": updated}))
+
+    def test_invalid_publication_timestamp_returns_none(self):
+        self.assertIsNone(feed_publication_datetime({"published_parsed": (2026,)}))
+
     def test_official_regulator_is_primary(self):
         self.assertEqual(
             source_evidence_tier("https://www.fda.gov/vaccines-blood-biologics"),
