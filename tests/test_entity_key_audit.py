@@ -45,9 +45,18 @@ class EntityKeyAuditTests(unittest.TestCase):
         report = build_entity_key_audit(records, [], {}, {})
         self.assertEqual(report["candidate_legacy_keys"], 0)
 
-    def test_legacy_key_reproduces_old_truncation_length(self):
+    def test_legacy_key_reproduces_old_prefix_truncation_exactly(self):
         value = "Z" * 250
-        self.assertEqual(len(legacy_entity_key("organization", value)), len("organization:") + 180)
+        self.assertEqual(
+            legacy_entity_key("organization", value),
+            "organization:" + ("z" * 180),
+        )
+
+    def test_legacy_key_keeps_entity_type_namespace(self):
+        self.assertEqual(
+            legacy_entity_key("trial", "NCT01234567"),
+            "trial:nct01234567",
+        )
 
 
 if __name__ == "__main__":
