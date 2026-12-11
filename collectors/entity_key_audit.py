@@ -13,6 +13,7 @@ except ImportError:
 
 
 COLLECTOR_SAMPLE_LIMIT = 10000
+ALIAS_REVIEW_STATES = ("pending_review", "accepted", "rejected")
 
 
 def legacy_entity_key(entity_type, name):
@@ -20,6 +21,17 @@ def legacy_entity_key(entity_type, name):
     normalized = unicodedata.normalize("NFKC", str(name or "")).casefold()
     normalized = re.sub(r"[^\w]+", "-", normalized, flags=re.UNICODE).strip("-")
     return (str(entity_type) + ":" + normalized[:180]) if normalized else ""
+
+
+def _alias_review_breakdown(alias_counts, entity_key):
+    """Read status-aware counts while tolerating older aggregate test fixtures."""
+    value = (alias_counts or {}).get(entity_key, 0)
+    if isinstance(value, dict):
+        return {
+            state: int(value.get(state, 0))
+            for state in ALIAS_REVIEW_STATES
+        }
+    return {"total_unclassified": int(value)}
 
 
 def build_entity_key_audit(records, entities, link_counts, alias_counts):
@@ -46,6 +58,7 @@ def build_entity_key_audit(records, entities, link_counts, alias_counts):
         if len(proposed_keys) < 2:
             continue
         existing = entity_by_key.get(old_key)
+        alias_breakdown = _alias_review_breakdown(alias_counts, old_key)
         findings.append({
             "legacy_key": old_key,
             "collision_type": "multiple_source_names_share_legacy_key",
@@ -61,7 +74,8 @@ def build_entity_key_audit(records, entities, link_counts, alias_counts):
             "existing_entity_found": existing is not None,
             "existing_canonical_name": existing.get("canonical_name") if existing else None,
             "existing_link_count": int((link_counts or {}).get(old_key, 0)),
-            "alias_review_count": int((alias_counts or {}).get(old_key, 0)),
+            "alias_review_counts": alias_breakdown,
+            "alias_review_count": sum(alias_breakdown.values()),
             "requires_human_review": True,
             "automatic_split_allowed": False,
         })
@@ -77,6 +91,7 @@ def build_entity_key_audit(records, entities, link_counts, alias_counts):
             "A collision candidate does not prove historical data loss.",
             "The current canonical name may not preserve every previously collapsed source name.",
             "Source names absent from the indexed records cannot be reconstructed by this audit.",
+            "Alias review states are counted separately; this report does not reassign or change their decisions.",
             "No split, merge, key update, or deletion is performed.",
         ],
     }
@@ -105,13 +120,19 @@ def run():
         """)
         link_counts = dict(cur.fetchall())
         cur.execute("""
-            SELECT entity_key, COUNT(*) FROM (
-              SELECT left_entity_key AS entity_key FROM entity_alias_candidates
+            SELECT entity_key, review_status, COUNT(*)
+            FROM (
+              SELECT left_entity_key AS entity_key, review_status
+              FROM entity_alias_candidates
               UNION ALL
-              SELECT right_entity_key AS entity_key FROM entity_alias_candidates
-            ) alias_keys GROUP BY entity_key
+              SELECT right_entity_key AS entity_key, review_status
+              FROM entity_alias_candidates
+            ) alias_keys
+            GROUP BY entity_key, review_status
         """)
-        alias_counts = dict(cur.fetchall())
+        alias_counts = defaultdict(dict)
+        for entity_key, review_status, count in cur.fetchall():
+            alias_counts[entity_key][review_status] = int(count)
     report = build_entity_key_audit(records, entities, link_counts, alias_counts)
     print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
 
