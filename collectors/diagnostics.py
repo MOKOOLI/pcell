@@ -46,7 +46,7 @@ def _redact_url(match):
 
 def sanitize_error(value, max_length=500):
     """Redact common secrets and bound an untrusted diagnostic string."""
-    if not isinstance(max_length, int) or max_length < 1:
+    if type(max_length) is not int or max_length < 1:
         raise ValueError("max_length must be a positive integer")
     if value is None:
         return None
