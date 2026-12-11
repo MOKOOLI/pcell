@@ -16,7 +16,7 @@ _SECRET_KEY = re.compile(
 _URL = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
 _BEARER = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
 _ASSIGNMENT = re.compile(
-    r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|"
+    r"(?i)(?<![?&])\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|"
     r"password|passwd|secret|client[_-]?secret|authorization)\s*([=:])\s*"
     r'("[^"]*"|\'[^\']*\'|[^\s,;]+)'
 )
