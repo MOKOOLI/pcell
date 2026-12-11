@@ -16,6 +16,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
     secondary: fa ? "رسانه‌ای" : "Media",
     unknown: fa ? "سطح نامشخص" : "Unknown tier",
     aggregator: fa ? "تجمیع‌گر خبر" : "News aggregator",
+    attributed: fa ? "انتساب‌شده توسط تجمیع‌گر؛ تأییدنشده" : "Aggregator-attributed · unverified",
   }[value] ?? value);
 
   return (
@@ -47,7 +48,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                   <span style={{ border: "1px solid rgba(88,224,194,.28)", borderRadius: 18, padding: "4px 8px", color: "#aee8dc", fontSize: ".65rem", whiteSpace: "nowrap" }}>{fa ? status.fa : status.en}</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
-                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "دامنه ناشر" : "publisher domains"}</span>
+                  <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "دامنه ناشر مستقل" : "independent publisher domains"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {number.format(group.evidence_count)} {fa ? "رکورد" : "records"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسمی" : "Primary"}: {number.format(group.primary_count)}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "پژوهشی" : "Research"}: {number.format(group.research_count)}</span>
