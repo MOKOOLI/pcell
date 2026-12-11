@@ -27,7 +27,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const l=lang as Lang,L=t[l],fa=l==="fa";const active=types.includes(type as any)?type:undefined;
  const [allItems,indexMetrics]=await Promise.all([getItems(),getIndexMetrics()]);const items=active?allItems.filter(i=>i.source_type===active):allItems;
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- const count=(k:string)=>indexMetrics.byType[k]??0;
+ const count=(k:string)=>indexMetrics ? (indexMetrics.byType[k]??0) : null;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
   <header className="home-topbar">
@@ -58,8 +58,8 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    </div>
   </section>
   <section className="metrics-row" aria-label="Database overview">
-   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
-   {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k).toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد":"records"} ↗</small></Link>)}
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics ? indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US") : "—"}</b><small>{indexMetrics ? (fa?"رکورد گردآوری‌شده":"indexed records") : (fa?"آمار فعلاً در دسترس نیست":"metrics temporarily unavailable")}</small></div>
+   {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k)===null ? "—" : count(k)!.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{indexMetrics ? (fa?"رکورد":"records") : (fa?"آمار در دسترس نیست":"metrics unavailable")}{indexMetrics ? " ↗" : ""}</small></Link>)}
   </section>
   <IntelligencePulse items={allItems} lang={l} asOf={new Date().toISOString()} />
   <section className="module-section"><div className="section-heading"><div><span className="section-overline">INTELLIGENCE WORKSPACE</span><h2>{fa?"از داده تا بینش":"Explore the intelligence workspace"}</h2><p>{fa?"ابزارهای اصلی برای رصد اکوسیستم سلول‌درمانی":"Purpose-built views to navigate the cell therapy ecosystem."}</p></div><span className="section-index">01 / 07</span></div>
