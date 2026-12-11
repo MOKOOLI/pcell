@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 DDL = re.compile(
-    r"^\\s*(?:CREATE|ALTER|DROP|TRUNCATE|COMMENT\\s+ON|GRANT|REVOKE)\\b",
+    r"^\s*(?:CREATE|ALTER|DROP|TRUNCATE|COMMENT\s+ON|GRANT|REVOKE)\b",
     re.IGNORECASE,
 )
 EXEC_METHODS = {"execute", "executemany"}
@@ -33,8 +33,12 @@ def _string_value(node):
 
 
 def scan_source(source, path="<memory>"):
-    """Return DDL execution sites from one Python source string."""
+    """Return literal DDL execution sites from one Python source string."""
     tree = ast.parse(source, filename=str(path))
+    functions = [
+        node for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
     findings = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -45,24 +49,24 @@ def scan_source(source, path="<memory>"):
         if not node.args:
             continue
         sql = _string_value(node.args[0])
-        if sql is not None and DDL.match(sql):
-            function = "<module>"
-            for parent in ast.walk(tree):
-                if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    if parent.lineno <= node.lineno <= parent.end_lineno:
-                        function = parent.name
-                        break
-            findings.append({
-                "path": str(path),
-                "line": node.lineno,
-                "function": function,
-                "statement": re.sub(r"\\s+", " ", sql).strip()[:100],
-            })
+        if sql is None or not DDL.match(sql):
+            continue
+        enclosing = [
+            fn for fn in functions
+            if fn.lineno <= node.lineno <= fn.end_lineno
+        ]
+        function = min(enclosing, key=lambda fn: fn.end_lineno - fn.lineno).name if enclosing else "<module>"
+        findings.append({
+            "path": str(path),
+            "line": node.lineno,
+            "function": function,
+            "statement": re.sub(r"\s+", " ", sql).strip()[:100],
+        })
     return sorted(findings, key=lambda item: (item["path"], item["line"]))
 
 
 def scan_collectors(root=DEFAULT_ROOT):
-    """Scan tracked-style Python source files beneath collectors/."""
+    """Scan Python source files beneath collectors/."""
     root = Path(root)
     findings = []
     for path in sorted(root.rglob("*.py")):
@@ -73,6 +77,7 @@ def scan_collectors(root=DEFAULT_ROOT):
 
 
 if __name__ == "__main__":
-    for finding in scan_collectors():
+    findings = scan_collectors()
+    for finding in findings:
         print("{path}:{line} {function}: {statement}".format(**finding))
-    raise SystemExit(1 if scan_collectors() else 0)
+    raise SystemExit(1 if findings else 0)
