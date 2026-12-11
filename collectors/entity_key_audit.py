@@ -12,6 +12,9 @@ except ImportError:
     from entities import extract_record_entities, normalize_key
 
 
+COLLECTOR_SAMPLE_LIMIT = 10000
+
+
 def legacy_entity_key(entity_type, name):
     """Reproduce the pre-hash entity-key rule for migration analysis only."""
     normalized = unicodedata.normalize("NFKC", str(name or "")).casefold()
@@ -66,9 +69,11 @@ def build_entity_key_audit(records, entities, link_counts, alias_counts):
         "scope": "source-grounded names in the supplied indexed-record sample only",
         "mode": "dry_run_read_only",
         "records_examined": len(rows),
+        "collector_sample_limit": COLLECTOR_SAMPLE_LIMIT,
         "candidate_legacy_keys": len(findings),
         "ambiguous_legacy_keys": findings,
         "limitations": [
+            "The audit sample is limited to the same 10,000 most recently published records used by the entity collector.",
             "A collision candidate does not prove historical data loss.",
             "The current canonical name may not preserve every previously collapsed source name.",
             "Source names absent from the indexed records cannot be reconstructed by this audit.",
@@ -86,8 +91,11 @@ def run():
                    external_id, tags, conditions, interventions,
                    patent_application_number, patent_publication_number,
                    patent_number, patent_applicant
-            FROM news_items WHERE status = 'published' ORDER BY id
-        """)
+            FROM news_items
+            WHERE status = 'published'
+            ORDER BY published_at DESC NULLS LAST, id DESC
+            LIMIT %s
+        """, (COLLECTOR_SAMPLE_LIMIT,))
         columns = [item[0] for item in cur.description]
         records = [dict(zip(columns, row)) for row in cur.fetchall()]
         cur.execute("SELECT entity_key, canonical_name FROM intelligence_entities")
