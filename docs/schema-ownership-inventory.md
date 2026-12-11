@@ -15,6 +15,8 @@ has been applied, or authorize any Preview/Production change.
 | Story evidence (`story_evidence_groups`) | `collectors/migrations.py` | `collectors/story_verification.py` rebuilds derived rows; its current implementation issues a table-wide `DELETE` before reinserting | Keep table DDL in migrations; keep collector limited to explicitly approved data refresh behavior |
 | Source registry (`intelligence_sources`) | Inline `CREATE TABLE IF NOT EXISTS` in `collectors/source_registry.py` | The source-registry collector creates the table and upserts source metadata | Move DDL to a versioned migration; collector should fail clearly if schema is absent |
 | Provider telemetry (`provider_runs`) | Inline `CREATE TABLE IF NOT EXISTS` in `collectors/provider_health.py` | Provider telemetry writer creates the table before inserting a run | Move DDL to a versioned migration; writer should fail clearly if schema is absent |
+| Collector health history (`collector_runs`) | Inline `CREATE TABLE IF NOT EXISTS` in `collectors/health.py` | `health.record()` creates the table before inserting each run; exceptions are swallowed and logged | Add to canonical versioned schema ownership; change writer to fail/alert observably when required schema is absent |
+| Daily briefing archive (`daily_briefings`) | Inline `CREATE TABLE IF NOT EXISTS` in `collectors/daily_briefing.py` | `daily_briefing.run()` creates the table before querying and upserting the daily digest | Add to canonical versioned schema ownership; remove DDL from the collector only after a reviewed rollout |
 
 ## Verified repository entry points
 
@@ -22,14 +24,18 @@ has been applied, or authorize any Preview/Production change.
 - `collectors/migrations.py` contains both additive `ALTER TABLE` statements and multiple table/index definitions.
 - `collectors/source_registry.py` creates `intelligence_sources` from its `run()` path.
 - `collectors/provider_health.py` creates `provider_runs` from its telemetry-write path.
+- `collectors/health.py` creates `collector_runs` inside `record()`.
+- `collectors/daily_briefing.py` creates `daily_briefings` inside `run()`.
 - `collectors/story_verification.py` deletes all rows from `story_evidence_groups` before rebuilding that derived table. This is a data mutation, not schema DDL, and must not be used as a schema-preflight or migration test.
 
 ## Newly confirmed implementation blockers
 
+- The first full pass over the 25 Python modules in `collectors/` found two additional runtime DDL sites that were absent from the earlier focused inventory: `collector_runs` in `health.py` and `daily_briefings` in `daily_briefing.py`. The previous inventory was therefore incomplete.
 - `collectors/migrations.py` currently executes an unversioned statement list and then separately creates `trial_snapshots` and `trial_change_events`. The nearby comment says `trial_snapshots` is created by `trial_monitor`, but the inspected `trial_monitor.py` contains no DDL; the comment is stale and should be corrected as part of the migration refactor.
 - `intelligence_sources` and `provider_runs` are present in the inspected Preview catalog, but their definitions are still embedded only in runtime modules; they are absent from the inspected baseline and migration statement list. Their Preview presence does not establish a reproducible fresh-install or upgrade path.
+- The inspected Production schema is also missing `collector_runs` and `daily_briefings` (read-only catalog comparison); removing their runtime DDL before a reviewed migration path exists would break those writer paths.
 - The current migration function has no version ledger/checksum mechanism. It must not be treated as a deterministic, replay-safe migration runner.
-- Removing the two runtime DDL statements before a reviewed migration path exists would make deployments against the currently inspected Production schema fail when those writers execute. Therefore the code-removal change is blocked until schema definitions, migration ordering, and environment rollout are separately reviewed.
+- Removing runtime DDL before a reviewed migration path exists would make deployments against the currently inspected Production schema fail when those writers execute. Therefore code-removal changes are blocked until schema definitions, migration ordering, and environment rollout are separately reviewed.
 
 ## Required consolidation rules
 
