@@ -24,6 +24,13 @@ has been applied, or authorize any Preview/Production change.
 - `collectors/provider_health.py` creates `provider_runs` from its telemetry-write path.
 - `collectors/story_verification.py` deletes all rows from `story_evidence_groups` before rebuilding that derived table. This is a data mutation, not schema DDL, and must not be used as a schema-preflight or migration test.
 
+## Newly confirmed implementation blockers
+
+- `collectors/migrations.py` currently executes an unversioned statement list and then separately creates `trial_snapshots` and `trial_change_events`. The nearby comment says `trial_snapshots` is created by `trial_monitor`, but the inspected `trial_monitor.py` contains no DDL; the comment is stale and should be corrected as part of the migration refactor.
+- `intelligence_sources` and `provider_runs` are present in the inspected Preview catalog, but their definitions are still embedded only in runtime modules; they are absent from the inspected baseline and migration statement list. Their Preview presence does not establish a reproducible fresh-install or upgrade path.
+- The current migration function has no version ledger/checksum mechanism. It must not be treated as a deterministic, replay-safe migration runner.
+- Removing the two runtime DDL statements before a reviewed migration path exists would make deployments against the currently inspected Production schema fail when those writers execute. Therefore the code-removal change is blocked until schema definitions, migration ordering, and environment rollout are separately reviewed.
+
 ## Required consolidation rules
 
 1. Assign every table, constraint, and index one canonical schema owner.
