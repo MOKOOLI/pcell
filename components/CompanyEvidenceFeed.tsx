@@ -135,8 +135,8 @@ export default function CompanyEvidenceFeed({ signals, lang }: Props) {
         </article>
       ))}
       <p className="company-evidence-footnote">
-        {fa ? "تعداد و نوع رکوردها صرفاً بازتاب داده‌های نمایه‌شده است. برچسب یا پیوند سازمانی به‌تنهایی اثبات‌کننده مالکیت، مشارکت قراردادی یا کیفیت علمی نیست." :
-          "Counts and record types reflect indexed data only. An organization label or evidence link alone does not establish ownership, contractual involvement or scientific quality."}
+        {fa ? "تعداد و نوع رکوردها صرفاً بازتاب داده‌های نمایه‌شده است. طبقه‌بندی اطمینان، برچسب عملیاتی منبع در سامانه است و راستی‌آزمایی محتوای خبر محسوب نمی‌شود. برچسب یا پیوند سازمانی نیز به‌تنهایی اثبات‌کننده مالکیت، مشارکت قراردادی یا کیفیت علمی نیست." :
+          "Counts and record types reflect indexed data only. Source-confidence labels are operational source classifications, not verification of claim accuracy. An organization label or evidence link alone does not establish ownership, contractual involvement or scientific quality."}
       </p>
     </section>
   );
