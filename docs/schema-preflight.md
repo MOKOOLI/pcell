@@ -11,8 +11,16 @@ column types/nullability, constraints, and index definitions.
 - It only queries PostgreSQL catalogs and `information_schema`.
 - It does not count or export application rows.
 - It does not execute migrations, DDL, DML, collectors, or data transfers.
-- It refuses identical connection URLs.
-- Connection strings are never printed.
+- It refuses identical connection URLs and also rejects distinct DSN strings
+  that resolve to the same host, port, and database (including differences in
+  credentials or connection-parameter ordering).
+- Connection strings and parsed credentials are never printed.
+
+The endpoint check is deliberately conservative and is not a cryptographic
+proof of Neon branch identity. DNS aliases, proxies, or provider-specific
+routing can obscure the final database identity. Independently verify the
+Preview and Production secret destinations in the provider console before
+running the workflow.
 
 A compatible result means the target contains the schema objects observed on
 Preview. It does **not** authorize a migration or data transfer, prove that
