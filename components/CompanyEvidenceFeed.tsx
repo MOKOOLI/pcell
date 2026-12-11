@@ -48,6 +48,16 @@ export default function CompanyEvidenceFeed({ signals, lang }: Props) {
   const sourceName = (value: string | null | undefined) =>
     value ? labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ") : fa ? "نوع منبع ثبت نشده" : "Source type not recorded";
 
+  const confidenceLabel = (value: string | null | undefined) => {
+    if (!value) return fa ? "سطح اطمینان منبع ثبت نشده" : "Source confidence not recorded";
+    const known: Record<string, [string, string]> = {
+      primary_registry: ["رجیستری اولیه", "Primary registry"],
+      primary_registry_record: ["رکورد رجیستری اولیه", "Primary registry record"],
+      discovery_lead: ["سرنخ کشف؛ نیازمند بررسی منبع اصلی", "Discovery lead · verify primary source"],
+    };
+    return known[value] ? known[value][fa ? 0 : 1] : (fa ? "طبقه‌بندی منبع: " : "Source classification: ") + value.replaceAll("_", " ");
+  };
+
   return (
     <section className="company-evidence-feed" aria-label={fa ? "مرور شواهد شرکت" : "Company evidence feed"}>
       <div className="evidence-toolbar">
@@ -116,7 +126,8 @@ export default function CompanyEvidenceFeed({ signals, lang }: Props) {
             {s.evidence_field && <span><b>{fa ? "فیلد تطبیق" : "Matched field"}:</b> {s.evidence_field}</span>}
             {s.evidence_value && <span><b>{fa ? "مقدار شواهد" : "Evidence value"}:</b> {s.evidence_value}</span>}
             {s.link_confidence && <span><b>{fa ? "مبنای پیوند" : "Link basis"}:</b> {s.link_confidence}</span>}
-            {!s.source_name && !s.evidence_field && !s.link_confidence &&
+            <span><b>{fa ? "طبقه‌بندی اطمینان منبع" : "Source confidence classification"}:</b> {confidenceLabel(s.source_confidence)}</span>
+            {!s.source_name && !s.evidence_field && !s.link_confidence && !s.source_confidence &&
               <span>{fa ? "جزئیات منشأ یا مبنای پیوند در این رکورد ثبت نشده است." : "Source provenance or link-basis details are not recorded for this item."}</span>}
           </div>
           {!!s.tags?.length && <div className="evidence-tags">{s.tags.slice(0, 6).map(tag => <span key={tag}>{tag}</span>)}</div>}
