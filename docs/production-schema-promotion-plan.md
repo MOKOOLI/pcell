@@ -1,102 +1,25 @@
-# Production schema promotion plan (review only)
 
-Status: **BLOCKED — planning document only. No SQL in this document is approved for execution.**
 
-This plan records the read-only Preview/Production comparison performed against Neon project `pcell` on 2026-12-11. It is deliberately not an executable migration.
+## Repository schema ownership map (static source review, 2026-12-11)
 
-## Observed baseline
+A repository-wide Python-file inventory found that schema ownership is distributed. This is a static review of source files on `main`; it does not prove which code path ran against either Neon branch.
 
-The direct catalog comparison returned 428 schema objects on Preview and 95 on Production:
+| Schema object / area | Source of schema definition or creation | Operational implication |
+|---|---|---|
+| `news_items`, newsletter tables and their baseline indexes | `db/schema.sql`, loaded by `collectors/init_db.py` | This is a second schema-definition source alongside `collectors/migrations.py`; reconcile both before preparing a single canonical migration. |
+| Trial snapshot and change-event tables | `collectors/migrations.py` creates them; `collectors/trial_monitor.py` consumes and updates them | The monitor assumes the migration schema already exists and expects the newer trial columns on `news_items`. |
+| Entity registry and relationship tables | `collectors/migrations.py` creates `intelligence_entities`, `story_entity_links`, and `entity_alias_candidates`; `collectors/entities.py` writes to them | Preview's missing `entity_alias_candidates` is a concrete migration-vs-observed-schema discrepancy. |
+| Editorial review queue | `collectors/migrations.py` creates `editorial_queue`; `collectors/editorial_queue.py` writes to it | Runtime module assumes schema exists. |
+| Evidence grouping | `collectors/migrations.py` creates `story_evidence_groups`; `collectors/story_verification.py` refreshes its contents | Static source contains `DELETE FROM story_evidence_groups`; never execute this module as part of a schema preflight or rehearsal against a shared database. |
+| Source catalog | `collectors/source_registry.py` contains runtime `CREATE TABLE IF NOT EXISTS intelligence_sources` | Schema is created by a runtime module, not by the inspected central migration file. Separate this DDL from routine collector execution in a future design. |
+| Provider run ledger | `collectors/provider_health.py` contains runtime `CREATE TABLE IF NOT EXISTS provider_runs` | Same concern: runtime DDL currently owns part of the schema. |
 
-- Preview: 18 public tables.
-- Production: 5 public tables.
-- Preview-only tables: 13.
-- Missing columns on shared tables: 16.
-- Incompatible shared-column signatures: 0.
-- Missing constraints on shared tables: 3.
-- Missing indexes on shared tables: 3.
-- Changed shared constraint/index definitions: 0.
+### Additional blockers surfaced by this inventory
 
-Preview-only tables observed:
+- `db/schema.sql` defines newsletter tables and indexes that overlap with `collectors/migrations.py`. Maintain one canonical, versioned schema history rather than allowing independent definitions to drift.
+- The inspected `db/schema.sql` includes `idx_news_trial_status` and `idx_news_external_id`, while the catalog comparison found those indexes missing on Production. This is evidence that the file's presence in the repository is not evidence it was applied to Production.
+- The runtime-created `intelligence_sources` and `provider_runs` tables explain why those Preview objects were not found in `collectors/migrations.py`; their presence still needs provenance confirmation.
+- `story_verification.py` is not a harmless read-only verifier: it deletes existing evidence-group rows before rebuilding them. Keep it out of all preflight and migration validation commands unless a separately reviewed isolated test explicitly authorizes that behavior.
+- A future canonicalization change should make runtime collectors fail clearly when required schema is absent, rather than silently owning DDL as a side effect of data collection.
 
-- `editorial_queue`
-- `intelligence_entities`
-- `intelligence_sources`
-- `newsletter_campaign_deliveries`
-- `newsletter_campaign_dispatches`
-- `newsletter_campaign_events`
-- `newsletter_campaigns`
-- `newsletter_rate_limits`
-- `newsletter_subscribers`
-- `provider_runs`
-- `story_entity_links`
-- `story_evidence_groups`
-- `trial_field_change_events`
-
-Missing columns on shared tables observed:
-
-- `news_items.completion_date`
-- `news_items.conditions`
-- `news_items.countries`
-- `news_items.enrollment_count`
-- `news_items.external_id`
-- `news_items.interventions`
-- `news_items.patent_applicant`
-- `news_items.patent_application_number`
-- `news_items.patent_filing_date`
-- `news_items.patent_publication_number`
-- `news_items.results_available`
-- `news_items.source_confidence`
-- `news_items.start_date`
-- `news_items.study_type`
-- `news_items.trial_status`
-- `trial_snapshots.snapshot_data`
-
-Three missing NOT NULL constraints correspond to Preview's `news_items.conditions`, `news_items.countries`, and `news_items.interventions` columns. Three missing indexes observed are `news_items.idx_news_external_id`, `news_items.idx_news_trial_status`, and `trial_change_events.idx_trial_events_nct`.
-
-## Important source-to-schema inconsistencies
-
-The current `collectors/migrations.py` on main describes more schema changes than were observed in the Preview catalog:
-
-- It declares `patent_publication_date`, `patent_grant_date`, `patent_family_id`, and `patent_family_source` on `news_items`; these were not present in the observed Preview schema.
-- It declares `entity_alias_candidates`; this table was not present in the observed Preview schema.
-- Preview contains `intelligence_sources` and `provider_runs`, whose creation was not found in that migration file.
-
-Therefore, the observed Preview schema cannot yet be treated as a complete, authoritative representation of the repository's intended schema. Determine which other migration/provider paths own these objects before designing a production rollout. Do not assume that a successful collector workflow proves every migration statement was applied to the inspected branch.
-
-## Proposed gated rollout (not authorized)
-
-1. **Identity and provenance**
-   - Independently verify the exact Neon branch identity for both configured connection endpoints.
-   - Record branch IDs, database name, role, and observation timestamp without exposing credentials.
-   - Reconcile the GitHub Actions Preview secret destination with the Neon branch inspected manually.
-2. **Schema inventory**
-   - Inventory every schema creator/migration path in the repository, including provider-specific table creation.
-   - Re-run read-only catalog comparison after the inventory is reconciled.
-   - Resolve the four migration-vs-Preview inconsistencies listed above.
-3. **Data preconditions**
-   - On a disposable isolated clone only, assess existing values before adding NOT NULL, CHECK, UNIQUE, or foreign-key constraints.
-   - Identify duplicate keys, nulls, invalid enum values, orphan references, and sequence/identity state.
-   - Define explicit backfill rules and rollback/restore criteria.
-4. **Migration design**
-   - Split additive nullable columns, deterministic backfills, constraint validation, index creation, and new tables into separately reviewable steps.
-   - Prefer staged constraints (where supported) and validate before enforcing.
-   - Assess lock duration, table size, index build strategy, and application compatibility.
-   - Keep newsletter delivery/dispatch tables out of any automatic rollout until their operational semantics and data-retention requirements are reviewed.
-5. **Isolated rehearsal**
-   - Restore/clone Production to a disposable Neon branch.
-   - Apply the reviewed migration only to that disposable branch after explicit approval.
-   - Run schema checks, application tests, collector dry-runs or isolated tests, and rollback rehearsal there.
-6. **Production change window**
-   - Requires a separate, explicit approval naming the exact Production branch and the exact migration commit.
-   - Take and verify a restorable backup/restore point.
-   - Pause writers/collectors as required, apply only the approved migration, verify application health and data invariants, then resume.
-   - No automatic Preview-to-Production row copy is proposed.
-
-## Hard safety boundaries
-
-- This document is planning only.
-- Do not run `collectors/migrations.py`, `collectors/run_all.py`, provider collectors, or any DDL/DML as part of preflight.
-- Do not merge or deploy this PR as a side effect of schema planning.
-- Do not copy Preview application rows into Production.
-- Any actual database change requires a new, explicit approval after the exact SQL, target branch, backup, and rollback plan are reviewed.
+This source map refines the earlier discrepancy list: some differences are caused by schema definitions living in multiple files and runtime modules. It does not remove the requirement to explain the observed absence of `entity_alias_candidates` and the four patent fields from the inspected Preview catalog.
