@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getItems } from "@/lib/db";
+import { getItems, getIndexMetrics } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 import IntelligencePulse from "@/components/IntelligencePulse";
@@ -25,9 +25,9 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const { lang } = await params;const { type } = await searchParams;
  if (!langs.includes(lang as Lang)) notFound();
  const l=lang as Lang,L=t[l],fa=l==="fa";const active=types.includes(type as any)?type:undefined;
- const allItems=await getItems();const items=active?allItems.filter(i=>i.source_type===active):allItems;
+ const [allItems,indexMetrics]=await Promise.all([getItems(),getIndexMetrics()]);const items=active?await getItems(active):allItems;
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- const count=(k:string)=>allItems.filter(i=>i.source_type===k).length;
+ const count=(k:string)=>indexMetrics ? (indexMetrics.byType[k]??0) : null;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
   <header className="home-topbar">
@@ -58,16 +58,16 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    </div>
   </section>
   <section className="metrics-row" aria-label="Database overview">
-   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
-   {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k).toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد":"records"} ↗</small></Link>)}
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics ? indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US") : "—"}</b><small>{indexMetrics ? (fa?"رکورد گردآوری‌شده":"indexed records") : (fa?"آمار فعلاً در دسترس نیست":"metrics temporarily unavailable")}</small></div>
+   {types.map(k=><Link className="metric-tile" key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k)===null ? "—" : count(k)!.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{indexMetrics ? (fa?"رکورد":"records") : (fa?"آمار در دسترس نیست":"metrics unavailable")}{indexMetrics ? " ↗" : ""}</small></Link>)}
   </section>
   <IntelligencePulse items={allItems} lang={l} asOf={new Date().toISOString()} />
   <section className="module-section"><div className="section-heading"><div><span className="section-overline">INTELLIGENCE WORKSPACE</span><h2>{fa?"از داده تا بینش":"Explore the intelligence workspace"}</h2><p>{fa?"ابزارهای اصلی برای رصد اکوسیستم سلول‌درمانی":"Purpose-built views to navigate the cell therapy ecosystem."}</p></div><span className="section-index">01 / 07</span></div>
    <div className="module-grid">{modules.map((m,n)=><Link className="module-card" href={`/${l}/${m.href}`} key={m.href}><div className="module-card-top"><span className="module-icon">{m.icon}</span><span className="module-number">0{n+1}</span></div><h3>{fa?m.fa:m.en}</h3><p>{fa?m.descFa:m.descEn}</p><span className="module-arrow">↗</span></Link>)}</div>
   </section>
-  <section className="feed-section"><div className="section-heading"><div><span className="section-overline">LATEST FROM THE INDEX</span><h2>{fa?"تازه‌ترین یافته‌ها":"Latest intelligence"}</h2><p>{fa?"آخرین رکوردهای ثبت‌شده در پایگاه داده":"Recently indexed records from connected sources."}</p></div><Link className="view-all" href={`/${l}/intelligence`}>{fa?"مشاهده همه":"View all"} ↗</Link></div>
+  <section className="feed-section"><div className="section-heading"><div><span className="section-overline">{fa?"تازه‌های پایگاه":"LATEST FROM THE INDEX"}</span><h2>{fa?"تازه‌ترین یافته‌ها":"Latest intelligence"}</h2><p>{fa?"آخرین رکوردهای ثبت‌شده در پایگاه داده":"Recently indexed records from connected sources."}</p></div><Link className="view-all" href={`/${l}/intelligence`}>{fa?"مشاهده همه":"View all"} ↗</Link></div>
    <div className="feed-filters"><Link className={!active?"filter-active":""} href={`/${l}`}>{fa?"همه":"All"}</Link>{types.map(k=><Link className={active===k?"filter-active":""} key={k} href={`/${l}?type=${k}`}>{labels[k]}</Link>)}</div>
-   {items.length===0?<div className="empty-feed">{L.empty}</div>:<div className="feed-grid">{items.slice(0,12).map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum=fa&&i.summary_fa?i.summary_fa:i.summary_en;return <article className="feed-card" key={i.id}><div className="feed-meta"><span>{labels[i.source_type]||i.source_type}</span>{i.published_at&&<time>{fmt.format(new Date(i.published_at))}</time>}</div><h3><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h3>{sum&&<p>{sum.length>220?sum.slice(0,220)+"…":sum}</p>}<div className="feed-source">{i.source_name||"PCELL INDEX"}{i.trial_phase&&<span>{i.trial_phase}</span>}</div></article>})}</div>}
+   {items.length===0?<div className="empty-feed">{L.empty}</div>:<div className="feed-grid">{items.slice(0,12).map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum=fa&&i.summary_fa?i.summary_fa:i.summary_en;return <article className="feed-card" key={i.id}><div className="feed-meta"><span>{labels[i.source_type]||i.source_type}</span><time>{fa?"ثبت در پایگاه: ":"Indexed: "}{i.fetched_at?fmt.format(new Date(i.fetched_at)):(fa?"نامشخص":"unknown")}{i.published_at?` · ${fa?"انتشار: ":"Published: "}${fmt.format(new Date(i.published_at))}`:""}</time></div><h3><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h3>{sum&&<p>{sum.length>220?sum.slice(0,220)+"…":sum}</p>}<div className="feed-source">{i.source_name||"PCELL INDEX"}{i.trial_phase&&<span>{i.trial_phase}</span>}</div></article>})}</div>}
   </section>
   <section className="partner-strip"><div><span className="section-overline">{fa?"همکاری با PCELL":"PARTNER WITH PCELL"}</span><h2>{fa?"به توسعه آینده سلول‌درمانی کمک کنید":"Support the future of cell therapy intelligence"}</h2><p>{fa?"برای اسپانسری، حمایت علمی یا تبلیغات هدفمند در پلتفرم با ما همکاری کنید.":"Reach a focused global audience across cell therapy research, clinical development and industry."}</p></div><div className="hero-actions"><Link href={`/${l}/newsletter`} className="primary-cta">{fa?"عضویت در خبرنامه":"Join the newsletter"} ↗</Link><Link href={`/${l}/sponsorship`} className="secondary-cta">{fa?"فرصت‌های همکاری":"Sponsorship opportunities"}</Link></div></section>
   <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa?"داده‌ها از منابع عمومی گردآوری می‌شوند؛ پوشش پایگاه جامع و کامل نیست.":"Public-source intelligence. Coverage is evolving and is not exhaustive."}</span></footer>
