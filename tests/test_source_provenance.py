@@ -1,6 +1,8 @@
 import unittest
 
-from datetime import datetime, timezone\n\nfrom collectors.common import feed_publication_datetime, source_evidence_tier, source_host_tag, story_candidate_tag
+from datetime import datetime, timezone
+
+from collectors.common import feed_publication_datetime, source_evidence_tier, source_host_tag, story_candidate_tag
 
 
 class SourceProvenanceTests(unittest.TestCase):
