@@ -47,7 +47,7 @@ def _is_schema_ddl(sql):
     if DDL.match(sql):
         return True
     # A DO block is suspicious only when its body contains a schema-changing verb.
-    return bool(DO_BLOCK.match(sql) and DDL.search(sql[sql.find("$$") + 2:] if "$$" in sql else sql))
+    return bool(DO_BLOCK.match(sql) and DDL_VERB.search(sql[sql.find("$") + 2:] if "$" in sql else sql))
 
 
 def scan_source(source, path="<memory>"):
