@@ -153,3 +153,28 @@ This is a debt-inventory guardrail: it catches unexpected additional findings an
 - on a simulated database error it currently prints a diagnostic and swallows the exception.
 
 This is deliberately a characterization test, not the desired end state. The swallowed error means the caller cannot reliably distinguish a successful health write from a failed one. A future change should make persistence failure observable to the scheduler/runner without exposing secrets, and should remove runtime DDL only after a versioned migration and separately reviewed rollout. The current collector implementation is unchanged.
+
+
+## Writer error-handling and diagnostic review (2026-12-11)
+
+A read-only source inspection of the four runtime-DDL writers and `collectors/common.py` found additional behavior that must be addressed separately from schema ownership:
+
+| Writer | Current error behavior | Security / reliability concern |
+|---|---|---|
+| `provider_health.record_provider_run()` | Inserts the caller-provided `error` string after truncating it to 1,000 characters; database errors propagate | Truncation is not redaction. Callers may pass response fragments, tokens, signed URLs, or other sensitive text. |
+| `source_registry.run()` | Captures exception type and up to 450 characters of exception text, persists it in `last_error`, and prints it | HTTP/client exceptions can contain full endpoint URLs, query parameters, or response-derived text. The current code does not redact these values. |
+| `health.record()` | Prints exception type and raw exception text, then swallows the exception | Can expose connection details and makes persistence failure invisible to the caller/scheduler. |
+| `daily_briefing.run()` | Database errors propagate; the function writes the generated digest with an upsert | No local diagnostic redaction layer is present; rely on a centralized safe logging policy at the runner boundary. |
+
+The source review did not execute any writer or contact an external provider. It does not prove that sensitive values are currently present in stored error rows; it identifies a path by which they could be exposed if supplied by an upstream exception or caller.
+
+### Required follow-up before changing runtime behavior
+
+1. Introduce one small, tested diagnostic sanitizer with explicit rules for DSN-like strings, URL user-info, sensitive query parameter names, bearer/API-key patterns, and bounded output. Prefer allowlisted error categories over storing raw exception text.
+2. Add fake-connection tests for `provider_health` covering status validation, numeric normalization, parameter bounds, insert failure propagation, and proof that secrets in the supplied error are not persisted.
+3. Add fake HTTP + fake DB tests for `source_registry` covering source catalog upsert/update behavior, skipped manual/credentialed endpoints, and redaction of exceptions before both persistence and console output. No live HTTP.
+4. Replace the current health characterization test only when the scheduler contract is deliberately changed: persistence failures should be observable to the runner, while diagnostics remain sanitized. Do not silently change exception propagation without reviewing every caller.
+5. Add a fake-cursor test for `daily_briefing` that supplies a fixed row set and verifies deterministic serialization and expected SQL without connecting to a database.
+6. Only after the above, remove inline DDL alongside canonical, versioned schema migrations and explicit rollout approval.
+
+No source code or runtime behavior was changed in this review. No live provider, collector, migration, database write, Preview deployment, Production deployment, or merge was performed.
