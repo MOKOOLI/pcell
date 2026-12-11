@@ -6,6 +6,10 @@ return parseable RSS/Atom entries are marked connected.
 import feedparser
 import requests
 from common import conn
+try:
+    from .diagnostics import sanitize_error
+except ImportError:  # direct script execution from collectors/ also needs to work
+    from diagnostics import sanitize_error
 
 SOURCES = [
     {"key":"biorxiv-cell-biology","name":"bioRxiv Cell Biology","country":"Global","language":"en","kind":"preprint","url":"https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology","mode":"rss"},
@@ -86,7 +90,7 @@ def run():
                 state = "reachable"
             connected += 1
         except Exception as exc:
-            error = f"{type(exc).__name__}: {str(exc)[:450]}"
+            error = sanitize_error(f"{type(exc).__name__}: {exc}", max_length=450)
         with conn() as db, db.cursor() as cur:
             cur.execute("""
               UPDATE intelligence_sources SET connection_status=%s,

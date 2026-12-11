@@ -1,0 +1,63 @@
+name: Schema Preflight (Read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pcell-schema-preflight
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Compare Preview schema to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+
+      - name: Install collector dependencies
+        run: python -m pip install -r collectors/requirements.txt
+
+      - name: Require explicit isolated Preview confirmation
+        env:
+          PREVIEW_DB_ISOLATED: ${{ vars.PCELL_PREVIEW_DB_ISOLATED }}
+        run: |
+          if [ "${PREVIEW_DB_ISOLATED:-}" != "true" ]; then
+            echo "::error::Set repository variable PCELL_PREVIEW_DB_ISOLATED=true only after confirming the Preview secret targets an isolated Neon Preview branch."
+            exit 2
+          fi
+
+      - name: Validate database secrets are present
+        env:
+          PREVIEW_DSN: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PRODUCTION_DSN: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+        run: |
+          if [ -z "${PREVIEW_DSN:-}" ]; then
+            echo "::error::PCELL_PREVIEW_DATABASE_URL is missing."
+            exit 2
+          fi
+          if [ -z "${PRODUCTION_DSN:-}" ]; then
+            echo "::error::PCELL_PRODUCTION_DATABASE_URL is missing."
+            exit 2
+          fi
+          if [ "$PREVIEW_DSN" = "$PRODUCTION_DSN" ]; then
+            echo "::error::Preview and Production URLs are identical; refusing to continue."
+            exit 2
+          fi
+
+      - name: Run read-only schema preflight
+        env:
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PRODUCTION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+        run: python collectors/schema_preflight.py

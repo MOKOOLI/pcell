@@ -1,5 +1,9 @@
 """Per-provider health telemetry for external intelligence APIs."""
 from common import conn
+try:
+    from .diagnostics import sanitize_error
+except ImportError:  # direct script execution from collectors/ also needs to work
+    from diagnostics import sanitize_error
 
 
 def record_provider_run(provider, status, duration_seconds, records_seen=0,
@@ -7,6 +11,9 @@ def record_provider_run(provider, status, duration_seconds, records_seen=0,
     """Persist one provider attempt without exposing credentials or response bodies."""
     if status not in ("success", "failed"):
         raise ValueError("status must be success or failed")
+    duration_seconds = max(0, float(duration_seconds))
+    records_seen = max(0, int(records_seen))
+    records_inserted = max(0, int(records_inserted))
     with conn() as db, db.cursor() as cur:
         cur.execute("""
             CREATE TABLE IF NOT EXISTS provider_runs (
@@ -25,7 +32,7 @@ def record_provider_run(provider, status, duration_seconds, records_seen=0,
                 (provider,status,duration_seconds,records_seen,records_inserted,error)
             VALUES (%s,%s,%s,%s,%s,%s)
         """, (
-            str(provider)[:120], status, max(0, duration_seconds),
-            max(0, int(records_seen)), max(0, int(records_inserted)),
-            (str(error)[:1000] if error else None),
+            str(provider)[:120], status, duration_seconds,
+            records_seen, records_inserted,
+            sanitize_error(error, max_length=500),
         ))
