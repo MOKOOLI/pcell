@@ -119,3 +119,20 @@ Unit tests with mocked cursors are useful for runner control flow but do not rep
 
 This proposal does not add a migration runner, modify existing DDL, change collectors,
 connect to Neon, execute SQL, migrate data, alter secrets, or authorize Preview/Production changes.
+
+
+## Additional execution-path findings (2026-12-11)
+
+A source-level review of the current workflow and runner found an important gap between the target design above and today's execution path:
+
+- Both `.github/workflows/collect.yml` and `.github/workflows/news-radar.yml` execute `python run_all.py` with the working directory set to `collectors/`.
+- `collectors/run_all.py` currently calls `migrations.run()` unconditionally before importing/running collector modules.
+- Therefore schema mutation is currently coupled to the collection pipeline, despite the target design requiring a separately invoked migration operation.
+- The scheduled workflow is also gated by `PCELL_PREVIEW_DB_ISOLATED == 'true'` and uses the Preview secret, but this gate does not change the coupling between collection and schema mutation.
+- The existing migration module is a large unversioned statement list and executes all statements in one connection context. It has no immutable version ledger, file checksums, advisory lock, plan-only mode, explicit apply confirmation, or per-version audit record.
+
+This coupling is a release blocker for the eventual framework transition. Do not simply remove `migrations.run()`: the current Preview runtime may depend on objects created by it. First define and rehearse the versioned schema, prove all required objects exist in a disposable database, then change the runner/collector contract in a separately reviewed release.
+
+## Direct-script import compatibility
+
+The collection workflows run from `collectors/`, so helper imports must work both as package imports (for tests) and as top-level imports (for the actual workflow). A direct-import regression test now covers `health`, `provider_health`, and `source_registry` using fake dependencies. The source modules use a relative-import-first fallback for the shared diagnostics helper. This test does not execute a collector or contact a provider.
