@@ -54,8 +54,8 @@ def detect_potential_conflicts(records):
     """Detect opposing explicit phrases across domains; this is not fact-checking."""
     seen = []
     for row in records:
-        host, _ = _source(row)
-        if host in ("", "unknown", "news.google.com"):
+        host, tier = _source(row)
+        if host in ("", "unknown", "news.google.com") or tier == "attributed":
             continue
         text = " ".join((row.get("title_en") or "", row.get("summary_en") or ""))
         for code, label, positive, negative in RULES:
@@ -83,8 +83,8 @@ def detect_possible_syndication(records):
     """Flag identical substantial summaries across publisher domains for human review."""
     fingerprints = {}
     for row in records:
-        host, _ = _source(row)
-        if host in ("", "unknown", "news.google.com"):
+        host, tier = _source(row)
+        if host in ("", "unknown", "news.google.com") or tier == "attributed":
             continue
         summary = re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", (row.get("summary_en") or "").casefold())).strip()
         if len(summary) < 80:
