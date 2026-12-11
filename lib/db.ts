@@ -25,3 +25,13 @@ export async function getItems(type?: string, limit = 60): Promise<Item[]> {
     return [];
   }
 }
+
+export async function getStats(): Promise<Record<string, number>> {
+  const q = sql();
+  const rows = await q`SELECT source_type, COUNT(*)::int AS count
+    FROM news_items
+    WHERE status='published'
+      AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+    GROUP BY source_type`;
+  return Object.fromEntries(rows.map((row: any) => [row.source_type, Number(row.count)]));
+}
