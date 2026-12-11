@@ -49,14 +49,14 @@ def migrate():
         self.assertTrue(all(item["function"] == "migrate" for item in findings))
 
     def test_detects_schema_changes_inside_do_block(self):
-        source = """
-cur.execute("""DO $ BEGIN
+        source = '''
+cur.execute("""DO $$ BEGIN
     ALTER TABLE sample ADD COLUMN note TEXT;
-END $""")
-"""
+END $$""")
+'''
         findings = scan_source(source)
         self.assertEqual(len(findings), 1)
-        self.assertTrue(findings[0]["statement"].startswith("DO $"))
+        self.assertTrue(findings[0]["statement"].startswith("DO $$"))
 
     def test_ignores_select_and_data_mutation_statements(self):
         source = '''
