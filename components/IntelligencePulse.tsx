@@ -24,8 +24,8 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     ? { clinical_trial: "کارآزمایی", patent: "پتنت", journal: "مقاله", company: "شرکت", news: "خبر" }
     : { clinical_trial: "Clinical trials", patent: "Patents", journal: "Research", company: "Companies", news: "News" };
   const rangeLabels: Record<Range, string> = fa
-    ? { "7d": "۷ روز", "30d": "۳۰ روز", "90d": "۹۰ روز", all: "کل نمونه" }
-    : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "Loaded sample" };
+    ? { "7d": "۷ روز", "30d": "۳۰ روز", "90d": "۹۰ روز", all: "کل رکوردهای تاریخ‌دار" }
+    : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "All dated records" };
 
   const data = useMemo(() => {
     const end = new Date(asOf);
@@ -57,7 +57,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     return { selected, buckets, max, categories, latest, datedCount: dated.length };
   }, [items, range, asOf, fa]);
 
-  const total = range === "all" ? items.length : data.selected.length;
+  const total = data.selected.length;
   const trialCount = data.selected.filter((item) => item.source_type === "clinical_trial").length;
   const sourceCount = new Set(data.selected.map((item) => item.source_name).filter(Boolean)).size;
   const fmt = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
@@ -106,7 +106,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
         </div>
 
         <aside className="pulse-side-panel">
-          <div className="pulse-side-title"><b>{fa ? "ترکیب حوزه‌ها" : "Signal composition"}</b><span>{fa ? "سهم از نمونه" : "Share of sample"}</span></div>
+          <div className="pulse-side-title"><b>{fa ? "ترکیب حوزه‌ها" : "Signal composition"}</b><span>{fa ? "سهم از رکوردهای تاریخ‌دار" : "Share of dated records"}</span></div>
           {data.categories.length ? data.categories.map((entry) => (
             <div className="pulse-category" key={entry.key}>
               <div><span>{entry.label}</span><b>{fmt.format(entry.count)}</b></div>
@@ -118,7 +118,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       </div>
 
       <div className="pulse-latest">
-        <div className="pulse-latest-head"><b>{fa ? "آخرین سیگنال‌های ثبت‌شده" : "Latest indexed signals"}</b><span>{fa ? "از پایگاه فعلی" : "From current index"}</span></div>
+        <div className="pulse-latest-head"><b>{fa ? "آخرین رکوردهای دارای تاریخ انتشار" : "Latest published records"}</b><span>{fa ? "از پایگاه فعلی" : "From current index"}</span></div>
         <div className="pulse-latest-list">
           {data.latest.map((item) => (
             <a href={item.original_url} target="_blank" rel="noopener noreferrer" key={item.id}>
