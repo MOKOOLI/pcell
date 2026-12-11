@@ -25,6 +25,16 @@ def _record_health(provider, status, duration_seconds, records_seen=0,
         print(f"Europe PMC telemetry warning ({provider}): {exc}")
 
 
+def exact_publication_date(value):
+    """Accept only a complete YYYY-MM-DD date from Europe PMC."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed.isoformat() if len(value) == 10 else None
+
 def article_url(rec):
     # Prefer DOI identity across indexes; PubMed and Europe PMC may assign different record URLs.
     if rec.get("doi"):
@@ -89,13 +99,15 @@ def _build_items(records):
         if isinstance(pub_types, str):
             pub_types = [pub_types]
         is_preprint = any("preprint" in str(pub_type).lower() for pub_type in pub_types)
+        publication_date = exact_publication_date(rec.get("firstPublicationDate"))
+        publication_year = str(rec.get("pubYear") or "").strip()
+        if not publication_date and publication_year.isdigit():
+            summary = " | ".join(value for value in (summary, f"Publication year: {publication_year}") if value)
         items.append({
             "title_en": title, "summary_en": summary[:1500],
             "original_url": url, "source_name": journal or "Europe PMC",
             "source_type": "preprint" if is_preprint else "journal",
-            "published_at": rec.get("firstPublicationDate") or (
-                f"{rec.get('pubYear')}-01-01" if rec.get("pubYear") else None
-            ),
+            "published_at": publication_date,
             "tags": ["europe-pmc", "research", "evidence-tier:research", "index-host:europepmc.org"],
         })
     return items
