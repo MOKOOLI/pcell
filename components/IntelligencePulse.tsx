@@ -72,7 +72,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     <section className="pulse-section" aria-labelledby="pulse-title">
       <div className="pulse-heading">
         <div>
-          <span className="section-overline">{fa ? "GLOBAL SIGNAL MONITOR" : "GLOBAL SIGNAL MONITOR"}</span>
+          <span className="section-overline">{fa ? "پایش سیگنال‌های علمی" : "GLOBAL SIGNAL MONITOR"}</span>
           <h2 id="pulse-title">{fa ? "نبض تحولات علمی" : "Intelligence activity pulse"}</h2>
           <p>{fa ? "تحلیل تعاملی رکوردهای دریافت‌شده در نمونه فعلی پایگاه" : "Interactive analysis of records in the currently loaded index sample."}</p>
         </div>
