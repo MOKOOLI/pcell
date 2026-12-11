@@ -1,6 +1,10 @@
 import unittest
 
-from collectors.entity_key_audit import build_entity_key_audit, legacy_entity_key
+from collectors.entity_key_audit import (
+    COLLECTOR_SAMPLE_LIMIT,
+    build_entity_key_audit,
+    legacy_entity_key,
+)
 
 
 class EntityKeyAuditTests(unittest.TestCase):
@@ -18,6 +22,7 @@ class EntityKeyAuditTests(unittest.TestCase):
             {old_key: 2},
         )
         self.assertEqual(report["mode"], "dry_run_read_only")
+        self.assertEqual(report["collector_sample_limit"], COLLECTOR_SAMPLE_LIMIT)
         self.assertEqual(report["candidate_legacy_keys"], 1)
         finding = report["ambiguous_legacy_keys"][0]
         self.assertEqual(finding["legacy_key"], old_key)
