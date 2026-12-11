@@ -111,10 +111,20 @@ class StoryVerificationTests(unittest.TestCase):
         attributed = row("fda.gov", "FDA announces a cell therapy decision", tier="primary")
         attributed["tags"].append("publisher-attribution:google-news-metadata")
         result = summarize_group([attributed])
-        self.assertEqual(result["distinct_sources"], 1)
+        self.assertEqual(result["distinct_sources"], 0)
         self.assertEqual(result["primary_count"], 0)
         self.assertEqual(result["evidence"][0]["evidence_tier"], "attributed")
+        self.assertEqual(result["verification_status"], "unverified")
+
+    def test_attributed_publisher_does_not_create_multi_source_status(self):
+        attributed = row("fda.gov", "FDA announces a cell therapy decision", tier="primary")
+        attributed["tags"].append("publisher-attribution:google-news-metadata")
+        direct = row("independent.example", "FDA announces a cell therapy decision", tier="secondary")
+        result = summarize_group([attributed, direct])
+        self.assertEqual(result["distinct_sources"], 1)
         self.assertEqual(result["verification_status"], "single-source")
+        self.assertEqual(result["primary_count"], 0)
+        self.assertEqual(len(result["evidence"]), 2)
 
     def test_primary_plus_independent_source_is_corroborated(self):
         result = summarize_group([row("fda.gov", "Regulatory decision", tier="primary"), row("news.example", "Regulatory decision")])
