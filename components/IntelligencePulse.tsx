@@ -53,7 +53,11 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       label: labels[key],
       count: selected.filter((item) => item.source_type === key).length,
     })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count);
-    const latest = [...items].filter((item) => item.published_at && !Number.isNaN(new Date(item.published_at).getTime())).sort((a, b) => new Date(b.published_at!).getTime() - new Date(a.published_at!).getTime()).slice(0, 5);
+    const latest = [...items].filter((item) => {
+      if (!item.published_at) return false;
+      const publishedAt = new Date(item.published_at);
+      return !Number.isNaN(publishedAt.getTime()) && publishedAt <= end;
+    }).sort((a, b) => new Date(b.published_at!).getTime() - new Date(a.published_at!).getTime()).slice(0, 5);
     return { selected, buckets, max, categories, latest, datedCount: dated.length };
   }, [items, range, asOf, fa]);
 
@@ -90,7 +94,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
             <div><span>{fa ? "منابع متمایز" : "Distinct sources"}</span><strong>{fmt.format(sourceCount)}</strong></div>
           </div>
           <div className="pulse-chart-head">
-            <div><b>{fa ? "ریتم انتشار و ثبت" : "Publication & indexing rhythm"}</b><small>{fa ? "بر اساس تاریخ انتشار رکوردها" : "Based on record publication dates"}</small></div>
+            <div><b>{fa ? "فعالیت بر اساس تاریخ انتشار" : "Publication-date activity"}</b><small>{fa ? "بر اساس تاریخ انتشار رکوردها" : "Based on record publication dates"}</small></div>
             <span>{fa ? "رکورد / بازه" : "Records / interval"}</span>
           </div>
           <div className="pulse-chart" role="img" aria-label={fa ? "نمودار تعداد رکوردها در طول زمان" : "Record counts over time"}>
