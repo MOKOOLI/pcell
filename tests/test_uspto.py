@@ -27,6 +27,7 @@ class UsptoPatentParserTests(unittest.TestCase):
         self.assertEqual(item["patent_number"], "12345678")
         self.assertEqual(item["patent_country"], "US")
         self.assertEqual(item["application_country"], "US")
+        self.assertEqual(item["publication_country"], "US")
         self.assertEqual(item["patent_filing_date"], "2023-04-12")
         self.assertEqual(item["patent_grant_date"], "2025-02-18")
         self.assertEqual(item["patent_publication_date"], "2024-10-24")
@@ -55,6 +56,7 @@ class UsptoPatentParserTests(unittest.TestCase):
             },
         }]})
         self.assertEqual(items[0]["patent_publication_number"], "20240123457")
+        self.assertEqual(items[0]["publication_country"], "US")
         self.assertIsNone(items[0]["patent_number"])
 
     def test_skips_records_without_title_or_application_number(self):
