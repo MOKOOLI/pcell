@@ -24,8 +24,8 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     ? { clinical_trial: "کارآزمایی", patent: "پتنت", journal: "مقاله", company: "شرکت", news: "خبر" }
     : { clinical_trial: "Clinical trials", patent: "Patents", journal: "Research", company: "Companies", news: "News" };
   const rangeLabels: Record<Range, string> = fa
-    ? { "7d": "۷ روز", "30d": "۳۰ روز", "90d": "۹۰ روز", all: "کل رکوردهای تاریخ‌دار" }
-    : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "All dated records" };
+    ? { "7d": "۷ روز", "30d": "۳۰ روز", "90d": "۹۰ روز", all: "کل رکوردهای تاریخ‌دار در نمونه فعلی" }
+    : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "All dated records in sample" };
 
   const data = useMemo(() => {
     const end = new Date(asOf);
