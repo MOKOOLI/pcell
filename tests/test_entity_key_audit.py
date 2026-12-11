@@ -19,7 +19,7 @@ class EntityKeyAuditTests(unittest.TestCase):
             records,
             [{"entity_key": old_key, "canonical_name": prefix + " company two"}],
             {old_key: 7},
-            {old_key: 2},
+            {old_key: {"pending_review": 1, "accepted": 2, "rejected": 3}},
         )
         self.assertEqual(report["mode"], "dry_run_read_only")
         self.assertEqual(report["collector_sample_limit"], COLLECTOR_SAMPLE_LIMIT)
@@ -29,7 +29,11 @@ class EntityKeyAuditTests(unittest.TestCase):
         self.assertEqual(finding["source_name_count"], 2)
         self.assertEqual(finding["proposed_key_count"], 2)
         self.assertEqual(finding["existing_link_count"], 7)
-        self.assertEqual(finding["alias_review_count"], 2)
+        self.assertEqual(finding["alias_review_count"], 6)
+        self.assertEqual(
+            finding["alias_review_counts"],
+            {"pending_review": 1, "accepted": 2, "rejected": 3},
+        )
         self.assertTrue(finding["requires_human_review"])
         self.assertFalse(finding["automatic_split_allowed"])
 
