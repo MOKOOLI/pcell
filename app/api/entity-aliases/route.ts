@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { getEntityAliasPatchAccess, getTrustedEntityAliasActor, parseEntityAliasReviewBody, readLimitedBody } from "@/lib/entity-alias-validation.mjs";
 import { canReviewEntityAliases } from "@/lib/editorial-auth.mjs";
-import { parseEntityAliasReviewBody, readLimitedBody } from "@/lib/entity-alias-validation.mjs";
 
 export const dynamic = "force-dynamic";
 function db() {
@@ -9,9 +9,10 @@ function db() {
   return neon(process.env.DATABASE_URL);
 }
 function trustedActor(req: NextRequest) {
-  const actor = req.headers.get("x-pcell-editorial-actor");
-  const role = req.headers.get("x-pcell-editorial-role");
-  return actor && (role === "editor" || role === "admin") ? { actor, role } : null;
+  return getTrustedEntityAliasActor(
+    req.headers.get("x-pcell-editorial-actor"),
+    req.headers.get("x-pcell-editorial-role")
+  );
 }
 export async function GET(req: NextRequest) {
   const account = trustedActor(req);
@@ -35,12 +36,14 @@ export async function GET(req: NextRequest) {
   }
 }
 export async function PATCH(req: NextRequest) {
-  const account = trustedActor(req);
-  if (!account) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  if (!canReviewEntityAliases(account.role)) return NextResponse.json({ error: "Administrator review required" }, { status: 403 });
-  if (req.headers.get("origin") !== req.nextUrl.origin) {
-    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
-  }
+  const access = getEntityAliasPatchAccess(
+    req.headers.get("x-pcell-editorial-actor"),
+    req.headers.get("x-pcell-editorial-role"),
+    req.headers.get("origin"),
+    req.nextUrl.origin
+  );
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const account = access.account;
   try {
     let rawBody: string;
     try {
