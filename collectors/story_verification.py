@@ -114,7 +114,13 @@ def summarize_group(records):
                 "publisher_url": _publisher_url(row), "source": row.get("source_name"), "publisher_host": host,
                 "evidence_tier": tier,
                 "published_at": (row.get("published_at").isoformat() if hasattr(row.get("published_at"), "isoformat") else str(row.get("published_at"))) if row.get("published_at") else None}
-        publishers.setdefault(host, item)
+        # Keep the strongest available evidence for each publisher domain.
+        # An aggregator attribution must never mask a direct publisher record
+        # merely because it appeared first in the input batch.
+        rank = {"primary": 4, "research": 3, "secondary": 2, "unknown": 1, "aggregator": 0, "attributed": -1}
+        current = publishers.get(host)
+        if current is None or rank.get(tier, 0) > rank.get(current["evidence_tier"], 0):
+            publishers[host] = item
     values = list(publishers.values())
     # Aggregator-provided publisher metadata remains visible as an attribution lead,
     # but cannot increase the independent publisher count or verification status.
