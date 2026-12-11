@@ -1,60 +1,69 @@
 # Collector DDL regression test plan
 
-Status: test specification only. This document does not add or execute a scanner.
+Status: initial AST scanner and unit tests are present on the feature branch. Runtime collectors and database schemas remain unchanged.
 
 ## Purpose
 
-Prevent schema ownership from leaking back into collector execution paths. The target invariant is:
+Prevent schema ownership from leaking into collector execution paths. The target invariant is:
 
 > A collector may perform application-data reads and writes, but it must not create, alter, drop, or repair database schema.
 
-This invariant is distinct from the migration runner, bootstrap tooling, and disposable-database integration tests, which are the only approved places for schema DDL.
+This invariant is distinct from the migration runner and fresh-install bootstrap tooling.
 
-## Scope and classification
+## Confirmed source inventory (initial)
 
-The initial known runtime DDL sites are:
+The following files were directly inspected on the feature branch. This is a focused inventory of the relevant collector modules, not yet a proof that every repository path has been covered.
 
-| File | Current statement / behavior | Required disposition |
+| File | Confirmed behavior | Risk / disposition |
 |---|---|---|
-| `collectors/source_registry.py` | Creates `intelligence_sources` inside `run()` | Move table definition to canonical migration; remove runtime DDL |
-| `collectors/provider_health.py` | Creates `provider_runs` inside `record_provider_run()` | Move table definition to canonical migration; remove runtime DDL |
-| `collectors/migrations.py` | Contains ALTER/CREATE statements | Retain only as an explicit migration entry point during transition, then replace with the versioned runner |
-| `collectors/init_db.py` | Executes `db/schema.sql` | Keep as an explicitly invoked fresh-install/bootstrap tool; never import from routine collector paths |
-| `collectors/story_verification.py` | Performs a table-wide DELETE before rebuilding derived rows | Not DDL, but a separately reviewed broad data mutation; excluded from schema tests and never run as a preflight |
+| `collectors/source_registry.py` | `run()` executes `CREATE TABLE IF NOT EXISTS intelligence_sources`, then upserts catalog rows and writes health status | Runtime DDL must move to a versioned migration. Preserve source upsert and health updates as ordinary DML. |
+| `collectors/provider_health.py` | `record_provider_run()` executes `CREATE TABLE IF NOT EXISTS provider_runs` before inserting telemetry | Runtime DDL must move to a versioned migration. Keep the writer fail-closed if the table is absent. |
+| `collectors/trial_monitor.py` | Reads `news_items`, then inserts/updates `trial_snapshots` and `trial_change_events`; no DDL found in this file | Schema prerequisites must be explicit and owned by migrations. |
+| `collectors/entities.py` | Reads `news_items`; writes `intelligence_entities`, `story_entity_links`, and `entity_alias_candidates`; no DDL found in this file | Three table definitions and their constraints/indexes need canonical migration ownership. |
+| `collectors/editorial_queue.py` | Reads `news_items`; inserts/updates `editorial_queue`; no DDL found in this file | Table definition and indexes need canonical migration ownership. |
+| `collectors/story_verification.py` | Rebuilds `story_evidence_groups` using a full-table `DELETE` followed by inserts; no DDL found | Not DDL, but a broad destructive DML operation. It needs a separate atomicity/concurrency/data-loss review and must not run during preflight. |
+| `collectors/migrations.py` | Holds a list of ALTER/CREATE statements and executes them, plus creates trial snapshot/change-event tables | Transitional migration entry point; do not run during this work. Replace with explicit versioned migration runner after canonicalization. |
+| `collectors/init_db.py` | Executes the complete `db/schema.sql` file | Fresh-install/bootstrap only; must never be imported or called by normal collector execution. |
+| `db/schema.sql` | Defines `news_items` and newsletter tables/indexes | Candidate fresh-install baseline; currently overlaps with migration definitions and needs reconciliation. |
 
-This is an initial known-site list, not a claim that every repository DDL statement has been found. A repository-wide source inventory remains a prerequisite.
+### Important schema ownership gaps
 
-## Static regression scanner requirements
+- `intelligence_sources` and `provider_runs` are created inline by runtime modules, but their definitions were not present in the inspected `db/schema.sql` or in the inspected migration list.
+- `trial_snapshots` and `trial_change_events` are created by `collectors/migrations.py`; `trial_monitor.py` assumes they already exist.
+- `intelligence_entities`, `story_entity_links`, `entity_alias_candidates`, `editorial_queue`, and `story_evidence_groups` are migration-owned, while their runtime writers only perform DML.
+- Newsletter definitions are duplicated between `db/schema.sql` and `collectors/migrations.py`.
+- `news_items` definitions also overlap between baseline schema and additive migrations. Canonicalization must reconcile the complete column/index/constraint contract rather than blindly copying one source.
 
-A future test should inspect Python source using Python's AST rather than a fragile raw-text grep alone.
+## Current scanner and known limits
 
-It should:
-1. Parse every tracked Python file under `collectors/` and application runtime directories.
-2. Identify SQL passed to cursor execution methods and database helper wrappers.
-3. Normalize whitespace and SQL comments before classifying statements.
-4. Flag DDL verbs including `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `COMMENT ON`, and schema-changing `GRANT/REVOKE` statements.
-5. Detect DDL assembled across adjacent string literals and common f-string/template patterns.
-6. Report file, function, and a short normalized statement prefix; never print credentials or interpolated secret values.
-7. Use a narrow explicit allowlist for migration/bootstrap modules only. Every allowlist entry must include a reason and owner.
-8. Fail closed for unclassified SQL construction in collector runtime code rather than silently ignoring it.
+The branch now contains:
+- `collectors/ddl_scan.py`: AST-based scan of literal SQL passed to `execute` / `executemany`, including simple assigned SQL lists and loop variables.
+- `tests/test_collector_ddl_scan.py`: tests for multiline SQL, ALTER/DROP, f-strings, list-driven migration statements, harmless SELECT/DML strings, and explicit path classification.
 
-A text-only scanner is insufficient by itself: it can miss dynamically assembled SQL and can flag harmless strings or documentation. AST inspection plus targeted unit tests and a human-reviewed inventory are required.
+The scanner is a conservative first pass, not a complete SQL parser. It does not yet prove coverage for:
+- DDL hidden inside PL/pgSQL blocks such as a `DO $$ ... $$` string whose first token is `DO`;
+- SQL sent through wrappers or APIs other than `execute` / `executemany`;
+- dynamically assembled SQL beyond simple literal/f-string/list cases;
+- shell scripts, workflow commands, JavaScript/TypeScript runtime code, or SQL files;
+- imported aliases and indirect function calls.
 
-## Behavioral tests
+Therefore a clean scan must not be represented as proof that the repository contains no runtime DDL. The allowlist is currently path-based and intentionally narrow; it still needs maintainer review and an owner/reason record for each entry.
 
-For the source registry and provider telemetry modules, add tests that replace the database connection/cursor with recording fakes and assert:
-- the normal data-write path issues no DDL;
-- missing required tables raise a clear database error;
+## Behavioral tests required before removing runtime DDL
+
+For `source_registry.py` and `provider_health.py`, add tests using recording fake connections/cursors that assert:
+- normal writer paths issue no DDL;
+- missing required tables cause a clear database error;
 - no automatic schema repair is attempted;
 - only expected INSERT/UPDATE statements are issued;
-- errors do not leak DSNs, passwords, API keys, or full provider response bodies.
+- error messages do not expose DSNs, passwords, API keys, or full provider response bodies.
 
-For other collectors, use the same recording-cursor pattern where feasible. The tests must exercise actual public entry points without calling live providers or production databases.
+For other collectors, use the same recording-cursor pattern where feasible. Exercise public entry points without live providers or production databases.
 
 ## Integration tests
 
 Run migration integration tests only against a disposable PostgreSQL instance:
-- start from an empty database and apply the baseline plus migrations;
+- start from an empty database and apply baseline plus migrations;
 - start from a sanitized legacy-schema fixture and apply the supported upgrade path;
 - verify expected tables, columns, constraints, indexes, and migration ledger checksums;
 - deliberately remove a required object and confirm the collector fails closed;
@@ -65,23 +74,22 @@ Never use Preview or Production as the disposable integration target. Do not inv
 
 ## CI acceptance criteria
 
-The future CI job should:
-- run without database credentials for static scanning and unit tests;
-- use an ephemeral PostgreSQL service only for migration integration tests;
-- fail on newly introduced collector DDL unless the file is a narrowly approved migration/bootstrap entry point;
-- publish a concise report of allowlisted DDL sites and detected violations;
-- have read-only permissions to repository contents and no deployment secrets.
+- Static scanning and unit tests run without database credentials.
+- Migration integration tests use an ephemeral PostgreSQL service only.
+- CI fails on newly introduced collector DDL outside a reviewed migration/bootstrap allowlist.
+- CI publishes a concise report of allowlisted DDL sites and detected violations.
+- CI has read-only repository permissions and no deployment secrets.
 
-## Implementation order
+## Next implementation order
 
-1. Finish repository-wide DDL inventory, including SQL, Python, shell scripts, workflow files, and application runtime code.
-2. Confirm the complete owner/allowlist map with maintainers.
-3. Add the scanner and unit tests in a dedicated branch.
-4. Move `intelligence_sources` and `provider_runs` definitions into versioned migrations.
-5. Add behavior tests proving their runtime writers no longer issue DDL.
-6. Expand the rule to the remaining collectors after each migration owner is established.
+1. Extend the inventory beyond the inspected collector modules to all tracked Python, SQL, shell, workflow, and application runtime code.
+2. Improve scanner handling for PL/pgSQL blocks, wrappers, and dynamic SQL; add explicit tests for each supported pattern.
+3. Reconcile canonical definitions for every table and remove duplicated ownership between baseline and migration code.
+4. Add versioned migration definitions for `intelligence_sources` and `provider_runs`.
+5. Remove inline DDL from those two runtime writers and add fail-closed behavior tests.
+6. Add disposable-PostgreSQL migration integration tests.
+7. Re-run read-only Preview/Production comparison and prepare an operator-reviewed promotion plan.
 
-## Explicit exclusions
+## Safety boundary
 
-This plan does not change collector behavior, create a scanner, modify schema files,
-connect to any database, execute migrations, run collectors, or authorize deployment.
+This inventory and test plan do not modify collector behavior or schema files, connect to databases, execute migrations, run collectors, or authorize merge/deployment. Preview and Production remain untouched.
