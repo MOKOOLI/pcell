@@ -1,5 +1,6 @@
 """ClinicalTrials.gov API v2 collector with structured trial metadata."""
 import time
+import re
 from datetime import datetime
 import requests
 from common import save, clean, source_evidence_tier, source_host_tag
@@ -37,6 +38,12 @@ def normalize_date(value):
     except ValueError:
         return None
     return None
+
+
+def normalize_nct_id(value):
+    """Accept only canonical ClinicalTrials.gov NCT identifiers."""
+    value = clean(value) if value else ""
+    return value.upper() if re.fullmatch(r"NCT\d{8}", value.upper()) else None
 
 
 def fetch_studies(location=None):
@@ -107,7 +114,7 @@ def run():
         interventions = names((p.get("armsInterventionsModule") or {}).get("interventions", []))
         locations = (p.get("contactsLocationsModule") or {}).get("locations", []) or []
         countries = sorted(set(names(locations, "country")))
-        nct = ident.get("nctId")
+        nct = normalize_nct_id(ident.get("nctId"))
         if not nct:
             continue
         phases = design.get("phases") or []
