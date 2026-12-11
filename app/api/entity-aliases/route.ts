@@ -44,6 +44,9 @@ export async function PATCH(req: NextRequest) {
   );
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const account = access.account;
+  // Keep the runtime guard as well as the pure access check so TypeScript and
+  // future helper refactors cannot leave the reviewer identity undefined.
+  if (!account) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   try {
     let rawBody: string;
     try {
