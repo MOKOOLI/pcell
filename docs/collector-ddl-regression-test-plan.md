@@ -144,3 +144,12 @@ The docs-only update has not yet been associated with a fresh CI run. No collect
 - `source_registry.run()` → `intelligence_sources`
 
 This is a debt-inventory guardrail: it catches unexpected additional findings and forces an explicit test update when one of the known sites is removed. It does **not** prove that those runtime DDL sites are safe, and it is not a substitute for the planned recording-cursor/fail-closed behavioral tests. The four existing sites remain intentionally unchanged pending canonical versioned migrations and a separately approved rollout.
+
+
+## Health writer characterization test added
+
+`tests/test_health_writer_contract.py` uses a fake connection/cursor and no database credentials to characterize the current `health.record()` behavior:
+- on the success path it currently issues `CREATE TABLE IF NOT EXISTS collector_runs` followed by an INSERT;
+- on a simulated database error it currently prints a diagnostic and swallows the exception.
+
+This is deliberately a characterization test, not the desired end state. The swallowed error means the caller cannot reliably distinguish a successful health write from a failed one. A future change should make persistence failure observable to the scheduler/runner without exposing secrets, and should remove runtime DDL only after a versioned migration and separately reviewed rollout. The current collector implementation is unchanged.
