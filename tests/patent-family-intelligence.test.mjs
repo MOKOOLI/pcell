@@ -124,3 +124,43 @@ test("does not group jurisdiction-free bare application or grant numbers", () =>
   ]);
   assert.equal(groups.length, 0);
 });
+
+test("does not infer cross-office family membership from matching titles or applicants", () => {
+  const groups = groupPatentRecordsByExactIdentity([
+    {
+      patent_application_number: "18/123456",
+      application_country: "US",
+      title: "Cord blood cryopreservation system",
+      patent_applicant: "Example Biotech",
+    },
+    {
+      patent_application_number: "EP23123456",
+      application_country: "EP",
+      title: "Cord blood cryopreservation system",
+      patent_applicant: "Example Biotech",
+    },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.equal(groups.every(group => group.familyVerified === false), true);
+  assert.equal(groups.every(group => group.requiresFamilyLookup === true), true);
+});
+
+test("does not treat an EPO simple-family identifier as an automatic USPTO family match", () => {
+  const records = [
+    {
+      patent_publication_number: "EP1234567A1",
+      publication_country: "EP",
+      patent_family_id: "037717388",
+      patent_family_source: "EPO OPS",
+    },
+    {
+      patent_application_number: "18/123456",
+      application_country: "US",
+      title: "Related-looking invention",
+    },
+  ];
+  const groups = groupPatentRecordsByExactIdentity(records);
+  assert.equal(groups.length, 2);
+  assert.equal(groups.every(group => group.familyVerified === false), true);
+  assert.equal(groups.every(group => group.groupingMeaning === "exact_identifier_match_only"), true);
+});
