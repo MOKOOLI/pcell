@@ -10,9 +10,12 @@ export type Item = {
 export type IndexMetrics = { total: number; byType: Record<string, number> };
 
 /** Counts the full published index independently from the homepage's 60-row feed sample. */
-export async function getIndexMetrics(): Promise<IndexMetrics> {
+export async function getIndexMetrics(): Promise<IndexMetrics | null> {
   const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) return { total: 0, byType: {} };
+  if (!databaseUrl) {
+    console.error("[PCELL] DATABASE_URL is not configured; full-index metrics are unavailable.");
+    return null;
+  }
   try {
     const q = neon(databaseUrl);
     const rows = await q`SELECT source_type, COUNT(*)::int AS count
@@ -24,7 +27,7 @@ export async function getIndexMetrics(): Promise<IndexMetrics> {
     return { total: Object.values(byType).reduce((sum, count) => sum + count, 0), byType };
   } catch (error) {
     console.error("[PCELL] Failed to load full-index metrics.", error instanceof Error ? error.name : "UnknownError");
-    return { total: 0, byType: {} };
+    return null;
   }
 }
 
