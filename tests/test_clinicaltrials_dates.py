@@ -26,6 +26,11 @@ class ClinicalTrialsDateTests(unittest.TestCase):
         self.assertIsNone(normalize_date(None))
         self.assertIsNone(normalize_date("Spring 2028"))
 
+    def test_impossible_calendar_dates_are_rejected(self):
+        for value in ("2026-02-30", "2026-13-01", "2026-00", "2026-13", "0000"):
+            with self.subTest(value=value):
+                self.assertIsNone(normalize_date(value))
+
 
 if __name__ == "__main__":
     unittest.main()
