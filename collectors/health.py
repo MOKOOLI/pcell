@@ -1,6 +1,9 @@
 """Minimal persistent health history for scheduled collector modules."""
 from common import conn
-from collectors.diagnostics import sanitize_error
+try:
+    from .diagnostics import sanitize_error
+except ImportError:  # direct script execution from collectors/ also needs to work
+    from diagnostics import sanitize_error
 
 
 def record(module, status, duration_seconds, error=None):
