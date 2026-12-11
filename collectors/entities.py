@@ -51,7 +51,8 @@ LEGAL_SUFFIXES = {
 
 def organization_match_key(name):
     """Remove only terminal legal-form tokens; never treat this as identity proof."""
-    # Match against the full name, not the hash-suffixed storage key.\n    tokens = _normalized_name(name).split("-")
+    # Match against the full name, not the hash-suffixed storage key.
+    tokens = _normalized_name(name).split("-")
     while tokens and tokens[-1] in LEGAL_SUFFIXES:
         tokens.pop()
     core = "-".join(tokens)
