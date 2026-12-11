@@ -80,6 +80,32 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertIsNone(item["patent_family_id"])
         self.assertIsNone(item["patent_family_source"])
 
+    def test_publication_country_is_not_inferred_from_application_country(self):
+        xml = SAMPLE.replace(
+            '<document-id><country>EP</country><doc-number>1234567</doc-number><kind>A1</kind><date>20240117</date></document-id>',
+            '<document-id><doc-number>1234567</doc-number><kind>A1</kind><date>20240117</date></document-id>',
+            1,
+        ).replace(
+            '<document-id><country>EP</country><doc-number>23123456</doc-number><date>20230620</date></document-id>',
+            '<document-id><country>WO</country><doc-number>23123456</doc-number><date>20230620</date></document-id>',
+            1,
+        )
+        item = parse_records(xml)[0]
+        self.assertEqual(item["publication_country"], "EP")
+        self.assertEqual(item["application_country"], "WO")
+
+    def test_skips_record_when_publication_country_is_unavailable(self):
+        xml = SAMPLE.replace('country="EP" doc-number="1234567"', 'doc-number="1234567"')
+        xml = xml.replace(
+            '<country>EP</country><doc-number>1234567</doc-number>',
+            '<doc-number>1234567</doc-number>',
+        ).replace(
+            '<country>EP</country><doc-number>23123456</doc-number>',
+            '<country>WO</country><doc-number>23123456</doc-number>',
+            1,
+        )
+        self.assertEqual(parse_records(xml), [])
+
 
 if __name__ == "__main__":
     unittest.main()
