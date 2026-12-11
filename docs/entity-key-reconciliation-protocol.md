@@ -45,6 +45,8 @@ Preflight must detect, before any update:
 - a story link would violate UNIQUE(news_item_id, entity_key, evidence_field, evidence_value) after remapping;
 - an alias candidate would violate UNIQUE(left_entity_key, right_entity_key) after remapping;
 - remapping would violate the ordered-endpoint check (left_entity_key < right_entity_key);
+- both endpoints of an alias candidate would map to the same target key, creating a self-link that violates the ordered-endpoint check;
+- an alias candidate's endpoints would need to be swapped; if so, left/right names and all related evidence must be swapped consistently, without changing the review decision;
 - alias decisions for rows that would otherwise collapse conflict (pending_review, accepted, or rejected);
 - any reference outside the known dependency inventory.
 
@@ -56,7 +58,7 @@ For an approved one-to-one mapping, the eventual implementation should:
 
 1. Insert or verify the target entity row without overwriting an incompatible canonical name.
 2. Update dependent story links while preserving news_item_id, evidence_field, evidence_value, confidence, and creation metadata.
-3. Update alias-candidate endpoints using a deterministic endpoint-ordering rule, preserving review_status, reviewed_by, review_note, reviewed_at, and timestamps.
+3. Update alias-candidate endpoints using a deterministic endpoint-ordering rule, preserving review_status, reviewed_by, review_note, reviewed_at, timestamps, and the semantic pairing of left_name/right_name with their respective endpoints. If endpoint order changes, swap the paired names too. Never convert a candidate into a self-link; abort for human review.
 4. Abort on uniqueness collisions rather than silently merging rows.
 5. Verify no old-key references remain in any dependent table before considering removal of the old entity row.
 6. Retain the old-to-new mapping and before/after counts for audit and rollback.
@@ -68,6 +70,7 @@ The exact SQL and lock strategy must be reviewed against the live schema and tes
 Verify:
 - every migrated story link has the same source record and evidence tuple as before;
 - alias candidate row counts and each review-state count are unchanged;
+- left/right endpoint-to-name pairing is unchanged, including candidates whose endpoints had to be reordered;
 - reviewer identity, note, and review timestamps are unchanged;
 - all foreign keys and unique constraints pass;
 - no unexpected old-key references remain;
