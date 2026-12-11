@@ -191,3 +191,17 @@ Added `collectors/diagnostics.py` with a bounded `sanitize_error()` helper and `
 This is a defensive first-pass utility, not a complete secret detector. It does not yet redact every provider-specific credential format, arbitrary secrets embedded in response bodies, PEM/private keys, or secrets encoded/obfuscated in text. It has **not** been wired into the four writers. Do not treat this helper alone as approval to persist arbitrary exception strings. The next step is caller-specific tests and a reviewed integration that emits safe error categories rather than raw exception bodies wherever possible.
 
 The helper and tests are branch-only. No collector, external HTTP request, database, migration, or deployment was run.
+
+
+## Health telemetry writer integration (2026-12-11)
+
+The initial health-writer characterization was replaced with fake-DB contract tests for the updated behavior:
+- `health.record()` validates status and duration before opening the database;
+- supplied error text passes through the bounded diagnostic sanitizer before persistence;
+- database persistence failures now propagate from the writer rather than being silently swallowed;
+- the runner wraps telemetry writes in `record_health()`, logs a sanitized diagnostic if telemetry is unavailable, and does not allow that telemetry failure to mask the collector's own outcome;
+- collector exception output in `run_all.py` is sanitized before printing.
+
+The runner's telemetry wrapper is intentionally best-effort: if the health table is unavailable, the pipeline can continue, but the missing telemetry is visible in the job log. This avoids misclassifying a successful collector as failed merely because its health row could not be written. It does not guarantee durable health history during a database outage.
+
+The writer still contains runtime `CREATE TABLE IF NOT EXISTS collector_runs`. Removing it remains blocked on canonical versioned schema migrations and a separately approved rollout. The runner also invokes the existing unversioned `migrations.run()` before collection; this was identified by source inspection only and was not executed. No collector, migration, HTTP request, or database write was run for this change.
