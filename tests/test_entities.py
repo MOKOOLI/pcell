@@ -90,6 +90,19 @@ class EntityExtractionTests(unittest.TestCase):
         self.assertLessEqual(len(second), 180)
         self.assertEqual(first, normalize_key(prefix + " company one"))
 
+    def test_long_organization_names_keep_terminal_legal_suffix_matching(self):
+        prefix = "A" * 190 + " Therapeutics"
+        self.assertEqual(
+            organization_match_key(prefix + " Ltd"),
+            organization_match_key(prefix + " Inc"),
+        )
+        candidates = suggest_organization_alias_candidates([
+            ("organization:" + normalize_key(prefix + " Ltd"), prefix + " Ltd"),
+            ("organization:" + normalize_key(prefix + " Inc"), prefix + " Inc"),
+        ])
+        self.assertEqual(len(candidates), 1)
+        self.assertTrue(candidates[0]["match_key"].endswith("therapeutics"))
+
 
 if __name__ == "__main__":
     unittest.main()
