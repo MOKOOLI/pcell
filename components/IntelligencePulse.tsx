@@ -24,8 +24,8 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     ? { clinical_trial: "کارآزمایی", patent: "پتنت", journal: "مقاله", company: "شرکت", news: "خبر" }
     : { clinical_trial: "Clinical trials", patent: "Patents", journal: "Research", company: "Companies", news: "News" };
   const rangeLabels: Record<Range, string> = fa
-    ? { "7d": "۷ روز", "30d": "۳۰ روز", "90d": "۹۰ روز", all: "کل نمونه" }
-    : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "Loaded sample" };
+    ? { "7d": "۷ روز", "30d": "۳۰ روز", "90d": "۹۰ روز", all: "کل رکوردهای تاریخ‌دار در نمونه فعلی" }
+    : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "All dated records in sample" };
 
   const data = useMemo(() => {
     const end = new Date(asOf);
@@ -34,8 +34,9 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       .filter((item) => item.date && !Number.isNaN(item.date.getTime()))
       .sort((a, b) => a.date!.getTime() - b.date!.getTime());
     const days = range === "7d" ? 7 : range === "30d" ? 30 : range === "90d" ? 90 : 0;
-    const start = days ? new Date(end.getTime() - (days - 1) * 86400000) : dated[0]?.date ?? end;
-    const selected = days ? dated.filter((item) => item.date! >= start && item.date! <= end) : dated;
+    const earliestPublishedBySnapshot = dated.find((item) => item.date! <= end)?.date;
+    const start = days ? new Date(end.getTime() - (days - 1) * 86400000) : earliestPublishedBySnapshot ?? end;
+    const selected = dated.filter((item) => item.date! <= end && (!days || item.date! >= start));
     const bucketCount = 12;
     const span = Math.max(1, end.getTime() - start.getTime() + 86400000);
     const buckets = Array.from({ length: bucketCount }, (_, index) => {
@@ -53,11 +54,15 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       label: labels[key],
       count: selected.filter((item) => item.source_type === key).length,
     })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count);
-    const latest = [...items].filter((item) => item.published_at && !Number.isNaN(new Date(item.published_at).getTime())).sort((a, b) => new Date(b.published_at!).getTime() - new Date(a.published_at!).getTime()).slice(0, 5);
+    const latest = [...items].filter((item) => {
+      if (!item.published_at) return false;
+      const publishedAt = new Date(item.published_at);
+      return !Number.isNaN(publishedAt.getTime()) && publishedAt <= end;
+    }).sort((a, b) => new Date(b.published_at!).getTime() - new Date(a.published_at!).getTime()).slice(0, 5);
     return { selected, buckets, max, categories, latest, datedCount: dated.length };
   }, [items, range, asOf, fa]);
 
-  const total = range === "all" ? items.length : data.selected.length;
+  const total = data.selected.length;
   const trialCount = data.selected.filter((item) => item.source_type === "clinical_trial").length;
   const sourceCount = new Set(data.selected.map((item) => item.source_name).filter(Boolean)).size;
   const fmt = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
@@ -67,8 +72,8 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     <section className="pulse-section" aria-labelledby="pulse-title">
       <div className="pulse-heading">
         <div>
-          <span className="section-overline">{fa ? "GLOBAL SIGNAL MONITOR" : "GLOBAL SIGNAL MONITOR"}</span>
-          <h2 id="pulse-title">{fa ? "رادار زنده تحولات علمی" : "Intelligence activity pulse"}</h2>
+          <span className="section-overline">{fa ? "پایش سیگنال‌های علمی" : "CELL THERAPY SIGNALS"}</span>
+          <h2 id="pulse-title">{fa ? "نبض تحولات علمی" : "Intelligence activity pulse"}</h2>
           <p>{fa ? "تحلیل تعاملی رکوردهای دریافت‌شده در نمونه فعلی پایگاه" : "Interactive analysis of records in the currently loaded index sample."}</p>
         </div>
         <div className="pulse-asof"><i />{fa ? "آخرین به‌روزرسانی داده‌ها" : "Data snapshot"}<b>{dateFmt.format(new Date(asOf))}</b></div>
@@ -90,7 +95,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
             <div><span>{fa ? "منابع متمایز" : "Distinct sources"}</span><strong>{fmt.format(sourceCount)}</strong></div>
           </div>
           <div className="pulse-chart-head">
-            <div><b>{fa ? "ریتم انتشار و ثبت" : "Publication & indexing rhythm"}</b><small>{fa ? "بر اساس تاریخ انتشار رکوردها" : "Based on record publication dates"}</small></div>
+            <div><b>{fa ? "فعالیت بر اساس تاریخ انتشار" : "Publication-date activity"}</b><small>{fa ? "بر اساس تاریخ انتشار رکوردها" : "Based on record publication dates"}</small></div>
             <span>{fa ? "رکورد / بازه" : "Records / interval"}</span>
           </div>
           <div className="pulse-chart" role="img" aria-label={fa ? "نمودار تعداد رکوردها در طول زمان" : "Record counts over time"}>
@@ -106,7 +111,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
         </div>
 
         <aside className="pulse-side-panel">
-          <div className="pulse-side-title"><b>{fa ? "ترکیب حوزه‌ها" : "Signal composition"}</b><span>{fa ? "سهم از نمونه" : "Share of sample"}</span></div>
+          <div className="pulse-side-title"><b>{fa ? "ترکیب حوزه‌ها" : "Signal composition"}</b><span>{fa ? "سهم از رکوردهای تاریخ‌دار" : "Share of dated records"}</span></div>
           {data.categories.length ? data.categories.map((entry) => (
             <div className="pulse-category" key={entry.key}>
               <div><span>{entry.label}</span><b>{fmt.format(entry.count)}</b></div>
@@ -118,7 +123,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       </div>
 
       <div className="pulse-latest">
-        <div className="pulse-latest-head"><b>{fa ? "آخرین سیگنال‌های ثبت‌شده" : "Latest indexed signals"}</b><span>{fa ? "از پایگاه فعلی" : "From current index"}</span></div>
+        <div className="pulse-latest-head"><b>{fa ? "آخرین رکوردهای دارای تاریخ انتشار" : "Latest published records"}</b><span>{fa ? "از پایگاه فعلی" : "From current index"}</span></div>
         <div className="pulse-latest-list">
           {data.latest.map((item) => (
             <a href={item.original_url} target="_blank" rel="noopener noreferrer" key={item.id}>
