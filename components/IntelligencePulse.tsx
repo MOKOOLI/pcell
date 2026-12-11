@@ -68,10 +68,10 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       <div className="pulse-heading">
         <div>
           <span className="section-overline">{fa ? "GLOBAL SIGNAL MONITOR" : "GLOBAL SIGNAL MONITOR"}</span>
-          <h2 id="pulse-title">{fa ? "رادار زنده تحولات علمی" : "Intelligence activity pulse"}</h2>
+          <h2 id="pulse-title">{fa ? "رادار فعالیت علمی" : "Scientific activity pulse"}</h2>
           <p>{fa ? "تحلیل تعاملی رکوردهای دریافت‌شده در نمونه فعلی پایگاه" : "Interactive analysis of records in the currently loaded index sample."}</p>
         </div>
-        <div className="pulse-asof"><i />{fa ? "آخرین به‌روزرسانی داده‌ها" : "Data snapshot"}<b>{dateFmt.format(new Date(asOf))}</b></div>
+        <div className="pulse-asof"><i />{fa ? "تاریخ نمای فعلی" : "View date"}<b>{dateFmt.format(new Date(asOf))}</b></div>
       </div>
 
       <div className="pulse-range" role="group" aria-label={fa ? "بازه زمانی" : "Time range"}>
@@ -90,7 +90,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
             <div><span>{fa ? "منابع متمایز" : "Distinct sources"}</span><strong>{fmt.format(sourceCount)}</strong></div>
           </div>
           <div className="pulse-chart-head">
-            <div><b>{fa ? "ریتم انتشار و ثبت" : "Publication & indexing rhythm"}</b><small>{fa ? "بر اساس تاریخ انتشار رکوردها" : "Based on record publication dates"}</small></div>
+            <div><b>{fa ? "توزیع زمانی انتشار" : "Publication-date distribution"}</b><small>{fa ? "فقط بر اساس تاریخ انتشار منبع؛ نه زمان ورود به پایگاه" : "Based on source publication dates, not database ingestion time"}</small></div>
             <span>{fa ? "رکورد / بازه" : "Records / interval"}</span>
           </div>
           <div className="pulse-chart" role="img" aria-label={fa ? "نمودار تعداد رکوردها در طول زمان" : "Record counts over time"}>
@@ -118,7 +118,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       </div>
 
       <div className="pulse-latest">
-        <div className="pulse-latest-head"><b>{fa ? "آخرین سیگنال‌های ثبت‌شده" : "Latest indexed signals"}</b><span>{fa ? "از پایگاه فعلی" : "From current index"}</span></div>
+        <div className="pulse-latest-head"><b>{fa ? "آخرین سیگنال‌های منتشرشده" : "Latest published signals"}</b><span>{fa ? "بر اساس تاریخ انتشار" : "Ordered by publication date"}</span></div>
         <div className="pulse-latest-list">
           {data.latest.map((item) => (
             <a href={item.original_url} target="_blank" rel="noopener noreferrer" key={item.id}>
