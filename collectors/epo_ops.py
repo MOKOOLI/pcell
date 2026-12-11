@@ -129,9 +129,11 @@ def parse_records(xml_text):
         app_number = app_id.get("doc-number")
         pub_number = pub_id.get("doc-number")
         pub_date = pub_id.get("date")
-        country = pub_id.get("country") or app_id.get("country") or "EP"
-        kind = pub_id.get("kind") or "A1"
-        if not title or not pub_number:
+        country = pub_id.get("country") or exchange_doc.attrib.get("country")
+        kind = pub_id.get("kind") or exchange_doc.attrib.get("kind")
+        # Publication jurisdiction must come from the publication reference or
+        # the exchange-document identity, never from the separate application.
+        if not title or not pub_number or not country or not kind:
             continue
         unique = (country, pub_number, kind)
         if unique in seen:
@@ -167,7 +169,7 @@ def parse_records(xml_text):
             "published_at": pub_date,
             "patent_number": None,
             "patent_application_number": app_number,
-            "application_country": app_id.get("country") or country,
+            "application_country": app_id.get("country"),
             "patent_publication_number": pub_number,
             "publication_country": country,
             "patent_publication_date": pub_date,
