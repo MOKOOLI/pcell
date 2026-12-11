@@ -70,6 +70,19 @@ class SchemaPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identical"):
             run_preflight("postgres://same", "postgres://same")
 
+    def test_refuses_different_urls_for_same_endpoint_before_connecting(self):
+        preview = "postgresql://alice:preview-secret@db.example:5432/pcell?sslmode=require"
+        production = "postgresql://bob:production-secret@db.example:5432/pcell?application_name=prod&sslmode=require"
+        with self.assertRaisesRegex(ValueError, "same host, port, and database"):
+            run_preflight(preview, production)
+
+    def test_refuses_same_endpoint_when_dsn_parameter_order_differs(self):
+        from collectors.schema_preflight import _endpoint_identity
+
+        first = "postgresql://user:secret@db.example:5432/pcell?sslmode=require&connect_timeout=10"
+        second = "postgresql://user:secret@db.example:5432/pcell?connect_timeout=10&sslmode=require"
+        self.assertEqual(_endpoint_identity(first), _endpoint_identity(second))
+
     def test_refuses_missing_connection_urls_before_connecting(self):
         with self.assertRaisesRegex(ValueError, "required"):
             run_preflight("", "postgres://production")
