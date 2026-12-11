@@ -1,5 +1,4 @@
 import feedparser, time
-from datetime import datetime
 from common import save, clean, relevant, story_candidate_tag, source_evidence_tier, source_host_tag, feed_publication_datetime
 from provider_health import record_provider_run
 
