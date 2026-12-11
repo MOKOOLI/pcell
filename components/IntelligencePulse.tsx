@@ -34,7 +34,8 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       .filter((item) => item.date && !Number.isNaN(item.date.getTime()))
       .sort((a, b) => a.date!.getTime() - b.date!.getTime());
     const days = range === "7d" ? 7 : range === "30d" ? 30 : range === "90d" ? 90 : 0;
-    const start = days ? new Date(end.getTime() - (days - 1) * 86400000) : dated[0]?.date ?? end;
+    const earliestPublishedBySnapshot = dated.find((item) => item.date! <= end)?.date;
+    const start = days ? new Date(end.getTime() - (days - 1) * 86400000) : earliestPublishedBySnapshot ?? end;
     const selected = dated.filter((item) => item.date! <= end && (!days || item.date! >= start));
     const bucketCount = 12;
     const span = Math.max(1, end.getTime() - start.getTime() + 86400000);
