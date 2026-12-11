@@ -1,9 +1,14 @@
 """Minimal persistent health history for scheduled collector modules."""
 from common import conn
+from collectors.diagnostics import sanitize_error
 
 def record(module, status, duration_seconds, error=None):
-    try:
-        with conn() as c, c.cursor() as cur:
+    """Persist collector status; surface persistence failures to the runner."""
+    if status not in ("success", "failed"):
+        raise ValueError("status must be success or failed")
+    duration_seconds = max(0, float(duration_seconds))
+    safe_error = sanitize_error(error, max_length=500)
+    with conn() as c, c.cursor() as cur:
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS collector_runs (
                     id BIGSERIAL PRIMARY KEY,
@@ -17,6 +22,4 @@ def record(module, status, duration_seconds, error=None):
             cur.execute("""
                 INSERT INTO collector_runs(module,status,duration_seconds,error)
                 VALUES (%s,%s,%s,%s)
-            """, (module, status, max(0, duration_seconds), (error or "")[:2000] or None))
-    except Exception as exc:
-        print(f"collector health: could not persist {module} status: {type(exc).__name__}: {exc}")
+            """, (str(module)[:120], status, duration_seconds, safe_error))
