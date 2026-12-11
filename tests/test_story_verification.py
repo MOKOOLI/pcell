@@ -177,6 +177,25 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["type"], "regulatory_decision")
 
+    def test_google_news_attribution_is_excluded_from_conflict_detection(self):
+        attributed = row("fda.gov", "FDA has not approved the therapy", tier="primary")
+        attributed["tags"].append("publisher-attribution:google-news-metadata")
+        result = detect_potential_conflicts([
+            attributed,
+            row("independent.example", "FDA approved the therapy"),
+        ])
+        self.assertEqual(result, [])
+
+    def test_google_news_attribution_is_excluded_from_syndication_signals(self):
+        summary = "The company announced a detailed clinical update with substantial factual description. " * 2
+        attributed = row("publisher-a.example", "CAR-T trial update", summary)
+        attributed["tags"].append("publisher-attribution:google-news-metadata")
+        result = detect_possible_syndication([
+            attributed,
+            row("publisher-b.example", "CAR-T trial update", summary),
+        ])
+        self.assertEqual(result, [])
+
     def test_unrelated_rejection_is_not_misclassified_as_regulatory_denial(self):
         result = detect_potential_conflicts([
             row("a.example", "Company rejected a proposed partnership"),
