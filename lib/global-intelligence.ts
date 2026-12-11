@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
-export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null};
+export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null;application_country?:string|null;publication_country?:string|null;patent_country?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
 export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
@@ -15,6 +15,9 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
     to_jsonb(news_items)->>'patent_publication_date' AS patent_publication_date,
     to_jsonb(news_items)->>'patent_family_id' AS patent_family_id,
     to_jsonb(news_items)->>'patent_family_source' AS patent_family_source,
+    to_jsonb(news_items)->>'application_country' AS application_country,
+    to_jsonb(news_items)->>'publication_country' AS publication_country,
+    to_jsonb(news_items)->>'patent_country' AS patent_country,
     COALESCE(
      NULLIF(to_jsonb(news_items)->>'patent_family_type', ''),
      CASE
