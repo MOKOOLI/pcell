@@ -72,7 +72,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       <div className="pulse-heading">
         <div>
           <span className="section-overline">{fa ? "GLOBAL SIGNAL MONITOR" : "GLOBAL SIGNAL MONITOR"}</span>
-          <h2 id="pulse-title">{fa ? "رادار زنده تحولات علمی" : "Intelligence activity pulse"}</h2>
+          <h2 id="pulse-title">{fa ? "نبض تحولات علمی" : "Intelligence activity pulse"}</h2>
           <p>{fa ? "تحلیل تعاملی رکوردهای دریافت‌شده در نمونه فعلی پایگاه" : "Interactive analysis of records in the currently loaded index sample."}</p>
         </div>
         <div className="pulse-asof"><i />{fa ? "آخرین به‌روزرسانی داده‌ها" : "Data snapshot"}<b>{dateFmt.format(new Date(asOf))}</b></div>
