@@ -10,6 +10,7 @@ DDL = re.compile(
     r"^\s*(?:CREATE|ALTER|DROP|TRUNCATE|COMMENT\s+ON|GRANT|REVOKE)\b",
     re.IGNORECASE,
 )
+DO_BLOCK = re.compile(r"^\s*DO\b", re.IGNORECASE)
 EXEC_METHODS = {"execute", "executemany"}
 ALLOWED_DDL_PATHS = {"collectors/migrations.py", "collectors/init_db.py"}
 DEFAULT_ROOT = Path(__file__).resolve().parent
@@ -40,6 +41,13 @@ def _literal_strings(node):
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
         return [item for child in node.elts if (item := _string_value(child)) is not None]
     return []
+
+
+def _is_schema_ddl(sql):
+    if DDL.match(sql):
+        return True
+    # A DO block is suspicious only when its body contains a schema-changing verb.
+    return bool(DO_BLOCK.match(sql) and DDL.search(sql[sql.find("$$") + 2:] if "$$" in sql else sql))
 
 
 def scan_source(source, path="<memory>"):
@@ -80,7 +88,7 @@ def scan_source(source, path="<memory>"):
         if isinstance(arg, ast.Name):
             sql_values = assigned.get(arg.id, loop_sql.get(arg.id, []))
         for sql in sql_values:
-            if not DDL.match(sql):
+            if not _is_schema_ddl(sql):
                 continue
             enclosing = [
                 fn for fn in functions
