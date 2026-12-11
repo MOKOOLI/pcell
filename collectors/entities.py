@@ -3,6 +3,7 @@
 Only structured source fields, registry identifiers and existing taxonomy tags
 are linked. This module does not infer product ownership or unnamed companies.
 """
+import hashlib
 import re
 import unicodedata
 from collections import defaultdict
@@ -29,7 +30,11 @@ MODALITIES = {
 def normalize_key(value):
     value = unicodedata.normalize("NFKC", str(value or "")).casefold()
     value = re.sub(r"[^\w]+", "-", value, flags=re.UNICODE).strip("-")
-    return value[:180]
+    if len(value) <= 180:
+        return value
+    # Preserve a stable discriminator when long names share the first 180 chars.
+    suffix = hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+    return value[:163] + "-" + suffix
 
 
 LEGAL_SUFFIXES = {
