@@ -103,3 +103,33 @@ Never use Preview or Production as the disposable integration target. Do not inv
 ## Safety boundary
 
 This inventory and test plan do not modify collector behavior or schema files, connect to databases, execute migrations, run collectors, or authorize merge/deployment. Preview and Production remain untouched.
+
+
+## Expanded collector Python pass (2026-12-11)
+
+A read-only directory listing returned 25 Python modules under `collectors/`; all 25 were fetched and inspected for literal schema-changing SQL and execution sites. This is broader than the earlier focused review, but it is not a complete scan of SQL/JS/TS/shell/workflow assets or indirect dynamic SQL.
+
+Two additional runtime DDL sites were found:
+- `collectors/health.py`: `health.record()` creates `collector_runs` before inserting a health row.
+- `collectors/daily_briefing.py`: `daily_briefing.run()` creates `daily_briefings` before querying and upserting the digest.
+
+The previously known runtime DDL remains:
+- `collectors/source_registry.py`: creates `intelligence_sources`.
+- `collectors/provider_health.py`: creates `provider_runs`.
+
+The expanded pass found no other directly visible literal DDL in the remaining inspected collector modules using the simple `execute` / `executemany` patterns. `coverage_audit.py` sets its transaction read-only and performs catalog queries. `trial_monitor.py` contains application-data reads/writes but no DDL; the nearby attribution comment in `migrations.py` is stale.
+
+### Additional blockers and tests
+
+The inspected Production schema is missing all four runtime-created tables: `intelligence_sources`, `provider_runs`, `collector_runs`, and `daily_briefings`. Therefore none of these four runtime DDL statements can be removed until a reviewed versioned migration and separately authorized rollout path exists.
+
+Before removing runtime DDL, add recording fake-connection/cursor tests for all four modules proving:
+- no runtime DDL is issued;
+- missing tables fail clearly rather than being silently repaired;
+- only expected application DML is issued;
+- errors do not expose DSNs, credentials, API keys, or full provider response bodies;
+- the health recorder does not silently hide missing-schema failures from scheduler observability.
+
+The AST scanner does not parse the external `db/schema.sql` read dynamically by `init_db.py`, and it does not cover non-Python runtime assets or indirect SQL construction. CI currently tests scanner fixtures but does not execute the scanner over every tracked runtime language. Treat this pass as a source inventory, not proof of absence of DDL.
+
+The docs-only update has not yet been associated with a fresh CI run. No collector was executed, no database was modified, and no migration was run during this review.
