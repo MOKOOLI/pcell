@@ -11,6 +11,7 @@ DDL = re.compile(
     re.IGNORECASE,
 )
 DO_BLOCK = re.compile(r"^\s*DO\b", re.IGNORECASE)
+DDL_VERB = re.compile(r"\b(?:CREATE|ALTER|DROP|TRUNCATE|COMMENT\s+ON|GRANT|REVOKE)\b", re.IGNORECASE)
 EXEC_METHODS = {"execute", "executemany"}
 ALLOWED_DDL_PATHS = {"collectors/migrations.py", "collectors/init_db.py"}
 DEFAULT_ROOT = Path(__file__).resolve().parent
