@@ -178,3 +178,16 @@ The source review did not execute any writer or contact an external provider. It
 6. Only after the above, remove inline DDL alongside canonical, versioned schema migrations and explicit rollout approval.
 
 No source code or runtime behavior was changed in this review. No live provider, collector, migration, database write, Preview deployment, Production deployment, or merge was performed.
+
+
+## Diagnostic sanitizer prototype added (2026-12-11)
+
+Added `collectors/diagnostics.py` with a bounded `sanitize_error()` helper and `tests/test_diagnostics.py` covering:
+- PostgreSQL DSN redaction;
+- URL user-info and common sensitive query-parameter redaction;
+- Bearer token and common secret-assignment redaction;
+- whitespace normalization, output bounds, and invalid limit rejection.
+
+This is a defensive first-pass utility, not a complete secret detector. It does not yet redact every provider-specific credential format, arbitrary secrets embedded in response bodies, PEM/private keys, or secrets encoded/obfuscated in text. It has **not** been wired into the four writers. Do not treat this helper alone as approval to persist arbitrary exception strings. The next step is caller-specific tests and a reviewed integration that emits safe error categories rather than raw exception bodies wherever possible.
+
+The helper and tests are branch-only. No collector, external HTTP request, database, migration, or deployment was run.
