@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, "feat/**"]
   pull_request:
-    branches: [main, "fix/homepage-metrics-and-feed-order"]
+    branches: [main]
 jobs:
   collectors:
     runs-on: ubuntu-latest
