@@ -40,6 +40,13 @@ def normalize_date(value):
     return None
 
 
+def first_posted_date(status_module):
+    """Return the registry's first-posted date, not its last-update date."""
+    status_module = status_module if isinstance(status_module, dict) else {}
+    value = (status_module.get("studyFirstPostDateStruct") or {}).get("date")
+    return normalize_date(value)
+
+
 def normalize_nct_id(value):
     """Accept only canonical ClinicalTrials.gov NCT identifiers."""
     value = clean(value) if value else ""
@@ -125,8 +132,8 @@ def run():
         enrollment_count = enrollment.get("count") if isinstance(enrollment, dict) else None
         start = normalize_date((status.get("startDateStruct") or {}).get("date"))
         completion = normalize_date((status.get("completionDateStruct") or {}).get("date"))
-        updated = (status.get("studyLastUpdatePostDateStruct") or {}).get("date")
-        updated = updated or (status.get("studyFirstPostDateStruct") or {}).get("date")
+        updated = normalize_date((status.get("studyLastUpdatePostDateStruct") or {}).get("date"))
+        first_posted = first_posted_date(status)
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
         lead = lead_sponsor.get("name") if isinstance(lead_sponsor, dict) else None
         title = clean(ident.get("briefTitle") or nct)
@@ -163,7 +170,7 @@ def run():
             "title_en": title, "summary_en": summary,
             "original_url": trial_url,
             "source_name": "ClinicalTrials.gov", "source_type": "clinical_trial",
-            "published_at": updated, "tags": tags, "trial_phase": phase,
+            "published_at": first_posted, "tags": tags, "trial_phase": phase,
             "company": lead, "external_id": nct, "trial_status": overall,
             "study_type": study_type, "enrollment_count": enrollment_count,
             "start_date": start, "completion_date": completion,

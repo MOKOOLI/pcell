@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
-from clinicaltrials import normalize_date, normalize_nct_id
+from clinicaltrials import first_posted_date, normalize_date, normalize_nct_id
 from common import source_evidence_tier, source_host_tag
 
 
@@ -25,6 +25,16 @@ class ClinicalTrialsDateTests(unittest.TestCase):
     def test_empty_or_unrecognized_precision_is_null(self):
         self.assertIsNone(normalize_date(None))
         self.assertIsNone(normalize_date("Spring 2028"))
+
+    def test_first_posted_date_does_not_use_last_update(self):
+        status = {
+            "studyLastUpdatePostDateStruct": {"date": "2026-11-30"},
+            "studyFirstPostDateStruct": {"date": "2024-02-15"},
+        }
+        self.assertEqual(first_posted_date(status), "2024-02-15")
+
+    def test_first_posted_date_is_null_when_registry_does_not_supply_it(self):
+        self.assertIsNone(first_posted_date({"studyLastUpdatePostDateStruct": {"date": "2026-11-30"}}))
 
     def test_nct_identifiers_require_exact_canonical_shape(self):
         self.assertEqual(normalize_nct_id("NCT01234567"), "NCT01234567")
