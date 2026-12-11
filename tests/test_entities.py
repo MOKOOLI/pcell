@@ -46,7 +46,6 @@ class EntityExtractionTests(unittest.TestCase):
         self.assertIn(("indication","Lymphoma","conditions","Lymphoma","explicit-source-field"), items)
         self.assertIn(("intervention","CAR T cells","interventions","CAR T cells","explicit-source-field"), items)
 
-
     def test_curated_company_headline_mention_is_linked_as_organization(self):
         items = extract_record_entities({"tags":["company-mention:Novartis"]})
         self.assertIn(("organization","Novartis","headline_mention","Novartis","curated-name-match"), items)
@@ -89,6 +88,20 @@ class EntityExtractionTests(unittest.TestCase):
         self.assertLessEqual(len(first), 180)
         self.assertLessEqual(len(second), 180)
         self.assertEqual(first, normalize_key(prefix + " company one"))
+
+    def test_180_character_normalized_key_is_preserved(self):
+        value = "A" * 180
+        self.assertEqual(normalize_key(value), "a" * 180)
+
+    def test_181_character_normalized_key_is_hashed_to_exact_limit(self):
+        value = "A" * 181
+        result = normalize_key(value)
+        self.assertEqual(len(result), 180)
+        self.assertNotEqual(result, "a" * 180)
+        self.assertEqual(result, normalize_key(value))
+
+    def test_unicode_compatibility_forms_normalize_to_same_key(self):
+        self.assertEqual(normalize_key("ＡＢＣ Therapeutics"), normalize_key("ABC Therapeutics"))
 
     def test_long_organization_names_keep_terminal_legal_suffix_matching(self):
         prefix = "A" * 190 + " Therapeutics"
