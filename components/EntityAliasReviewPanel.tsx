@@ -43,6 +43,13 @@ export default function EntityAliasReviewPanel({ lang }: { lang: "fa" | "en" }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, decision, note: notes[id] || "" })
       });
+      if (response.status === 409) {
+        await load();
+        setMessage(fa
+          ? "این پیشنهاد قبلاً بررسی شده یا دیگر در صف انتظار نیست؛ فهرست به‌روزرسانی شد."
+          : "This candidate was already reviewed or is no longer pending; the queue has been refreshed.");
+        return;
+      }
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || "Review failed");
