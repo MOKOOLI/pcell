@@ -25,7 +25,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const { lang } = await params;const { type } = await searchParams;
  if (!langs.includes(lang as Lang)) notFound();
  const l=lang as Lang,L=t[l],fa=l==="fa";const active=types.includes(type as any)?type:undefined;
- const [allItems,indexMetrics]=await Promise.all([getItems(),getIndexMetrics()]);const items=active?allItems.filter(i=>i.source_type===active):allItems;
+ const [allItems,indexMetrics]=await Promise.all([getItems(),getIndexMetrics()]);const items=active?await getItems(active):allItems;
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const count=(k:string)=>indexMetrics ? (indexMetrics.byType[k]??0) : null;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
