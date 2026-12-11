@@ -126,6 +126,19 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(result["primary_count"], 0)
         self.assertEqual(len(result["evidence"]), 2)
 
+    def test_direct_publisher_record_is_not_masked_by_attribution_order(self):
+        attributed = row("fda.gov", "FDA announces a cell therapy decision", tier="primary")
+        attributed["tags"].append("publisher-attribution:google-news-metadata")
+        direct = row("fda.gov", "FDA announces a cell therapy decision", tier="secondary")
+        for records in ([attributed, direct], [direct, attributed]):
+            result = summarize_group(records)
+            self.assertEqual(result["distinct_sources"], 1)
+            self.assertEqual(result["verification_status"], "single-source")
+            self.assertEqual(len(result["evidence"]), 1)
+            self.assertEqual(result["evidence"][0]["evidence_tier"], "secondary")
+            self.assertEqual(result["primary_count"], 0)
+            self.assertEqual(result["secondary_count"], 1)
+
     def test_primary_plus_independent_source_is_corroborated(self):
         result = summarize_group([row("fda.gov", "Regulatory decision", tier="primary"), row("news.example", "Regulatory decision")])
         self.assertEqual(result["verification_status"], "multi-source-unverified")
