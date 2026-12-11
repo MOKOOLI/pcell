@@ -81,5 +81,15 @@ class EntityExtractionTests(unittest.TestCase):
     def test_normalization(self):
         self.assertEqual(normalize_key("  CAR-T / Therapy "), "car-t-therapy")
 
+    def test_long_entity_names_do_not_collide_after_length_guard(self):
+        prefix = "A" * 190
+        first = normalize_key(prefix + " company one")
+        second = normalize_key(prefix + " company two")
+        self.assertNotEqual(first, second)
+        self.assertLessEqual(len(first), 180)
+        self.assertLessEqual(len(second), 180)
+        self.assertEqual(first, normalize_key(prefix + " company one"))
+
+
 if __name__ == "__main__":
     unittest.main()
