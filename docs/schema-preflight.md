@@ -1,0 +1,49 @@
+# Read-only schema promotion preflight
+
+The preflight compares the public PostgreSQL schema on the Preview database
+(the source) with the Production database (the target). It checks tables,
+column types/nullability, constraints, and index definitions.
+
+## Safety guarantees
+
+- Both connections are opened with PostgreSQL read-only mode enabled.
+- The tool verifies `transaction_read_only` before reading schema metadata.
+- It only queries PostgreSQL catalogs and `information_schema`.
+- It does not count or export application rows.
+- It does not execute migrations, DDL, DML, collectors, or data transfers.
+- It refuses identical connection URLs and matching database endpoint identities.
+- Connection strings are never printed.
+
+A compatible result means the target contains the schema objects observed on
+Preview. It does **not** authorize a migration or data transfer, prove that
+the collector secret points to the inspected Preview branch, or validate
+application-level data compatibility.
+
+## Run locally
+
+Install the collector dependencies:
+
+```bash
+python -m pip install -r collectors/requirements.txt
+```
+
+Set the two connection variables in your shell or secret manager. Do not
+commit them to the repository or paste them into issue comments:
+
+- `PCELL_PREVIEW_DATABASE_URL`
+- `PCELL_PRODUCTION_DATABASE_URL`
+
+Then run:
+
+```bash
+python collectors/schema_preflight.py
+```
+
+Exit codes:
+
+- `0`: no source schema differences were found.
+- `1`: differences were found; promotion must remain blocked.
+- `2`: configuration or inspection error; promotion must remain blocked.
+
+Review the JSON report before planning any migration. This utility is a
+preflight only; it intentionally has no apply, repair, or transfer mode.
