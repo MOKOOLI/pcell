@@ -11,6 +11,7 @@ import sys
 from typing import Any
 
 import psycopg2
+from psycopg2.extensions import parse_dsn
 
 
 TABLES_SQL = """
@@ -78,6 +79,26 @@ def read_schema(connection) -> dict[str, Any]:
     }
 
 
+def _endpoint_identity(dsn: str) -> tuple[str, str, str] | None:
+    """Return a conservative host/port/database identity without exposing secrets."""
+    try:
+        params = parse_dsn(dsn)
+    except (TypeError, ValueError, psycopg2.Error):
+        return None
+
+    host = params.get("host", "localhost")
+    port = params.get("port", "5432")
+    database = params.get("dbname") or params.get("user")
+    if not host or not database:
+        return None
+
+    # libpq accepts comma-separated host/port lists. Normalize ordering so
+    # equivalent DSNs with reordered parameters or host lists are rejected.
+    hosts = ",".join(sorted(part.strip().lower() for part in host.split(",")))
+    ports = ",".join(sorted(part.strip() for part in port.split(",")))
+    return hosts, ports, database
+
+
 def compare_schemas(source: dict[str, Any], target: dict[str, Any]) -> dict[str, Any]:
     """Report source objects absent or structurally different in the target."""
     source_tables = set(source["tables"])
@@ -143,13 +164,20 @@ def _connect_read_only(dsn: str, label: str):
     return connection
 
 
-
 def run_preflight(preview_dsn: str, production_dsn: str) -> dict[str, Any]:
     """Compare Preview against Production without modifying either database."""
     if not preview_dsn or not production_dsn:
         raise ValueError("Both Preview and Production database URLs are required")
     if preview_dsn == production_dsn:
         raise ValueError("Preview and Production URLs are identical; refusing to continue")
+
+    preview_identity = _endpoint_identity(preview_dsn)
+    production_identity = _endpoint_identity(production_dsn)
+    if preview_identity is not None and preview_identity == production_identity:
+        raise ValueError(
+            "Preview and Production resolve to the same host, port, and database; "
+            "refusing to continue"
+        )
 
     preview = _connect_read_only(preview_dsn, "preview")
     production = None
