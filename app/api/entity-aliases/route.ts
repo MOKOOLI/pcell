@@ -40,11 +40,12 @@ export async function PATCH(req: NextRequest) {
   if (req.headers.get("origin") !== req.nextUrl.origin) {
     return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   }
-  if (Number(req.headers.get("content-length") || "0") > 4000) {
-    return NextResponse.json({ error: "Request too large" }, { status: 413 });
-  }
   try {
-    const body: unknown = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4000) {
+      return NextResponse.json({ error: "Request too large" }, { status: 413 });
+    }
+    const body: unknown = JSON.parse(rawBody);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid review action" }, { status: 400 });
     }
