@@ -133,3 +133,14 @@ Before removing runtime DDL, add recording fake-connection/cursor tests for all 
 The AST scanner does not parse the external `db/schema.sql` read dynamically by `init_db.py`, and it does not cover non-Python runtime assets or indirect SQL construction. CI currently tests scanner fixtures but does not execute the scanner over every tracked runtime language. Treat this pass as a source inventory, not proof of absence of DDL.
 
 The docs-only update has not yet been associated with a fresh CI run. No collector was executed, no database was modified, and no migration was run during this review.
+
+
+## Runtime DDL inventory guardrail added
+
+`tests/test_runtime_ddl_inventory.py` now asserts that the scanner reports exactly the four currently known runtime DDL sites:
+- `daily_briefing.run()` → `daily_briefings`
+- `health.record()` → `collector_runs`
+- `provider_health.record_provider_run()` → `provider_runs`
+- `source_registry.run()` → `intelligence_sources`
+
+This is a debt-inventory guardrail: it catches unexpected additional findings and forces an explicit test update when one of the known sites is removed. It does **not** prove that those runtime DDL sites are safe, and it is not a substitute for the planned recording-cursor/fail-closed behavioral tests. The four existing sites remain intentionally unchanged pending canonical versioned migrations and a separately approved rollout.
