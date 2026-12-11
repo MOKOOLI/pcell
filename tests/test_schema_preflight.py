@@ -75,14 +75,9 @@ class SchemaPreflightTests(unittest.TestCase):
             run_preflight("", "postgres://production")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FakeCursor:
     def __init__(self, read_only):
         self.read_only = read_only
-        self.last_query = None
         self.queries = []
 
     def __enter__(self):
@@ -92,7 +87,6 @@ class FakeCursor:
         return False
 
     def execute(self, query):
-        self.last_query = query
         self.queries.append(query)
 
     def fetchone(self):
@@ -130,3 +124,7 @@ class ReadOnlyConnectionGuardTests(unittest.TestCase):
             "SHOW transaction_read_only",
         )
         self.assertEqual(len(connection.fake_cursor.queries), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()
