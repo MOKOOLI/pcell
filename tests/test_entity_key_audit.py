@@ -45,6 +45,14 @@ class EntityKeyAuditTests(unittest.TestCase):
         report = build_entity_key_audit(records, [], {}, {})
         self.assertEqual(report["candidate_legacy_keys"], 0)
 
+    def test_distinct_spellings_with_same_normalized_key_are_not_collision(self):
+        records = [
+            {"id": 31, "source_type": "company", "company": "Example Cell Ltd"},
+            {"id": 32, "source_type": "company", "company": " example   cell ltd "},
+        ]
+        report = build_entity_key_audit(records, [], {}, {})
+        self.assertEqual(report["candidate_legacy_keys"], 0)
+
     def test_legacy_key_reproduces_old_prefix_truncation_exactly(self):
         value = "Z" * 250
         self.assertEqual(
