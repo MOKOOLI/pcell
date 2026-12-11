@@ -77,3 +77,56 @@ class SchemaPreflightTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeCursor:
+    def __init__(self, read_only):
+        self.read_only = read_only
+        self.last_query = None
+        self.queries = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, query):
+        self.last_query = query
+        self.queries.append(query)
+
+    def fetchone(self):
+        return (self.read_only,)
+
+    def fetchall(self):
+        return []
+
+
+class FakeConnection:
+    def __init__(self, read_only):
+        self.fake_cursor = FakeCursor(read_only)
+
+    def cursor(self):
+        return self.fake_cursor
+
+
+class ReadOnlyConnectionGuardTests(unittest.TestCase):
+    def test_refuses_connection_not_in_read_only_mode_before_catalog_queries(self):
+        from collectors.schema_preflight import read_schema
+
+        connection = FakeConnection("off")
+        with self.assertRaisesRegex(RuntimeError, "not read-only"):
+            read_schema(connection)
+        self.assertEqual(connection.fake_cursor.queries, ["SHOW transaction_read_only"])
+
+    def test_reads_catalogs_only_after_read_only_mode_is_confirmed(self):
+        from collectors.schema_preflight import read_schema
+
+        connection = FakeConnection("on")
+        schema = read_schema(connection)
+        self.assertEqual(schema["tables"], set())
+        self.assertEqual(
+            connection.fake_cursor.queries[0],
+            "SHOW transaction_read_only",
+        )
+        self.assertEqual(len(connection.fake_cursor.queries), 5)
