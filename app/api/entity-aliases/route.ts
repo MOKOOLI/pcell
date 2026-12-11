@@ -12,6 +12,29 @@ function trustedActor(req: NextRequest) {
   const role = req.headers.get("x-pcell-editorial-role");
   return actor && (role === "editor" || role === "admin") ? { actor, role } : null;
 }
+async function readLimitedBody(req: NextRequest, maxBytes = 4000): Promise<string> {
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("REQUEST_TOO_LARGE");
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
 export async function GET(req: NextRequest) {
   const account = trustedActor(req);
   if (!account) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -41,11 +64,21 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   }
   try {
-    const rawBody = await req.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 4000) {
-      return NextResponse.json({ error: "Request too large" }, { status: 413 });
+    let rawBody: string;
+    try {
+      rawBody = await readLimitedBody(req);
+    } catch (error) {
+      if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") {
+        return NextResponse.json({ error: "Request too large" }, { status: 413 });
+      }
+      throw error;
     }
-    const body: unknown = JSON.parse(rawBody);
+    let body: unknown;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid review action" }, { status: 400 });
     }
