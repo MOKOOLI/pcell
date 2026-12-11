@@ -26,7 +26,7 @@ class CollectorDirectImportTests(unittest.TestCase):
                 for name in modules:
                     sys.modules.pop(name, None)
                     imported = importlib.import_module(name)
-                    self.assertTrue(callable(imported))
+                    self.assertTrue(callable(imported.sanitize_error))
             finally:
                 for name in modules:
                     sys.modules.pop(name, None)
