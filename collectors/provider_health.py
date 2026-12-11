@@ -1,5 +1,6 @@
 """Per-provider health telemetry for external intelligence APIs."""
 from common import conn
+from collectors.diagnostics import sanitize_error
 
 
 def record_provider_run(provider, status, duration_seconds, records_seen=0,
@@ -27,5 +28,5 @@ def record_provider_run(provider, status, duration_seconds, records_seen=0,
         """, (
             str(provider)[:120], status, max(0, duration_seconds),
             max(0, int(records_seen)), max(0, int(records_inserted)),
-            (str(error)[:1000] if error else None),
+            sanitize_error(error, max_length=500),
         ))
