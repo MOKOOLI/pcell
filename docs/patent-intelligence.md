@@ -29,6 +29,62 @@ Official API onboarding and documentation:
 - A Google Patents URL is only constructed from an actual patent/publication identifier, never from an application number.
 - Modality tags are conservative title-keyword hints, not legal or scientific classifications.
 
+
+## Applicant, inventor, assignee, and current-owner semantics
+
+These roles are not interchangeable and must never be collapsed into a generic
+"company" or "owner" field:
+
+- **Applicant**: the person or organization identified in the application record
+  as applying for the patent. This is the role currently extracted into
+  `patent_applicant` by the USPTO/EPO collectors.
+- **Inventor**: the natural person(s) credited with inventing the subject matter.
+  Inventorship does not by itself establish ownership or applicant status.
+- **Assignee / recorded proprietor**: a party identified by a registry record as
+  holding rights through an assignment or other recorded transaction. The exact
+  term and legal effect vary by jurisdiction and source.
+- **Current owner**: a conclusion that requires reviewing the relevant legal
+  events and chain of title through the date of assessment. A single applicant
+  or assignee field is not sufficient to establish this.
+- **Licensee**: a party granted specified rights under a licence. A licence is
+  not an assignment and does not automatically make the licensee the owner.
+
+### Evidence model for any future rights data
+
+Any future assignment or licence feature must retain source-level evidence and
+avoid overwriting the original application record. At minimum, each event should
+carry:
+
+- jurisdiction and patent/application/publication identifier;
+- event type (for example, assignment, reassignment, security interest, licence
+  where the source actually discloses it, or correction);
+- assignor and assignee exactly as named by the source;
+- execution/effective date and registry-recorded/recorded date as separate values
+  when both are supplied;
+- source authority, source URL, retrieval timestamp, and source document/reference;
+- raw source wording or a preserved source excerpt, plus parsing/version metadata;
+- review state and reviewer/audit history for any normalized organization link.
+
+Do not infer a transfer merely because the applicant name changes between
+documents, because two organizations have similar names, or because an entity
+alias is approved. Do not infer a licence from a partnership, collaboration,
+trial sponsorship, press release, or patent co-applicant record.
+
+### Current product boundary
+
+The current PCELL patent schema stores application, publication, grant,
+applicant, and family identifiers/dates. It does **not** provide a complete
+assignment-event ledger, verified chain of title, current-owner determination,
+or licence registry. The company-intelligence classifier therefore labels a
+patent-to-organization link as **patent applicant attribution** when the
+evidence field is `patent_applicant`, and explicitly states that current
+ownership, assignment, legal status, and product rights require separate
+verification.
+
+Until an authoritative rights event is available and reviewed, UI labels must
+remain "Applicant" or "Applicant attribution" rather than "Owner" or "Current
+owner". An absent event is not evidence that no transfer or licence exists.
+
 ## Operational requirements
 
 The schema changes are additive and are applied by the collector migration runner.
