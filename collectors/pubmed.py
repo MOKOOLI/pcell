@@ -58,6 +58,25 @@ def article_source_type(article):
     return "preprint" if any("preprint" in value for value in publication_types) else "journal"
 
 
+def pubmed_publication_date(pubdate):
+    """Return an exact calendar date; do not invent month/day for partial dates."""
+    if pubdate is None:
+        return None
+    year = text(pubdate.find("Year"))
+    month = text(pubdate.find("Month"))
+    day = text(pubdate.find("Day"))
+    if not (year.isdigit() and len(year) == 4 and month and day.isdigit()):
+        return None
+    from datetime import datetime
+    try:
+        try:
+            month_number = datetime.strptime(month, "%b").month
+        except ValueError:
+            month_number = int(month)
+        return datetime(int(year), month_number, int(day)).date().isoformat()
+    except (ValueError, TypeError):
+        return None
+
 def run():
     started = time.monotonic()
     query = '("cell therapy"[Title/Abstract] OR "CAR-T"[Title/Abstract] OR "CAR T"[Title/Abstract] OR "stem cell therapy"[Title/Abstract] OR "mesenchymal stem cell"[Title/Abstract] OR "natural killer cell"[Title/Abstract])'
@@ -116,10 +135,12 @@ def run():
                 continue
             pubdate = article.find(".//PubDate")
             year = text(pubdate.find("Year")) if pubdate is not None else ""
-            date_value = f"{year}-01-01" if year.isdigit() else None
+            date_value = pubmed_publication_date(pubdate)
+            date_context = f"Publication year: {year}" if year.isdigit() and not date_value else ""
+            summary = " | ".join(value for value in (abstract, date_context) if value)
             journal = text(article.find(".//Journal/Title")) or "PubMed"
             items.append({
-                "title_en": title, "summary_en": abstract[:1500],
+                "title_en": title, "summary_en": summary[:1500],
                 "original_url": article_url(article, pmid),
                 "source_name": journal, "source_type": article_source_type(article),
                 "published_at": date_value, "tags": ["pubmed", "research", "evidence-tier:research", "index-host:pubmed.ncbi.nlm.nih.gov"],
