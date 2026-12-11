@@ -11,7 +11,7 @@ column types/nullability, constraints, and index definitions.
 - It only queries PostgreSQL catalogs and `information_schema`.
 - It does not count or export application rows.
 - It does not execute migrations, DDL, DML, collectors, or data transfers.
-- It refuses identical connection URLs and matching database endpoint identities.
+- It refuses identical connection URLs.
 - Connection strings are never printed.
 
 A compatible result means the target contains the schema objects observed on
