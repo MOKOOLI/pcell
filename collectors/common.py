@@ -14,6 +14,19 @@ TRIAL_CHANGE_FIELDS = (
 TRACKING_QUERY_KEYS = {"gclid", "fbclid", "dclid", "mc_cid", "mc_eid", "ref_src"}
 
 
+def feed_publication_datetime(entry):
+    """Return only the feed's explicit publication timestamp, normalized to UTC."""
+    from datetime import datetime, timezone
+
+    published = entry.get("published_parsed") if isinstance(entry, dict) else None
+    if not published:
+        return None
+    try:
+        return datetime(*published[:6], tzinfo=timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def canonicalize_url(url):
     """Normalize safe URL noise without removing parameters that may identify a record."""
     if not isinstance(url, str) or not url.strip():
