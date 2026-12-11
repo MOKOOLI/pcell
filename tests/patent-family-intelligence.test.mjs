@@ -25,7 +25,8 @@ test("does not mistake publication or application identifiers for family IDs", (
 test("only a source-reported family identifier marks family identity verified", () => {
   const result = classifyPatentIdentity({ patent_family_id: "DOCDB-12345" });
   assert.equal(result.identityStatus, "source_reported_family_id");
-  assert.equal(result.familyVerified, true);
+  assert.equal(result.familyIdReported, true);
+  assert.equal(result.familyVerified, false);
 });
 
 test("classifies EPO OPS family IDs as DOCDB simple, not INPADOC extended", () => {
@@ -34,6 +35,8 @@ test("classifies EPO OPS family IDs as DOCDB simple, not INPADOC extended", () =
     patent_family_source: "EPO OPS",
   });
   assert.equal(result.familyType, "DOCDB_SIMPLE");
+  assert.equal(result.familyIdReported, true);
+  assert.equal(result.familyVerified, false);
   assert.equal(result.requiresFamilyLookup, false);
 });
 
