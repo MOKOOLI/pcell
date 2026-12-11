@@ -49,6 +49,12 @@ The scanner is a conservative first pass, not a complete SQL parser. It does not
 
 Therefore a clean scan must not be represented as proof that the repository contains no runtime DDL. The allowlist is currently path-based and intentionally narrow; it still needs maintainer review and an owner/reason record for each entry.
 
+## Current rollout blocker
+
+The inspected Production schema is missing both `intelligence_sources` and `provider_runs`. Removing their runtime `CREATE TABLE IF NOT EXISTS` statements before a separately reviewed schema promotion would cause the respective collector paths to fail in Production. Do not combine code removal and schema rollout into an unreviewed change. The current `collectors/migrations.py` is an unversioned DDL runner, not a safe substitute for the proposed migration framework.
+
+The current CI validates the scanner's unit fixtures and compiles collectors; it does not yet run the scanner across every tracked runtime language or prove database migration behavior.
+
 ## Behavioral tests required before removing runtime DDL
 
 For `source_registry.py` and `provider_health.py`, add tests using recording fake connections/cursors that assert:
@@ -59,6 +65,10 @@ For `source_registry.py` and `provider_health.py`, add tests using recording fak
 - error messages do not expose DSNs, passwords, API keys, or full provider response bodies.
 
 For other collectors, use the same recording-cursor pattern where feasible. Exercise public entry points without live providers or production databases.
+
+## Scanner CI status
+
+The latest checked workflow run completed successfully: Python tests, collector compilation, web typecheck, and web build all passed. The new procedural-block fixture also passes. This validates the current branch build and unit tests only; it does not mean the known runtime DDL findings have been removed.
 
 ## Integration tests
 
