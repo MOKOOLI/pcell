@@ -155,6 +155,28 @@ class StoryVerificationTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["type"], "regulatory_decision")
 
+    def test_generic_approval_denial_is_not_misclassified_as_regulatory_decision(self):
+        result = detect_potential_conflicts([
+            row("a.example", "Board approval denied for a proposed partnership"),
+            row("b.example", "FDA approved the cell therapy"),
+        ])
+        self.assertEqual(result, [])
+
+    def test_generic_approval_granted_is_not_misclassified_as_regulatory_approval(self):
+        result = detect_potential_conflicts([
+            row("a.example", "Internal board approval granted for the project"),
+            row("b.example", "FDA has not approved the therapy"),
+        ])
+        self.assertEqual(result, [])
+
+    def test_explicit_regulator_approval_denial_remains_detectable(self):
+        result = detect_potential_conflicts([
+            row("a.example", "FDA approval denied for the therapy"),
+            row("b.example", "FDA approved the therapy"),
+        ])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["type"], "regulatory_decision")
+
     def test_unrelated_rejection_is_not_misclassified_as_regulatory_denial(self):
         result = detect_potential_conflicts([
             row("a.example", "Company rejected a proposed partnership"),
