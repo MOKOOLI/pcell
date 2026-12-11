@@ -40,7 +40,8 @@ for module in modules:
     except Exception as exc:
         duration = time.monotonic() - started
         failures.append(module.__name__)
-        print(f"{module.__name__} failed: {type(exc).__name__}: {exc}")
+        safe_detail = sanitize_error(f"{type(exc).__name__}: {exc}", max_length=500)
+        print(f"{module.__name__} failed: {safe_detail or type(exc).__name__}")
         record_health(module.__name__, "failed", duration, f"{type(exc).__name__}: {exc}")
 
 if failures:
