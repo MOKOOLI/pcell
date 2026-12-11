@@ -100,7 +100,7 @@ export default function EntityGraphPanel({ rows, available, lang }: Props) {
                           ? (fa ? "فیلد شواهد: " : "Evidence field: ") + record.evidence_field
                           : (fa ? "فیلد شواهد ثبت نشده" : "Evidence field not recorded")}
                         {record.evidence_value ? " · " + record.evidence_value : ""}
-                        {record.confidence ? " · " + (fa ? "اطمینان: " : "Confidence: ") + record.confidence : ""}
+                        {record.confidence ? " · " + (fa ? "مبنای پیوند: " : "Linking basis: ") + record.confidence : ""}
                         {record.external_id ? " · ID: " + record.external_id : ""}
                       </div>
                     </div>
