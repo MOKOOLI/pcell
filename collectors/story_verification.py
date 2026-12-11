@@ -116,10 +116,13 @@ def summarize_group(records):
                 "published_at": (row.get("published_at").isoformat() if hasattr(row.get("published_at"), "isoformat") else str(row.get("published_at"))) if row.get("published_at") else None}
         publishers.setdefault(host, item)
     values = list(publishers.values())
-    primary = sum(x["evidence_tier"] == "primary" for x in values)
-    research = sum(x["evidence_tier"] == "research" for x in values)
-    secondary = sum(x["evidence_tier"] == "secondary" for x in values)
-    distinct = len(values)
+    # Aggregator-provided publisher metadata remains visible as an attribution lead,
+    # but cannot increase the independent publisher count or verification status.
+    independent_values = [x for x in values if x["evidence_tier"] != "attributed"]
+    primary = sum(x["evidence_tier"] == "primary" for x in independent_values)
+    research = sum(x["evidence_tier"] == "research" for x in independent_values)
+    secondary = sum(x["evidence_tier"] == "secondary" for x in independent_values)
+    distinct = len(independent_values)
     if distinct >= 2:
         # Distinct publisher domains do not prove independent reporting or truth.
         status = "multi-source-unverified"
