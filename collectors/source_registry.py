@@ -6,7 +6,10 @@ return parseable RSS/Atom entries are marked connected.
 import feedparser
 import requests
 from common import conn
-from collectors.diagnostics import sanitize_error
+try:
+    from .diagnostics import sanitize_error
+except ImportError:  # direct script execution from collectors/ also needs to work
+    from diagnostics import sanitize_error
 
 SOURCES = [
     {"key":"biorxiv-cell-biology","name":"bioRxiv Cell Biology","country":"Global","language":"en","kind":"preprint","url":"https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology","mode":"rss"},
