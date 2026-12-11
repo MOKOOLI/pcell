@@ -19,6 +19,16 @@ Preview. It does **not** authorize a migration or data transfer, prove that
 the collector secret points to the inspected Preview branch, or validate
 application-level data compatibility.
 
+## GitHub Actions manual run
+
+The manual `Schema Preflight (Read-only)` workflow also requires the repository
+variable `PCELL_PREVIEW_DB_ISOLATED` to be set to the exact string `true`.
+Set this variable only after independently confirming that
+`PCELL_PREVIEW_DATABASE_URL` points to an isolated Neon Preview branch, not
+Production. The workflow also requires the `PCELL_PRODUCTION_DATABASE_URL`
+secret. The variable is an explicit operator confirmation gate; it does not
+inspect or prove the identity of the database behind either secret.
+
 ## Run locally
 
 Install the collector dependencies:
