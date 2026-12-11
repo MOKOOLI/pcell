@@ -1,6 +1,6 @@
 import feedparser, time
 from datetime import datetime
-from common import save, clean, relevant, story_candidate_tag, source_evidence_tier, source_host_tag
+from common import save, clean, relevant, story_candidate_tag, source_evidence_tier, source_host_tag, feed_publication_datetime
 from provider_health import record_provider_run
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
@@ -53,7 +53,7 @@ def run():
                     continue
                 if filt and not relevant(title + " " + sm):
                     continue
-                pp = e.get("published_parsed") or e.get("updated_parsed")
+                published_at = feed_publication_datetime(e)
                 tags = [typ, "company-monitor"] if typ == "company" else [typ]
                 candidate_tag = story_candidate_tag(title) if typ in {"news", "journal", "research", "preprint"} else None
                 if candidate_tag:
@@ -63,7 +63,7 @@ def run():
                 tags.append(source_host_tag(publisher_url))
                 items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
                     "source_name": name, "source_type": typ, "company": company, "tags": tags,
-                    "published_at": datetime.fromtimestamp(time.mktime(pp)) if pp else None})
+                    "published_at": published_at})
             inserted = save(items)
             total += inserted
             record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
