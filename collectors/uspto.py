@@ -140,6 +140,7 @@ def parse_records(payload):
             "patent_application_number": application_number,
             "application_country": "US",
             "patent_publication_number": publication_number,
+            "publication_country": "US" if publication_number else None,
             "patent_filing_date": filing_date,
             "patent_grant_date": grant_date,
             "patent_publication_date": publication_date,
