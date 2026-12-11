@@ -3,6 +3,7 @@
 Only structured source fields, registry identifiers and existing taxonomy tags
 are linked. This module does not infer product ownership or unnamed companies.
 """
+import hashlib
 import re
 import unicodedata
 from collections import defaultdict
@@ -26,10 +27,19 @@ MODALITIES = {
     "exosome---ev": "Exosome / EV",
 }
 
-def normalize_key(value):
+def _normalized_name(value):
+    """Return the complete normalized name before storage-key length guarding."""
     value = unicodedata.normalize("NFKC", str(value or "")).casefold()
-    value = re.sub(r"[^\w]+", "-", value, flags=re.UNICODE).strip("-")
-    return value[:180]
+    return re.sub(r"[^\w]+", "-", value, flags=re.UNICODE).strip("-")
+
+
+def normalize_key(value):
+    value = _normalized_name(value)
+    if len(value) <= 180:
+        return value
+    # Preserve a stable discriminator when long names share the first 180 chars.
+    suffix = hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+    return value[:163] + "-" + suffix
 
 
 LEGAL_SUFFIXES = {
@@ -41,7 +51,8 @@ LEGAL_SUFFIXES = {
 
 def organization_match_key(name):
     """Remove only terminal legal-form tokens; never treat this as identity proof."""
-    tokens = normalize_key(name).split("-")
+    # Match against the full name, not the hash-suffixed storage key.
+    tokens = _normalized_name(name).split("-")
     while tokens and tokens[-1] in LEGAL_SUFFIXES:
         tokens.pop()
     core = "-".join(tokens)
