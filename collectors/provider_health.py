@@ -1,6 +1,9 @@
 """Per-provider health telemetry for external intelligence APIs."""
 from common import conn
-from collectors.diagnostics import sanitize_error
+try:
+    from .diagnostics import sanitize_error
+except ImportError:  # direct script execution from collectors/ also needs to work
+    from diagnostics import sanitize_error
 
 
 def record_provider_run(provider, status, duration_seconds, records_seen=0,
