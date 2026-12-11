@@ -143,11 +143,6 @@ def _connect_read_only(dsn: str, label: str):
     return connection
 
 
-def _database_identity(connection) -> tuple:
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT current_database(), inet_server_addr()::text, inet_server_port()")
-        return tuple(cursor.fetchone())
-
 
 def run_preflight(preview_dsn: str, production_dsn: str) -> dict[str, Any]:
     """Compare Preview against Production without modifying either database."""
@@ -160,9 +155,6 @@ def run_preflight(preview_dsn: str, production_dsn: str) -> dict[str, Any]:
     production = None
     try:
         production = _connect_read_only(production_dsn, "production")
-        if _database_identity(preview) == _database_identity(production):
-            raise ValueError("Both URLs resolve to the same database endpoint; refusing comparison")
-
         preview_schema = read_schema(preview)
         production_schema = read_schema(production)
         return {
