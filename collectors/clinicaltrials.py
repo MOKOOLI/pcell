@@ -1,5 +1,6 @@
 """ClinicalTrials.gov API v2 collector with structured trial metadata."""
 import time
+from datetime import datetime
 import requests
 from common import save, clean, source_evidence_tier, source_host_tag
 from taxonomy import classify
@@ -24,12 +25,18 @@ def normalize_date(value):
     value = clean(value) if value else ""
     if not value:
         return None
-    # Registry dates may have day, month, or year precision.
-    if len(value) == 7 and value[4] == "-":
-        return value + "-01"
-    if len(value) == 4 and value.isdigit():
-        return value + "-01-01"
-    return value if len(value) == 10 else None
+    # Registry dates may have day, month, or year precision. Validate the
+    # calendar date before normalizing partial precision to a SQL DATE.
+    try:
+        if len(value) == 7 and value[4] == "-":
+            return datetime.strptime(value, "%Y-%m").date().replace(day=1).isoformat()
+        if len(value) == 4 and value.isdigit():
+            return datetime.strptime(value, "%Y").date().replace(month=1, day=1).isoformat()
+        if len(value) == 10:
+            return datetime.strptime(value, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None
+    return None
 
 
 def fetch_studies(location=None):
