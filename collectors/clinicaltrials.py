@@ -123,8 +123,13 @@ def run():
         study_type = design.get("studyType")
         enrollment = design.get("enrollmentInfo") or {}
         enrollment_count = enrollment.get("count") if isinstance(enrollment, dict) else None
-        start = normalize_date((status.get("startDateStruct") or {}).get("date"))
-        completion = normalize_date((status.get("completionDateStruct") or {}).get("date"))
+        start_raw = clean((status.get("startDateStruct") or {}).get("date") or "") or None
+        completion_raw = clean((status.get("completionDateStruct") or {}).get("date") or "") or None
+        primary_completion_raw = clean((status.get("primaryCompletionDateStruct") or {}).get("date") or "") or None
+        start = normalize_date(start_raw)
+        completion = normalize_date(completion_raw)
+        primary_completion = normalize_date(primary_completion_raw)
+        enrollment_type = clean(enrollment.get("type") or "") or None if isinstance(enrollment, dict) else None
         updated = (status.get("studyLastUpdatePostDateStruct") or {}).get("date")
         updated = updated or (status.get("studyFirstPostDateStruct") or {}).get("date")
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
@@ -139,7 +144,8 @@ def run():
             f"Phase: {phase}" if phase else None,
             f"Enrollment: {enrollment_count} ({enrollment.get('type', 'not specified')})" if enrollment_count is not None else None,
             f"Start date: {start}" if start else None,
-            f"Completion date: {completion}" if completion else None,
+            f"Completion date: {completion_raw} (precision preserved)" if completion_raw else None,
+            f"Primary completion date: {primary_completion_raw}" if primary_completion_raw else None,
             f"Conditions: {', '.join(conditions[:12])}" if conditions else None,
             f"Interventions: {', '.join(interventions[:12])}" if interventions else None,
             f"Countries: {', '.join(countries[:12])}" if countries else None,
@@ -165,8 +171,10 @@ def run():
             "source_name": "ClinicalTrials.gov", "source_type": "clinical_trial",
             "published_at": updated, "tags": tags, "trial_phase": phase,
             "company": lead, "external_id": nct, "trial_status": overall,
-            "study_type": study_type, "enrollment_count": enrollment_count,
-            "start_date": start, "completion_date": completion,
+            "study_type": study_type, "enrollment_count": enrollment_count, "enrollment_type": enrollment_type,
+            "start_date": start, "start_date_raw": start_raw,
+            "completion_date": completion, "completion_date_raw": completion_raw,
+            "primary_completion_date": primary_completion, "primary_completion_date_raw": primary_completion_raw,
             "conditions": conditions, "interventions": interventions,
             "countries": countries, "results_available": results_available,
             "source_confidence": "primary_registry",
