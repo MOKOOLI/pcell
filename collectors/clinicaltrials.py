@@ -52,7 +52,9 @@ def extract_outcomes(outcomes_module, key):
         if not measure:
             continue
         item = {"measure": measure[:1000]}
-        for field in ("type", "description", "timeFrame", "population"):
+        # The registry's protocolSection.outcomesModule Outcome schema defines
+        # only measure, description and timeFrame (not type/population). 
+        for field in ("description", "timeFrame"):
             raw_value = row.get(field)
             value = clean(raw_value if isinstance(raw_value, str) else "")
             if value:
@@ -80,6 +82,14 @@ def extract_collaborators(sponsor_module):
             item["class"] = category[:120]
         result.append(item)
     return result[:200]
+
+
+def extract_last_update_date(status):
+    """Read the current API v2 status field for the last posted update."""
+    if not isinstance(status, dict):
+        return None
+    date_struct = status.get("lastUpdatePostDateStruct") or {}
+    return clean(date_struct.get("date") or "") or None if isinstance(date_struct, dict) else None
 
 
 def normalize_nct_id(value):
@@ -176,7 +186,7 @@ def run():
         completion = normalize_date(completion_raw)
         primary_completion = normalize_date(primary_completion_raw)
         enrollment_type = clean(enrollment.get("type") or "") or None if isinstance(enrollment, dict) else None
-        updated = (status.get("studyLastUpdatePostDateStruct") or {}).get("date")
+        updated = extract_last_update_date(status)
         updated = updated or (status.get("studyFirstPostDateStruct") or {}).get("date")
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
         lead = lead_sponsor.get("name") if isinstance(lead_sponsor, dict) else None
