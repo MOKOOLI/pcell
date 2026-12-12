@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from clinicaltrials import extract_outcomes, extract_collaborators
+from clinicaltrials import extract_outcomes, extract_collaborators, extract_last_update_date
 from common import trial_field_changes
 
 
@@ -12,9 +12,8 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
     def test_primary_and_secondary_outcomes_keep_registry_fields(self):
         source = {
             "primaryOutcomes": [
-                {"measure": "Overall response rate", "type": "Primary",
-                 "description": "Defined by RECIST", "timeFrame": "12 months",
-                 "population": "All randomized participants"},
+                {"measure": "Overall response rate",
+                 "description": "Defined by RECIST", "timeFrame": "12 months"},
                 {"description": "Missing measure is ignored"},
             ],
             "secondaryOutcomes": [
@@ -23,13 +22,25 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
         }
         self.assertEqual(
             extract_outcomes(source, "primaryOutcomes"),
-            [{"measure": "Overall response rate", "type": "Primary",
-              "description": "Defined by RECIST", "timeFrame": "12 months",
-              "population": "All randomized participants"}],
+            [{"measure": "Overall response rate",
+              "description": "Defined by RECIST", "timeFrame": "12 months"}],
         )
         self.assertEqual(
             extract_outcomes(source, "secondaryOutcomes"),
             [{"measure": "Progression-free survival", "timeFrame": "24 months"}],
+        )
+
+    def test_outcomes_follow_the_official_protocol_outcome_schema(self):
+        # Official OutcomesModule Outcome fields: measure, description, timeFrame.
+        source = {"primaryOutcomes": [{
+            "measure": "Overall survival", "description": "Defined in protocol",
+            "timeFrame": "24 months", "type": "not-in-this-schema",
+            "population": "not-in-this-schema",
+        }]}
+        self.assertEqual(
+            extract_outcomes(source, "primaryOutcomes"),
+            [{"measure": "Overall survival", "description": "Defined in protocol",
+              "timeFrame": "24 months"}],
         )
 
     def test_outcomes_are_bounded_and_cleaned(self):
@@ -41,6 +52,15 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
         self.assertEqual(len(values), 100)
         self.assertEqual(values[0]["measure"], "Response rate")
         self.assertEqual(len(values[0]["description"]), 3000)
+
+    def test_last_update_date_uses_official_v2_field_name(self):
+        self.assertEqual(
+            extract_last_update_date({"lastUpdatePostDateStruct": {"date": "2026-12-12"}}),
+            "2026-12-12",
+        )
+        self.assertIsNone(
+            extract_last_update_date({"studyLastUpdatePostDateStruct": {"date": "2026-12-12"}})
+        )
 
     def test_collaborators_are_deduplicated_and_keep_class(self):
         source = {"collaborators": [
