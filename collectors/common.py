@@ -54,7 +54,7 @@ def _event_value(value):
     if value is not None and hasattr(value, "isoformat"):
         return value.isoformat()
     if isinstance(value, list):
-        return sorted(value)
+        return sorted(value, key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False, default=str))
     return value
 
 
