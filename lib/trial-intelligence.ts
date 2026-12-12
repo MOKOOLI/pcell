@@ -26,7 +26,9 @@ export async function searchTrialIntelligence(query = "", nctId = "", limit = 40
       return { available: true, trials: trials as unknown as TrialRecord[], changes: changes as unknown as TrialChange[] };
     }
     const term = `%${query.slice(0, 120)}%`;
-    const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND ( ${query ? sql`title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}` : sql`TRUE`}) ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
+    const trials = query
+      ? await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}) ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`
+      : await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
     return { available: true, trials: trials as unknown as TrialRecord[], changes: [] as TrialChange[] };
   } catch (error) {
     console.error("[PCELL] Trial intelligence query failed:", error instanceof Error ? error.name : "UnknownError");
