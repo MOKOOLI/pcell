@@ -26,7 +26,7 @@ def run():
                  study_type, enrollment_count, enrollment_type, start_date, start_date_raw,
                  completion_date, completion_date_raw, primary_completion_date, primary_completion_date_raw,
                  conditions, interventions, countries, results_available,
-                 original_url, external_id
+                 primary_outcomes, secondary_outcomes, collaborators, original_url, external_id
           FROM news_items
           WHERE source_type='clinical_trial'
             AND original_url LIKE 'https://clinicaltrials.gov/study/%'
