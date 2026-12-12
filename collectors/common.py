@@ -58,12 +58,17 @@ def _event_value(value):
     return value
 
 
+JSON_TRIAL_FIELDS = {"primary_outcomes", "secondary_outcomes", "collaborators"}
+
+
 def trial_field_changes(previous, item):
-    """Return observed field-level changes; previous is keyed by DB column name."""
+    """Return observed field-level changes; empty optional JSON arrays are not deletions."""
     changes = []
     for field in TRIAL_CHANGE_FIELDS:
         old_value = _event_value(previous.get(field))
         new_value = _event_value(item.get(field))
+        if field in JSON_TRIAL_FIELDS and not new_value:
+            continue
         if old_value != new_value:
             changes.append({
                 "field_name": field,
@@ -102,7 +107,12 @@ def _conflict_update_assignments():
         f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})"
         for field in nullable_fields
     )
-    assignments.extend(f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})" for field in json_fields)
+    assignments.extend(
+        f"{field}=CASE WHEN jsonb_typeof(EXCLUDED.{field})='array' "
+        f"AND jsonb_array_length(EXCLUDED.{field}) > 0 "
+        f"THEN EXCLUDED.{field} ELSE news_items.{field} END"
+        for field in json_fields
+    )
     assignments.extend(
         f"{field}=CASE WHEN COALESCE(cardinality(EXCLUDED.{field}), 0) > 0 "
         f"THEN EXCLUDED.{field} ELSE news_items.{field} END"
