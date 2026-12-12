@@ -2,13 +2,24 @@ import os
 import sys
 import time
 
-# Fail fast: never allow a collector to fall back to a local PostgreSQL socket.
-if not os.getenv("DATABASE_URL", "").strip():
-    print("FATAL: DATABASE_URL is missing. Configure the isolated PCELL preview secret.")
+# Require two explicitly configured Preview connections. Migrations run with
+# the dedicated migration credential; all provider writes use the restricted
+# application credential. Never fall back to DATABASE_URL / Production.
+migration_database_url = os.getenv("PCELL_PREVIEW_MIGRATION_DATABASE_URL", "").strip()
+runtime_database_url = os.getenv("PCELL_PREVIEW_DATABASE_URL", "").strip()
+if not migration_database_url or not runtime_database_url:
+    print("FATAL: Both Preview database secrets are required; refusing to run.")
     raise SystemExit(2)
 
+# common.conn() reads DATABASE_URL for each connection. Keep the elevated
+# credential scoped to migrations only, then remove it from the process env.
+os.environ["DATABASE_URL"] = migration_database_url
 import migrations
 migrations.run()
+
+os.environ["DATABASE_URL"] = runtime_database_url
+del migration_database_url
+del os.environ["PCELL_PREVIEW_MIGRATION_DATABASE_URL"]
 
 import api_radar, clinicaltrials, europepmc, epo_ops, fda, pubmed, rss, translate, uspto, trial_monitor, global_radar, daily_briefing, source_registry, story_verification, entities, editorial_queue, industry_radar
 from health import record
