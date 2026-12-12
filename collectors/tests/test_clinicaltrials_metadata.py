@@ -63,6 +63,17 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
         changes = trial_field_changes(previous, item)
         self.assertEqual(changes, [])
 
+    def test_structured_json_arrays_compare_deterministically(self):
+        previous = {"primary_outcomes": [
+            {"measure": "A", "description": "first"},
+            {"measure": "B", "description": "second"},
+        ]}
+        reordered = {"primary_outcomes": [
+            {"measure": "B", "description": "second"},
+            {"measure": "A", "description": "first"},
+        ]}
+        self.assertEqual(trial_field_changes(previous, reordered), [])
+
     def test_changed_nonempty_outcomes_are_recorded(self):
         previous = {"primary_outcomes": [{"measure": "Response"}]}
         item = {"primary_outcomes": [{"measure": "Survival"}]}
