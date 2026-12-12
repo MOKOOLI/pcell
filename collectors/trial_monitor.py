@@ -7,7 +7,7 @@ FIELDS = (
     "title", "summary", "phase", "sponsor", "status", "study_type",
     "enrollment_count", "enrollment_type", "start_date", "start_date_raw", "completion_date",
     "completion_date_raw", "primary_completion_date", "primary_completion_date_raw", "conditions",
-    "interventions", "countries", "results_available",
+    "interventions", "countries", "results_available", "primary_outcomes", "secondary_outcomes", "collaborators",
 )
 
 
@@ -54,6 +54,9 @@ def run():
                 "interventions": sorted(interventions or []),
                 "countries": sorted(countries or []),
                 "results_available": results_available,
+                "primary_outcomes": primary_outcomes or [],
+                "secondary_outcomes": secondary_outcomes or [],
+                "collaborators": collaborators or [],
             }
             fp = fingerprint(payload)
             cur.execute(
