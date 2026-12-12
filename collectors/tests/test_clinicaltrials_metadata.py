@@ -69,6 +69,19 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
         changes = trial_field_changes(previous, item)
         self.assertEqual([change["field_name"] for change in changes], ["primary_outcomes"])
 
+    def test_non_string_registry_values_are_ignored_safely(self):
+        self.assertEqual(
+            extract_outcomes({"primaryOutcomes": [
+                {"measure": 123, "description": ["unexpected"]},
+                {"measure": "Valid measure", "description": 42},
+            ]}, "primaryOutcomes"),
+            [{"measure": "Valid measure"}],
+        )
+        self.assertEqual(
+            extract_collaborators({"collaborators": [{"name": 123, "class": []}]}),
+            [],
+        )
+
     def test_missing_or_malformed_modules_return_empty_lists(self):
         self.assertEqual(extract_outcomes(None, "primaryOutcomes"), [])
         self.assertEqual(extract_collaborators(None), [])
