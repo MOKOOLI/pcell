@@ -5,8 +5,9 @@ KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
 
 TRIAL_CHANGE_FIELDS = (
-    "title_en", "trial_phase", "trial_status", "company", "enrollment_count",
-    "start_date", "completion_date", "conditions", "interventions", "countries",
+    "title_en", "trial_phase", "trial_status", "company", "enrollment_count", "enrollment_type",
+    "start_date", "start_date_raw", "completion_date", "completion_date_raw",
+    "primary_completion_date", "primary_completion_date_raw", "conditions", "interventions", "countries",
     "results_available", "study_type",
 )
 
@@ -82,12 +83,12 @@ def _conflict_update_assignments():
     """Build conservative upsert assignments that never erase known values with blanks."""
     text_fields = (
         "title_en", "summary_en", "source_name", "trial_phase", "company",
-        "external_id", "trial_status", "study_type", "patent_number", "image_url",
+        "external_id", "trial_status", "study_type", "enrollment_type", "start_date_raw", "completion_date_raw", "primary_completion_date_raw", "patent_number", "image_url",
         "patent_application_number", "patent_publication_number",
         "patent_applicant", "patent_family_id", "patent_family_source",
     )
     nullable_fields = (
-        "published_at", "enrollment_count", "start_date", "completion_date",
+        "published_at", "enrollment_count", "start_date", "completion_date", "primary_completion_date",
         "results_available", "patent_publication_date", "patent_filing_date", "patent_grant_date",
         "source_confidence",
     )
@@ -121,8 +122,8 @@ def save(items, update_existing=False):
     cols = [
         "title_en","summary_en","original_url","source_name","source_type",
         "published_at","tags","trial_phase","patent_number","company","image_url",
-        "external_id","trial_status","study_type","enrollment_count","start_date",
-        "completion_date","conditions","interventions","countries","results_available",
+        "external_id","trial_status","study_type","enrollment_count","enrollment_type","start_date","start_date_raw",
+        "completion_date","completion_date_raw","primary_completion_date","primary_completion_date_raw","conditions","interventions","countries","results_available",
         "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_grant_date","patent_applicant","patent_family_id","patent_family_source",
         "source_confidence"
     ]
@@ -136,8 +137,9 @@ def save(items, update_existing=False):
         trial_items = [item for item in items if item.get("source_type") == "clinical_trial" and item.get("original_url")]
         for item in trial_items:
             cur.execute(
-                "SELECT external_id, title_en, trial_phase, trial_status, company, enrollment_count, "
-                "start_date, completion_date, conditions, interventions, countries, results_available, study_type "
+                "SELECT external_id, title_en, trial_phase, trial_status, company, enrollment_count, enrollment_type, "
+                "start_date, start_date_raw, completion_date, completion_date_raw, primary_completion_date, "
+                "primary_completion_date_raw, conditions, interventions, countries, results_available, study_type "
                 "FROM news_items WHERE original_url=%s LIMIT 1",
                 (item["original_url"],)
             )
