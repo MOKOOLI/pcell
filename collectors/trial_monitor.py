@@ -73,9 +73,11 @@ def run():
                 baselined += 1
                 continue
             old_data = old[1]
-            if old_data is None:
-                # Upgrade an older four-field snapshot without misreporting
-                # newly collected metadata as a genuine registry change.
+            previous = old_data if isinstance(old_data, dict) else json.loads(old_data) if old_data else None
+            # A schema expansion is a baseline upgrade, not a registry change.
+            # This avoids generating false change events for fields that the
+            # older snapshot format never stored.
+            if previous is None or any(field not in previous for field in FIELDS):
                 cur.execute("""
                   UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
                     phase=%s,sponsor=%s,source_url=%s,snapshot_data=%s::jsonb,
@@ -84,7 +86,6 @@ def run():
                 baselined += 1
                 continue
             if old[0] != fp:
-                previous = old_data if isinstance(old_data, dict) else json.loads(old_data)
                 kinds = [field for field in FIELDS if previous.get(field) != payload.get(field)]
                 cur.execute("""
                   INSERT INTO trial_change_events
