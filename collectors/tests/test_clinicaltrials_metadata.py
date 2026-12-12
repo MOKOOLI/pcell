@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from clinicaltrials import extract_outcomes, extract_collaborators
+from common import trial_field_changes
 
 
 class ClinicalTrialMetadataTests(unittest.TestCase):
@@ -53,6 +54,20 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
             [{"name": "Institute A", "class": "OTHER"},
              {"name": "Company B", "class": "INDUSTRY"}],
         )
+
+    def test_empty_optional_json_fields_do_not_emit_false_deletion_events(self):
+        previous = {"primary_outcomes": [{"measure": "Response"}],
+                    "secondary_outcomes": [], "collaborators": [{"name": "Institute A"}]}
+        item = {"primary_outcomes": [], "secondary_outcomes": [],
+                "collaborators": []}
+        changes = trial_field_changes(previous, item)
+        self.assertEqual(changes, [])
+
+    def test_changed_nonempty_outcomes_are_recorded(self):
+        previous = {"primary_outcomes": [{"measure": "Response"}]}
+        item = {"primary_outcomes": [{"measure": "Survival"}]}
+        changes = trial_field_changes(previous, item)
+        self.assertEqual([change["field_name"] for change in changes], ["primary_outcomes"])
 
     def test_missing_or_malformed_modules_return_empty_lists(self):
         self.assertEqual(extract_outcomes(None, "primaryOutcomes"), [])
