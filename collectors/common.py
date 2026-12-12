@@ -37,7 +37,9 @@ def canonicalize_url(url):
 
 
 def conn():
-    return psycopg2.connect(os.environ["DATABASE_URL"])
+    # Bound database connection waits so a network/endpoint issue is visible
+    # instead of consuming the entire GitHub Actions job timeout.
+    return psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=15)
 
 
 def clean(t):
