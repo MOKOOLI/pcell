@@ -1,8 +1,11 @@
+import sys
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from collectors import rss
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
+import rss
 
 
 class RssResilienceTests(unittest.TestCase):
