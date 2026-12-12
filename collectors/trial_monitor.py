@@ -5,7 +5,8 @@ from common import conn
 
 FIELDS = (
     "title", "summary", "phase", "sponsor", "status", "study_type",
-    "enrollment_count", "start_date", "completion_date", "conditions",
+    "enrollment_count", "enrollment_type", "start_date", "start_date_raw", "completion_date",
+    "completion_date_raw", "primary_completion_date", "primary_completion_date_raw", "conditions",
     "interventions", "countries", "results_available",
 )
 
@@ -22,7 +23,8 @@ def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
           SELECT title_en, summary_en, trial_phase, company, trial_status,
-                 study_type, enrollment_count, start_date, completion_date,
+                 study_type, enrollment_count, enrollment_type, start_date, start_date_raw,
+                 completion_date, completion_date_raw, primary_completion_date, primary_completion_date_raw,
                  conditions, interventions, countries, results_available,
                  original_url, external_id
           FROM news_items
@@ -33,8 +35,9 @@ def run():
         changed = 0
         baselined = 0
         for row in rows:
-            (title, summary, phase, sponsor, status, study_type, enrollment,
-             start_date, completion_date, conditions, interventions, countries,
+            (title, summary, phase, sponsor, status, study_type, enrollment, enrollment_type,
+             start_date, start_date_raw, completion_date, completion_date_raw,
+             primary_completion_date, primary_completion_date_raw, conditions, interventions, countries,
              results_available, url, external_id) = row
             nct = external_id or url.rstrip("/").split("/")[-1]
             if not nct.startswith("NCT"):
@@ -42,9 +45,11 @@ def run():
             payload = {
                 "title": title or "", "summary": summary or "", "phase": phase or "",
                 "sponsor": sponsor or "", "status": status or "",
-                "study_type": study_type or "", "enrollment_count": enrollment,
-                "start_date": start_date.isoformat() if start_date else None,
-                "completion_date": completion_date.isoformat() if completion_date else None,
+                "study_type": study_type or "", "enrollment_count": enrollment, "enrollment_type": enrollment_type or "",
+                "start_date": start_date.isoformat() if start_date else None, "start_date_raw": start_date_raw or "",
+                "completion_date": completion_date.isoformat() if completion_date else None, "completion_date_raw": completion_date_raw or "",
+                "primary_completion_date": primary_completion_date.isoformat() if primary_completion_date else None,
+                "primary_completion_date_raw": primary_completion_date_raw or "",
                 "conditions": sorted(conditions or []),
                 "interventions": sorted(interventions or []),
                 "countries": sorted(countries or []),
