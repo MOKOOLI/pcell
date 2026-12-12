@@ -5,9 +5,10 @@ KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
             "mesenchymal", "tcr", "nk cell", "ipsc", "cell-based", "crispr"]
 
 TRIAL_CHANGE_FIELDS = (
-    "title_en", "trial_phase", "trial_status", "company", "enrollment_count",
-    "start_date", "completion_date", "conditions", "interventions", "countries",
-    "results_available", "study_type",
+    "title_en", "trial_phase", "trial_status", "company", "enrollment_count", "enrollment_type",
+    "start_date", "start_date_raw", "completion_date", "completion_date_raw",
+    "primary_completion_date", "primary_completion_date_raw", "conditions", "interventions", "countries",
+    "results_available", "study_type", "primary_outcomes", "secondary_outcomes", "collaborators",
 )
 
 
@@ -36,7 +37,9 @@ def canonicalize_url(url):
 
 
 def conn():
-    return psycopg2.connect(os.environ["DATABASE_URL"])
+    # Bound database connection waits so a network/endpoint issue is visible
+    # instead of consuming the entire GitHub Actions job timeout.
+    return psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=15)
 
 
 def clean(t):
@@ -53,16 +56,21 @@ def _event_value(value):
     if value is not None and hasattr(value, "isoformat"):
         return value.isoformat()
     if isinstance(value, list):
-        return sorted(value)
+        return sorted(value, key=lambda item: json.dumps(item, sort_keys=True, ensure_ascii=False, default=str))
     return value
 
 
+JSON_TRIAL_FIELDS = {"primary_outcomes", "secondary_outcomes", "collaborators"}
+
+
 def trial_field_changes(previous, item):
-    """Return observed field-level changes; previous is keyed by DB column name."""
+    """Return observed field-level changes; empty optional JSON arrays are not deletions."""
     changes = []
     for field in TRIAL_CHANGE_FIELDS:
         old_value = _event_value(previous.get(field))
         new_value = _event_value(item.get(field))
+        if field in JSON_TRIAL_FIELDS and not new_value:
+            continue
         if old_value != new_value:
             changes.append({
                 "field_name": field,
@@ -82,15 +90,16 @@ def _conflict_update_assignments():
     """Build conservative upsert assignments that never erase known values with blanks."""
     text_fields = (
         "title_en", "summary_en", "source_name", "trial_phase", "company",
-        "external_id", "trial_status", "study_type", "patent_number", "image_url",
+        "external_id", "trial_status", "study_type", "enrollment_type", "start_date_raw", "completion_date_raw", "primary_completion_date_raw", "patent_number", "image_url",
         "patent_application_number", "patent_publication_number",
         "patent_applicant", "patent_family_id", "patent_family_source",
     )
     nullable_fields = (
-        "published_at", "enrollment_count", "start_date", "completion_date",
+        "published_at", "enrollment_count", "start_date", "completion_date", "primary_completion_date",
         "results_available", "patent_publication_date", "patent_filing_date", "patent_grant_date",
         "source_confidence",
     )
+    json_fields = ("primary_outcomes", "secondary_outcomes", "collaborators")
     array_fields = ("conditions", "interventions", "countries")
     assignments = [
         f"{field}=COALESCE(NULLIF(BTRIM(EXCLUDED.{field}), ''), news_items.{field})"
@@ -99,6 +108,12 @@ def _conflict_update_assignments():
     assignments.extend(
         f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})"
         for field in nullable_fields
+    )
+    assignments.extend(
+        f"{field}=CASE WHEN jsonb_typeof(EXCLUDED.{field})='array' "
+        f"AND jsonb_array_length(EXCLUDED.{field}) > 0 "
+        f"THEN EXCLUDED.{field} ELSE news_items.{field} END"
+        for field in json_fields
     )
     assignments.extend(
         f"{field}=CASE WHEN COALESCE(cardinality(EXCLUDED.{field}), 0) > 0 "
@@ -121,8 +136,8 @@ def save(items, update_existing=False):
     cols = [
         "title_en","summary_en","original_url","source_name","source_type",
         "published_at","tags","trial_phase","patent_number","company","image_url",
-        "external_id","trial_status","study_type","enrollment_count","start_date",
-        "completion_date","conditions","interventions","countries","results_available",
+        "external_id","trial_status","study_type","enrollment_count","enrollment_type","start_date","start_date_raw",
+        "completion_date","completion_date_raw","primary_completion_date","primary_completion_date_raw","primary_outcomes","secondary_outcomes","collaborators","conditions","interventions","countries","results_available",
         "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_grant_date","patent_applicant","patent_family_id","patent_family_source",
         "source_confidence"
     ]
@@ -131,13 +146,15 @@ def save(items, update_existing=False):
         if update_existing else "DO NOTHING"
     )
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
-    rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else i.get(c) for c in cols) for i in items]
+    rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else psycopg2.extras.Json(i.get(c) if i.get(c) is not None else []) if c in {"primary_outcomes", "secondary_outcomes", "collaborators"} else i.get(c) for c in cols) for i in items]
     with conn() as c, c.cursor() as cur:
         trial_items = [item for item in items if item.get("source_type") == "clinical_trial" and item.get("original_url")]
         for item in trial_items:
             cur.execute(
-                "SELECT external_id, title_en, trial_phase, trial_status, company, enrollment_count, "
-                "start_date, completion_date, conditions, interventions, countries, results_available, study_type "
+                "SELECT external_id, title_en, trial_phase, trial_status, company, enrollment_count, enrollment_type, "
+                "start_date, start_date_raw, completion_date, completion_date_raw, primary_completion_date, "
+                "primary_completion_date_raw, conditions, interventions, countries, results_available, study_type, "
+                "primary_outcomes, secondary_outcomes, collaborators "
                 "FROM news_items WHERE original_url=%s LIMIT 1",
                 (item["original_url"],)
             )

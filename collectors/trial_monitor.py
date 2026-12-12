@@ -5,8 +5,9 @@ from common import conn
 
 FIELDS = (
     "title", "summary", "phase", "sponsor", "status", "study_type",
-    "enrollment_count", "start_date", "completion_date", "conditions",
-    "interventions", "countries", "results_available",
+    "enrollment_count", "enrollment_type", "start_date", "start_date_raw", "completion_date",
+    "completion_date_raw", "primary_completion_date", "primary_completion_date_raw", "conditions",
+    "interventions", "countries", "results_available", "primary_outcomes", "secondary_outcomes", "collaborators",
 )
 
 
@@ -18,13 +19,19 @@ def fingerprint(payload):
     return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
 
 
+def needs_baseline_upgrade(previous):
+    """Return true when a stored snapshot predates one or more tracked fields."""
+    return not isinstance(previous, dict) or any(field not in previous for field in FIELDS)
+
+
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
           SELECT title_en, summary_en, trial_phase, company, trial_status,
-                 study_type, enrollment_count, start_date, completion_date,
+                 study_type, enrollment_count, enrollment_type, start_date, start_date_raw,
+                 completion_date, completion_date_raw, primary_completion_date, primary_completion_date_raw,
                  conditions, interventions, countries, results_available,
-                 original_url, external_id
+                 primary_outcomes, secondary_outcomes, collaborators, original_url, external_id
           FROM news_items
           WHERE source_type='clinical_trial'
             AND original_url LIKE 'https://clinicaltrials.gov/study/%'
@@ -33,22 +40,28 @@ def run():
         changed = 0
         baselined = 0
         for row in rows:
-            (title, summary, phase, sponsor, status, study_type, enrollment,
-             start_date, completion_date, conditions, interventions, countries,
-             results_available, url, external_id) = row
+            (title, summary, phase, sponsor, status, study_type, enrollment, enrollment_type,
+             start_date, start_date_raw, completion_date, completion_date_raw,
+             primary_completion_date, primary_completion_date_raw, conditions, interventions, countries,
+             results_available, primary_outcomes, secondary_outcomes, collaborators, url, external_id) = row
             nct = external_id or url.rstrip("/").split("/")[-1]
             if not nct.startswith("NCT"):
                 continue
             payload = {
                 "title": title or "", "summary": summary or "", "phase": phase or "",
                 "sponsor": sponsor or "", "status": status or "",
-                "study_type": study_type or "", "enrollment_count": enrollment,
-                "start_date": start_date.isoformat() if start_date else None,
-                "completion_date": completion_date.isoformat() if completion_date else None,
+                "study_type": study_type or "", "enrollment_count": enrollment, "enrollment_type": enrollment_type or "",
+                "start_date": start_date.isoformat() if start_date else None, "start_date_raw": start_date_raw or "",
+                "completion_date": completion_date.isoformat() if completion_date else None, "completion_date_raw": completion_date_raw or "",
+                "primary_completion_date": primary_completion_date.isoformat() if primary_completion_date else None,
+                "primary_completion_date_raw": primary_completion_date_raw or "",
                 "conditions": sorted(conditions or []),
                 "interventions": sorted(interventions or []),
                 "countries": sorted(countries or []),
                 "results_available": results_available,
+                "primary_outcomes": primary_outcomes or [],
+                "secondary_outcomes": secondary_outcomes or [],
+                "collaborators": collaborators or [],
             }
             fp = fingerprint(payload)
             cur.execute(
@@ -65,9 +78,11 @@ def run():
                 baselined += 1
                 continue
             old_data = old[1]
-            if old_data is None:
-                # Upgrade an older four-field snapshot without misreporting
-                # newly collected metadata as a genuine registry change.
+            previous = old_data if isinstance(old_data, dict) else json.loads(old_data) if old_data else None
+            # A schema expansion is a baseline upgrade, not a registry change.
+            # This avoids generating false change events for fields that the
+            # older snapshot format never stored.
+            if needs_baseline_upgrade(previous):
                 cur.execute("""
                   UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
                     phase=%s,sponsor=%s,source_url=%s,snapshot_data=%s::jsonb,
@@ -76,7 +91,6 @@ def run():
                 baselined += 1
                 continue
             if old[0] != fp:
-                previous = old_data if isinstance(old_data, dict) else json.loads(old_data)
                 kinds = [field for field in FIELDS if previous.get(field) != payload.get(field)]
                 cur.execute("""
                   INSERT INTO trial_change_events

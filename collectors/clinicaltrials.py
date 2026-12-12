@@ -40,6 +40,58 @@ def normalize_date(value):
     return None
 
 
+def extract_outcomes(outcomes_module, key):
+    """Extract bounded registry outcome measures without inventing missing values."""
+    rows = outcomes_module.get(key, []) if isinstance(outcomes_module, dict) else []
+    result = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        measure_raw = row.get("measure")
+        measure = clean(measure_raw if isinstance(measure_raw, str) else "")
+        if not measure:
+            continue
+        item = {"measure": measure[:1000]}
+        # The registry's protocolSection.outcomesModule Outcome schema defines
+        # only measure, description and timeFrame (not type/population). 
+        for field in ("description", "timeFrame"):
+            raw_value = row.get(field)
+            value = clean(raw_value if isinstance(raw_value, str) else "")
+            if value:
+                item[field] = value[:3000]
+        result.append(item)
+    return result[:100]
+
+
+def extract_collaborators(sponsor_module):
+    """Preserve collaborator names and registry-provided classes."""
+    rows = sponsor_module.get("collaborators", []) if isinstance(sponsor_module, dict) else []
+    result, seen = [], set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        name_raw = row.get("name")
+        name = clean(name_raw if isinstance(name_raw, str) else "")
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        item = {"name": name[:500]}
+        category_raw = row.get("class")
+        category = clean(category_raw if isinstance(category_raw, str) else "")
+        if category:
+            item["class"] = category[:120]
+        result.append(item)
+    return result[:200]
+
+
+def extract_last_update_date(status):
+    """Read the current API v2 status field for the last posted update."""
+    if not isinstance(status, dict):
+        return None
+    date_struct = status.get("lastUpdatePostDateStruct") or {}
+    return clean(date_struct.get("date") or "") or None if isinstance(date_struct, dict) else None
+
+
 def normalize_nct_id(value):
     """Accept only canonical ClinicalTrials.gov NCT identifiers."""
     value = clean(value) if value else ""
@@ -110,6 +162,10 @@ def run():
         status = p.get("statusModule") or {}
         design = p.get("designModule") or {}
         sponsor_data = p.get("sponsorCollaboratorsModule") or {}
+        outcomes_data = p.get("outcomesModule") or {}
+        primary_outcomes = extract_outcomes(outcomes_data, "primaryOutcomes")
+        secondary_outcomes = extract_outcomes(outcomes_data, "secondaryOutcomes")
+        collaborators = extract_collaborators(sponsor_data)
         conditions = names((p.get("conditionsModule") or {}).get("conditions", []))
         interventions = names((p.get("armsInterventionsModule") or {}).get("interventions", []))
         locations = (p.get("contactsLocationsModule") or {}).get("locations", []) or []
@@ -123,9 +179,14 @@ def run():
         study_type = design.get("studyType")
         enrollment = design.get("enrollmentInfo") or {}
         enrollment_count = enrollment.get("count") if isinstance(enrollment, dict) else None
-        start = normalize_date((status.get("startDateStruct") or {}).get("date"))
-        completion = normalize_date((status.get("completionDateStruct") or {}).get("date"))
-        updated = (status.get("studyLastUpdatePostDateStruct") or {}).get("date")
+        start_raw = clean((status.get("startDateStruct") or {}).get("date") or "") or None
+        completion_raw = clean((status.get("completionDateStruct") or {}).get("date") or "") or None
+        primary_completion_raw = clean((status.get("primaryCompletionDateStruct") or {}).get("date") or "") or None
+        start = normalize_date(start_raw)
+        completion = normalize_date(completion_raw)
+        primary_completion = normalize_date(primary_completion_raw)
+        enrollment_type = clean(enrollment.get("type") or "") or None if isinstance(enrollment, dict) else None
+        updated = extract_last_update_date(status)
         updated = updated or (status.get("studyFirstPostDateStruct") or {}).get("date")
         lead_sponsor = sponsor_data.get("leadSponsor") or {}
         lead = lead_sponsor.get("name") if isinstance(lead_sponsor, dict) else None
@@ -139,7 +200,8 @@ def run():
             f"Phase: {phase}" if phase else None,
             f"Enrollment: {enrollment_count} ({enrollment.get('type', 'not specified')})" if enrollment_count is not None else None,
             f"Start date: {start}" if start else None,
-            f"Completion date: {completion}" if completion else None,
+            f"Completion date: {completion_raw} (precision preserved)" if completion_raw else None,
+            f"Primary completion date: {primary_completion_raw}" if primary_completion_raw else None,
             f"Conditions: {', '.join(conditions[:12])}" if conditions else None,
             f"Interventions: {', '.join(interventions[:12])}" if interventions else None,
             f"Countries: {', '.join(countries[:12])}" if countries else None,
@@ -165,9 +227,12 @@ def run():
             "source_name": "ClinicalTrials.gov", "source_type": "clinical_trial",
             "published_at": updated, "tags": tags, "trial_phase": phase,
             "company": lead, "external_id": nct, "trial_status": overall,
-            "study_type": study_type, "enrollment_count": enrollment_count,
-            "start_date": start, "completion_date": completion,
-            "conditions": conditions, "interventions": interventions,
+            "study_type": study_type, "enrollment_count": enrollment_count, "enrollment_type": enrollment_type,
+            "start_date": start, "start_date_raw": start_raw,
+            "completion_date": completion, "completion_date_raw": completion_raw,
+            "primary_completion_date": primary_completion, "primary_completion_date_raw": primary_completion_raw,
+            "primary_outcomes": primary_outcomes, "secondary_outcomes": secondary_outcomes,
+            "collaborators": collaborators, "conditions": conditions, "interventions": interventions,
             "countries": countries, "results_available": results_available,
             "source_confidence": "primary_registry",
         })

@@ -12,8 +12,16 @@ def run():
            ADD COLUMN IF NOT EXISTS trial_status TEXT,
            ADD COLUMN IF NOT EXISTS study_type TEXT,
            ADD COLUMN IF NOT EXISTS enrollment_count INTEGER,
+           ADD COLUMN IF NOT EXISTS enrollment_type TEXT,
            ADD COLUMN IF NOT EXISTS start_date DATE,
+           ADD COLUMN IF NOT EXISTS start_date_raw TEXT,
            ADD COLUMN IF NOT EXISTS completion_date DATE,
+           ADD COLUMN IF NOT EXISTS completion_date_raw TEXT,
+           ADD COLUMN IF NOT EXISTS primary_completion_date DATE,
+           ADD COLUMN IF NOT EXISTS primary_completion_date_raw TEXT,
+           ADD COLUMN IF NOT EXISTS primary_outcomes JSONB NOT NULL DEFAULT '[]'::jsonb,
+           ADD COLUMN IF NOT EXISTS secondary_outcomes JSONB NOT NULL DEFAULT '[]'::jsonb,
+           ADD COLUMN IF NOT EXISTS collaborators JSONB NOT NULL DEFAULT '[]'::jsonb,
            ADD COLUMN IF NOT EXISTS conditions TEXT[] NOT NULL DEFAULT '{}',
            ADD COLUMN IF NOT EXISTS interventions TEXT[] NOT NULL DEFAULT '{}',
            ADD COLUMN IF NOT EXISTS countries TEXT[] NOT NULL DEFAULT '{}',
@@ -34,10 +42,11 @@ def run():
                AND conname = 'news_items_source_type_check'
                AND pg_get_constraintdef(oid) LIKE '%research%'
                AND pg_get_constraintdef(oid) LIKE '%preprint%'
+               AND pg_get_constraintdef(oid) LIKE '%industry_news%'
            ) THEN
              ALTER TABLE news_items DROP CONSTRAINT IF EXISTS news_items_source_type_check;
              ALTER TABLE news_items ADD CONSTRAINT news_items_source_type_check
-               CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news'));
+               CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news','industry_news'));
            END IF;
         END $$""",
         """ALTER TABLE trial_snapshots
