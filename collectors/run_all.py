@@ -25,7 +25,7 @@ with psycopg2.connect(migration_database_url, connect_timeout=15) as _diag_conn:
             SELECT current_user,
                    pg_get_userbyid(c.relowner)
             FROM pg_class c
-            JOIN pg_namespace n ON n.oid = n.nspname::regnamespace
+            JOIN pg_namespace n ON c.relnamespace = n.oid
             WHERE n.nspname = 'public' AND c.relname = 'news_items'
         """)
         _identity = _diag_cur.fetchone()
