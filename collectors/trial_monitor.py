@@ -19,6 +19,11 @@ def fingerprint(payload):
     return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
 
 
+def needs_baseline_upgrade(previous):
+    """Return true when a stored snapshot predates one or more tracked fields."""
+    return not isinstance(previous, dict) or any(field not in previous for field in FIELDS)
+
+
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
@@ -77,7 +82,7 @@ def run():
             # A schema expansion is a baseline upgrade, not a registry change.
             # This avoids generating false change events for fields that the
             # older snapshot format never stored.
-            if previous is None or any(field not in previous for field in FIELDS):
+            if needs_baseline_upgrade(previous):
                 cur.execute("""
                   UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
                     phase=%s,sponsor=%s,source_url=%s,snapshot_data=%s::jsonb,
