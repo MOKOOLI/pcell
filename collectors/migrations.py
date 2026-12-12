@@ -42,10 +42,11 @@ def run():
                AND conname = 'news_items_source_type_check'
                AND pg_get_constraintdef(oid) LIKE '%research%'
                AND pg_get_constraintdef(oid) LIKE '%preprint%'
+               AND pg_get_constraintdef(oid) LIKE '%industry_news%'
            ) THEN
              ALTER TABLE news_items DROP CONSTRAINT IF EXISTS news_items_source_type_check;
              ALTER TABLE news_items ADD CONSTRAINT news_items_source_type_check
-               CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news'));
+               CHECK (source_type IN ('clinical_trial','patent','journal','research','preprint','company','news','industry_news'));
            END IF;
         END $$""",
         """ALTER TABLE trial_snapshots
