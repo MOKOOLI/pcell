@@ -8,7 +8,7 @@ TRIAL_CHANGE_FIELDS = (
     "title_en", "trial_phase", "trial_status", "company", "enrollment_count", "enrollment_type",
     "start_date", "start_date_raw", "completion_date", "completion_date_raw",
     "primary_completion_date", "primary_completion_date_raw", "conditions", "interventions", "countries",
-    "results_available", "study_type",
+    "results_available", "study_type", "primary_outcomes", "secondary_outcomes", "collaborators",
 )
 
 
@@ -92,6 +92,7 @@ def _conflict_update_assignments():
         "results_available", "patent_publication_date", "patent_filing_date", "patent_grant_date",
         "source_confidence",
     )
+    json_fields = ("primary_outcomes", "secondary_outcomes", "collaborators")
     array_fields = ("conditions", "interventions", "countries")
     assignments = [
         f"{field}=COALESCE(NULLIF(BTRIM(EXCLUDED.{field}), ''), news_items.{field})"
@@ -101,6 +102,7 @@ def _conflict_update_assignments():
         f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})"
         for field in nullable_fields
     )
+    assignments.extend(f"{field}=COALESCE(EXCLUDED.{field}, news_items.{field})" for field in json_fields)
     assignments.extend(
         f"{field}=CASE WHEN COALESCE(cardinality(EXCLUDED.{field}), 0) > 0 "
         f"THEN EXCLUDED.{field} ELSE news_items.{field} END"
@@ -123,7 +125,7 @@ def save(items, update_existing=False):
         "title_en","summary_en","original_url","source_name","source_type",
         "published_at","tags","trial_phase","patent_number","company","image_url",
         "external_id","trial_status","study_type","enrollment_count","enrollment_type","start_date","start_date_raw",
-        "completion_date","completion_date_raw","primary_completion_date","primary_completion_date_raw","conditions","interventions","countries","results_available",
+        "completion_date","completion_date_raw","primary_completion_date","primary_completion_date_raw","primary_outcomes","secondary_outcomes","collaborators","conditions","interventions","countries","results_available",
         "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_grant_date","patent_applicant","patent_family_id","patent_family_source",
         "source_confidence"
     ]
@@ -132,14 +134,15 @@ def save(items, update_existing=False):
         if update_existing else "DO NOTHING"
     )
     sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
-    rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else i.get(c) for c in cols) for i in items]
+    rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else psycopg2.extras.Json(i.get(c) if i.get(c) is not None else []) if c in {"primary_outcomes", "secondary_outcomes", "collaborators"} else i.get(c) for c in cols) for i in items]
     with conn() as c, c.cursor() as cur:
         trial_items = [item for item in items if item.get("source_type") == "clinical_trial" and item.get("original_url")]
         for item in trial_items:
             cur.execute(
                 "SELECT external_id, title_en, trial_phase, trial_status, company, enrollment_count, enrollment_type, "
                 "start_date, start_date_raw, completion_date, completion_date_raw, primary_completion_date, "
-                "primary_completion_date_raw, conditions, interventions, countries, results_available, study_type "
+                "primary_completion_date_raw, conditions, interventions, countries, results_available, study_type, "
+                "primary_outcomes, secondary_outcomes, collaborators "
                 "FROM news_items WHERE original_url=%s LIMIT 1",
                 (item["original_url"],)
             )
