@@ -47,12 +47,14 @@ def extract_outcomes(outcomes_module, key):
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, dict):
             continue
-        measure = clean(row.get("measure") or "")
+        measure_raw = row.get("measure")
+        measure = clean(measure_raw if isinstance(measure_raw, str) else "")
         if not measure:
             continue
         item = {"measure": measure[:1000]}
         for field in ("type", "description", "timeFrame", "population"):
-            value = clean(row.get(field) or "")
+            raw_value = row.get(field)
+            value = clean(raw_value if isinstance(raw_value, str) else "")
             if value:
                 item[field] = value[:3000]
         result.append(item)
@@ -66,12 +68,14 @@ def extract_collaborators(sponsor_module):
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, dict):
             continue
-        name = clean(row.get("name") or "")
+        name_raw = row.get("name")
+        name = clean(name_raw if isinstance(name_raw, str) else "")
         if not name or name.casefold() in seen:
             continue
         seen.add(name.casefold())
         item = {"name": name[:500]}
-        category = clean(row.get("class") or "")
+        category_raw = row.get("class")
+        category = clean(category_raw if isinstance(category_raw, str) else "")
         if category:
             item["class"] = category[:120]
         result.append(item)
