@@ -38,7 +38,7 @@ def run():
             (title, summary, phase, sponsor, status, study_type, enrollment, enrollment_type,
              start_date, start_date_raw, completion_date, completion_date_raw,
              primary_completion_date, primary_completion_date_raw, conditions, interventions, countries,
-             results_available, url, external_id) = row
+             results_available, primary_outcomes, secondary_outcomes, collaborators, url, external_id) = row
             nct = external_id or url.rstrip("/").split("/")[-1]
             if not nct.startswith("NCT"):
                 continue
