@@ -14,6 +14,19 @@ if not migration_database_url or not runtime_database_url:
 # common.conn() reads DATABASE_URL for each connection. Keep the elevated
 # credential scoped to migrations only, then remove it from the process env.
 os.environ["DATABASE_URL"] = migration_database_url
+# Safe identity preflight: expose role/table ownership only, never connection details.
+import psycopg2
+with psycopg2.connect(migration_database_url) as _diag_conn:
+    with _diag_conn.cursor() as _diag_cur:
+        _diag_cur.execute("""
+            SELECT current_user,
+                   pg_get_userbyid(c.relowner)
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname = 'news_items'
+        """)
+        _identity = _diag_cur.fetchone()
+        print(f"Migration DB identity: connected_role={_identity[0] if _identity else 'unknown'}, news_items_owner={_identity[1] if _identity else 'missing'}")
 import migrations
 migrations.run()
 
