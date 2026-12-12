@@ -1,0 +1,66 @@
+name: ClinicalTrials.gov Preview refresh
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: pcell-clinicaltrials-preview-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-clinicaltrials-preview:
+    if: vars.PCELL_PREVIEW_DB_ISOLATED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install ClinicalTrials.gov collector dependencies
+        run: pip install -r requirements.txt
+        working-directory: collectors
+      - name: Validate isolated Preview runtime database
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::PCELL_PREVIEW_DATABASE_URL is missing; refusing to run."
+            exit 2
+          fi
+          python - <<'PY'
+          import os
+          import psycopg2
+
+          conn = psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=15)
+          try:
+              with conn.cursor() as cur:
+                  cur.execute("""
+                      SELECT current_database(), current_user,
+                             pg_get_userbyid(c.relowner)
+                      FROM pg_class c
+                      JOIN pg_namespace n ON n.oid = c.relnamespace
+                      WHERE n.nspname = 'public' AND c.relname = 'news_items'
+                  """)
+                  row = cur.fetchone()
+                  if not row:
+                      raise SystemExit("Preview preflight failed: public.news_items is missing.")
+                  database, role, owner = row
+                  print(f"Preview preflight: database={database}, runtime_role={role}, table_owner={owner}")
+                  if database != "neondb":
+                      raise SystemExit("Refusing to run: unexpected database name.")
+                  if role == owner:
+                      raise SystemExit("Refusing to run: runtime credential is the table owner, not a restricted app role.")
+          finally:
+              conn.close()
+          PY
+      - name: Refresh ClinicalTrials.gov records only
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: python -c "import clinicaltrials; clinicaltrials.run()"
+        working-directory: collectors
