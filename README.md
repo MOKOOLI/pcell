@@ -19,8 +19,8 @@ Bilingual intelligence platform for cell-therapy research, clinical trials, regu
 - Investment radar: discovery-only queries for funding, financing, M&A and strategic partnerships.
 
 ## Clinical-trial monitoring
-- The collector stores structured metadata including NCT ID, overall status, study type, phase, enrollment, start/completion dates, conditions, interventions, countries and results availability.
-- The monitor stores a JSON snapshot and emits a field-level event when observed fields change.
+- The collector stores structured metadata including NCT ID, overall status, study type, phase, enrollment, raw and normalized date precision, conditions, interventions, countries, results availability, structured primary/secondary outcomes and registry-reported collaborators. Lead sponsor and collaborators remain distinct.
+- The monitor stores a JSON snapshot and emits a field-level event when observed fields change. Missing optional outcome/collaborator arrays do not erase previously observed values or create false deletion events. The bilingual Trial Outcome Intelligence page and read-only `/api/trials` endpoint expose published records, outcomes, collaborators and field-change history.
 - Existing legacy snapshots are upgraded as a new baseline without generating false change events.
 - History begins when monitoring is enabled; earlier registry history is not reconstructed.
 
