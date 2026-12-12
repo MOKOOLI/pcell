@@ -40,6 +40,44 @@ def normalize_date(value):
     return None
 
 
+def extract_outcomes(outcomes_module, key):
+    """Extract bounded registry outcome measures without inventing missing values."""
+    rows = outcomes_module.get(key, []) if isinstance(outcomes_module, dict) else []
+    result = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        measure = clean(row.get("measure") or "")
+        if not measure:
+            continue
+        item = {"measure": measure[:1000]}
+        for field in ("type", "description", "timeFrame", "population"):
+            value = clean(row.get(field) or "")
+            if value:
+                item[field] = value[:3000]
+        result.append(item)
+    return result[:100]
+
+
+def extract_collaborators(sponsor_module):
+    """Preserve collaborator names and registry-provided classes."""
+    rows = sponsor_module.get("collaborators", []) if isinstance(sponsor_module, dict) else []
+    result, seen = [], set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        name = clean(row.get("name") or "")
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        item = {"name": name[:500]}
+        category = clean(row.get("class") or "")
+        if category:
+            item["class"] = category[:120]
+        result.append(item)
+    return result[:200]
+
+
 def normalize_nct_id(value):
     """Accept only canonical ClinicalTrials.gov NCT identifiers."""
     value = clean(value) if value else ""
@@ -110,6 +148,10 @@ def run():
         status = p.get("statusModule") or {}
         design = p.get("designModule") or {}
         sponsor_data = p.get("sponsorCollaboratorsModule") or {}
+        outcomes_data = p.get("outcomesModule") or {}
+        primary_outcomes = extract_outcomes(outcomes_data, "primaryOutcomes")
+        secondary_outcomes = extract_outcomes(outcomes_data, "secondaryOutcomes")
+        collaborators = extract_collaborators(sponsor_data)
         conditions = names((p.get("conditionsModule") or {}).get("conditions", []))
         interventions = names((p.get("armsInterventionsModule") or {}).get("interventions", []))
         locations = (p.get("contactsLocationsModule") or {}).get("locations", []) or []
@@ -175,7 +217,8 @@ def run():
             "start_date": start, "start_date_raw": start_raw,
             "completion_date": completion, "completion_date_raw": completion_raw,
             "primary_completion_date": primary_completion, "primary_completion_date_raw": primary_completion_raw,
-            "conditions": conditions, "interventions": interventions,
+            "primary_outcomes": primary_outcomes, "secondary_outcomes": secondary_outcomes,
+            "collaborators": collaborators, "conditions": conditions, "interventions": interventions,
             "countries": countries, "results_available": results_available,
             "source_confidence": "primary_registry",
         })
