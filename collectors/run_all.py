@@ -16,19 +16,24 @@ if not migration_database_url or not runtime_database_url:
 os.environ["DATABASE_URL"] = migration_database_url
 # Safe identity preflight: expose role/table ownership only, never connection details.
 import psycopg2
-with psycopg2.connect(migration_database_url) as _diag_conn:
+print("Starting migration DB connection (15-second timeout)...", flush=True)
+with psycopg2.connect(migration_database_url, connect_timeout=15) as _diag_conn:
+    print("Migration DB connection established.", flush=True)
     with _diag_conn.cursor() as _diag_cur:
+        print("Running migration-role identity preflight...", flush=True)
         _diag_cur.execute("""
             SELECT current_user,
                    pg_get_userbyid(c.relowner)
             FROM pg_class c
-            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_namespace n ON n.oid = n.nspname::regnamespace
             WHERE n.nspname = 'public' AND c.relname = 'news_items'
         """)
         _identity = _diag_cur.fetchone()
-        print(f"Migration DB identity: connected_role={_identity[0] if _identity else 'unknown'}, news_items_owner={_identity[1] if _identity else 'missing'}")
+        print(f"Migration DB identity: connected_role={_identity[0] if _identity else 'unknown'}, news_items_owner={_identity[1] if _identity else 'missing'}", flush=True)
 import migrations
+print("Starting database migrations...", flush=True)
 migrations.run()
+print("Database migrations completed.", flush=True)
 
 os.environ["DATABASE_URL"] = runtime_database_url
 del migration_database_url
