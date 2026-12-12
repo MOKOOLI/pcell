@@ -1,9 +1,12 @@
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import requests
 
-from collectors import api_radar
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
+import api_radar
 
 
 class ApiRadarResilienceTests(unittest.TestCase):
