@@ -28,6 +28,7 @@ jobs:
       - name: Validate isolated Preview runtime database
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_ENDPOINT_HOST: ${{ vars.PCELL_PREVIEW_ENDPOINT_HOST }}
         run: |
           if [ -z "${DATABASE_URL:-}" ]; then
             echo "::error::PCELL_PREVIEW_DATABASE_URL is missing; refusing to run."
@@ -35,7 +36,16 @@ jobs:
           fi
           python - <<'PY'
           import os
+          from urllib.parse import urlparse
           import psycopg2
+
+          expected_host = os.environ.get("PCELL_PREVIEW_ENDPOINT_HOST", "").strip().lower()
+          if not expected_host:
+              raise SystemExit("Preview preflight failed: PCELL_PREVIEW_ENDPOINT_HOST variable is missing.")
+          actual_host = (urlparse(os.environ["DATABASE_URL"]).hostname or "").lower()
+          if actual_host != expected_host:
+              raise SystemExit("Refusing to run: DATABASE_URL host does not match the approved Preview endpoint.")
+          print("Preview preflight: connection host matches the approved Preview endpoint.")
 
           conn = psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=15)
           try:
