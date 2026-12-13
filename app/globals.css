@@ -855,3 +855,14 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .trial-intel-panel li p{margin:5px 0}
 .trial-intel-panel small{color:var(--mut);font-size:.78rem}
 @media(max-width:650px){.trial-intel-grid{grid-template-columns:1fr}.trial-intel-panel{padding:14px}}
+
+
+/* PCELL signature cell mark — compact identity derived from the living-cell hero */
+.cell-brand-mark{position:relative;isolation:isolate;overflow:hidden;border-radius:13px;background:radial-gradient(circle at 50% 48%,rgba(88,224,194,.13),rgba(7,25,36,.92) 72%);box-shadow:0 0 25px rgba(88,224,194,.18),inset 0 0 15px rgba(88,224,194,.08);animation:brand-cell-breathe 6s ease-in-out infinite}
+.cell-brand-mark:before,.cell-brand-mark:after{content:"";position:absolute;inset:7px;border:1px solid rgba(108,241,215,.75);border-radius:46% 54% 51% 49%;transform:rotate(-28deg);box-shadow:0 0 8px rgba(88,224,194,.3)}
+.cell-brand-mark:after{inset:10px 5px;border-color:rgba(106,177,214,.65);transform:rotate(48deg)}
+.cell-brand-mark i{position:absolute;z-index:2;width:11px;height:11px;left:13px;top:13px;border-radius:48% 52% 44% 56%;background:radial-gradient(circle at 32% 28%,#c4fff0,#54d9bd 42%,#176c78 100%);border:1px solid rgba(214,255,245,.8);box-shadow:0 0 12px rgba(88,224,194,.8)}
+.cell-brand-mark b{position:absolute;z-index:2;width:4px;height:4px;right:8px;top:9px;border-radius:50%;background:#a9f8e4;box-shadow:0 0 7px #58e0c2}
+.cell-brand-mark em{position:absolute;z-index:2;width:5px;height:5px;left:8px;bottom:8px;border-radius:50%;background:#80c9eb;box-shadow:0 0 7px #80c9eb}
+@keyframes brand-cell-breathe{0%,100%{box-shadow:0 0 18px rgba(88,224,194,.13),inset 0 0 12px rgba(88,224,194,.06)}50%{box-shadow:0 0 29px rgba(88,224,194,.28),inset 0 0 17px rgba(88,224,194,.13)}}
+@media(prefers-reduced-motion:reduce){.cell-brand-mark{animation:none!important}}
