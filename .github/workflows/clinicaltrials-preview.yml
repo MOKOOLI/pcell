@@ -28,6 +28,7 @@ jobs:
       - name: Validate isolated Preview runtime database
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_ENDPOINT_HOST: ${{ vars.PCELL_PREVIEW_ENDPOINT_HOST }}
         run: |
           if [ -z "${DATABASE_URL:-}" ]; then
             echo "::error::PCELL_PREVIEW_DATABASE_URL is missing; refusing to run."
@@ -35,7 +36,26 @@ jobs:
           fi
           python - <<'PY'
           import os
+          from urllib.parse import urlparse
           import psycopg2
+
+          expected_host = os.environ.get("PCELL_PREVIEW_ENDPOINT_HOST", "").strip().lower().rstrip(".")
+          if not expected_host:
+              raise SystemExit("Preview preflight failed: PCELL_PREVIEW_ENDPOINT_HOST variable is missing.")
+          actual_host = (urlparse(os.environ["DATABASE_URL"]).hostname or "").lower().rstrip(".")
+          # Hostnames are safe to log; never print DATABASE_URL or its credentials.
+          print(f"Preview preflight: configured endpoint host={expected_host}")
+          print(f"Preview preflight: DATABASE_URL host={actual_host or '<missing>'}")
+          if not actual_host:
+              raise SystemExit("Refusing to run: DATABASE_URL does not contain a valid hostname.")
+          if actual_host != expected_host:
+              raise SystemExit(
+                  "Refusing to run: DATABASE_URL points to a different Neon endpoint. "
+                  "Set PCELL_PREVIEW_DATABASE_URL to the pcell-preview branch connection "
+                  "string and keep PCELL_PREVIEW_ENDPOINT_HOST aligned with that branch. "
+                  "No database writes were attempted."
+              )
+          print("Preview preflight: connection host matches the approved Preview endpoint.")
 
           conn = psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=15)
           try:
