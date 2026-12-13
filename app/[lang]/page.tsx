@@ -37,9 +37,9 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <Link className="language-pill" href={`/${fa?"en":"fa"}`}>{fa?"EN":"فارسی"}</Link>
   </header>
   <section className="home-hero">
-   <div className="hero-copy"><span className="hero-kicker"><i/> {fa?"پایش جهانی علم و صنعت سلول‌درمانی":"GLOBAL CELL & GENE THERAPY RADAR"}</span>
-    <h1>{fa?<>نبض جهانی <em>سلول‌درمانی</em><br/>در یک نگاه</>:<>The pulse of<br/><em>cell therapy</em>, decoded.</>}</h1>
-    <p>{fa?"اخبار، پژوهش‌ها، کارآزمایی‌های بالینی و تحرکات شرکت‌ها را در یک پایگاه هوشمند و یکپارچه دنبال کنید.":"A unified intelligence workspace for research, clinical trials, companies and the fast-moving cell therapy ecosystem."}</p>
+   <div className="hero-copy"><span className="hero-kicker"><i/> {fa?"هوشمندی جهانی برای تصمیم‌های دقیق‌تر در سلول‌درمانی":"GLOBAL CELL & GENE THERAPY INTELLIGENCE"}</span>
+    <h1>{fa?<>آینده <em>سلول‌درمانی</em><br/>را هوشمندانه رصد کنید</>:<>See the future of<br/><em>cell therapy</em>, clearly.</>}</h1>
+    <p>{fa?"از شواهد علمی و کارآزمایی‌های بالینی تا خط توسعه شرکت‌ها و محصولات؛ تصویری یکپارچه از اکوسیستم جهانی سلول‌درمانی برای پژوهشگران، مدیران و تصمیم‌گیران.":"Connect scientific evidence, clinical trials, company pipelines and emerging products in one intelligence workspace built for researchers, executives and strategic decision-makers."}</p>
     <div className="hero-actions"><Link className="primary-cta" href={`/${l}/intelligence`}>{fa?"کاوش در داده‌ها":"Explore intelligence"} <span>↗</span></Link><Link className="secondary-cta" href={`/${l}/pipeline`}>{fa?"مشاهده خط توسعه":"View clinical pipeline"}</Link></div>
    </div>
    <div className="hero-visual cell-visual" role="img" aria-label={fa?"نمای سه‌بعدی پویای یک سلول T مهندسی‌شده با گیرنده‌های سطحی":"Animated 3D engineered T cell with membrane receptors"}>
@@ -60,6 +60,12 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
     <div className="cell-science-label">{fa?"سلول T مهندسی‌شده":"ENGINEERED T CELL"}<span>{fa?"گیرنده‌های سطحی · هسته · اندامک‌ها":"SURFACE RECEPTORS · NUCLEUS · ORGANELLES"}</span></div>
     <div className="visual-caption">{fa?"زیست‌شناسی سلول‌درمانی":"CELL THERAPY, IN MOTION"}<b>PCELL / CELL SCIENCE</b></div>
    </div>
+  </section>
+  <section className="value-strip" aria-label={fa?"قابلیت‌های کلیدی PCELL":"PCELL core capabilities"}>
+   <div><i>✳</i><span>{fa?"شواهد و پژوهش علمی":"Research evidence"}</span></div>
+   <div><i>⌁</i><span>{fa?"توسعه و کارآزمایی بالینی":"Clinical development"}</span></div>
+   <div><i>◈</i><span>{fa?"شرکت‌ها و محصولات":"Companies & products"}</span></div>
+   <div><i>↗</i><span>{fa?"بینش برای تصمیم‌گیری":"Decision intelligence"}</span></div>
   </section>
   <section className="metrics-row" aria-label="Database overview">
    <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{allItems.length.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{fa?"رکورد گردآوری‌شده":"indexed records"}</small></div>
