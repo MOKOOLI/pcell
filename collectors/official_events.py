@@ -142,10 +142,11 @@ def parse_calendar_html(html, calendar):
         ]
         if date_match and date_match.group(4):
             try:
-                event_date = datetime.strptime(
-                    f"{date_match.group(1)} {date_match.group(2)} {date_match.group(4)}",
-                    "%b %d %Y",
-                ).date()
+                date_text = f"{date_match.group(1)} {date_match.group(2)} {date_match.group(4)}"
+                try:
+                    event_date = datetime.strptime(date_text, "%b %d %Y").date()
+                except ValueError:
+                    event_date = datetime.strptime(date_text, "%B %d %Y").date()
                 tags.append("event-date:" + event_date.isoformat())
             except ValueError:
                 pass
