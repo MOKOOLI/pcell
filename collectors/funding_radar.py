@@ -159,7 +159,7 @@ def _event_record(row, event_type):
         "source_name": publisher or "Cited capital-event source",
         "source_type": "industry_news",
         "company": company or None,
-        "published_at": None,
+        "published_at": row.get("date") or row.get("filedDate") or row.get("filed_date"),
         "tags": tags,
         "source_confidence": "aggregated_record_with_citation",
     }
