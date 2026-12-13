@@ -284,7 +284,8 @@ def source_evidence_tier(url, source_type=None, source_name=None):
     official_hosts = (
         "clinicaltrials.gov", "who.int", "fda.gov", "ema.europa.eu",
         "pmda.go.jp", "tga.gov.au", "gov.uk", "gov.au", "gov.cn",
-        "gov.in", "gov.ir", "irct.ir",
+        "gov.in", "gov.ir", "irct.ir", "asgct.org", "isctglobal.org",
+        "esgct.eu", "isscr.org", "ebmt.org", "bio.org",
     )
     if any(host == item or host.endswith("." + item) for item in official_hosts):
         return "primary"
