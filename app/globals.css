@@ -866,3 +866,32 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .cell-brand-mark em{position:absolute;z-index:2;width:5px;height:5px;left:8px;bottom:8px;border-radius:50%;background:#80c9eb;box-shadow:0 0 7px #80c9eb}
 @keyframes brand-cell-breathe{0%,100%{box-shadow:0 0 18px rgba(88,224,194,.13),inset 0 0 12px rgba(88,224,194,.06)}50%{box-shadow:0 0 29px rgba(88,224,194,.28),inset 0 0 17px rgba(88,224,194,.13)}}
 @media(prefers-reduced-motion:reduce){.cell-brand-mark{animation:none!important}}
+
+
+/* PCELL engineered T-cell hero — layered membrane, receptor proteins and organelles */
+.cell-visual{min-height:390px;overflow:visible}
+.cell-aura{width:86%;background:radial-gradient(ellipse,rgba(61,210,181,.22),rgba(29,112,145,.11) 38%,rgba(13,49,69,.04) 61%,transparent 74%);filter:blur(18px)}
+.cell-body{background:radial-gradient(ellipse at 28% 22%,rgba(197,255,237,.42),transparent 19%),radial-gradient(ellipse at 72% 72%,rgba(45,155,184,.35),transparent 40%),radial-gradient(ellipse at 48% 48%,rgba(29,110,119,.64),rgba(9,48,67,.92) 68%,rgba(5,26,42,.98));border:1px solid rgba(174,255,231,.42);box-shadow:inset 0 0 0 5px rgba(161,255,226,.045),inset 12px 10px 34px rgba(190,255,235,.2),inset -22px -24px 45px rgba(0,12,28,.7),0 0 78px rgba(46,196,174,.25)}
+.cell-membrane{inset:-7px;border:3px solid rgba(130,247,220,.56);box-shadow:0 0 0 5px rgba(89,215,194,.08),0 0 22px rgba(88,224,194,.38),inset 0 0 23px rgba(88,224,194,.2)}
+.cell-surface-glow{position:absolute;inset:5%;border-radius:inherit;background:linear-gradient(128deg,rgba(221,255,246,.13),transparent 34%,transparent 68%,rgba(83,190,206,.12));mix-blend-mode:screen;pointer-events:none}
+.cell-cytoskeleton{position:absolute;inset:17%;border:1px solid rgba(172,239,224,.12);border-radius:48% 52% 44% 56%;transform:rotate(-24deg);box-shadow:inset 0 0 18px rgba(125,227,205,.08),0 0 13px rgba(125,227,205,.06)}
+.cell-cytoskeleton:before,.cell-cytoskeleton:after{content:"";position:absolute;inset:12% 24%;border:1px solid rgba(157,226,219,.12);border-radius:50%;transform:rotate(56deg)}
+.cell-cytoskeleton:after{inset:25% 8%;transform:rotate(-62deg)}
+.cell-receptor{position:absolute;z-index:5;width:13px;height:30px;top:-19px;border-radius:7px 7px 4px 4px;background:linear-gradient(90deg,#b8f5e5,#4dc7b5 45%,#176e7b);border:1px solid rgba(203,255,241,.75);box-shadow:0 0 12px rgba(87,229,197,.48);transform-origin:bottom center}
+.cell-receptor:before{content:"";position:absolute;left:2px;top:-7px;width:7px;height:9px;border:1px solid rgba(207,255,242,.8);border-radius:5px 5px 3px 3px;background:linear-gradient(135deg,#c7fff0,#54cdb8)}
+.cell-receptor i{position:absolute;left:5px;bottom:-8px;width:2px;height:10px;background:rgba(175,255,230,.65)}
+.receptor-one{left:23%;transform:rotate(-26deg);animation:receptor-sway 6s ease-in-out infinite}
+.receptor-two{left:68%;top:-13px;transform:rotate(21deg) scale(.86);animation:receptor-sway 7s ease-in-out infinite reverse}
+.receptor-three{right:3%;top:43%;transform:rotate(82deg) scale(.78);animation:receptor-sway 8s ease-in-out infinite}
+.receptor-four{left:5%;top:58%;transform:rotate(-72deg) scale(.72);animation:receptor-sway 7.5s ease-in-out infinite reverse}
+.cell-nucleus{background:radial-gradient(circle at 31% 25%,#d4fff2 0,#75d9c7 19%,#267e89 54%,#103c57 100%);box-shadow:0 0 30px rgba(89,228,201,.42),inset 5px 5px 14px rgba(223,255,245,.22),inset -10px -10px 20px rgba(0,20,39,.58)}
+.cell-nucleus:after{content:"";position:absolute;inset:8%;border:1px dashed rgba(219,255,241,.24);border-radius:50%;transform:rotate(32deg)}
+.cell-mito{background:linear-gradient(135deg,rgba(255,204,146,.92),rgba(164,90,76,.88));box-shadow:inset 0 0 8px rgba(255,235,195,.25),0 0 17px rgba(255,174,111,.27)}
+.cell-mito i{border-top:2px solid rgba(255,232,191,.82);border-bottom:2px solid rgba(255,232,191,.62)}
+.cell-science-label{position:absolute;z-index:6;right:2%;top:7%;display:grid;gap:4px;padding:9px 12px;border:1px solid rgba(113,223,204,.2);border-radius:10px;background:rgba(5,25,37,.72);backdrop-filter:blur(10px);color:#9cf2dc;font-size:.58rem;letter-spacing:.11em;box-shadow:0 8px 30px rgba(0,0,0,.16)}
+.cell-science-label span{color:#8daeb5;font-size:.48rem;letter-spacing:.04em}
+.cell-visual .visual-caption{display:grid;gap:3px;text-align:center}
+.cell-visual .visual-caption b{color:#69ddc3}
+@keyframes receptor-sway{0%,100%{translate:0 0;filter:brightness(.94)}50%{translate:1px -3px;filter:brightness(1.28)}}
+@media(max-width:650px){.cell-visual{min-height:270px}.cell-science-label{right:0;top:0;padding:7px 9px;font-size:.5rem}.cell-science-label span{font-size:.42rem}}
+@media(prefers-reduced-motion:reduce){.cell-receptor{animation:none!important}}
