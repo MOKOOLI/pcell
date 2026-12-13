@@ -75,10 +75,14 @@ def _publication_date(rec):
 
     journal_info = rec.get("journalInfo") or {}
     month = journal_info.get("monthOfPublication")
+    try:
+        month_number = int(month or 0)
+    except (TypeError, ValueError):
+        month_number = 0
     year = str(rec.get("pubYear") or "")
     # Europe PMC can normalize a year-only date to YYYY-01-01. A zero/missing
     # publication month confirms that January 1 is only a precision placeholder.
-    if value == f"{year}-01-01" and not month:
+    if value == f"{year}-01-01" and month_number == 0:
         return None
     return value
 
