@@ -114,7 +114,7 @@ def _round_record(row):
         "source_name": publisher or "Cited funding source",
         "source_type": "industry_news",
         "company": company,
-        "published_at": None,
+        "published_at": announced,
         "tags": tags,
         "source_confidence": "aggregated_record_with_citation",
     }
