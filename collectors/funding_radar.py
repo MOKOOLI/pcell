@@ -193,6 +193,7 @@ def run():
             payload = _get("/rounds", {
                 "q": term, "dateFrom": date_from, "limit": 50,
                 "fields": "company,date,stage,stageRaw,amountUSD,amountNative,currency,sector,investors,leadInvestors,citation",
+                "profiles": "true",
             })
             records = [_round_record(row) for row in _rows(payload)]
             records = [row for row in records if row]
