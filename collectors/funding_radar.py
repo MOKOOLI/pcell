@@ -22,7 +22,7 @@ def _rows(payload):
         return payload
     if not isinstance(payload, dict):
         return []
-    for key in ("rounds", "events", "items", "results", "data"):
+    for key in ("rows", "rounds", "events", "items", "results", "data"):
         value = payload.get(key)
         if isinstance(value, list):
             return value
@@ -111,7 +111,7 @@ def _round_record(row):
         "title_en": title[:500],
         "summary_en": " · ".join(item for item in details if item)[:1500],
         "original_url": url,
-        "source_name": publisher or "Cited funding source",
+        "source_name": "FundingData" + (f" · {publisher}" if publisher else ""),
         "source_type": "industry_news",
         "company": company,
         "published_at": announced,
@@ -156,7 +156,7 @@ def _event_record(row, event_type):
             + "Aggregated discovery record; verify the filing or announcement at the cited source."
         )[:1500],
         "original_url": url,
-        "source_name": publisher or "Cited capital-event source",
+        "source_name": "FundingData" + (f" · {publisher}" if publisher else ""),
         "source_type": "industry_news",
         "company": company or None,
         "published_at": row.get("date") or row.get("filedDate") or row.get("filed_date"),
