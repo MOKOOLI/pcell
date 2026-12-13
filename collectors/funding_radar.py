@@ -1,0 +1,222 @@
+"""Cited funding, investor and capital-event discovery for PCELL.
+
+FundingData is an aggregation API, not a regulator or the original publisher.
+Every stored item links to the API row's cited source; rows without a source URL
+are skipped. The API key is optional at runtime and must be stored as a secret.
+"""
+from datetime import date, timedelta
+import os
+
+import requests
+
+from common import clean, save, source_evidence_tier, source_host_tag
+
+API_ROOT = "https://fundingdata.com/v1"
+USER_AGENT = "PCELL-Global-Intelligence/1.2 (cited funding discovery)"
+SEARCH_TERMS = ("cell therapy", "gene therapy", "CAR-T", "stem cell")
+CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
+
+
+def _rows(payload):
+    if isinstance(payload, list):
+        return payload
+    if not isinstance(payload, dict):
+        return []
+    for key in ("rounds", "events", "items", "results", "data"):
+        value = payload.get(key)
+        if isinstance(value, list):
+            return value
+        if isinstance(value, dict):
+            nested = _rows(value)
+            if nested:
+                return nested
+    return []
+
+
+def _citation(row):
+    citation = row.get("citation") or row.get("source") or {}
+    if isinstance(citation, str):
+        return citation, None
+    if not isinstance(citation, dict):
+        return None, None
+    return citation.get("url") or citation.get("source_url"), citation.get("publisher") or citation.get("title")
+
+
+def _relevant(value):
+    text = (value or "").casefold()
+    return any(term.casefold() in text for term in (
+        "cell therapy", "gene therapy", "car-t", "car t", "tcr-t",
+        "nk cell", "stem cell", "hematopoietic", "regenerative medicine",
+        "biotechnology", "biotech", "advanced therapy", "atmp",
+    ))
+
+
+def _amount(row):
+    amount = row.get("amountUSD", row.get("amount_usd"))
+    currency = row.get("currency") or "USD"
+    native = row.get("amountNative", row.get("amount_native"))
+    if amount is not None:
+        try:
+            return f"USD {float(amount):,.0f}"
+        except (TypeError, ValueError):
+            return f"USD {amount}"
+    if native is not None:
+        return f"{native} {currency} (USD amount not disclosed)"
+    return "amount not disclosed"
+
+
+def _round_record(row):
+    company = clean(str(row.get("company") or ""))
+    url, publisher = _citation(row)
+    if not company or not url or not url.startswith(("https://", "http://")):
+        return None
+    investors = row.get("investors") or []
+    lead_investors = row.get("leadInvestors") or row.get("lead_investors") or []
+    if isinstance(investors, str):
+        investors = [investors]
+    if isinstance(lead_investors, str):
+        lead_investors = [lead_investors]
+    investor_names = list(dict.fromkeys(
+        clean(str(name)) for name in (lead_investors + investors) if clean(str(name))
+    ))
+    context = " ".join([
+        company, str(row.get("sector") or ""), " ".join(investor_names),
+        str(row.get("description") or ""),
+    ])
+    if not _relevant(context):
+        return None
+    stage = row.get("stage") or row.get("stageRaw") or row.get("stage_raw") or "Funding round"
+    announced = row.get("date") or row.get("firstSeenAt") or row.get("first_seen_at")
+    amount = _amount(row)
+    title = f"{company} — {stage} financing ({amount})"
+    details = [
+        f"Announcement date: {announced}" if announced else None,
+        f"Stage: {stage}",
+        f"Amount: {amount}",
+        f"Sector: {row.get('sector')}" if row.get("sector") else None,
+        "Lead investors: " + ", ".join(map(str, lead_investors)) if lead_investors else None,
+        "Investors named by the cited source: " + ", ".join(map(str, investors)) if investors else None,
+        f"Original publisher: {publisher}" if publisher else None,
+        "FundingData record is an aggregated discovery record; verify deal terms in the cited source.",
+    ]
+    tags = [
+        "industry-radar", "investment-lead", "event-type:financing",
+        "event-class:funding_round", "discovery-source:fundingdata",
+        "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
+        source_host_tag(url),
+    ]
+    tags.extend("investor-mention:" + name[:120] for name in investor_names[:20])
+    tags.append("company-mention:" + company[:120])
+    return {
+        "title_en": title[:500],
+        "summary_en": " · ".join(item for item in details if item)[:1500],
+        "original_url": url,
+        "source_name": publisher or "Cited funding source",
+        "source_type": "industry_news",
+        "company": company,
+        "published_at": None,
+        "tags": tags,
+        "source_confidence": "aggregated_record_with_citation",
+    }
+
+
+def _event_record(row, event_type):
+    company = clean(str(row.get("company") or row.get("fund") or row.get("name") or ""))
+    url, publisher = _citation(row)
+    if not url or not url.startswith(("https://", "http://")):
+        return None
+    context = " ".join(str(row.get(key) or "") for key in (
+        "company", "fund", "name", "sector", "description", "summary", "event"
+    ))
+    if not _relevant(context):
+        return None
+    title = clean(str(row.get("title") or row.get("name") or ""))
+    if not title:
+        title = f"{company or 'Biotechnology sector'} — {event_type.replace('_', ' ')}"
+    investors = row.get("investors") or []
+    if isinstance(investors, str):
+        investors = [investors]
+    event_key = "merger_acquisition" if event_type == "acquisition" else "financing"
+    tags = [
+        "industry-radar", "investment-lead", "event-type:" + event_key,
+        "event-class:" + event_type, "discovery-source:fundingdata",
+        "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
+        source_host_tag(url),
+    ]
+    tags.extend(
+        "investor-mention:" + clean(str(name))[:120]
+        for name in investors[:20] if clean(str(name))
+    )
+    return {
+        "title_en": title[:500],
+        "summary_en": (
+            f"Capital event type: {event_type}. "
+            + (f"Entity: {company}. " if company else "")
+            + (f"Original publisher: {publisher}. " if publisher else "")
+            + "Aggregated discovery record; verify the filing or announcement at the cited source."
+        )[:1500],
+        "original_url": url,
+        "source_name": publisher or "Cited capital-event source",
+        "source_type": "industry_news",
+        "company": company or None,
+        "published_at": None,
+        "tags": tags,
+        "source_confidence": "aggregated_record_with_citation",
+    }
+
+
+def _get(path, params, session=requests):
+    key = os.getenv("FUNDINGDATA_API_KEY", "").strip()
+    if not key:
+        return None
+    response = session.get(
+        API_ROOT + path, params=params, timeout=25,
+        headers={"X-Api-Key": key, "User-Agent": USER_AGENT, "Accept": "application/json"},
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def run():
+    if not os.getenv("FUNDINGDATA_API_KEY", "").strip():
+        print("funding_radar: skipped; FUNDINGDATA_API_KEY is not configured")
+        return
+    date_from = (date.today() - timedelta(days=120)).isoformat()
+    inserted = seen = failures = 0
+    for term in SEARCH_TERMS:
+        try:
+            payload = _get("/rounds", {
+                "q": term, "dateFrom": date_from, "limit": 50,
+                "fields": "company,date,stage,stageRaw,amountUSD,amountNative,currency,sector,investors,leadInvestors,citation",
+            })
+            records = [_round_record(row) for row in _rows(payload)]
+            records = [row for row in records if row]
+            seen += len(records)
+            count = save(records)
+            inserted += count
+            print(f"funding_radar/rounds/{term}: {count} inserted from {len(records)} cited candidates")
+        except Exception as exc:
+            failures += 1
+            print(f"funding_radar/rounds/{term} failed: {type(exc).__name__}: {str(exc)[:250]}")
+    for event_type in CAPITAL_EVENT_TYPES:
+        try:
+            payload = _get("/events", {"type": event_type, "limit": 100})
+            records = [_event_record(row, event_type) for row in _rows(payload)]
+            records = [row for row in records if row]
+            seen += len(records)
+            count = save(records)
+            inserted += count
+            print(f"funding_radar/events/{event_type}: {count} inserted from {len(records)} cited candidates")
+        except Exception as exc:
+            failures += 1
+            print(f"funding_radar/events/{event_type} failed: {type(exc).__name__}: {str(exc)[:250]}")
+    print(
+        f"funding radar complete: {inserted} inserted / {seen} cited candidates; "
+        f"failed requests {failures}/{len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES)}"
+    )
+    if failures == len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES):
+        raise RuntimeError("all FundingData API requests failed")
+
+
+if __name__ == "__main__":
+    run()
