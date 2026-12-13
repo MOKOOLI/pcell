@@ -4,7 +4,6 @@ Only links hosted on the organizer's own domain are indexed. A calendar listing 
 primary-source evidence that an organizer lists an event, not proof that the event
 will proceed or that dates/registration details have not changed.
 """
-from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 
