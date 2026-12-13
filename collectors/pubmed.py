@@ -58,6 +58,46 @@ def article_source_type(article):
     return "preprint" if any("preprint" in value for value in publication_types) else "journal"
 
 
+
+def _iso_publication_date(year, month, day):
+    """Build an ISO date only when year, month, and day are all supplied."""
+    if not (year and str(year).isdigit() and month and day and str(day).isdigit()):
+        return None
+    month_text = str(month).strip().lower()
+    month_numbers = {
+        "jan": 1, "january": 1, "feb": 2, "february": 2,
+        "mar": 3, "march": 3, "apr": 4, "april": 4,
+        "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+        "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+        "oct": 10, "october": 10, "nov": 11, "november": 11,
+        "dec": 12, "december": 12,
+    }
+    month_number = int(month_text) if month_text.isdigit() else month_numbers.get(month_text)
+    if not month_number:
+        return None
+    try:
+        from datetime import date
+        return date(int(year), month_number, int(day)).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _publication_date(article):
+    """Prefer a full electronic date, then a full journal issue date."""
+    for node in article.findall(".//Article/ArticleDate"):
+        value = _iso_publication_date(
+            text(node.find("Year")), text(node.find("Month")), text(node.find("Day"))
+        )
+        if value:
+            return value
+    pubdate = article.find(".//PubDate")
+    if pubdate is None:
+        return None
+    return _iso_publication_date(
+        text(pubdate.find("Year")), text(pubdate.find("Month")), text(pubdate.find("Day"))
+    )
+
+
 def run():
     started = time.monotonic()
     query = '("cell therapy"[Title/Abstract] OR "CAR-T"[Title/Abstract] OR "CAR T"[Title/Abstract] OR "stem cell therapy"[Title/Abstract] OR "mesenchymal stem cell"[Title/Abstract] OR "natural killer cell"[Title/Abstract])'
@@ -114,9 +154,7 @@ def run():
             abstract = " ".join(text(n) for n in article.findall(".//Abstract/AbstractText") if text(n))
             if not pmid or not title:
                 continue
-            pubdate = article.find(".//PubDate")
-            year = text(pubdate.find("Year")) if pubdate is not None else ""
-            date_value = f"{year}-01-01" if year.isdigit() else None
+            date_value = _publication_date(article)
             journal = text(article.find(".//Journal/Title")) or "PubMed"
             items.append({
                 "title_en": title, "summary_en": abstract[:1500],
