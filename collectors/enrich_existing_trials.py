@@ -8,6 +8,7 @@ import argparse
 import os
 import re
 import time
+from urllib.parse import urlsplit
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import psycopg2.extras
