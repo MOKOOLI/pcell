@@ -27,16 +27,22 @@ jobs:
       - run: pip install -r collectors/requirements.txt
       - name: Validate isolated Preview database configuration
         env:
-          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_MIGRATION_DATABASE_URL }}
         run: |
-          if [ -z "${DATABASE_URL:-}" ]; then
+          if [ -z "${PCELL_PREVIEW_DATABASE_URL:-}" ]; then
             echo "::error::PCELL_PREVIEW_DATABASE_URL is missing. News collection is blocked to protect Production."
+            exit 2
+          fi
+          if [ -z "${PCELL_PREVIEW_MIGRATION_DATABASE_URL:-}" ]; then
+            echo "::error::PCELL_PREVIEW_MIGRATION_DATABASE_URL is missing. Schema migration is blocked."
             exit 2
           fi
       - name: Run complete API-first global intelligence pipeline
         working-directory: collectors
         env:
-          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_MIGRATION_DATABASE_URL }}
           USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
           EPO_OPS_CONSUMER_KEY: ${{ secrets.EPO_OPS_CONSUMER_KEY }}
           EPO_OPS_CONSUMER_SECRET: ${{ secrets.EPO_OPS_CONSUMER_SECRET }}
