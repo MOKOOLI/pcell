@@ -67,7 +67,7 @@ def run():
             error = (
                 "Automated queries prohibited by WIPO PATENTSCOPE terms; manual research only"
                 if s["mode"] == "manual_only"
-                else "Credentialed EPO OPS collector health is tracked separately"
+                else "Credentialed API; live health is checked by its collector when credentials are configured"
             )
             with conn() as db, db.cursor() as cur:
                 cur.execute("""
