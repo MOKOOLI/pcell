@@ -43,8 +43,16 @@ def run():
             # Google News query strings contain quoted phrases with spaces.
             # urllib/feedparser rejects literal spaces in URLs.
             d = feedparser.parse(url.replace(" ", "%20"))
+            status = getattr(d, "status", None)
+            if status is not None and int(status) >= 400:
+                raise ValueError(f"feed endpoint returned HTTP {status}")
+            headers = getattr(d, "headers", {}) or {}
+            content_type = str(headers.get("content-type", headers.get("Content-Type", ""))).lower()
+            if "text/html" in content_type and not getattr(d, "entries", []):
+                raise ValueError("feed endpoint returned HTML instead of RSS/Atom")
             if d.bozo and not d.entries:
-                raise ValueError("RSS/Atom parsing failed without usable entries")
+                detail = str(getattr(d, "bozo_exception", "invalid RSS/Atom response"))[:180]
+                raise ValueError(f"RSS/Atom parsing failed without usable entries: {detail}")
             seen = len(d.entries)
             items = []
             for e in d.entries[:40]:
@@ -64,20 +72,23 @@ def run():
                 items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
                     "source_name": name, "source_type": typ, "company": company, "tags": tags,
                     "published_at": datetime.fromtimestamp(time.mktime(pp)) if pp else None})
-            inserted = save(items)
-            total += inserted
-            record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
-            if d.bozo:
-                print(f"{name}: parser warning with {seen} usable entries")
-            print(f"{name}: {inserted} inserted from {seen} feed entries")
         except Exception as ex:
             failed.append(name)
             message = f"{type(ex).__name__}: {str(ex)[:250]}"
-            print(f"{name} failed: {message}")
+            print(f"{name} feed unavailable (continuing): {message}")
             try:
                 record_provider_run(name, "failed", time.monotonic() - started, seen, inserted, message)
             except Exception as telemetry_error:
                 print(f"{name} health telemetry failed: {type(telemetry_error).__name__}")
+            continue
+
+        # Database persistence errors remain fatal instead of being mislabeled as feed outages.
+        inserted = save(items)
+        total += inserted
+        record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
+        if d.bozo:
+            print(f"{name}: parser warning with {seen} usable entries")
+        print(f"{name}: {inserted} inserted from {seen} feed entries")
     print(f"rss total: {total}; failed feeds: {len(failed)}/{len(FEEDS)}")
     if failed:
-        raise RuntimeError("RSS feeds failed: " + ", ".join(failed))
+        print("RSS feed failures (recorded; remaining feeds completed): " + ", ".join(failed))

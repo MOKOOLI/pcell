@@ -28,6 +28,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       items: [
         ["atlas", fa ? "اطلس جهانی سلول‌درمانی" : "Global cell therapy atlas"],
         ["pipeline", fa ? "خط توسعه بالینی" : "Clinical pipeline"],
+        ["trial-intelligence", fa ? "هوش پیامدها و همکاران" : "Outcomes & collaborators"],
         ["alerts", fa ? "پایش تغییرات مطالعات" : "Trial change monitor"],
       ],
     },

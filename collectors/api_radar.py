@@ -4,6 +4,7 @@ Providers are queried independently so one outage cannot stop the remaining feed
 Records are discovery candidates only and are sent to the editorial review queue.
 """
 from datetime import date, datetime, timedelta
+import random
 import time
 import requests
 
@@ -55,12 +56,47 @@ def _record(title, abstract, url, source, published, external_id=None, source_ty
     }
 
 
+def _get_with_retry(session, url, *, max_attempts=3, **kwargs):
+    """Retry transient transport and HTTP failures without masking permanent errors."""
+    retryable_statuses = {429, 500, 502, 503, 504}
+    for attempt in range(max_attempts):
+        try:
+            response = session.get(url, **kwargs)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status is not None and status not in retryable_statuses:
+                raise
+            if attempt + 1 >= max_attempts:
+                raise
+            retry_after = None
+            response = getattr(exc, "response", None)
+            if response is not None:
+                retry_after = response.headers.get("Retry-After")
+            try:
+                delay = min(30.0, max(0.0, float(retry_after))) if retry_after else None
+            except (TypeError, ValueError):
+                delay = None
+            if delay is None:
+                delay = min(8.0, 2 ** attempt) + random.uniform(0.0, 0.25)
+            print(
+                f"API request transient failure ({type(exc).__name__}; "
+                f"status={status or 'connection'}); retry {attempt + 1}/{max_attempts - 1} "
+                f"in {delay:.2f}s"
+            )
+            time.sleep(delay)
+
+
 def fetch_europe_pmc(session=requests):
     since = (date.today() - timedelta(days=30)).isoformat()
     query = "(" + " OR ".join(TERMS) + f") AND FIRST_PDATE:[\"{since}\" TO \"3000-12-31\"]"
     url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
-    response = session.get(url, params={"query": query, "format": "json", "pageSize": 100, "sort": "FIRST_PDATE_D"}, headers=HEADERS, timeout=TIMEOUT)
-    response.raise_for_status()
+    response = _get_with_retry(
+        session, url,
+        params={"query": query, "format": "json", "pageSize": 100, "sort": "FIRST_PDATE_D"},
+        headers=HEADERS, timeout=TIMEOUT,
+    )
     payload = response.json()
     records = []
     for item in payload.get("resultList", {}).get("result", []):
@@ -201,26 +237,25 @@ def run():
         seen = inserted = 0
         try:
             items = fetcher()
-            seen = len(items)
-            inserted = save(items)
-            total += inserted
-            record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
-            print(f"api_radar/{name}: {inserted} inserted from {seen} candidates")
         except Exception as exc:
             failures.append(name)
             message = f"{type(exc).__name__}: {str(exc)[:250]}"
-            print(f"api_radar/{name} failed: {message}")
+            print(f"api_radar/{name} discovery failed (continuing): {message}")
             try:
                 record_provider_run(name, "failed", time.monotonic() - started, seen, inserted, message)
             except Exception as telemetry_error:
                 print(f"api_radar/{name} health telemetry failed: {type(telemetry_error).__name__}")
+            continue
+
+        # Keep persistence failures fatal; only an unavailable discovery provider is soft-failed.
+        seen = len(items)
+        inserted = save(items)
+        total += inserted
+        record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
+        print(f"api_radar/{name}: {inserted} inserted from {seen} candidates")
     print(f"API radar complete: {total} inserted; failed providers: {len(failures)}/{len(providers)}")
     if failures:
-        print("Provider failures: " + ", ".join(failures))
-        raise RuntimeError(
-            f"API radar partially failed: {len(failures)}/{len(providers)} providers failed: "
-            + ", ".join(failures)
-        )
+        print("Provider failures (recorded; remaining providers completed): " + ", ".join(failures))
 
 
 if __name__ == "__main__":
