@@ -62,6 +62,27 @@ def _request_page(query, cursor):
     raise last
 
 
+
+def _publication_date(rec):
+    """Return a precise first-publication date; never invent January 1 from a year."""
+    value = rec.get("firstPublicationDate")
+    if not isinstance(value, str) or len(value) != 10:
+        return None
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return None
+
+    journal_info = rec.get("journalInfo") or {}
+    month = journal_info.get("monthOfPublication")
+    year = str(rec.get("pubYear") or "")
+    # Europe PMC can normalize a year-only date to YYYY-01-01. A zero/missing
+    # publication month confirms that January 1 is only a precision placeholder.
+    if value == f"{year}-01-01" and not month:
+        return None
+    return value
+
+
 def _build_items(records):
     items = []
     for rec in records:
@@ -93,9 +114,7 @@ def _build_items(records):
             "title_en": title, "summary_en": summary[:1500],
             "original_url": url, "source_name": journal or "Europe PMC",
             "source_type": "preprint" if is_preprint else "journal",
-            "published_at": rec.get("firstPublicationDate") or (
-                f"{rec.get('pubYear')}-01-01" if rec.get("pubYear") else None
-            ),
+            "published_at": _publication_date(rec),
             "tags": ["europe-pmc", "research", "evidence-tier:research", "index-host:europepmc.org"],
         })
     return items
