@@ -26,7 +26,7 @@ USER_AGENT = "PCELL-Research-Index/2.0"
 def nct_from_record(external_id, original_url):
     candidate = external_id or ""
     if not candidate and isinstance(original_url, str):
-        match = re.search(r"/study/(NCT\\d{8})/?$", original_url)
+        match = re.search(r"/study/(NCT\d{8})/?$", original_url)
         candidate = match.group(1) if match else ""
     return normalize_nct_id(candidate)
 
