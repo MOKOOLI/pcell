@@ -1,0 +1,39 @@
+/* CAR-T hero — slow, organic motion. Transforms/opacity only. */
+.cx{position:relative;aspect-ratio:600/520;width:100%;max-width:580px;margin-inline:auto;overflow:hidden;display:block;isolation:isolate;border-radius:28px;border:1px solid rgba(111,199,191,.26);background:radial-gradient(ellipse at 50% 46%,#124554 0%,#0a2634 52%,#06131d 100%);box-shadow:0 34px 70px -34px rgba(6,38,48,.65),inset 0 0 80px rgba(0,0,0,.35)}
+.cx::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(3,10,16,.5) 100%);z-index:2}
+.cx-svg{width:100%;height:100%;display:block;overflow:visible}
+.cx-svg *{transform-box:fill-box}
+.cx-tcell{animation:cx-float 9s ease-in-out infinite}
+.cx-target{animation:cx-float 11s ease-in-out -3s infinite}
+.cx-breathe{transform-origin:center;animation:cx-breathe 7s ease-in-out infinite}
+.cx-breathe-b{animation-duration:9s;animation-delay:-2s}
+.cx-nucleus{transform-origin:center;animation:cx-nuc 12s ease-in-out infinite}
+.cx-mito{animation:cx-mito 10s ease-in-out infinite}
+.cx-car{animation:cx-sway 3.6s ease-in-out infinite}
+.cx-antigen{transform-origin:center;animation:cx-bind 3.6s ease-in-out infinite}
+.cx-synapse{transform-origin:center;animation:cx-synapse 3.6s ease-in-out infinite}
+.cx-drift{animation:cx-drift 22s ease-in-out infinite}
+.cx-helix{animation:cx-helix 8s ease-in-out infinite}
+.cx-spark{animation:cx-spark 6s ease-in-out infinite}
+.cx-granule{offset-path:path("M300 252 C335 246 358 252 378 258");offset-rotate:0deg;opacity:0;animation:cx-granule 5.1s ease-in-out infinite}
+@keyframes cx-float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes cx-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.014,.988)}}
+@keyframes cx-nuc{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(2px,-2px) rotate(3deg)}}
+@keyframes cx-mito{0%,100%{translate:0 0}50%{translate:3px -3px}}
+@keyframes cx-sway{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg)}}
+@keyframes cx-bind{0%,100%{scale:1;opacity:.85}50%{scale:1.25;opacity:1}}
+@keyframes cx-synapse{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.9;transform:scale(1.06)}}
+@keyframes cx-drift{0%,100%{translate:0 0;rotate:0deg}50%{translate:10px -14px;rotate:7deg}}
+@keyframes cx-helix{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes cx-spark{0%,100%{opacity:.35;translate:0 0}50%{opacity:.9;translate:4px -8px}}
+@keyframes cx-granule{0%{offset-distance:0%;opacity:0}15%{opacity:1}80%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.cx-label{position:absolute;z-index:3;padding:8px 12px;border:1px solid rgba(153,183,197,.22);border-radius:11px;background:rgba(10,24,34,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;gap:2px;line-height:1.35;pointer-events:none}
+.cx-label b{font-size:.74rem;color:#eaf2f5;font-weight:700}
+.cx-label span{font-size:.6rem;color:#8fa8b4;letter-spacing:.04em}
+.cx-label-t{left:4%;top:5%}
+.cx-label-g{right:4%;bottom:16%}
+.cx-label::before{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--teal,#58e0c2);box-shadow:0 0 10px var(--teal,#58e0c2);top:11px;inset-inline-start:-3px}
+.cx-label-g::before{background:#f0b6c8;box-shadow:0 0 10px #f0b6c8}
+.cx .visual-caption{position:absolute;bottom:12px;inset-inline:20px;z-index:3;display:flex;justify-content:space-between;color:#7f9aa8;font-size:.56rem;letter-spacing:.14em}.cx .visual-caption b{color:#58e0c2;font-size:.56rem}
+@media(max-width:650px){.cx{max-width:100%}.cx-label{padding:6px 9px}.cx-label span{display:none}.cx-label b{font-size:.66rem}}
+@media(prefers-reduced-motion:reduce){.cx *,.cx{animation:none!important}.cx-granule{opacity:0!important}}
