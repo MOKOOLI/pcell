@@ -178,6 +178,11 @@ def _get(path, params, session=requests):
 
 
 def run():
+    # The free API plan is metered by returned records. Run one bounded weekly
+    # sync (max 180 rows/request cycle) rather than consuming the quota daily.
+    if date.today().weekday() != 0:
+        print("funding_radar: skipped; bounded weekly sync runs on Mondays (UTC runner)")
+        return
     if not os.getenv("FUNDINGDATA_API_KEY", "").strip():
         print("funding_radar: skipped; FUNDINGDATA_API_KEY is not configured")
         return
