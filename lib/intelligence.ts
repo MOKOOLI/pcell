@@ -37,7 +37,7 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='clinical_trial')::int AS trials,
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type='patent')::int AS patents,
         COUNT(DISTINCT ni.id) FILTER (WHERE ni.tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
-        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news'))::int AS news,
+        COUNT(DISTINCT ni.id) FILTER (WHERE ni.source_type IN ('company','news','industry_news'))::int AS news,
         MAX(ni.published_at) AS latest_at,
         (ARRAY_AGG(ni.title_en ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC)
           FILTER (WHERE ni.id IS NOT NULL))[1] AS latest_title,
@@ -63,7 +63,7 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(*) FILTER (WHERE source_type='clinical_trial')::int AS trials,
         0::int AS patents,
         COUNT(*) FILTER (WHERE tags && ARRAY['regulatory','fda','licensed-product'])::int AS regulatory,
-        COUNT(*) FILTER (WHERE source_type IN ('company','news'))::int AS news,
+        COUNT(*) FILTER (WHERE source_type IN ('company','news','industry_news'))::int AS news,
         MAX(published_at) AS latest_at,
         (ARRAY_AGG(title_en ORDER BY published_at DESC NULLS LAST))[1] AS latest_title,
         COUNT(*) FILTER (WHERE NULLIF(BTRIM(source_name), '') IS NOT NULL)::int AS source_attributed_signals,
