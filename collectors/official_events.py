@@ -1,0 +1,209 @@
+"""Discover events directly from official cell/gene-therapy society calendars.
+
+Only links hosted on the organizer's own domain are indexed. A calendar listing is
+primary-source evidence that an organizer lists an event, not proof that the event
+will proceed or that dates/registration details have not changed.
+"""
+from html.parser import HTMLParser
+import html
+import re
+from datetime import datetime
+from urllib.parse import urljoin, urlparse
+
+import requests
+
+from common import clean, save, source_evidence_tier, source_host_tag
+
+USER_AGENT = "PCELL-Global-Intelligence/1.2 (official event calendar discovery)"
+EVENT_TERMS = (
+    "conference", "congress", "symposium", "meeting", "webinar",
+    "workshop", "summit", "annual meeting", "annual congress",
+)
+
+CALENDARS = [
+    {
+        "key": "asgct-events",
+        "name": "American Society of Gene & Cell Therapy (ASGCT)",
+        "url": "https://www.asgct.org/events",
+        "host": "asgct.org",
+    },
+    {
+        "key": "isct-events",
+        "name": "International Society for Cell & Gene Therapy (ISCT)",
+        "url": "https://www.isctglobal.org/education/upcoming-events1",
+        "host": "isctglobal.org",
+    },
+    {
+        "key": "esgct-events",
+        "name": "European Society of Gene and Cell Therapy (ESGCT)",
+        "url": "https://www.esgct.eu/",
+        "host": "esgct.eu",
+    },
+    {
+        "key": "isscr-events",
+        "name": "International Society for Stem Cell Research (ISSCR)",
+        "url": "https://www.isscr.org/events",
+        "host": "isscr.org",
+    },
+    {
+        "key": "ebmt-events",
+        "name": "European Society for Blood and Marrow Transplantation (EBMT)",
+        "url": "https://www.ebmt.org/events",
+        "host": "ebmt.org",
+    },
+    {
+        "key": "bio-events",
+        "name": "BIO International",
+        "url": "https://www.bio.org/events",
+        "host": "bio.org",
+    },
+]
+
+
+class CalendarLinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links = []
+        self._anchor = None
+        self._text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            href = dict(attrs).get("href")
+            if href:
+                self._anchor = href
+                self._text = []
+
+    def handle_data(self, data):
+        if self._anchor is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "a" and self._anchor is not None:
+            title = clean(" ".join(self._text))
+            if title:
+                self.links.append((self._anchor, title))
+            self._anchor = None
+            self._text = []
+
+
+def _is_official_link(url, host):
+    try:
+        parsed = urlparse(url)
+        hostname = (parsed.hostname or "").lower().removeprefix("www.")
+        return (
+            parsed.scheme in ("http", "https")
+            and (hostname == host or hostname.endswith("." + host))
+            and not parsed.username and not parsed.password
+        )
+    except ValueError:
+        return False
+
+
+def parse_calendar_html(html, calendar):
+    parser = CalendarLinkParser()
+    parser.feed(html or "")
+    records = []
+    seen = set()
+    for href, title in parser.links:
+        url = urljoin(calendar["url"], href)
+        if not _is_official_link(url, calendar["host"]):
+            continue
+        if url.rstrip("/") == calendar["url"].rstrip("/"):
+            continue
+        if not any(term in title.casefold() for term in EVENT_TERMS):
+            continue
+        if url in seen:
+            continue
+        seen.add(url)
+        # Capture nearby card text so dates and venues shown beside a title are
+        # retained without treating the page's crawl time as the event date.
+        position = (html or "").find(href)
+        snippet = (html or "")[max(0, position - 350):position + 900] if position >= 0 else ""
+        context = clean(html.unescape(snippet))
+        context = context.replace(title, " ").strip()
+        date_match = re.search(
+            r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+            r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|"
+            r"Dec(?:ember)?)\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?"
+            r"(?:,\s*(20\d{2}))?\b",
+            context,
+            re.I,
+        )
+        tags = [
+            "industry-radar",
+            "event-type:conference",
+            "event-class:conference",
+            "event:official-event-calendar",
+            "discovery-source:official-calendar",
+            "calendar-owner:" + calendar["key"],
+            "evidence-tier:" + source_evidence_tier(url, "industry_news", calendar["name"]),
+            source_host_tag(url),
+        ]
+        if date_match and date_match.group(4):
+            try:
+                date_text = f"{date_match.group(1)} {date_match.group(2)} {date_match.group(4)}"
+                try:
+                    event_date = datetime.strptime(date_text, "%b %d %Y").date()
+                except ValueError:
+                    event_date = datetime.strptime(date_text, "%B %d %Y").date()
+                tags.append("event-date:" + event_date.isoformat())
+            except ValueError:
+                pass
+        detail_text = ("Calendar details as displayed: " + context[:420] + ". ") if context else ""
+        records.append({
+            "title_en": title[:500],
+            "summary_en": (
+                "Listed on the official event calendar of "
+                + calendar["name"]
+                + ". " + detail_text
+                + "Follow the organizer's event page for current dates, venue, "
+                  "registration and abstract deadlines."
+            ),
+            "original_url": url,
+            "source_name": calendar["name"],
+            "source_type": "industry_news",
+            "published_at": None,
+            "tags": tags,
+            "source_confidence": "official_calendar_listing",
+        })
+    return records
+
+
+def collect_calendar(calendar, session=requests):
+    response = session.get(
+        calendar["url"], timeout=25,
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+    )
+    response.raise_for_status()
+    return parse_calendar_html(response.text, calendar)
+
+
+def run():
+    seen = inserted = failures = 0
+    for calendar in CALENDARS:
+        try:
+            records = collect_calendar(calendar)
+            count = save(records)
+            seen += len(records)
+            inserted += count
+            print(
+                f"official_events/{calendar['key']}: "
+                f"{count} inserted from {len(records)} official listings"
+            )
+        except Exception as exc:
+            failures += 1
+            print(
+                f"official_events/{calendar['key']} failed: "
+                f"{type(exc).__name__}: {str(exc)[:250]}"
+            )
+    print(
+        f"official event radar complete: {inserted} inserted / {seen} candidates; "
+        f"failed calendars {failures}/{len(CALENDARS)}"
+    )
+    if failures == len(CALENDARS):
+        raise RuntimeError("all official event calendar sources failed")
+
+
+if __name__ == "__main__":
+    run()
