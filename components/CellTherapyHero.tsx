@@ -14,9 +14,9 @@ function blob(cx: number, cy: number, R: number, harm: [number, number, number][
     const a = (i / N) * Math.PI * 2;
     let k = 1;
     for (const [amp, freq, ph] of harm) k += amp * Math.sin(freq * a + ph);
-    pts.push(\`\${r(cx + Math.cos(a) * R * k)},\${r(cy + Math.sin(a) * R * k)}\`);
+    pts.push(`${r(cx + Math.cos(a) * R * k)},${r(cy + Math.sin(a) * R * k)}`);
   }
-  return \`M\${pts.join("L")}Z\`;
+  return `M${pts.join("L")}Z`;
 }
 
 const T = { x: 212, y: 262, R: 112 };
@@ -50,8 +50,8 @@ const receptors = dys.map((dy, i) => {
     y,
     xT: r(xT),
     xG: r(xG),
-    stalk: \`M\${r(xT)},\${r(y)}Q\${r((xT + tip) / 2)},\${r(y + bend)} \${r(tip)},\${r(y)}\`,
-    head: \`M\${r(tip - 9)},\${r(y - 6.5)}L\${r(tip)},\${r(y)}L\${r(tip - 9)},\${r(y + 6.5)}\`,
+    stalk: `M${r(xT)},${r(y)}Q${r((xT + tip) / 2)},${r(y + bend)} ${r(tip)},${r(y)}`,
+    head: `M${r(tip - 9)},${r(y - 6.5)}L${r(tip)},${r(y)}L${r(tip - 9)},${r(y + 6.5)}`,
     delay: -i * 0.55,
   };
 });
@@ -76,11 +76,11 @@ const helix = (() => {
     const t = (x - 40) / 26;
     const y1 = 474 + Math.sin(t) * 10;
     const y2 = 474 - Math.sin(t) * 10;
-    a.push(\`\${x},\${r(y1)}\`);
-    b.push(\`\${x},\${r(y2)}\`);
-    if ((x - 40) % 20 === 0) rungs.push(\`M\${x},\${r(y1)}L\${x},\${r(y2)}\`);
+    a.push(`${x},${r(y1)}`);
+    b.push(`${x},${r(y2)}`);
+    if ((x - 40) % 20 === 0) rungs.push(`M${x},${r(y1)}L${x},${r(y2)}`);
   }
-  return { a: \`M\${a.join("L")}\`, b: \`M\${b.join("L")}\`, rungs: rungs.join("") };
+  return { a: `M${a.join("L")}`, b: `M${b.join("L")}`, rungs: rungs.join("") };
 })();
 
 export default function CellTherapyHero({ fa }: { fa: boolean }) {
@@ -156,8 +156,8 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
 
         {/* Background red cells */}
         {rbc.map(([x, y, rx, ry, rot, op, blur, dur], i) => (
-          <g key={i} className="cx-drift" style={{ animationDuration: \`\${dur}s\`, animationDelay: \`\${-i * 3}s\` }}>
-            <g filter={\`url(#cx-\${blur})\`} opacity={op} transform={\`translate(\${x} \${y}) rotate(\${rot})\`}>
+          <g key={i} className="cx-drift" style={{ animationDuration: `${dur}s`, animationDelay: `${-i * 3}s` }}>
+            <g filter={`url(#cx-${blur})`} opacity={op} transform={`translate(${x} ${y}) rotate(${rot})`}>
               <ellipse rx={rx} ry={ry} fill="url(#cx-rbc)" />
               <ellipse rx={rx * 0.42} ry={ry * 0.4} fill="#4a1a2e" opacity=".5" />
             </g>
@@ -181,8 +181,8 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
               <ellipse cx={G.x + 10} cy={G.y + 4} rx="40" ry="37" fill="#fff" filter="url(#cx-chrom)" opacity=".5" />
               <circle cx={G.x + 2} cy={G.y - 2} r="7" fill="#d79ac0" opacity=".85" />
               <circle cx={G.x + 22} cy={G.y + 14} r="4" fill="#d79ac0" opacity=".6" />
-              <ellipse cx={G.x - 38} cy={G.y + 40} rx="13" ry="6" transform={\`rotate(24 \${G.x - 38} \${G.y + 40})\`} fill="#e0a56b" opacity=".6" />
-              <ellipse cx={G.x + 44} cy={G.y - 44} rx="12" ry="5.5" transform={\`rotate(-30 \${G.x + 44} \${G.y - 44})\`} fill="#e0a56b" opacity=".55" />
+              <ellipse cx={G.x - 38} cy={G.y + 40} rx="13" ry="6" transform={`rotate(24 ${G.x - 38} ${G.y + 40})`} fill="#e0a56b" opacity=".6" />
+              <ellipse cx={G.x + 44} cy={G.y - 44} rx="12" ry="5.5" transform={`rotate(-30 ${G.x + 44} ${G.y - 44})`} fill="#e0a56b" opacity=".55" />
               <path d={gOutline} fill="none" stroke="#2a0f2c" strokeOpacity=".5" strokeWidth="22" />
             </g>
             <path d={gOutline} fill="none" stroke="#f4c3d0" strokeOpacity=".7" strokeWidth="1.6" filter="url(#cx-rough)" />
@@ -190,7 +190,7 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
           </g>
           {receptors.map((q, i) => (
             <g key={i}>
-              <circle cx={q.xG + 3} cy={q.y} r="4.2" fill="#f0b6c8" stroke="#fff" strokeOpacity=".7" strokeWidth=".8" className="cx-antigen" style={{ animationDelay: \`\${q.delay}s\` }} />
+              <circle cx={q.xG + 3} cy={q.y} r="4.2" fill="#f0b6c8" stroke="#fff" strokeOpacity=".7" strokeWidth=".8" className="cx-antigen" style={{ animationDelay: `${q.delay}s` }} />
             </g>
           ))}
         </g>
@@ -210,13 +210,13 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
                 <ellipse cx={T.x - 8} cy={T.y - 4} rx="64" ry="59" fill="url(#cx-tnuc)" />
                 <ellipse cx={T.x - 8} cy={T.y - 4} rx="64" ry="59" fill="#fff" filter="url(#cx-chrom)" opacity=".55" />
                 <ellipse cx={T.x - 8} cy={T.y - 4} rx="64" ry="59" fill="none" stroke="#a9c8f5" strokeOpacity=".55" strokeWidth="1.4" />
-                <path d={\`M\${T.x - 46},\${T.y - 38} q16,-14 38,-14\`} stroke="#fff" strokeOpacity=".28" strokeWidth="5" strokeLinecap="round" fill="none" />
+                <path d={`M${T.x - 46},${T.y - 38} q16,-14 38,-14`} stroke="#fff" strokeOpacity=".28" strokeWidth="5" strokeLinecap="round" fill="none" />
                 <circle cx={T.x - 18} cy={T.y + 2} r="8" fill="#0f1c47" opacity=".6" />
               </g>
               <g className="cx-mito" fill="#e7a56d" stroke="#ffdcb3" strokeOpacity=".7" strokeWidth=".9">
-                <ellipse cx={T.x - 66} cy={T.y + 70} rx="17" ry="7" transform={\`rotate(-28 \${T.x - 66} \${T.y + 70})\`} />
-                <ellipse cx={T.x + 52} cy={T.y + 62} rx="15" ry="6.5" transform={\`rotate(24 \${T.x + 52} \${T.y + 62})\`} />
-                <ellipse cx={T.x + 66} cy={T.y - 62} rx="13" ry="5.5" transform={\`rotate(-34 \${T.x + 66} \${T.y - 62})\`} />
+                <ellipse cx={T.x - 66} cy={T.y + 70} rx="17" ry="7" transform={`rotate(-28 ${T.x - 66} ${T.y + 70})`} />
+                <ellipse cx={T.x + 52} cy={T.y + 62} rx="15" ry="6.5" transform={`rotate(24 ${T.x + 52} ${T.y + 62})`} />
+                <ellipse cx={T.x + 66} cy={T.y - 62} rx="13" ry="5.5" transform={`rotate(-34 ${T.x + 66} ${T.y - 62})`} />
               </g>
               <g fill="#d6fff2" opacity=".7">
                 {[[-84, -28], [-76, 28], [-30, 84], [24, -88], [70, 20], [4, 92], [-58, -70]].map(([dx, dy], i) => (
@@ -226,7 +226,7 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
               <path d={tOutline} fill="none" stroke="#052a3a" strokeOpacity=".5" strokeWidth="24" />
             </g>
             <path d={tOutline} fill="none" stroke="#b6fbec" strokeOpacity=".85" strokeWidth="1.8" filter="url(#cx-rough)" />
-            <path d={\`M\${T.x - 78},\${T.y - 70} A100,100 0 0 1 \${T.x + 8},\${T.y - 104}\`} stroke="#fff" strokeOpacity=".4" strokeWidth="5" strokeLinecap="round" fill="none" />
+            <path d={`M${T.x - 78},${T.y - 70} A100,100 0 0 1 ${T.x + 8},${T.y - 104}`} stroke="#fff" strokeOpacity=".4" strokeWidth="5" strokeLinecap="round" fill="none" />
           </g>
         </g>
 
@@ -234,7 +234,7 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
 
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
           {receptors.map((q, i) => (
-            <g key={i} className="cx-car" style={{ animationDelay: \`\${q.delay}s\`, transformOrigin: \`\${q.xT}px \${q.y}px\` }}>
+            <g key={i} className="cx-car" style={{ animationDelay: `${q.delay}s`, transformOrigin: `${q.xT}px ${q.y}px` }}>
               <path d={q.stalk} stroke="#bffff0" strokeOpacity=".9" strokeWidth="2.4" />
               <path d={q.head} stroke="#58e0c2" strokeWidth="2.6" />
               <circle cx={q.xT} cy={q.y} r="2.6" fill="#e9fffa" stroke="none" />
@@ -243,7 +243,7 @@ export default function CellTherapyHero({ fa }: { fa: boolean }) {
         </g>
 
         {[0, 1, 2].map((i) => (
-          <circle key={i} r="3.2" fill="#e7fff8" className="cx-granule" style={{ animationDelay: \`\${-i * 1.7}s\` }} />
+          <circle key={i} r="3.2" fill="#e7fff8" className="cx-granule" style={{ animationDelay: `${-i * 1.7}s` }} />
         ))}
 
         <g className="cx-spark" fill="#9ff0dc">
