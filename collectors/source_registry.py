@@ -29,6 +29,13 @@ SOURCES = [
     {"key":"irct","name":"Iranian Registry of Clinical Trials","country":"Iran","language":"fa/en","kind":"trial-registry","url":"https://irct.behdasht.gov.ir/","mode":"http"},
     {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE (manual search only)","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"manual_only"},
     {"key":"epo-ops","name":"EPO Open Patent Services (credentialed API)","country":"Europe / Global","language":"en","kind":"patents","url":"https://ops.epo.org/3.2/rest-services/published-data/search/biblio","mode":"credentialed_api"},
+    {"key":"asgct-events","name":"ASGCT Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.asgct.org/events","mode":"http"},
+    {"key":"isct-events","name":"ISCT Official Events Calendar","country":"Global","language":"en","kind":"official-events","url":"https://www.isctglobal.org/education/upcoming-events1","mode":"http"},
+    {"key":"esgct-events","name":"ESGCT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.esgct.eu/","mode":"http"},
+    {"key":"isscr-events","name":"ISSCR Official Events Calendar","country":"Global","language":"en","kind":"official-events","url":"https://www.isscr.org/events","mode":"http"},
+    {"key":"ebmt-events","name":"EBMT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.ebmt.org/events","mode":"http"},
+    {"key":"bio-events","name":"BIO Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.bio.org/events","mode":"http"},
+    {"key":"fundingdata-api","name":"FundingData API (cited rounds and capital events)","country":"Global","language":"en","kind":"funding-investors-api","url":"https://fundingdata.com/v1/rounds","mode":"credentialed_api"},
 ]
 
 def run():
@@ -60,7 +67,7 @@ def run():
             error = (
                 "Automated queries prohibited by WIPO PATENTSCOPE terms; manual research only"
                 if s["mode"] == "manual_only"
-                else "Credentialed EPO OPS collector health is tracked separately"
+                else "Credentialed API; live health is checked by its collector when credentials are configured"
             )
             with conn() as db, db.cursor() as cur:
                 cur.execute("""
