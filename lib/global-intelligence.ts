@@ -171,12 +171,14 @@ export type OpportunitySignal = {
 export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
  const categories = [
   ["Financing & investment", "financing"],
+  ["Investors named in rounds", "investors"],
   ["Partnership & licensing", "partnership"],
   ["Mergers & acquisitions", "merger_acquisition"],
   ["Regulatory developments", "regulatory"],
   ["Clinical milestones", "clinical_milestone"],
   ["Manufacturing & scale-up", "manufacturing"],
   ["Patent activity", "patent"],
+  ["Conferences & events", "conference"],
  ] as const;
  const empty = categories.map(([category]) => ({
   category, records: 0, last30Days: 0, latestRecord: null, available: false,
@@ -186,6 +188,8 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
    WITH categories(category, event_key) AS (
     VALUES
      ('Financing & investment','financing'),
+     ('Investors named in rounds','investors'),
+     ('Conferences & events','conference'),
      ('Partnership & licensing','partnership'),
      ('Mergers & acquisitions','merger_acquisition'),
      ('Regulatory developments','regulatory'),
@@ -212,6 +216,11 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
       WHEN 'patent' THEN 'patent'
     END
     WHERE n.status='published'
+    UNION
+    SELECT n.id, n.published_at, 'Investors named in rounds' AS category
+    FROM news_items n
+    CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+    WHERE n.status='published' AND tag LIKE 'investor-mention:%'
    )
    SELECT c.category, COUNT(DISTINCT t.id)::int AS records,
     COUNT(DISTINCT t.id) FILTER (
@@ -239,9 +248,10 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
 
 
 export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
- const allowed = new Set(["financing","partnership","merger_acquisition","regulatory","clinical_milestone","manufacturing","patent"]);
+ const allowed = new Set(["financing","investors","conference","partnership","merger_acquisition","regulatory","clinical_milestone","manufacturing","patent"]);
  if (!allowed.has(eventKey)) return [];
  const explicitEventTag = ({
+  conference: "event:official-event-calendar",
   regulatory: "event:regulatory-decision",
   clinical_milestone: "event:clinical-readout",
   manufacturing: "event:manufacturing",
@@ -253,7 +263,11 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
    FROM news_items n
    WHERE n.status='published'
     AND (
-     ('event-type:' || ${eventKey}) = ANY(COALESCE(n.tags, ARRAY[]::text[]))
+     (${eventKey}='investors' AND EXISTS (
+       SELECT 1 FROM unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+       WHERE tag LIKE 'investor-mention:%'
+     ))
+     OR ('event-type:' || ${eventKey}) = ANY(COALESCE(n.tags, ARRAY[]::text[]))
      OR (${explicitEventTag} IS NOT NULL AND ${explicitEventTag} = ANY(COALESCE(n.tags, ARRAY[]::text[])))
     )
    ORDER BY n.published_at DESC NULLS LAST
