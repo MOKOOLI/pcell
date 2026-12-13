@@ -191,7 +191,7 @@ def run():
     for term in SEARCH_TERMS:
         try:
             payload = _get("/rounds", {
-                "q": term, "dateFrom": date_from, "limit": 50,
+                "q": term, "dateFrom": date_from, "limit": 20,
                 "fields": "company,date,stage,stageRaw,amountUSD,amountNative,currency,sector,investors,leadInvestors,citation",
                 "profiles": "true",
             })
