@@ -206,7 +206,7 @@ def run():
             print(f"funding_radar/rounds/{term} failed: {type(exc).__name__}: {str(exc)[:250]}")
     for event_type in CAPITAL_EVENT_TYPES:
         try:
-            payload = _get("/events", {"type": event_type, "limit": 100})
+            payload = _get("/events", {"type": event_type, "limit": 20})
             records = [_event_record(row, event_type) for row in _rows(payload)]
             records = [row for row in records if row]
             seen += len(records)
