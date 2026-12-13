@@ -5,6 +5,9 @@ primary-source evidence that an organizer lists an event, not proof that the eve
 will proceed or that dates/registration details have not changed.
 """
 from html.parser import HTMLParser
+import html
+import re
+from datetime import datetime
 from urllib.parse import urljoin, urlparse
 
 import requests
@@ -113,6 +116,20 @@ def parse_calendar_html(html, calendar):
         if url in seen:
             continue
         seen.add(url)
+        # Capture nearby card text so dates and venues shown beside a title are
+        # retained without treating the page's crawl time as the event date.
+        position = (html or "").find(href)
+        snippet = (html or "")[max(0, position - 350):position + 900] if position >= 0 else ""
+        context = clean(html.unescape(snippet))
+        context = context.replace(title, " ").strip()
+        date_match = re.search(
+            r"\\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+            r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|"
+            r"Dec(?:ember)?)\\s+(\\d{1,2})(?:\\s*[-–]\\s*(\\d{1,2}))?"
+            r"(?:,\\s*(20\\d{2}))?\\b",
+            context,
+            re.I,
+        )
         tags = [
             "industry-radar",
             "event-type:conference",
@@ -123,12 +140,23 @@ def parse_calendar_html(html, calendar):
             "evidence-tier:" + source_evidence_tier(url, "industry_news", calendar["name"]),
             source_host_tag(url),
         ]
+        if date_match and date_match.group(4):
+            try:
+                event_date = datetime.strptime(
+                    f"{date_match.group(1)} {date_match.group(2)} {date_match.group(4)}",
+                    "%b %d %Y",
+                ).date()
+                tags.append("event-date:" + event_date.isoformat())
+            except ValueError:
+                pass
+        detail_text = ("Calendar details as displayed: " + context[:420] + ". ") if context else ""
         records.append({
             "title_en": title[:500],
             "summary_en": (
                 "Listed on the official event calendar of "
                 + calendar["name"]
-                + ". Follow the organizer's event page for current dates, venue, "
+                + ". " + detail_text
+                + "Follow the organizer's event page for current dates, venue, "
                   "registration and abstract deadlines."
             ),
             "original_url": url,
