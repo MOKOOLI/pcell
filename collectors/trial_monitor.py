@@ -24,6 +24,11 @@ def needs_baseline_upgrade(previous):
     return not isinstance(previous, dict) or any(field not in previous for field in FIELDS)
 
 
+def changed_fields(previous, current):
+    """Return tracked fields whose values actually changed."""
+    return [field for field in FIELDS if previous.get(field) != current.get(field)]
+
+
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
@@ -91,13 +96,24 @@ def run():
                 baselined += 1
                 continue
             if old[0] != fp:
-                kinds = [field for field in FIELDS if previous.get(field) != payload.get(field)]
+                kinds = changed_fields(previous, payload)
+                # Keep the legacy event stream intact for existing consumers.
                 cur.execute("""
                   INSERT INTO trial_change_events
                     (nct_id,title,source_url,change_type,previous_data,current_data)
                   VALUES (%s,%s,%s,%s,%s::jsonb,%s::jsonb)
                 """, (nct, title, url, ", ".join(kinds) or "record_updated",
                       canonical(previous), canonical(payload)))
+                # The Trial Intelligence UI reads the normalized, field-level
+                # event table. Write one row per changed field so it can show
+                # exact old/new values without parsing the legacy JSON blobs.
+                for field in kinds:
+                    cur.execute("""
+                      INSERT INTO trial_field_change_events
+                        (external_id,original_url,company,source_name,field_name,old_value,new_value)
+                      VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb)
+                    """, (nct, url, sponsor, "ClinicalTrials.gov", field,
+                          canonical(previous.get(field)), canonical(payload.get(field))))
                 cur.execute("""
                   UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
                     phase=%s,sponsor=%s,source_url=%s,snapshot_data=%s::jsonb,
