@@ -91,7 +91,7 @@ function matchesLiteratureQuery(work: LiteratureWork, query: string): boolean {
   const hyphenatedTerms = query.match(/[A-Za-z0-9]+-[A-Za-z0-9]+/g) ?? [];
   for (const term of hyphenatedTerms) {
     if (term.toLowerCase() === "car-t") {
-      if (!/\\bcar[\\s-]?t\\b/i.test(haystack) && !/chimeric antigen receptor/i.test(haystack)) return false;
+      if (!/\bcar[\s-]?t\b/i.test(haystack) && !/chimeric antigen receptor/i.test(haystack)) return false;
     } else if (!normalizedHaystack.includes(normalizedText(term))) {
       return false;
     }
