@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: PCELL Intelligence API
+  version: 1.0.0
+  description: |
+    Versioned public contract for PCELL intelligence endpoints.
+    Clinical-trial records are sourced from published registry-derived data.
+    Source facts, discovery leads, and analytical interpretations must remain distinct.
+servers:
+  - url: https://pcell-app.vercel.app
+    description: Production web application (confirm deployment domain before public SDK release)
+tags:
+  - name: Clinical Trials
+    description: Published clinical-trial intelligence and observed field changes
+paths:
+  /api/trials:
+    get:
+      operationId: searchClinicalTrials
+      tags: [Clinical Trials]
+      summary: Search published clinical-trial intelligence
+      description: |
+        Returns published PCELL clinical-trial records. Provide q for text search
+        or nctId for a single ClinicalTrials.gov identifier. If both are supplied,
+        nctId takes precedence in the current implementation.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive search over title, company, and NCT identifier; limited to 120 characters.
+          schema:
+            type: string
+            maxLength: 120
+        - name: nctId
+          in: query
+          required: false
+          description: ClinicalTrials.gov identifier.
+          schema:
+            type: string
+            pattern: '^NCT[0-9]{8}$'
+            example: NCT01234567
+      responses:
+        '200':
+          description: Query completed. An empty trials array means no matching published record.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: Response cache policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrialSearchResponse'
+        '400':
+          description: Invalid NCT identifier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Invalid NCT identifier.
+        '503':
+          description: Trial intelligence data source is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrialSearchResponse'
+              example:
+                available: false
+                trials: []
+                changes: []
+components:
+  schemas:
+    TrialSearchResponse:
+      type: object
+      required: [available, trials, changes]
+      properties:
+        available:
+          type: boolean
+          description: Whether the backing data source was available for this request.
+        trials:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrialRecord'
+        changes:
+          type: array
+          description: Field-level observed changes; populated for an nctId lookup.
+          items:
+            $ref: '#/components/schemas/TrialChange'
+    TrialRecord:
+      type: object
+      required:
+        - id
+        - external_id
+        - title_en
+        - summary_en
+        - original_url
+        - company
+        - trial_phase
+        - trial_status
+        - study_type
+        - enrollment_count
+        - enrollment_type
+        - start_date_raw
+        - completion_date_raw
+        - primary_completion_date_raw
+        - primary_outcomes
+        - secondary_outcomes
+        - collaborators
+        - published_at
+      properties:
+        id: { type: integer }
+        external_id: { type: string, example: NCT01234567 }
+        title_en: { type: string }
+        summary_en: { type: [string, 'null'] }
+        original_url: { type: string, format: uri }
+        company: { type: [string, 'null'] }
+        trial_phase: { type: [string, 'null'] }
+        trial_status: { type: [string, 'null'] }
+        study_type: { type: [string, 'null'] }
+        enrollment_count: { type: [integer, 'null'] }
+        enrollment_type: { type: [string, 'null'] }
+        start_date_raw: { type: [string, 'null'] }
+        completion_date_raw: { type: [string, 'null'] }
+        primary_completion_date_raw: { type: [string, 'null'] }
+        primary_outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/TrialOutcome' }
+        secondary_outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/TrialOutcome' }
+        collaborators:
+          type: array
+          items: { $ref: '#/components/schemas/TrialCollaborator' }
+        published_at: { type: [string, 'null'] }
+    TrialOutcome:
+      type: object
+      required: [measure]
+      properties:
+        measure: { type: string }
+        type: { type: string }
+        description: { type: string }
+        timeFrame: { type: string }
+        population: { type: string }
+    TrialCollaborator:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        class: { type: string }
+    TrialChange:
+      type: object
+      required: [field_name, old_value, new_value, detected_at]
+      properties:
+        field_name: { type: string }
+        old_value: {}
+        new_value: {}
+        detected_at: { type: string }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
