@@ -37,6 +37,12 @@ SOURCES = [
     {"key":"bio-events","name":"BIO Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.bio.org/events","mode":"http"},
     {"key":"fundingdata-api","name":"FundingData API (cited rounds and capital events)","country":"Global","language":"en","kind":"funding-investors-api","url":"https://fundingdata.com/v1/rounds","mode":"credentialed_api"},
     {"key":"grants-gov-api","name":"Grants.gov Applicant REST API (search2 + fetchOpportunity)","country":"United States","language":"en","kind":"public-grant-opportunities","url":"https://api.grants.gov/v1/api/search2","mode":"post_json"},
+    {"key":"nih-reporter-api","name":"NIH RePORTER Projects API v2","country":"United States / Global","language":"en","kind":"awarded-research-funding","url":"https://api.reporter.nih.gov/v2/projects/search","mode":"post_json_nih"},
+    {"key":"europepmc-grist","name":"Europe PMC GRIST Grants API","country":"Europe / Global","language":"en","kind":"awarded-research-funding","url":"https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=cell%20therapy&format=json","mode":"http"},
+    {"key":"ncbi-gene-api","name":"NCBI Gene E-utilities","country":"United States / Global","language":"en","kind":"gene-knowledgebase","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gene&term=CD19%5BGene%20Name%5D%20AND%20Homo%20sapiens%5BOrganism%5D&retmode=json&retmax=1","mode":"http"},
+    {"key":"uniprot-rest","name":"UniProtKB REST API","country":"Global","language":"en","kind":"protein-knowledgebase","url":"https://rest.uniprot.org/uniprotkb/search?query=gene_exact%3ACD19%20AND%20organism_id%3A9606%20AND%20reviewed%3Atrue&format=json&size=1","mode":"http"},
+    {"key":"reactome-content-service","name":"Reactome Content Service","country":"Global","language":"en","kind":"pathway-knowledgebase","url":"https://reactome.org/ContentService/data/mapping/UniProt/P15391/pathways?species=9606","mode":"http"},
+    {"key":"open-targets-platform","name":"Open Targets Platform GraphQL API","country":"Global","language":"en","kind":"target-disease-knowledgebase","url":"https://api.platform.opentargets.org/api/v4/graphql","mode":"post_json_opentargets"},
 ]
 
 def run():
@@ -87,6 +93,30 @@ def run():
                     s["url"], json={"rows": 1, "keyword": "cell therapy", "oppStatuses": "posted"},
                     timeout=18, headers=headers,
                 )
+            elif s["mode"] == "post_json_nih":
+                response = requests.post(
+                    s["url"],
+                    json={
+                        "criteria": {
+                            "advanced_text_search": {
+                                "operator": "and",
+                                "search_field": "all",
+                                "search_text": "cell therapy",
+                            },
+                            "fiscal_years": [],
+                            "include_active_projects": True,
+                        },
+                        "offset": 0,
+                        "limit": 1,
+                    },
+                    timeout=18, headers=headers,
+                )
+            elif s["mode"] == "post_json_opentargets":
+                response = requests.post(
+                    s["url"],
+                    json={"query": '{ search(queryString: "CD19") { hits { id } } }'},
+                    timeout=18, headers={**headers, "Content-Type": "application/json"},
+                )
             else:
                 response = requests.get(s["url"], timeout=18, headers=headers)
             status = response.status_code
@@ -102,6 +132,16 @@ def run():
                 if not isinstance(payload, dict) or payload.get("errorcode", 0) not in (0, "0", None):
                     raise ValueError("Grants.gov returned an unsuccessful API response")
                 entries = len((payload.get("data") or {}).get("oppHits") or [])
+                state = "reachable" if entries else "reachable_empty"
+            elif s["mode"] == "post_json_nih":
+                payload = response.json()
+                entries = len(payload.get("results") or [])
+                state = "reachable" if entries else "reachable_empty"
+            elif s["mode"] == "post_json_opentargets":
+                payload = response.json()
+                if payload.get("errors"):
+                    raise ValueError("Open Targets GraphQL returned errors")
+                entries = len(((payload.get("data") or {}).get("search") or {}).get("hits") or [])
                 state = "reachable" if entries else "reachable_empty"
             else:
                 state = "reachable"
