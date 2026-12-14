@@ -17,6 +17,7 @@ Bilingual intelligence platform for cell-therapy research, clinical trials, regu
 - bioRxiv, medRxiv and selected news feeds: preprints and industry developments.
 - Global News Radar: discovery feeds for regulators (FDA, EMA, MHRA, PMDA, TGA), universities, research centres, scientific societies and developers.
 - Investment radar: discovery-only queries for funding, financing, M&A and strategic partnerships.
+- Grants.gov Applicant REST API: public search and detail endpoints for cell/gene-therapy-relevant US funding opportunities; records link back to the official notice and are stored as discovery records, not eligibility determinations.
 
 ## Clinical-trial monitoring
 - The collector stores structured metadata including NCT ID, overall status, study type, phase, enrollment, raw and normalized date precision, conditions, interventions, countries, results availability, structured primary/secondary outcomes and registry-reported collaborators. Lead sponsor and collaborators remain distinct.
