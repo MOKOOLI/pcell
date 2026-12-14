@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import { langs, Lang } from "@/lib/i18n";
 import { getProteinStructures } from "@/lib/rcsb-structures";
 
@@ -22,7 +23,7 @@ export default async function Structures({ params }: { params: Promise<{ lang: s
   try { data = await getProteinStructures(geneSymbol); } catch { notFound(); }
   if (!data) notFound();
 
-  const card: React.CSSProperties = {
+  const card: CSSProperties = {
     background: "#102536", border: "1px solid #244253", borderRadius: 14,
     padding: 18, marginTop: 14,
   };
