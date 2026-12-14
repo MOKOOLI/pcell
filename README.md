@@ -2,6 +2,10 @@
 
 Bilingual intelligence platform for cell-therapy research, clinical trials, regulatory milestones, patents, company developments and investment discovery leads.
 
+## API coverage
+
+See [API_CATALOG.md](API_CATALOG.md) for the live routes, provider coverage, credential requirements, collection safety boundaries and next integrations. The catalog separates live request-time APIs from indexed collector data and sources that are only catalogued.
+
 ## Six product pillars
 1. **Global intelligence radar** — regulator, institution, society, manufacturing and industry discovery feeds. RSS results are leads, not verified disclosures.
 2. **Clinical trial intelligence** — ClinicalTrials.gov API v2 structured metadata, repeatable snapshots and field-level observed change events.
