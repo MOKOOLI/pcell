@@ -18,6 +18,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       icon: "✳",
       items: [
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
+        ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
         ["genes/CD19", fa ? "هوش ژن (نمونه CD19)" : "Gene intelligence (CD19 demo)"],
         ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
       ],
@@ -44,6 +45,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["products", fa ? "محصولات" : "Products"],
         ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
         ["grants", fa ? "رادار فرصت‌های گرنت" : "Grant opportunities"],
+        ["funding", fa ? "رادار جهانی تأمین مالی" : "Global funding intelligence"],
       ],
     },
     {

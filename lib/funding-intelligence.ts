@@ -1,0 +1,222 @@
+import { getGrantOpportunities } from "@/lib/grants";
+
+type NihProject = {
+  ApplId?: number;
+  ProjectNum?: string;
+  ProjectTitle?: string;
+  AbstractText?: string;
+  Organization?: { OrgName?: string; City?: string; State?: string; Country?: string };
+  AwardAmount?: number;
+  FiscalYear?: number;
+  ProjectStartDate?: string;
+  ProjectEndDate?: string;
+  PrincipalInvestigators?: { FullName?: string }[];
+  ProjectDetailUrl?: string;
+};
+
+type NihResponse = { results?: NihProject[]; meta?: { total?: number } };
+type GristValue = { value?: string; Currency?: string; Language?: string; Type?: string };
+type GristGrant = {
+  Id?: string;
+  Title?: string;
+  Abstract?: GristValue | GristValue[];
+  Funder?: { Name?: string };
+  Amount?: { value?: number; Currency?: string };
+  StartDate?: string;
+  EndDate?: string;
+  Type?: string;
+  Stream?: string;
+};
+type GristRecord = {
+  Grant?: GristGrant;
+  Institution?: { Name?: string; RORID?: string };
+  Person?: { GivenName?: string; FamilyName?: string };
+};
+type GristResponse = {
+  HitCount?: string;
+  RecordList?: { Record?: GristRecord[] | GristRecord };
+};
+
+export type FundingItem = {
+  id: string;
+  title: string;
+  summary: string | null;
+  source: string;
+  sourceUrl: string;
+  recordType: "open_opportunity" | "awarded_grant";
+  funder: string | null;
+  institution: string | null;
+  investigator: string | null;
+  amount: number | null;
+  currency: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  fiscalYear: number | null;
+  status: string | null;
+};
+
+const HEADERS = {
+  Accept: "application/json",
+  "User-Agent": "PCELL-Global-Cell-Therapy-Intelligence/1.0 (public research discovery)",
+};
+
+function clean(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return normalized || null;
+}
+
+function gristAbstract(value: GristGrant["Abstract"]): string | null {
+  if (Array.isArray(value)) {
+    return clean(value.find((item) => item.Language === "en" || !item.Language)?.value)
+      ?? clean(value[0]?.value);
+  }
+  return clean(value?.value);
+}
+
+async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; total: number }> {
+  const response = await fetch("https://api.reporter.nih.gov/v2/projects/search", {
+    method: "POST",
+    headers: { ...HEADERS, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      criteria: {
+        advanced_text_search: {
+          operator: "or",
+          search_field: "all",
+          search_text: query,
+        },
+        fiscal_years: [],
+        include_active_projects: true,
+      },
+      offset: 0,
+      limit: 25,
+      sort_field: "project_start_date",
+      sort_order: "desc",
+    }),
+    signal: AbortSignal.timeout(18000),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`NIH RePORTER HTTP ${response.status}`);
+  const payload = await response.json() as NihResponse;
+  const items = (payload.results ?? []).map((project): FundingItem => {
+    const id = String(project.ApplId ?? project.ProjectNum ?? "nih-record");
+    const detailUrl = project.ProjectDetailUrl
+      || (project.ApplId ? `https://reporter.nih.gov/project-details/${project.ApplId}` : "https://reporter.nih.gov/");
+    return {
+      id: `nih:${id}`,
+      title: clean(project.ProjectTitle) ?? "Untitled NIH-funded project",
+      summary: clean(project.AbstractText),
+      source: "NIH RePORTER",
+      sourceUrl: detailUrl,
+      recordType: "awarded_grant",
+      funder: "US National Institutes of Health",
+      institution: clean(project.Organization?.OrgName),
+      investigator: clean(project.PrincipalInvestigators?.map((person) => person.FullName).filter(Boolean).join(", ")),
+      amount: typeof project.AwardAmount === "number" ? project.AwardAmount : null,
+      currency: typeof project.AwardAmount === "number" ? "USD" : null,
+      startDate: clean(project.ProjectStartDate),
+      endDate: clean(project.ProjectEndDate),
+      fiscalYear: typeof project.FiscalYear === "number" ? project.FiscalYear : null,
+      status: "Awarded / project record",
+    };
+  });
+  return { items, total: payload.meta?.total ?? items.length };
+}
+
+async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem[]; total: number }> {
+  const endpoint = new URL(
+    `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(query)}`,
+  );
+  endpoint.searchParams.set("resultType", "core");
+  endpoint.searchParams.set("format", "json");
+  endpoint.searchParams.set("page", "1");
+  const response = await fetch(endpoint, {
+    headers: HEADERS,
+    signal: AbortSignal.timeout(18000),
+    next: { revalidate: 3600 },
+  });
+  if (!response.ok) throw new Error(`Europe PMC GRIST HTTP ${response.status}`);
+  const payload = await response.json() as GristResponse;
+  const raw = payload.RecordList?.Record;
+  const records = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const items = records.flatMap((record): FundingItem[] => {
+    const grant = record.Grant;
+    if (!grant?.Id || !grant.Title) return [];
+    const amount = typeof grant.Amount?.value === "number" ? grant.Amount.value : null;
+    const sourceUrl = `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(`gid:${grant.Id}`)}&resultType=core&format=json`;
+    const investigator = [record.Person?.GivenName, record.Person?.FamilyName].filter(Boolean).join(" ") || null;
+    return [{
+      id: `epmc:${grant.Id}`,
+      title: clean(grant.Title) ?? "Untitled awarded grant",
+      summary: gristAbstract(grant.Abstract),
+      source: "Europe PMC GRIST",
+      sourceUrl,
+      recordType: "awarded_grant",
+      funder: clean(grant.Funder?.Name),
+      institution: clean(record.Institution?.Name),
+      investigator: clean(investigator),
+      amount,
+      currency: clean(grant.Amount?.Currency),
+      startDate: clean(grant.StartDate),
+      endDate: clean(grant.EndDate),
+      fiscalYear: null,
+      status: "Awarded / grant record",
+    }];
+  });
+  return { items, total: Number(payload.HitCount ?? items.length) || items.length };
+}
+
+export async function getFundingIntelligence(query = "cell therapy", status = "all") {
+  const q = query.trim().slice(0, 120) || "cell therapy";
+  const grantsPromise = getGrantOpportunities(q, status, 30);
+  const nihPromise = fetchNihAwards(q);
+  const epmcPromise = fetchEuropePmcAwards(q);
+  const [grantsResult, nihResult, epmcResult] = await Promise.allSettled([
+    grantsPromise, nihPromise, epmcPromise,
+  ]);
+
+  const openOpportunities: FundingItem[] =
+    grantsResult.status === "fulfilled" && grantsResult.value.available
+      ? grantsResult.value.grants.map((grant) => ({
+          id: `grantsgov:${grant.external_id || grant.id}`,
+          title: grant.title_en,
+          summary: grant.summary_en,
+          source: "Grants.gov",
+          sourceUrl: grant.original_url,
+          recordType: "open_opportunity",
+          funder: grant.source_name || "US federal agency",
+          institution: null,
+          investigator: null,
+          amount: null,
+          currency: null,
+          startDate: null,
+          endDate: null,
+          fiscalYear: null,
+          status: (grant.tags ?? []).find((tag) => tag.startsWith("opportunity-status:"))?.split(":")[1] ?? null,
+        }))
+      : [];
+
+  const nih = nihResult.status === "fulfilled" ? nihResult.value : { items: [], total: 0 };
+  const epmc = epmcResult.status === "fulfilled" ? epmcResult.value : { items: [], total: 0 };
+
+  return {
+    query: q,
+    available: grantsResult.status === "fulfilled" && grantsResult.value.available
+      || nihResult.status === "fulfilled"
+      || epmcResult.status === "fulfilled",
+    openOpportunities,
+    awardedGrants: [...nih.items, ...epmc.items],
+    providers: {
+      grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
+        ? { status: "available", returned: openOpportunities.length }
+        : { status: "unavailable", returned: 0 },
+      nihReporter: nihResult.status === "fulfilled"
+        ? { status: "available", returned: nih.items.length, total: nih.total }
+        : { status: "error", returned: 0, message: nihResult.reason instanceof Error ? nihResult.reason.message : "Request failed" },
+      europePmcGrist: epmcResult.status === "fulfilled"
+        ? { status: "available", returned: epmc.items.length, total: epmc.total }
+        : { status: "error", returned: 0, message: epmcResult.reason instanceof Error ? epmcResult.reason.message : "Request failed" },
+    },
+    retrievedAt: new Date().toISOString(),
+  };
+}

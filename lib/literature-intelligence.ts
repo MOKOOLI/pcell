@@ -1,0 +1,231 @@
+type EuropePmcWork = {
+  id?: string;
+  title?: string;
+  authorString?: string;
+  journalTitle?: string;
+  firstPublicationDate?: string;
+  doi?: string;
+  pmid?: string;
+  pmcid?: string;
+  abstractText?: string;
+  citedByCount?: number;
+  isOpenAccess?: string;
+  pubTypeList?: { pubType?: string[] | string };
+};
+type EuropePmcResponse = { hitCount?: number; resultList?: { result?: EuropePmcWork[] } };
+type OpenAlexWork = {
+  id?: string;
+  doi?: string | null;
+  title?: string;
+  publication_year?: number | null;
+  cited_by_count?: number;
+  type?: string;
+  authorships?: { author?: { display_name?: string } }[];
+  primary_location?: { source?: { display_name?: string } | null; landing_page_url?: string | null } | null;
+  open_access?: { is_oa?: boolean; oa_url?: string | null };
+};
+type OpenAlexResponse = { meta?: { count?: number }; results?: OpenAlexWork[] };
+type CrossrefWork = {
+  DOI?: string;
+  title?: string[];
+  author?: { given?: string; family?: string }[];
+  published?: { "date-parts"?: number[][] };
+  "container-title"?: string[];
+  URL?: string;
+  type?: string;
+  abstract?: string;
+  "is-referenced-by-count"?: number;
+};
+type CrossrefResponse = { message?: { "total-results"?: number; items?: CrossrefWork[] } };
+
+export type LiteratureWork = {
+  id: string;
+  title: string;
+  doi: string | null;
+  url: string;
+  source: string;
+  journal: string | null;
+  authors: string[];
+  publicationDate: string | null;
+  publicationYear: number | null;
+  abstract: string | null;
+  citations: number | null;
+  openAccess: boolean | null;
+  evidenceType: string;
+};
+
+const HEADERS = {
+  Accept: "application/json",
+  "User-Agent": "PCELL-Global-Cell-Therapy-Intelligence/1.0 (literature discovery)",
+};
+
+function clean(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return text || null;
+}
+function yearFromDate(value: string | null): number | null {
+  if (!value) return null;
+  const match = value.match(/^(\d{4})/);
+  return match ? Number(match[1]) : null;
+}
+function dateParts(value?: number[][]): string | null {
+  const parts = value?.[0];
+  if (!parts?.[0]) return null;
+  const [year, month, day] = parts;
+  return [year, month, day].filter(Boolean).map((part, index) => String(part).padStart(index ? 2 : 4, "0")).join("-");
+}
+
+async function fetchEuropePmc(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
+  const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
+  url.searchParams.set("query", query);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("resultType", "core");
+  url.searchParams.set("pageSize", String(limit));
+  url.searchParams.set("sort", "FIRST_PDATE_D");
+  const response = await fetch(url, {
+    headers: HEADERS,
+    signal: AbortSignal.timeout(18000),
+    next: { revalidate: 1800 },
+  });
+  if (!response.ok) throw new Error(`Europe PMC HTTP ${response.status}`);
+  const payload = await response.json() as EuropePmcResponse;
+  const works = (payload.resultList?.result ?? []).flatMap((item): LiteratureWork[] => {
+    const title = clean(item.title);
+    if (!title) return [];
+    const doi = clean(item.doi);
+    const url = doi ? `https://doi.org/${doi}`
+      : item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/`
+      : item.pmcid ? `https://europepmc.org/articles/${item.pmcid}`
+      : `https://europepmc.org/article/MED/${item.id ?? ""}`;
+    const pubType = item.pubTypeList?.pubType;
+    const types = Array.isArray(pubType) ? pubType : pubType ? [pubType] : [];
+    return [{
+      id: `epmc:${item.pmid || item.pmcid || item.id || doi || title}`,
+      title, doi, url, source: "Europe PMC",
+      journal: clean(item.journalTitle),
+      authors: (item.authorString || "").split(",").map((author) => author.trim()).filter(Boolean).slice(0, 8),
+      publicationDate: clean(item.firstPublicationDate),
+      publicationYear: yearFromDate(item.firstPublicationDate || null),
+      abstract: clean(item.abstractText),
+      citations: typeof item.citedByCount === "number" ? item.citedByCount : null,
+      openAccess: item.isOpenAccess === "Y",
+      evidenceType: types.some((type) => type.toLowerCase().includes("preprint")) ? "preprint" : "indexed publication",
+    }];
+  });
+  return { works, total: payload.hitCount ?? works.length };
+}
+
+async function fetchOpenAlex(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
+  const url = new URL("https://api.openalex.org/works");
+  url.searchParams.set("search", query);
+  url.searchParams.set("per-page", String(limit));
+  url.searchParams.set("sort", "publication_date:desc");
+  url.searchParams.set("select", "id,doi,title,publication_year,cited_by_count,type,authorships,primary_location,open_access");
+  const response = await fetch(url, {
+    headers: HEADERS,
+    signal: AbortSignal.timeout(18000),
+    next: { revalidate: 1800 },
+  });
+  if (!response.ok) throw new Error(`OpenAlex HTTP ${response.status}`);
+  const payload = await response.json() as OpenAlexResponse;
+  const works = (payload.results ?? []).flatMap((item): LiteratureWork[] => {
+    const title = clean(item.title);
+    if (!title) return [];
+    const doi = clean(item.doi)?.replace(/^https?:\/\/doi.org\//i, "") ?? null;
+    const url = doi ? `https://doi.org/${doi}` : item.id || "https://openalex.org";
+    return [{
+      id: `openalex:${item.id?.split("/").pop() || doi || title}`,
+      title, doi, url, source: "OpenAlex",
+      journal: clean(item.primary_location?.source?.display_name),
+      authors: (item.authorships ?? []).map((author) => clean(author.author?.display_name)).filter((name): name is string => Boolean(name)).slice(0, 8),
+      publicationDate: item.publication_year ? String(item.publication_year) : null,
+      publicationYear: item.publication_year ?? null,
+      abstract: null,
+      citations: typeof item.cited_by_count === "number" ? item.cited_by_count : null,
+      openAccess: item.open_access?.is_oa ?? null,
+      evidenceType: clean(item.type) ?? "indexed work",
+    }];
+  });
+  return { works, total: payload.meta?.count ?? works.length };
+}
+
+async function fetchCrossref(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
+  const url = new URL("https://api.crossref.org/works");
+  url.searchParams.set("query", query);
+  url.searchParams.set("rows", String(limit));
+  url.searchParams.set("select", "DOI,title,author,published,container-title,URL,type,is-referenced-by-count,abstract");
+  const response = await fetch(url, {
+    headers: HEADERS,
+    signal: AbortSignal.timeout(18000),
+    next: { revalidate: 3600 },
+  });
+  if (!response.ok) throw new Error(`Crossref HTTP ${response.status}`);
+  const payload = await response.json() as CrossrefResponse;
+  const works = (payload.message?.items ?? []).flatMap((item): LiteratureWork[] => {
+    const title = clean(item.title?.[0]);
+    if (!title || !item.DOI) return [];
+    const publicationDate = dateParts(item.published?.["date-parts"]);
+    return [{
+      id: `crossref:${item.DOI}`,
+      title, doi: item.DOI, url: item.URL || `https://doi.org/${item.DOI}`,
+      source: "Crossref",
+      journal: clean(item["container-title"]?.[0]),
+      authors: (item.author ?? []).map((author) => [author.given, author.family].filter(Boolean).join(" ")).filter(Boolean).slice(0, 8),
+      publicationDate, publicationYear: yearFromDate(publicationDate),
+      abstract: clean(item.abstract),
+      citations: typeof item["is-referenced-by-count"] === "number" ? item["is-referenced-by-count"] : null,
+      openAccess: null,
+      evidenceType: clean(item.type) ?? "registered work",
+    }];
+  });
+  return { works, total: payload.message?.["total-results"] ?? works.length };
+}
+
+export async function searchLiterature(query: string, requestedLimit = 15) {
+  const q = query.trim().slice(0, 160) || "cell therapy";
+  const limit = Math.min(25, Math.max(1, requestedLimit));
+  const [epmcResult, openAlexResult, crossrefResult] = await Promise.allSettled([
+    fetchEuropePmc(q, limit),
+    fetchOpenAlex(q, limit),
+    fetchCrossref(q, limit),
+  ]);
+  const sources = {
+    europePmc: epmcResult.status === "fulfilled" ? { status: "available", total: epmcResult.value.total } : { status: "error" },
+    openAlex: openAlexResult.status === "fulfilled" ? { status: "available", total: openAlexResult.value.total } : { status: "error" },
+    crossref: crossrefResult.status === "fulfilled" ? { status: "available", total: crossrefResult.value.total } : { status: "error" },
+  };
+  const all = [
+    ...(epmcResult.status === "fulfilled" ? epmcResult.value.works : []),
+    ...(openAlexResult.status === "fulfilled" ? openAlexResult.value.works : []),
+    ...(crossrefResult.status === "fulfilled" ? crossrefResult.value.works : []),
+  ];
+  const byDoi = new Map<string, LiteratureWork>();
+  const withoutDoi: LiteratureWork[] = [];
+  for (const work of all) {
+    const key = work.doi?.toLowerCase();
+    if (!key) { withoutDoi.push(work); continue; }
+    const previous = byDoi.get(key);
+    if (!previous) { byDoi.set(key, work); continue; }
+    byDoi.set(key, {
+      ...previous,
+      source: [...new Set([previous.source, work.source])].join(" + "),
+      abstract: previous.abstract || work.abstract,
+      journal: previous.journal || work.journal,
+      citations: Math.max(previous.citations ?? 0, work.citations ?? 0) || null,
+      openAccess: previous.openAccess ?? work.openAccess,
+      authors: previous.authors.length ? previous.authors : work.authors,
+    });
+  }
+  const works = [...byDoi.values(), ...withoutDoi]
+    .sort((a, b) => (b.publicationYear ?? 0) - (a.publicationYear ?? 0))
+    .slice(0, limit * 2);
+  return {
+    query: q,
+    count: works.length,
+    works,
+    sources,
+    available: epmcResult.status === "fulfilled" || openAlexResult.status === "fulfilled" || crossrefResult.status === "fulfilled",
+    retrievedAt: new Date().toISOString(),
+  };
+}
