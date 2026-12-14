@@ -1,4 +1,4 @@
-"""Catalog and health checks for the first curated global cell-therapy source set.
+""""Catalog and health checks for the first curated global cell-therapy source set.
 
 A catalogued homepage is not represented as a live feed. Only endpoints that
 return parseable RSS/Atom entries are marked connected.
@@ -32,7 +32,7 @@ SOURCES = [
     {"key":"asgct-events","name":"ASGCT Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.asgct.org/events","mode":"http"},
     {"key":"isct-events","name":"ISCT Official Events Calendar","country":"Global","language":"en","kind":"official-events","url":"https://www.isctglobal.org/education/upcoming-events1","mode":"http"},
     {"key":"esgct-events","name":"ESGCT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.esgct.eu/","mode":"http"},
-    {"key":"isscr-events","name":"ISSCR Official Events Calendar","country":"Global","language":"en","kind":"official-events","url":"https://www.isscr.org/events","mode":"http"},
+    {"key":"isscr-events","name":"ISSCR Official Events Calendar","country":"Global","language":"en","kind":"official-events","url":"https://www.isscr.org/upcoming-events","mode":"http"},
     {"key":"ebmt-events","name":"EBMT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.ebmt.org/events","mode":"http"},
     {"key":"bio-events","name":"BIO Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.bio.org/events","mode":"http"},
     {"key":"fundingdata-api","name":"FundingData API (cited rounds and capital events)","country":"Global","language":"en","kind":"funding-investors-api","url":"https://fundingdata.com/v1/rounds","mode":"credentialed_api"},
@@ -116,7 +116,7 @@ def run():
                 response = requests.post(
                     s["url"],
                     json={"query": '{ search(queryString: "CD19") { hits { id } } }'},
-                    timeout=18, headers={**headers, "Content-Type": "application/json"},
+                    timeout=18, headers={**headers, "Content-Type":"application/json"},
                 )
             else:
                 response = requests.get(s["url"], timeout=18, headers=headers)

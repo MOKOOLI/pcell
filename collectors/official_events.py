@@ -5,7 +5,7 @@ primary-source evidence that an organizer lists an event, not proof that the eve
 will proceed or that dates/registration details have not changed.
 """
 from html.parser import HTMLParser
-import html
+from html import unescape as html_unescape
 import re
 from datetime import datetime
 from urllib.parse import urljoin, urlparse
@@ -121,7 +121,7 @@ def parse_calendar_html(html_content, calendar):
         # retained without treating the page's crawl time as the event date.
         position = (html_content or "").find(href)
         snippet = (html_content or "")[max(0, position - 350):position + 900] if position >= 0 else ""
-        context = clean(html.unescape(snippet))
+        context = clean(html_unescape(snippet))
         context = context.replace(title, " ").strip()
         date_match = re.search(
             r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
