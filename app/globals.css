@@ -1173,3 +1173,24 @@ body:has(.intel-wrap){
   .intel-stats strong{font-size:1.35rem}
   .intel-header{flex-direction:column}
 }
+
+
+/* Light navigation controls for the clinical workspace */
+.home-shell .desktop-nav-v2{gap:4px}
+.home-shell .nav-trigger-v2{
+  color:#526a7b;border-color:transparent;border-radius:10px;
+  font-size:.76rem;font-weight:750;padding:9px 10px;
+}
+.home-shell .nav-trigger-v2>i{background:var(--nav-soft);color:var(--nav-accent)}
+.home-shell .nav-group-v2.is-open .nav-trigger-v2,
+.home-shell .nav-group-v2:hover .nav-trigger-v2,
+.home-shell .nav-group-v2:focus-within .nav-trigger-v2{
+  color:#173b4c;background:var(--nav-soft);border-color:var(--nav-border);
+}
+.home-shell .nav-trigger-v2>b{color:#718796}
+.home-shell .nav-menu-v2{background:linear-gradient(150deg,#fff,#f7fbfc);border-color:#dce8ec;box-shadow:0 22px 55px rgba(25,57,73,.17)}
+.home-shell .nav-menu-cap{border-bottom-color:#e6eef1}
+.home-shell .nav-menu-cap small{color:#80929e}
+.home-shell .nav-menu-cap b{color:#1b3447}
+.home-shell .nav-menu-v2>a{color:#526a7b}
+.home-shell .nav-menu-v2>a:hover{color:#173b4c}
