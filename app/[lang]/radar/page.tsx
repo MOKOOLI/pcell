@@ -19,8 +19,7 @@ async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null }> {
   if (!process.env.DATABASE_URL) return { items: [], lastRun: null };
   try {
     const sql = neon(process.env.DATABASE_URL);
-    const [items, runs] = await Promise.all([
-      sql`
+    const itemsQuery = sql`
         SELECT id,title_en,summary_en,original_url,source_name,source_type,published_at,company,tags
         FROM news_items
         WHERE status='published'
@@ -28,9 +27,11 @@ async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null }> {
             OR source_type IN ('news','industry_news','regulatory','clinical_trial'))
         ORDER BY published_at DESC NULLS LAST
         LIMIT 160
-      ` as Promise<Signal[]>,
-      sql`SELECT module,status,finished_at FROM collector_runs ORDER BY finished_at DESC LIMIT 1` as Promise<Run[]>,
-    ]);
+      `;
+    const runsQuery = sql`SELECT module,status,finished_at FROM collector_runs ORDER BY finished_at DESC LIMIT 1`;
+    const [itemsResult, runsResult] = await Promise.all([itemsQuery, runsQuery]);
+    const items = itemsResult as unknown as Signal[];
+    const runs = runsResult as unknown as Run[];
     return { items, lastRun: runs[0] ?? null };
   } catch {
     return { items: [], lastRun: null };
