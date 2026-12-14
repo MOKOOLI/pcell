@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./cell-hero.css";
 import "./pcell-navigation.css";
 import { Vazirmatn } from "next/font/google";
 

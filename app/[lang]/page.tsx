@@ -4,6 +4,7 @@ import { getItems } from "@/lib/db";
 import { langs, t, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 import IntelligencePulse from "@/components/IntelligencePulse";
+import CellTherapyHero from "@/components/CellTherapyHero";
 
 export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
@@ -43,24 +44,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
     <p>{fa?"از شواهد علمی و کارآزمایی‌های بالینی تا خط توسعه شرکت‌ها و محصولات؛ تصویری یکپارچه از اکوسیستم جهانی سلول‌درمانی برای پژوهشگران، مدیران و تصمیم‌گیران.":"Connect scientific evidence, clinical trials, company pipelines and emerging products in one intelligence workspace built for researchers, executives and strategic decision-makers."}</p>
     <div className="hero-actions"><Link className="primary-cta" href={`/${l}/intelligence`}>{fa?"کاوش در داده‌ها":"Explore intelligence"} <span>↗</span></Link><Link className="secondary-cta" href={`/${l}/pipeline`}>{fa?"مشاهده خط توسعه":"View clinical pipeline"}</Link></div>
    </div>
-   <div className="hero-visual cell-visual" role="img" aria-label={fa?"نمای سه‌بعدی پویای یک سلول T مهندسی‌شده با گیرنده‌های سطحی":"Animated 3D engineered T cell with membrane receptors"}>
-    <div className="cell-aura"/>
-    <div className="cell-orbit cell-orbit-one"/><div className="cell-orbit cell-orbit-two"/>
-    <div className="cell-body">
-     <div className="cell-membrane"/>
-     <div className="cell-surface-glow"/><div className="cell-cytoskeleton"/>
-     <div className="cell-receptor receptor-one"><i/></div><div className="cell-receptor receptor-two"><i/></div><div className="cell-receptor receptor-three"><i/></div><div className="cell-receptor receptor-four"><i/></div>
-     <div className="cell-cytoplasm"/>
-     <div className="cell-nucleus"><span/><i/></div>
-     <div className="cell-organelle organelle-one"/><div className="cell-organelle organelle-two"/><div className="cell-organelle organelle-three"/>
-     <div className="cell-mito mito-one"><i/></div><div className="cell-mito mito-two"><i/></div>
-     <div className="cell-vesicle vesicle-one"/><div className="cell-vesicle vesicle-two"/><div className="cell-vesicle vesicle-three"/>
-     <div className="cell-ribosome ribosome-one"/><div className="cell-ribosome ribosome-two"/><div className="cell-ribosome ribosome-three"/><div className="cell-ribosome ribosome-four"/>
-    </div>
-    <i className="cell-particle particle-one"/><i className="cell-particle particle-two"/><i className="cell-particle particle-three"/><i className="cell-particle particle-four"/>
-    <div className="cell-science-label">{fa?"سلول T مهندسی‌شده":"ENGINEERED T CELL"}<span>{fa?"گیرنده‌های سطحی · هسته · اندامک‌ها":"SURFACE RECEPTORS · NUCLEUS · ORGANELLES"}</span></div>
-    <div className="visual-caption">{fa?"زیست‌شناسی سلول‌درمانی":"CELL THERAPY, IN MOTION"}<b>PCELL / CELL SCIENCE</b></div>
-   </div>
+   <CellTherapyHero fa={fa} />
   </section>
   <section className="value-strip" aria-label={fa?"قابلیت‌های کلیدی PCELL":"PCELL core capabilities"}>
    <div><i>✳</i><span>{fa?"شواهد و پژوهش علمی":"Research evidence"}</span></div>
