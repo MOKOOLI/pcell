@@ -31,9 +31,16 @@ type Company = {
   latest_activity: string | null;
   evidence: Array<{ title: string; url: string; source: string | null; published_at: string | null }>;
 };
+type FundingDataRun = {
+  status: string;
+  records_seen: number;
+  records_inserted: number;
+  finished_at: string;
+  error: string | null;
+};
 
-async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; companies: Company[] }> {
-  if (!process.env.DATABASE_URL) return { signals: [], investors: [], companies: [] };
+async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
+  if (!process.env.DATABASE_URL) return { signals: [], investors: [], companies: [], fundingDataRun: null };
   try {
     const sql = neon(process.env.DATABASE_URL);
     const needle = `%${query}%`;
@@ -85,9 +92,19 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         GROUP BY company ORDER BY COUNT(DISTINCT id) DESC, company ASC LIMIT 24
       ` as Company[],
     ]);
-    return { signals, investors, companies };
+    const runTable = await sql`SELECT to_regclass('public.provider_runs') IS NOT NULL AS available`;
+    const fundingDataRun = runTable[0]?.available
+      ? ((await sql`
+          SELECT status, records_seen, records_inserted, finished_at::text, error
+          FROM provider_runs
+          WHERE provider = 'FundingData'
+          ORDER BY finished_at DESC
+          LIMIT 1
+        `) as FundingDataRun[])[0] ?? null
+      : null;
+    return { signals, investors, companies, fundingDataRun };
   } catch {
-    return { signals: [], investors: [], companies: [] };
+    return { signals: [], investors: [], companies: [], fundingDataRun: null };
   }
 }
 
@@ -100,16 +117,18 @@ export default async function Investments({ params, searchParams }: {
   const fa = lang === "fa";
   const sp = await searchParams;
   const query = (sp.q || "").trim().slice(0, 120);
-  const { signals, investors, companies } = await getInvestmentData(query);
+  const { signals, investors, companies, fundingDataRun } = await getInvestmentData(query);
   const date = (value: string | null) => value
     ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value))
     : null;
   const fundingDataCredentialConfigured = Boolean(process.env.FUNDINGDATA_API_KEY?.trim());
-  const readiness = signals.length > 0
-    ? (fa ? "رکوردهای دارای منبع ایندکس شده" : "Cited records indexed")
+  const readiness = fundingDataRun
+    ? fundingDataRun.status === "success"
+      ? (fa ? "آخرین درخواست API موفق" : "Latest API request succeeded")
+      : (fa ? "آخرین درخواست API ناموفق" : "Latest API request failed")
     : fundingDataCredentialConfigured
-      ? (fa ? "در انتظار همگام‌سازی گردآورنده" : "Awaiting collector sync")
-      : (fa ? "نیازمند تنظیم کلید FundingData" : "FundingData credential required");
+      ? (fa ? "کلید تنظیم شده؛ اجرای API هنوز ثبت نشده" : "Key configured; no API attempt recorded")
+      : (fa ? "کلید FundingData تنظیم نشده" : "FundingData key not configured");
 
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header">
@@ -136,6 +155,27 @@ export default async function Investments({ params, searchParams }: {
       <div><span>{fa ? "سرمایه‌گذاران شناسایی‌شده" : "Named investors"}</span><strong>{investors.length}</strong></div>
       <div><span>{fa ? "شرکت‌های دارای سیگنال" : "Companies with signals"}</span><strong>{companies.length}</strong></div>
       <div><span>{fa ? "وضعیت داده" : "Data readiness"}</span><strong>{readiness}</strong></div>
+    </section>
+
+    <section className="intel-record" style={{ marginTop: 18 }}>
+      <div className="intel-record-meta">
+        <b>{fa ? "سلامت اتصال FundingData" : "FundingData connection health"}</b>
+        <span>{fundingDataCredentialConfigured ? (fa ? "کلید در محیط تنظیم شده" : "Environment key configured") : (fa ? "کلید تنظیم نشده" : "Environment key not configured")}</span>
+      </div>
+      {fundingDataRun ? <>
+        <div className="pipeline-meta">
+          <span><b>{fa ? "آخرین تلاش ثبت‌شده:" : "Latest recorded attempt:"}</b> {date(fundingDataRun.finished_at)}</span>
+          <span><b>{fa ? "وضعیت:" : "Status:"}</b> {fundingDataRun.status === "success" ? (fa ? "موفق" : "Success") : (fa ? "ناموفق" : "Failed")}</span>
+          <span><b>{fa ? "رکوردهای دریافتی در این درخواست:" : "Records seen in this request:"}</b> {fundingDataRun.records_seen}</span>
+          <span><b>{fa ? "رکوردهای تازه درج‌شده:" : "New records inserted:"}</b> {fundingDataRun.records_inserted}</span>
+        </div>
+        {fundingDataRun.error && <p className="intel-disclaimer">{fa ? "خطای آخرین تلاش: " : "Latest attempt error: "}{fundingDataRun.error}</p>}
+      </> : <p className="intel-sub">{fa
+        ? "هنوز تلاش API برای FundingData در جدول سلامت ثبت نشده است. وجود کلید به‌تنهایی اتصال موفق را ثابت نمی‌کند."
+        : "No FundingData API attempt is recorded yet. A configured key alone does not prove a successful connection."}</p>}
+      <p className="intel-disclaimer">{fa
+        ? "این وضعیت آخرین درخواست ثبت‌شده را نشان می‌دهد، نه تضمین کامل بودن همه دورهای تأمین مالی. سوابق FundingData باید با اطلاعیه ناشر اصلی تطبیق داده شوند."
+        : "This reflects the latest recorded request, not completeness of all financing rounds. FundingData records should be checked against the original publisher announcement."}</p>
     </section>
 
     <div className="intel-section-head">
