@@ -13,7 +13,10 @@ from common import clean, save, source_evidence_tier, source_host_tag
 
 API_ROOT = "https://fundingdata.com/v1"
 USER_AGENT = "PCELL-Global-Intelligence/1.2 (cited funding discovery)"
-SEARCH_TERMS = ("cell therapy", "gene therapy", "CAR-T", "stem cell")
+SEARCH_TERMS = (
+    "cell therapy", "gene therapy", "CAR-T", "stem cell",
+    "biotechnology", "biotech", "regenerative medicine", "advanced therapy", "ATMP",
+)
 CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
 
 
@@ -187,7 +190,7 @@ def run():
         print("funding_radar: skipped; FUNDINGDATA_API_KEY is not configured")
         return
     date_from = (date.today() - timedelta(days=120)).isoformat()
-    inserted = seen = failures = 0
+    inserted = seen = failures = raw_rows = 0
     for term in SEARCH_TERMS:
         try:
             payload = _get("/rounds", {
@@ -195,29 +198,44 @@ def run():
                 "fields": "company,date,stage,stageRaw,amountUSD,amountNative,currency,sector,investors,leadInvestors,citation",
                 "profiles": "true",
             })
-            records = [_round_record(row) for row in _rows(payload)]
+            api_rows = _rows(payload)
+            records = [_round_record(row) for row in api_rows]
             records = [row for row in records if row]
+            raw_rows += len(api_rows)
             seen += len(records)
             count = save(records)
             inserted += count
-            print(f"funding_radar/rounds/{term}: {count} inserted from {len(records)} cited candidates")
+            warnings = payload.get("warnings", []) if isinstance(payload, dict) else []
+            print(
+                f"funding_radar/rounds/{term}: api_rows={len(api_rows)}, "
+                f"cited_candidates={len(records)}, inserted={count}"
+                + (f", api_warnings={warnings}" if warnings else "")
+            )
         except Exception as exc:
             failures += 1
             print(f"funding_radar/rounds/{term} failed: {type(exc).__name__}: {str(exc)[:250]}")
     for event_type in CAPITAL_EVENT_TYPES:
         try:
             payload = _get("/events", {"type": event_type, "limit": 20})
-            records = [_event_record(row, event_type) for row in _rows(payload)]
+            api_rows = _rows(payload)
+            records = [_event_record(row, event_type) for row in api_rows]
             records = [row for row in records if row]
+            raw_rows += len(api_rows)
             seen += len(records)
             count = save(records)
             inserted += count
-            print(f"funding_radar/events/{event_type}: {count} inserted from {len(records)} cited candidates")
+            warnings = payload.get("warnings", []) if isinstance(payload, dict) else []
+            print(
+                f"funding_radar/events/{event_type}: api_rows={len(api_rows)}, "
+                f"cited_candidates={len(records)}, inserted={count}"
+                + (f", api_warnings={warnings}" if warnings else "")
+            )
         except Exception as exc:
             failures += 1
             print(f"funding_radar/events/{event_type} failed: {type(exc).__name__}: {str(exc)[:250]}")
     print(
-        f"funding radar complete: {inserted} inserted / {seen} cited candidates; "
+        f"funding radar complete: {inserted} inserted / {seen} cited candidates "
+        f"from {raw_rows} API rows; "
         f"failed requests {failures}/{len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES)}"
     )
     if failures == len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES):
