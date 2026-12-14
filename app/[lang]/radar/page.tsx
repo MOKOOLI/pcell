@@ -50,16 +50,17 @@ function isDeal(item: Signal) {
     || hasTag(item, "investor-mention:");
 }
 function isLatest(item: Signal) {
-  const cgtTrialEvidence = /\b(?:CAR[ -]?T|TCR[ -]?T|TILs?|NK cell therapy|natural killer cell therapy|MSC therapy|mesenchymal stem cell therapy|iPSC-derived|induced pluripotent stem cell therapy|gene therapy|cell therapy|engineered T cells?|genetically modified T cells?|gene-modified HSCs?)\b/i
-    .test(`${item.title_en} ${item.summary_en ?? ""}`);
-  const clinicalTrialIsRelevant = item.source_type === "clinical_trial"
-    && (cgtTrialEvidence || hasTag(item, "tech:car-t") || hasTag(item, "tech:tcr-t")
-      || hasTag(item, "tech:til") || hasTag(item, "tech:nk"));
-  return clinicalTrialIsRelevant
-    || ["literature", "patent", "regulatory"].includes(item.source_type)
-    || hasTag(item, "event:clinical-readout")
+  const text = `${item.title_en} ${item.summary_en ?? ""}`;
+  const cgtEvidence = /cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccin|extracellular vesicle|exosome|gene[- ]modified (cell|t cell)|engineered immune cell/i.test(text);
+  const cgtTechnologyTag = hasTag(item, "tech:");
+  const cgtRelevant = cgtEvidence || cgtTechnologyTag;
+  const clinicalEvent = hasTag(item, "event:clinical-readout")
     || hasTag(item, "event-class:clinical_milestone")
     || hasTag(item, "event-type:clinical_milestone");
+  return cgtRelevant && (
+    ["clinical_trial", "literature", "patent", "regulatory"].includes(item.source_type)
+    || clinicalEvent
+  );
 }
 function isNews(item: Signal) {
   return ["news", "industry_news", "regulatory"].includes(item.source_type)
