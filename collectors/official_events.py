@@ -100,9 +100,10 @@ def _is_official_link(url, host):
         return False
 
 
-def parse_calendar_html(html, calendar):
+def parse_calendar_html(html_content, calendar):
+    """Parse organizer HTML without shadowing the imported html utility module."""
     parser = CalendarLinkParser()
-    parser.feed(html or "")
+    parser.feed(html_content or "")
     records = []
     seen = set()
     for href, title in parser.links:
@@ -118,15 +119,15 @@ def parse_calendar_html(html, calendar):
         seen.add(url)
         # Capture nearby card text so dates and venues shown beside a title are
         # retained without treating the page's crawl time as the event date.
-        position = (html or "").find(href)
-        snippet = (html or "")[max(0, position - 350):position + 900] if position >= 0 else ""
+        position = (html_content or "").find(href)
+        snippet = (html_content or "")[max(0, position - 350):position + 900] if position >= 0 else ""
         context = clean(html.unescape(snippet))
         context = context.replace(title, " ").strip()
         date_match = re.search(
-            r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+            r"\\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
             r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|"
-            r"Dec(?:ember)?)\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?"
-            r"(?:,\s*(20\d{2}))?\b",
+            r"Dec(?:ember)?)\\s+(\\d{1,2})(?:\\s*[-–]\\s*(\\d{1,2}))?"
+            r"(?:,\\s*(20\\d{2}))?\\b",
             context,
             re.I,
         )
