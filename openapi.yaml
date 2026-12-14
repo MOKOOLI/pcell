@@ -1,0 +1,540 @@
+openapi: 3.1.0
+info:
+  title: PCELL Intelligence API
+  version: 1.0.0
+  description: |
+    Contract for the existing PCELL Next.js API routes. This document describes
+    current behavior; it does not grant public access. Internal/editorial routes
+    must remain protected by application-level authorization before public release.
+servers:
+  - url: https://pcell-app.vercel.app
+    description: Production URL placeholder; verify the active custom domain before release.
+tags:
+  - name: Clinical Trials
+  - name: Global Atlas
+  - name: Editorial
+  - name: Entity Review
+  - name: Newsletter
+paths:
+  /api/trials:
+    get:
+      operationId: searchClinicalTrials
+      tags: [Clinical Trials]
+      summary: Search published clinical-trial intelligence
+      description: Returns published PCELL clinical-trial records. If both q and nctId are supplied, nctId takes precedence.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 120 }
+          description: Case-insensitive search over title, company, and NCT identifier.
+        - name: nctId
+          in: query
+          required: false
+          schema: { type: string, pattern: '^NCT[0-9]{8}$', example: NCT01234567 }
+      responses:
+        '200':
+          description: Query completed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialSearchResponse' }
+        '400':
+          description: Invalid NCT identifier.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '503':
+          description: Trial data source unavailable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialSearchResponse' }
+  /api/atlas:
+    get:
+      operationId: getGlobalAtlasSnapshot
+      tags: [Global Atlas]
+      summary: Retrieve the current global atlas snapshot
+      description: Fetches a fresh snapshot through the atlas service.
+      responses:
+        '200':
+          description: Atlas snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkedAt, successfulQueries, totalQueries, sourceStudyCount, sourceAvailable, trials]
+                properties:
+                  checkedAt: { type: [string, 'null'] }
+                  successfulQueries: { type: integer }
+                  totalQueries: { type: integer }
+                  sourceStudyCount: { type: integer }
+                  sourceAvailable: { type: boolean }
+                  trials: { type: array, items: { type: object, additionalProperties: true } }
+  /api/atlas/events:
+    get:
+      operationId: listAtlasTrialChangeEvents
+      tags: [Global Atlas]
+      summary: List recent clinical-trial monitoring events
+      description: Returns at most 30 events and monitor-run summary. When the database is not configured or the query fails, available is false.
+      responses:
+        '200':
+          description: Monitoring event feed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, latestMonitorRun, events, available]
+                properties:
+                  total: { type: integer }
+                  latestMonitorRun: { type: [string, 'null'] }
+                  events: { type: array, items: { type: object, additionalProperties: true } }
+                  available: { type: boolean }
+  /api/editorial:
+    get:
+      operationId: listEditorialQueue
+      security:
+        - basicAuth: []
+      tags: [Editorial]
+      summary: List editorial review items
+      x-pcell-access: internal
+      description: Internal editorial workspace endpoint. Next.js middleware enforces configured HTTP Basic authentication before this route is reached.
+      responses:
+        '200':
+          description: Editorial queue.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { type: object, additionalProperties: true } }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      operationId: reviewEditorialItem
+      security:
+        - basicAuth: []
+      tags: [Editorial]
+      summary: Approve or reject a pending editorial item
+      x-pcell-access: internal
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects trusted actor headers. The route also checks same-origin.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, status]
+              properties:
+                id: { type: integer, minimum: 1 }
+                status: { type: string, enum: [approved, rejected] }
+                note: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Review saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Item is not pending or does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/entity-aliases:
+    get:
+      operationId: listEntityAliasCandidates
+      security:
+        - basicAuth: []
+      tags: [Entity Review]
+      summary: List pending entity-alias candidates
+      x-pcell-access: internal
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects the actor/role headers consumed by this route.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+        - $ref: '#/components/parameters/EditorialRole'
+      responses:
+        '200':
+          description: Pending review candidates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, can_review]
+                properties:
+                  items: { type: array, items: { type: object, additionalProperties: true } }
+                  can_review: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      operationId: reviewEntityAliasCandidate
+      security:
+        - basicAuth: []
+      tags: [Entity Review]
+      summary: Record an entity-alias review decision
+      x-pcell-access: internal
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects trusted actor/role headers. The route also checks admin role and same-origin. Accepting a candidate records a decision; it does not merge entity keys.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+        - $ref: '#/components/parameters/EditorialRole'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, decision]
+              properties:
+                id: { type: integer, minimum: 1 }
+                decision: { type: string, enum: [accepted, rejected] }
+                note: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Review decision recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Candidate is no longer pending or does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/campaigns:
+    get:
+      operationId: listNewsletterCampaigns
+      security:
+        - basicAuth: []
+      tags: [Newsletter]
+      summary: List newsletter campaigns
+      x-pcell-access: internal
+      description: Internal campaign workspace. Next.js middleware enforces configured HTTP Basic authentication before this route is reached.
+      responses:
+        '200':
+          description: Campaign list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaigns]
+                properties:
+                  campaigns: { type: array, items: { type: object, additionalProperties: true } }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      operationId: createNewsletterCampaignDraft
+      security:
+        - basicAuth: []
+      tags: [Newsletter]
+      summary: Create a newsletter campaign draft
+      x-pcell-access: internal
+      description: Next.js middleware enforces configured HTTP Basic authentication, injects trusted actor headers, and this route additionally checks same-origin.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampaignDraft' }
+      responses:
+        '201':
+          description: Draft created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaign]
+                properties:
+                  campaign: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      operationId: updateOrApproveNewsletterCampaign
+      security:
+        - basicAuth: []
+      tags: [Newsletter]
+      summary: Update a draft or approve a campaign
+      x-pcell-access: internal
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects trusted actor/role headers; this route also checks same-origin and admin role for approval.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+        - $ref: '#/components/parameters/EditorialRole'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - allOf:
+                    - $ref: '#/components/schemas/CampaignDraft'
+                    - type: object
+                      required: [id]
+                      properties:
+                        id: { type: integer, minimum: 1 }
+                - type: object
+                  required: [id, action]
+                  properties:
+                    id: { type: integer, minimum: 1 }
+                    action: { const: approve }
+      responses:
+        '200':
+          description: Campaign updated or approved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaign]
+                properties:
+                  campaign: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Campaign is not in a state that permits the requested operation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/subscribe:
+    post:
+      operationId: subscribeToNewsletter
+      tags: [Newsletter]
+      summary: Request newsletter subscription
+      description: Uses double opt-in. The endpoint returns a generic 202 response for several non-actionable cases to reduce account enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, consent]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                interests:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum: [CAR-T, TCR-T, TIL, NK, MSC, iPSC, HSC, Treg, Manufacturing, Clinical trials, Regulatory]
+                consent: { const: true }
+                lang: { type: string, enum: [fa, en], default: en }
+      responses:
+        '202':
+          description: Generic response; confirmation instructions may be sent if eligible.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/confirm:
+    get:
+      operationId: redirectNewsletterConfirmation
+      tags: [Newsletter]
+      summary: Redirect browser to newsletter confirmation page
+      description: Validates token shape and redirects to the localized confirmation page; the token is not consumed by this GET route.
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}$' }
+        - name: lang
+          in: query
+          required: false
+          schema: { type: string, enum: [fa, en], default: en }
+      responses:
+        '307':
+          description: Redirect to localized confirmation page; invalid tokens redirect to the newsletter page.
+    post:
+      operationId: confirmNewsletterSubscription
+      tags: [Newsletter]
+      summary: Confirm a pending newsletter subscription
+      description: Consumes a valid, unexpired double-opt-in token and activates the pending subscription.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}$' }
+      responses:
+        '200':
+          description: Subscription confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/unsubscribe:
+    post:
+      operationId: unsubscribeFromNewsletter
+      tags: [Newsletter]
+      summary: Unsubscribe using a signed token
+      description: Consumes a valid unsubscribe token and changes the subscriber status to unsubscribed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}$' }
+      responses:
+        '200':
+          description: Subscription cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Unsubscribe token not found.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+components:
+  parameters:
+    EditorialActor:
+      name: x-pcell-editorial-actor
+      in: header
+      required: false
+      schema: { type: string, maxLength: 120 }
+      description: Current implementation uses this as an actor label. Never treat it as proof of identity.
+    EditorialRole:
+      name: x-pcell-editorial-role
+      in: header
+      required: false
+      schema: { type: string, maxLength: 40 }
+      description: Current implementation reads this role label; it must be supplied by trusted server-side authorization.
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: Internal editorial access configured through PCELL_EDITORIAL_USERS or legacy PCELL_EDITORIAL_USER/PCELL_EDITORIAL_PASSWORD environment variables.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    TrialSearchResponse:
+      type: object
+      required: [available, trials, changes]
+      properties:
+        available: { type: boolean }
+        trials: { type: array, items: { $ref: '#/components/schemas/TrialRecord' } }
+        changes: { type: array, items: { $ref: '#/components/schemas/TrialChange' } }
+    TrialRecord:
+      type: object
+      additionalProperties: true
+      required: [id, external_id, title_en, original_url, primary_outcomes, secondary_outcomes, collaborators]
+      properties:
+        id: { type: integer }
+        external_id: { type: string }
+        title_en: { type: string }
+        summary_en: { type: [string, 'null'] }
+        original_url: { type: string, format: uri }
+        company: { type: [string, 'null'] }
+        trial_phase: { type: [string, 'null'] }
+        trial_status: { type: [string, 'null'] }
+        study_type: { type: [string, 'null'] }
+        enrollment_count: { type: [integer, 'null'] }
+        enrollment_type: { type: [string, 'null'] }
+        start_date_raw: { type: [string, 'null'] }
+        completion_date_raw: { type: [string, 'null'] }
+        primary_completion_date_raw: { type: [string, 'null'] }
+        primary_outcomes: { type: array, items: { $ref: '#/components/schemas/TrialOutcome' } }
+        secondary_outcomes: { type: array, items: { $ref: '#/components/schemas/TrialOutcome' } }
+        collaborators: { type: array, items: { $ref: '#/components/schemas/TrialCollaborator' } }
+        published_at: { type: [string, 'null'] }
+    TrialOutcome:
+      type: object
+      required: [measure]
+      properties:
+        measure: { type: string }
+        type: { type: string }
+        description: { type: string }
+        timeFrame: { type: string }
+        population: { type: string }
+    TrialCollaborator:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        class: { type: string }
+    TrialChange:
+      type: object
+      required: [field_name, detected_at]
+      properties:
+        field_name: { type: string }
+        old_value: {}
+        new_value: {}
+        detected_at: { type: string }
+    CampaignDraft:
+      type: object
+      required: [internalTitle, language, subject, preheader, bodyText, audienceInterests]
+      properties:
+        internalTitle: { type: string, minLength: 3, maxLength: 120 }
+        language: { type: string, enum: [fa, en] }
+        subject: { type: string, minLength: 3, maxLength: 150 }
+        preheader: { type: string, maxLength: 180 }
+        bodyText: { type: string, minLength: 20, maxLength: 12000 }
+        audienceInterests:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [CAR-T, TCR-T, TIL, NK, MSC, iPSC, HSC, Treg, Manufacturing, Clinical trials, Regulatory]
+  responses:
+    BadRequest:
+      description: Invalid request or payload.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Origin or authorization check failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Authentication required.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    PayloadTooLarge:
+      description: Request body exceeds the route limit.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ServiceUnavailable:
+      description: Service or database unavailable.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
