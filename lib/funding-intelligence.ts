@@ -151,12 +151,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
 }
 
 async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem[]; total: number }> {
-  const endpoint = new URL(
-    `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(query)}`,
-  );
-  endpoint.searchParams.set("resultType", "core");
-  endpoint.searchParams.set("format", "json");
-  endpoint.searchParams.set("page", "1");
+  const endpoint = `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(query)}&resultType=core&format=json`;
   const response = await fetch(endpoint, {
     headers: HEADERS,
     signal: AbortSignal.timeout(18000),
