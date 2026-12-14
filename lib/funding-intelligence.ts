@@ -12,6 +12,7 @@ type NihProject = {
   project_end_date?: string;
   principal_investigators?: { full_name?: string }[];
   project_detail_url?: string;
+  agency_code?: string;
 };
 
 type NihResponse = { results?: NihProject[]; meta?: { total?: number } };
@@ -81,7 +82,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
     body: JSON.stringify({
       criteria: {
         advanced_text_search: {
-          operator: "or",
+          operator: "and",
           search_field: "all",
           search_text: query,
         },
@@ -91,7 +92,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
       include_fields: [
         "ApplId", "ProjectNum", "ProjectTitle", "AbstractText", "Organization",
         "PrincipalInvestigators", "AwardAmount", "FiscalYear", "ProjectStartDate",
-        "ProjectEndDate", "ProjectDetailUrl",
+        "ProjectEndDate", "ProjectDetailUrl", "AgencyCode",
       ],
       offset: 0,
       limit: 25,
@@ -114,7 +115,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
       source: "NIH RePORTER",
       sourceUrl: detailUrl,
       recordType: "awarded_grant",
-      funder: "US National Institutes of Health",
+      funder: clean(project.agency_code) ?? "NIH RePORTER / U.S. federal research",
       institution: clean(project.organization?.org_name),
       investigator: clean(project.principal_investigators?.map((person) => person.full_name).filter(Boolean).join(", ")),
       amount: typeof project.award_amount === "number" ? project.award_amount : null,
