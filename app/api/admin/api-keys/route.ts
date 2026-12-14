@@ -20,15 +20,15 @@ export async function POST(request: NextRequest) {
     const plan = body.plan === "professional" ? "professional" : "developer";
     const dailyLimit = plan === "professional" ? 10000 : 1000;
     const allowedScopes = new Set(["companies", "clinical-trials", "patents", "funding", "events", "news", "therapies"]);
-    const scopes = Array.isArray(body.scopes) ? body.scopes.filter((v: unknown): v is string => typeof v === "string" && allowedScopes.has(v)).slice(0, 7) : ["*"];
+    const scopes = body.scopes === undefined ? ["*"] : Array.isArray(body.scopes) ? body.scopes.filter((v: unknown): v is string => typeof v === "string" && allowedScopes.has(v)).slice(0, 7) : [];
     if (!name) return NextResponse.json({ error: "A key name is required." }, { status: 400 });
     const { key, keyHash, keyPrefix } = createApiKey();
     const sql = neon(process.env.DATABASE_URL);
     await sql`
       INSERT INTO pcell_api_keys (key_hash, key_prefix, name, plan, daily_limit, scopes)
-      VALUES (${keyHash}, ${keyPrefix}, ${name}, ${plan}, ${dailyLimit}, ${scopes.length ? scopes : ["*"]})
+      VALUES (${keyHash}, ${keyPrefix}, ${name}, ${plan}, ${dailyLimit}, ${scopes})
     `;
-    return NextResponse.json({ key, key_prefix: keyPrefix, name, plan, daily_limit: dailyLimit, scopes: scopes.length ? scopes : ["*"], warning: "This secret is shown once. Store it securely; PCELL cannot reveal it again." }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ key, key_prefix: keyPrefix, name, plan, daily_limit: dailyLimit, scopes, warning: "This secret is shown once. Store it securely; PCELL cannot reveal it again." }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[PCELL API] Key provisioning failed:", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Could not provision API key. Apply the developer API migration and check the database." }, { status: 503 });
