@@ -191,7 +191,7 @@ async function fetchCrossref(query: string, limit: number): Promise<{ works: Lit
 
 export async function searchLiterature(query: string, requestedLimit = 15) {
   const rawQuery = query.trim().slice(0, 160) || "cell therapy";
-  const q = rawQuery.replace(/\\b[A-Za-z0-9]+-[A-Za-z0-9]+\\b/g, (term) => `"${term}"`);
+  const q = rawQuery.replace(/\b[A-Za-z0-9]+-[A-Za-z0-9]+\b/g, (term) => `"${term}"`);
   const limit = Math.min(25, Math.max(1, requestedLimit));
   const [epmcResult, openAlexResult, crossrefResult] = await Promise.allSettled([
     fetchEuropePmc(q, limit),
