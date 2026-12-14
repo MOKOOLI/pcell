@@ -25,6 +25,7 @@ type OpenAlexWork = {
   authorships?: { author?: { display_name?: string } }[];
   primary_location?: { source?: { display_name?: string } | null; landing_page_url?: string | null } | null;
   open_access?: { is_oa?: boolean; oa_url?: string | null };
+  abstract_inverted_index?: Record<string, number[]> | null;
 };
 type OpenAlexResponse = { meta?: { count?: number }; results?: OpenAlexWork[] };
 type CrossrefWork = {
@@ -70,6 +71,34 @@ function yearFromDate(value: string | null): number | null {
   if (!value) return null;
   const match = value.match(/^(\d{4})/);
   return match ? Number(match[1]) : null;
+}
+function reconstructAbstract(index?: Record<string, number[]> | null): string | null {
+  if (!index) return null;
+  const words: string[] = [];
+  for (const [word, positions] of Object.entries(index)) {
+    for (const position of positions) words[position] = word;
+  }
+  return clean(words.filter(Boolean).join(" "));
+}
+
+function normalizedText(value: string): string {
+  return value.toLowerCase().replace(/[–—]/g, "-").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function matchesLiteratureQuery(work: LiteratureWork, query: string): boolean {
+  const haystack = work.title + " " + (work.abstract ?? "");
+  const normalizedHaystack = normalizedText(haystack);
+  const hyphenatedTerms = query.match(/[A-Za-z0-9]+-[A-Za-z0-9]+/g) ?? [];
+  for (const term of hyphenatedTerms) {
+    if (term.toLowerCase() === "car-t") {
+      if (!/\\bcar[\\s-]?t\\b/i.test(haystack) && !/chimeric antigen receptor/i.test(haystack)) return false;
+    } else if (!normalizedHaystack.includes(normalizedText(term))) {
+      return false;
+    }
+  }
+  const remaining = query.replace(/[A-Za-z0-9]+-[A-Za-z0-9]+/g, " ");
+  const tokens = normalizedText(remaining).split(" ").filter((token) => token.length > 1);
+  return tokens.every((token) => normalizedHaystack.includes(token));
 }
 function dateParts(value?: number[][]): string | null {
   const parts = value?.[0];
@@ -126,7 +155,7 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
   url.searchParams.set("per-page", String(limit));
   url.searchParams.set("filter", `to_publication_date:${today}`);
   url.searchParams.set("sort", "publication_date:desc");
-  url.searchParams.set("select", "id,doi,title,publication_year,cited_by_count,type,authorships,primary_location,open_access");
+  url.searchParams.set("select", "id,doi,title,publication_year,cited_by_count,type,authorships,primary_location,open_access,abstract_inverted_index");
   const response = await fetch(url, {
     headers: HEADERS,
     signal: AbortSignal.timeout(18000),
@@ -146,7 +175,7 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
       authors: (item.authorships ?? []).map((author) => clean(author.author?.display_name)).filter((name): name is string => Boolean(name)).slice(0, 8),
       publicationDate: item.publication_year ? String(item.publication_year) : null,
       publicationYear: item.publication_year ?? null,
-      abstract: null,
+      abstract: reconstructAbstract(item.abstract_inverted_index),
       citations: typeof item.cited_by_count === "number" ? item.cited_by_count : null,
       openAccess: item.open_access?.is_oa ?? null,
       evidenceType: clean(item.type) ?? "indexed work",
@@ -214,9 +243,10 @@ export async function searchLiterature(query: string, requestedLimit = 15) {
     ...(openAlexResult.status === "fulfilled" ? openAlexResult.value.works : []),
     ...(crossrefResult.status === "fulfilled" ? crossrefResult.value.works : []),
   ];
+  const relevantWorks = all.filter((work) => matchesLiteratureQuery(work, q));
   const byDoi = new Map<string, LiteratureWork>();
   const withoutDoi: LiteratureWork[] = [];
-  for (const work of all) {
+  for (const work of relevantWorks) {
     const key = work.doi?.toLowerCase();
     if (!key) { withoutDoi.push(work); continue; }
     const previous = byDoi.get(key);
