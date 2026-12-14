@@ -76,7 +76,9 @@ def _wait_for_file(session, api_key, task_id, sleep=time.sleep, max_wait=MAX_WAI
 
 def _json_records(raw):
     """Read plain JSON or CORDIS's nested ZIP/JSON export layout."""
-    if raw.startswith(b"PK\\x03\\x04"):
+    # ZIP's local-file header is the four-byte PK signature. Keep this as
+    # actual bytes (not a literal backslash sequence) before attempting UTF-8.
+    if raw.startswith(b"PK\x03\x04"):
         records = []
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             names = sorted(
