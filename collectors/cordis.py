@@ -90,6 +90,18 @@ def _json_records(raw):
                     records.extend(_json_records(archive.read(name)))
                 except (ValueError, UnicodeDecodeError, zipfile.BadZipFile):
                     continue
+            if not records:
+                nested_archives = [
+                    name for name in archive.namelist()
+                    if name.casefold().endswith(".zip")
+                    and "json" in name.casefold()
+                    and "information" not in name.casefold()
+                ]
+                for name in nested_archives:
+                    try:
+                        records.extend(_json_records(archive.read(name)))
+                    except (ValueError, UnicodeDecodeError, zipfile.BadZipFile):
+                        continue
         return records
     data = json.loads(raw.decode("utf-8-sig"))
     if isinstance(data, list):
