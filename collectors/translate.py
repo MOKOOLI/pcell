@@ -83,7 +83,8 @@ def translate(text):
                 return translated
             raise RuntimeError("provider returned an empty translation")
         except Exception as exc:
-            errors.append(f"{provider_name}: {type(exc).__name__}: {exc}")
+            # Never include exception text: HTTP errors can contain credential-bearing URLs.
+            errors.append(f"{provider_name}: {type(exc).__name__}")
             print(f"translate: {provider_name} failed; trying next configured provider ({type(exc).__name__})")
 
     raise RuntimeError("All configured translation providers failed: " + " | ".join(errors))
@@ -124,7 +125,7 @@ def run(limit=5):
             translated += 1
             time.sleep(0.5)
         except Exception as exc:
-            print(f"translate: record {record_id} deferred: {type(exc).__name__}: {exc}")
+            print(f"translate: record {record_id} deferred: {type(exc).__name__}")
             if any(x in str(exc).lower() for x in ("429", "rate", "quota", "blocked")):
                 print("translate: provider throttled; stopping this batch")
                 break
