@@ -124,10 +124,10 @@ def parse_calendar_html(html_content, calendar):
         context = clean(html.unescape(snippet))
         context = context.replace(title, " ").strip()
         date_match = re.search(
-            r"\\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+            r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
             r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|"
-            r"Dec(?:ember)?)\\s+(\\d{1,2})(?:\\s*[-–]\\s*(\\d{1,2}))?"
-            r"(?:,\\s*(20\\d{2}))?\\b",
+            r"Dec(?:ember)?)\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?"
+            r"(?:,\s*(20\d{2}))?\b",
             context,
             re.I,
         )
