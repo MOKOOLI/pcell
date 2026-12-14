@@ -348,6 +348,7 @@ paths:
       operationId: redirectNewsletterConfirmation
       tags: [Newsletter]
       summary: Redirect browser to newsletter confirmation page
+      description: Validates token shape and redirects to the localized confirmation page; the token is not consumed by this GET route.
       parameters:
         - name: token
           in: query
@@ -364,6 +365,7 @@ paths:
       operationId: confirmNewsletterSubscription
       tags: [Newsletter]
       summary: Confirm a pending newsletter subscription
+      description: Consumes a valid, unexpired double-opt-in token and activates the pending subscription.
       requestBody:
         required: true
         content:
@@ -387,6 +389,7 @@ paths:
       operationId: unsubscribeFromNewsletter
       tags: [Newsletter]
       summary: Unsubscribe using a signed token
+      description: Consumes a valid unsubscribe token and changes the subscriber status to unsubscribed.
       requestBody:
         required: true
         content:
