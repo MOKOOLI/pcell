@@ -91,10 +91,12 @@ paths:
   /api/editorial:
     get:
       operationId: listEditorialQueue
+      security:
+        - basicAuth: []
       tags: [Editorial]
       summary: List editorial review items
       x-pcell-access: internal
-      description: Internal editorial workspace endpoint. No authentication is enforced in this GET handler; do not expose publicly until access control is added.
+      description: Internal editorial workspace endpoint. Next.js middleware enforces configured HTTP Basic authentication before this route is reached.
       responses:
         '200':
           description: Editorial queue.
@@ -108,10 +110,12 @@ paths:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
       operationId: reviewEditorialItem
+      security:
+        - basicAuth: []
       tags: [Editorial]
       summary: Approve or reject a pending editorial item
       x-pcell-access: internal
-      description: Same-origin check only. The x-pcell-editorial-actor header is currently accepted as the reviewer label and is not, by itself, authentication.
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects trusted actor headers. The route also checks same-origin.
       parameters:
         - $ref: '#/components/parameters/EditorialActor'
       requestBody:
@@ -147,10 +151,12 @@ paths:
   /api/entity-aliases:
     get:
       operationId: listEntityAliasCandidates
+      security:
+        - basicAuth: []
       tags: [Entity Review]
       summary: List pending entity-alias candidates
       x-pcell-access: internal
-      description: Requires a trusted actor/role pair in x-pcell-editorial-actor and x-pcell-editorial-role. These headers must be populated by a trusted server-side session layer, never directly trusted from an arbitrary public client.
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects the actor/role headers consumed by this route.
       parameters:
         - $ref: '#/components/parameters/EditorialActor'
         - $ref: '#/components/parameters/EditorialRole'
@@ -169,10 +175,12 @@ paths:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
       operationId: reviewEntityAliasCandidate
+      security:
+        - basicAuth: []
       tags: [Entity Review]
       summary: Record an entity-alias review decision
       x-pcell-access: internal
-      description: Requires trusted actor/role headers and same-origin access. Accepting a candidate records a decision; it does not merge entity keys.
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects trusted actor/role headers. The route also checks admin role and same-origin. Accepting a candidate records a decision; it does not merge entity keys.
       parameters:
         - $ref: '#/components/parameters/EditorialActor'
         - $ref: '#/components/parameters/EditorialRole'
@@ -210,10 +218,12 @@ paths:
   /api/newsletter/campaigns:
     get:
       operationId: listNewsletterCampaigns
+      security:
+        - basicAuth: []
       tags: [Newsletter]
       summary: List newsletter campaigns
       x-pcell-access: internal
-      description: Internal campaign workspace. The current GET handler does not enforce authentication; protect it before public exposure.
+      description: Internal campaign workspace. Next.js middleware enforces configured HTTP Basic authentication before this route is reached.
       responses:
         '200':
           description: Campaign list.
@@ -227,10 +237,12 @@ paths:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     post:
       operationId: createNewsletterCampaignDraft
+      security:
+        - basicAuth: []
       tags: [Newsletter]
       summary: Create a newsletter campaign draft
       x-pcell-access: internal
-      description: Same-origin protected; actor header is a label, not authentication.
+      description: Next.js middleware enforces configured HTTP Basic authentication, injects trusted actor headers, and this route additionally checks same-origin.
       parameters:
         - $ref: '#/components/parameters/EditorialActor'
       requestBody:
@@ -254,10 +266,12 @@ paths:
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
       operationId: updateOrApproveNewsletterCampaign
+      security:
+        - basicAuth: []
       tags: [Newsletter]
       summary: Update a draft or approve a campaign
       x-pcell-access: internal
-      description: Same-origin protected. Approval checks the role header, which must be backed by trusted server-side authentication before release.
+      description: Next.js middleware enforces configured HTTP Basic authentication and injects trusted actor/role headers; this route also checks same-origin and admin role for approval.
       parameters:
         - $ref: '#/components/parameters/EditorialActor'
         - $ref: '#/components/parameters/EditorialRole'
@@ -411,6 +425,11 @@ components:
       required: false
       schema: { type: string, maxLength: 40 }
       description: Current implementation reads this role label; it must be supplied by trusted server-side authorization.
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: Internal editorial access configured through PCELL_EDITORIAL_USERS or legacy PCELL_EDITORIAL_USER/PCELL_EDITORIAL_PASSWORD environment variables.
   schemas:
     ErrorResponse:
       type: object
