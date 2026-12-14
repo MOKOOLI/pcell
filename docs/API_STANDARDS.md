@@ -22,7 +22,28 @@ Every HTTP API exposed by PCELL must have an OpenAPI 3.1 contract in the reposit
 - Generate SDKs only after the public v1 schema and error model are stable.
 - Never claim an endpoint is publicly supported merely because it exists internally.
 
-## Current coverage
+## Current route coverage
 
-- `GET /api/trials`: documented in `openapi.yaml`.
-- Other routes: add each to the contract as they are audited; undocumented routes are not considered public API.
+All 9 existing Next.js API route files are represented in `openapi.yaml`:
+
+| Route | Methods | Access classification |
+|---|---|---|
+| `/api/trials` | GET | Read-only intelligence |
+| `/api/atlas` | GET | Read-only intelligence |
+| `/api/atlas/events` | GET | Read-only monitoring |
+| `/api/editorial` | GET, PATCH | Internal; HTTP Basic auth via middleware |
+| `/api/entity-aliases` | GET, PATCH | Internal; HTTP Basic auth via middleware |
+| `/api/newsletter/campaigns` | GET, POST, PATCH | Internal; HTTP Basic auth via middleware |
+| `/api/newsletter/subscribe` | POST | Public double opt-in |
+| `/api/newsletter/confirm` | GET, POST | Public token-based confirmation |
+| `/api/newsletter/unsubscribe` | POST | Public token-based unsubscribe |
+
+The route inventory is based on the `app/api/**/route.ts` tree at the time of this audit. Re-run the inventory whenever routes are added or removed.
+
+## Security notes
+
+- The editorial, entity-alias, and newsletter-campaign paths are protected by Next.js middleware using configured PCELL editorial credentials. The middleware overwrites the internal actor/role headers after authentication.
+- Configure `PCELL_EDITORIAL_USERS` (preferred) or the legacy `PCELL_EDITORIAL_USER` and `PCELL_EDITORIAL_PASSWORD` variables before using internal workspaces.
+- Public newsletter endpoints use double opt-in and opaque tokens; never log or publish raw tokens.
+- Same-origin checks are defense-in-depth, not a substitute for authentication.
+- The current routes are not yet a supported public developer API. Public v1 needs an explicit auth model, rate limits, stable error envelope, conformance tests, and versioned routing.
