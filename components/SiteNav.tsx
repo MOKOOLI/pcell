@@ -42,6 +42,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["competitive-intelligence", fa ? "هوشمندی رقابتی خط توسعه" : "Competitive pipeline intelligence"],
         ["products", fa ? "محصولات" : "Products"],
         ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
+        ["grants", fa ? "رادار فرصت‌های گرنت" : "Grant opportunities"],
       ],
     },
     {
