@@ -6,32 +6,81 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    return NextResponse.json({ available: false, sources: [], error: "Database is not configured." }, { status: 503 });
+    return NextResponse.json(
+      { available: false, registryInitialized: false, sources: [], error: "Database is not configured." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
+
   try {
     const sql = neon(databaseUrl);
-    const rows = await sql`
-      SELECT source_key, name, country, language, source_kind, endpoint, access_mode,
-        connection_status, last_checked_at, last_success_at, http_status,
-        entries_seen, last_error
-      FROM intelligence_sources
-      ORDER BY source_kind, name
-    `;
+    const [sourceTable, providerTable, collectorTable] = await Promise.all([
+      sql`SELECT to_regclass('public.intelligence_sources') IS NOT NULL AS available`,
+      sql`SELECT to_regclass('public.provider_runs') IS NOT NULL AS available`,
+      sql`SELECT to_regclass('public.collector_runs') IS NOT NULL AS available`,
+    ]);
+
+    const registryInitialized = Boolean(sourceTable[0]?.available);
+    const providerRunsInitialized = Boolean(providerTable[0]?.available);
+    const collectorRunsInitialized = Boolean(collectorTable[0]?.available);
+
+    const [sources, providers, collectors] = await Promise.all([
+      registryInitialized
+        ? sql`SELECT source_key, name, country, source_kind, access_mode,
+            connection_status, last_checked_at, last_success_at, http_status,
+            entries_seen
+          FROM intelligence_sources
+          ORDER BY CASE connection_status
+            WHEN 'unreachable' THEN 0
+            WHEN 'reachable_empty' THEN 1
+            WHEN 'catalogued' THEN 2
+            ELSE 3 END, name`
+        : Promise.resolve([]),
+      providerRunsInitialized
+        ? sql`SELECT DISTINCT ON (p.provider)
+            p.provider, p.status, p.records_seen, p.records_inserted,
+            p.finished_at,
+            (SELECT MAX(s.finished_at) FROM provider_runs s
+              WHERE s.provider = p.provider AND s.status = 'success') AS last_success_at
+          FROM provider_runs p
+          ORDER BY p.provider, p.finished_at DESC`
+        : Promise.resolve([]),
+      collectorRunsInitialized
+        ? sql`SELECT DISTINCT ON (c.module)
+            c.module, c.status, c.duration_seconds, c.finished_at,
+            (SELECT MAX(s.finished_at) FROM collector_runs s
+              WHERE s.module = c.module AND s.status = 'success') AS last_success_at
+          FROM collector_runs c
+          ORDER BY c.module, c.finished_at DESC`
+        : Promise.resolve([]),
+    ]);
+
     const counts = {
-      total: rows.length,
-      connected: rows.filter((row) => row.connection_status === "connected").length,
-      reachable: rows.filter((row) => ["reachable", "reachable_empty"].includes(String(row.connection_status))).length,
-      catalogued: rows.filter((row) => row.connection_status === "catalogued").length,
-      unreachable: rows.filter((row) => row.connection_status === "unreachable").length,
+      total: sources.length,
+      connected: sources.filter((row) => row.connection_status === "connected").length,
+      reachable: sources.filter((row) => ["reachable", "reachable_empty"].includes(String(row.connection_status))).length,
+      catalogued: sources.filter((row) => row.connection_status === "catalogued").length,
+      unreachable: sources.filter((row) => row.connection_status === "unreachable").length,
+      providersWithRuns: providers.length,
+      collectorsWithRuns: collectors.length,
     };
+
     return NextResponse.json({
       available: true,
+      registryInitialized,
+      providerRunsInitialized,
+      collectorRunsInitialized,
       counts,
-      sources: rows,
+      sources,
+      providers,
+      collectors,
       retrievedAt: new Date().toISOString(),
       interpretation: "Catalogued means listed but not automatically probed; reachable means the endpoint responded; connected means a feed was parsed. Credentialed APIs are not connected until valid credentials and a successful collector run are confirmed.",
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
-    return NextResponse.json({ available: false, sources: [], error: "Source health data is not available yet." }, { status: 503 });
+    return NextResponse.json(
+      { available: false, registryInitialized: false, sources: [], error: "Source health data is not available yet." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
