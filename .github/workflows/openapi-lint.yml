@@ -1,0 +1,31 @@
+name: OpenAPI Contract Lint
+
+on:
+  pull_request:
+    paths:
+      - "openapi.yaml"
+      - ".spectral.yaml"
+      - ".github/workflows/openapi-lint.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "openapi.yaml"
+      - ".spectral.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Validate OpenAPI contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint OpenAPI
+        run: npx --yes @stoplight/spectral-cli lint openapi.yaml --ruleset .spectral.yaml
