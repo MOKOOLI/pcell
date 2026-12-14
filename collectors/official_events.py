@@ -42,7 +42,7 @@ CALENDARS = [
     {
         "key": "isscr-events",
         "name": "International Society for Stem Cell Research (ISSCR)",
-        "url": "https://www.isscr.org/events",
+        "url": "https://www.isscr.org/upcoming-events",
         "host": "isscr.org",
     },
     {
