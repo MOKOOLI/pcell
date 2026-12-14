@@ -10,6 +10,7 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 | `/api/genes/{symbolOrGeneId}` | NCBI Gene E-utilities | Human gene identity, nomenclature, genomic context | Use the NCBI record and assembly metadata for genomic interpretation |
 | `/api/proteins/{geneSymbol}` | UniProtKB reviewed entries | Protein function, sequence, domains, subcellular location and GO cross-references | Reviewed protein record; not a druggability verdict |
 | `/api/pathways/{geneSymbol}` | Reactome Content Service + UniProt mapping | Curated human pathway membership | Pathway membership is not proof of therapeutic actionability |
+| `/api/structures/{geneSymbol}` | RCSB PDB Search API + Data API + UniProt mapping | Experimental structures and computed models, method, resolution and sequence coverage | A model or partial structure is not proof of native full-length conformation or epitope accessibility |
 | `/api/trials` | PCELL ClinicalTrials.gov indexed records | Trial search, status, outcomes, collaborators and change history | Registry metadata; history starts when PCELL monitoring begins |
 | `/api/literature?q=...` | Europe PMC, OpenAlex, Crossref | Federated publication discovery with DOI deduplication | Discovery metadata; not critical appraisal |
 | `/api/funding?q=...` | NIH RePORTER, Europe PMC GRIST, Grants.gov indexed records | Awarded research records plus separately labelled open notices | NIH/GRIST are awarded-grant records, not open calls |
@@ -54,12 +55,11 @@ The GitHub collection workflows are deliberately restricted to the explicitly is
 
 ## Next high-value integrations
 
-1. RCSB PDB: experimental macromolecular structures and structure-to-target context.
-2. Gene Ontology and Reactome Analysis Service: richer functional annotations and gene-set pathway enrichment.
-3. FDA openFDA and EMA structured medicine data: regulatory and safety context, with region and product-type limitations clearly labelled.
-4. EU Clinical Trials Information System (CTIS) and validated national registries: expand beyond ClinicalTrials.gov.
-5. Company primary disclosures and regulatory filings (SEC EDGAR for public issuers); private-company and venture-round coverage still requires a licensed or carefully cited provider.
-6. ROR and OpenAlex institution/funder graph: normalize organizations and connect grants, publications and clinical research.
+1. Gene Ontology and Reactome Analysis Service: richer functional annotations and gene-set pathway enrichment.
+2. FDA openFDA and EMA structured medicine data: regulatory and safety context, with region and product-type limitations clearly labelled.
+3. EU Clinical Trials Information System (CTIS) and validated national registries: expand beyond ClinicalTrials.gov.
+4. Company primary disclosures and regulatory filings (SEC EDGAR for public issuers); private-company and venture-round coverage still requires a licensed or carefully cited provider.
+5. ROR and OpenAlex institution/funder graph: normalize organizations and connect grants, publications and clinical research.
 
 ## Operating principles
 

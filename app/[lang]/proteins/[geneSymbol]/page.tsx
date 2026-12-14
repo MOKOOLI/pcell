@@ -134,6 +134,19 @@ export default async function ProteinIntelligencePage({
           </Link>
         </section>
 
+
+        <section style={{ ...section, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+          <div style={{ flex: "1 1 260px" }}>
+            <h2 style={{ fontSize: 20, margin: "0 0 6px" }}>{fa ? "ساختارهای سه‌بعدی پروتئین" : "Three-dimensional protein structures"}</h2>
+            <p style={{ color: "#a9c1cb", margin: 0, lineHeight: 1.8 }}>
+              {fa ? "ساختارهای تجربی PDB و مدل‌های محاسباتی متناظر با شناسه UniProt را بررسی کنید." : "Explore experimental PDB structures and computed models mapped to this UniProt accession."}
+            </p>
+          </div>
+          <Link href={`/${lang}/structures/${protein.geneSymbol}`} style={{ color: "#07131f", background: "#69ddc6", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+            {fa ? "مشاهده ساختارها ↗" : "Explore structures ↗"}
+          </Link>
+        </section>
+
         <footer style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, marginTop: 24, color: "#7895a3", fontSize: 12 }}>
           <span>Data source: UniProtKB / Swiss-Prot · CC BY 4.0</span>
           <a href={`https://www.uniprot.org/uniprotkb/${protein.accession}/entry`} target="_blank" rel="noreferrer" style={{ color: "#69ddc6" }}>

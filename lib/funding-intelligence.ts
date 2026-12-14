@@ -67,6 +67,26 @@ function clean(value: unknown): string | null {
   return normalized || null;
 }
 
+function normalizedText(value: string): string {
+  return value.toLowerCase().replace(/[–—]/g, "-").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function matchesFundingQuery(title: string, summary: string | null, query: string): boolean {
+  const haystack = title + " " + (summary ?? "");
+  const normalizedHaystack = normalizedText(haystack);
+  const hyphenatedTerms = query.match(/[A-Za-z0-9]+-[A-Za-z0-9]+/g) ?? [];
+  for (const term of hyphenatedTerms) {
+    if (term.toLowerCase() === "car-t") {
+      if (!/\bcar[\s-]?t\b/i.test(haystack) && !/chimeric antigen receptor/i.test(haystack)) return false;
+    } else if (!normalizedHaystack.includes(normalizedText(term))) {
+      return false;
+    }
+  }
+  const remaining = query.replace(/[A-Za-z0-9]+-[A-Za-z0-9]+/g, " ");
+  const tokens = normalizedText(remaining).split(" ").filter((token) => token.length > 1);
+  return tokens.every((token) => normalizedHaystack.includes(token));
+}
+
 function gristAbstract(value: GristGrant["Abstract"]): string | null {
   if (Array.isArray(value)) {
     return clean(value.find((item) => item.Language === "en" || !item.Language)?.value)
@@ -84,7 +104,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
         advanced_text_search: {
           operator: "and",
           search_field: "all",
-          search_text: query,
+          search_text: query.replace(/\b[A-Za-z0-9]+-[A-Za-z0-9]+\b/g, (term) => `"${term}"`),
         },
         fiscal_years: [],
         include_active_projects: true,
@@ -126,16 +146,12 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
       status: "Awarded / project record",
     };
   });
-  return { items, total: payload.meta?.total ?? items.length };
+  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query));
+  return { items: relevantItems, total: relevantItems.length };
 }
 
 async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem[]; total: number }> {
-  const endpoint = new URL(
-    `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(query)}`,
-  );
-  endpoint.searchParams.set("resultType", "core");
-  endpoint.searchParams.set("format", "json");
-  endpoint.searchParams.set("page", "1");
+  const endpoint = `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(query)}&resultType=core&format=json`;
   const response = await fetch(endpoint, {
     headers: HEADERS,
     signal: AbortSignal.timeout(18000),
@@ -169,7 +185,8 @@ async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem
       status: "Awarded / grant record",
     }];
   });
-  return { items, total: Number(payload.HitCount ?? items.length) || items.length };
+  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query));
+  return { items: relevantItems, total: relevantItems.length };
 }
 
 export async function getFundingIntelligence(query = "cell therapy", status = "all") {
