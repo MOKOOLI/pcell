@@ -9,7 +9,7 @@ export default async function Developers({ params }: { params: Promise<{ lang: s
   const fa = lang === "fa";
   const base = "https://pcell-app.vercel.app/api/v1";
   const resources = ["companies", "clinical-trials", "patents", "funding", "events", "news", "therapies"];
-  const code = `curl -H "Authorization: Bearer pcell_YOUR_API_KEY" \\\n  "${base}/clinical-trials?q=CAR-T&limit=25"`;
+  const code = `curl -H "Authorization: Bearer pcell_YOUR_API_KEY" "${base}/clinical-trials?q=CAR-T&limit=25"`;
   return <main dir={fa ? "rtl" : "ltr"} style={{minHeight:"100vh",background:"#07131d",color:"#e8f4f4",padding:"clamp(24px,5vw,72px)",fontFamily:"inherit"}}>
     <div style={{maxWidth:1120,margin:"0 auto"}}>
       <Link href={`/${lang}`} style={{color:"#75d9cf",textDecoration:"none"}}>← {fa ? "بازگشت به PCELL" : "Back to PCELL"}</Link>
