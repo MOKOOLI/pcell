@@ -48,8 +48,11 @@ jobs:
 
           parsed = urlparse(os.environ["DATABASE_URL"])
           expected_host = "ep-withered-frog-bdt61ubq.c-8.us-east-2.aws.neon.tech"
+          production_host = "ep-late-river-bd9zcg2h.c-8.us-east-2.aws.neon.tech"
+          if parsed.hostname == production_host:
+              raise SystemExit("PCELL_PREVIEW_DATABASE_URL currently points to the Production branch; no data was written.")
           if parsed.hostname != expected_host:
-              raise SystemExit("Database host is not the approved pcell-preview endpoint; refusing ingestion.")
+              raise SystemExit("PCELL_PREVIEW_DATABASE_URL points to an unrecognized Neon endpoint; no data was written.")
           if parsed.path.lstrip("/") != "neondb":
               raise SystemExit("Database name is not neondb; refusing ingestion.")
           if not parsed.username or parsed.username == "neondb_owner":
