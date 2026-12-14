@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import { langs, Lang } from "@/lib/i18n";
 import { getNCBIGene } from "@/lib/ncbi-gene";
 
@@ -36,7 +37,7 @@ export default async function GeneIntelligencePage({
   }
   if (!gene) notFound();
 
-  const card: React.CSSProperties = {
+  const card: CSSProperties = {
     background: "#102536",
     border: "1px solid #244253",
     borderRadius: 14,
@@ -44,7 +45,7 @@ export default async function GeneIntelligencePage({
     minWidth: 170,
     flex: "1 1 170px",
   };
-  const section: React.CSSProperties = {
+  const section: CSSProperties = {
     background: "#0c1d2b",
     border: "1px solid #203b4b",
     borderRadius: 18,
