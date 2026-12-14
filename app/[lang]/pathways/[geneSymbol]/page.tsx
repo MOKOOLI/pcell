@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import { langs, Lang } from "@/lib/i18n";
 import { getUniProtProtein } from "@/lib/uniprot";
 
@@ -49,7 +50,7 @@ export default async function Pathways({ params }: { params: Promise<{ lang: str
     unavailable = true;
   }
 
-  const card: React.CSSProperties = {
+  const card: CSSProperties = {
     background: "#102536", border: "1px solid #244253", borderRadius: 14,
     padding: 18, marginTop: 14,
   };
