@@ -58,10 +58,9 @@ function clean(value?: string | null): string | null {
   return normalized || null;
 }
 
-async function json<T>(url: string, init?: RequestInit): Promise<T> {
+async function json<T>(url: string): Promise<T> {
   const response = await fetch(url, {
-    ...init,
-    headers: { Accept: "application/json", ...(init?.headers ?? {}) },
+    headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(16000),
     next: { revalidate: 21600 },
   });
