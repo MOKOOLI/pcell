@@ -36,6 +36,7 @@ SOURCES = [
     {"key":"ebmt-events","name":"EBMT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.ebmt.org/events","mode":"http"},
     {"key":"bio-events","name":"BIO Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.bio.org/events","mode":"http"},
     {"key":"fundingdata-api","name":"FundingData API (cited rounds and capital events)","country":"Global","language":"en","kind":"funding-investors-api","url":"https://fundingdata.com/v1/rounds","mode":"credentialed_api"},
+    {"key":"grants-gov-api","name":"Grants.gov Applicant REST API (search2 + fetchOpportunity)","country":"United States","language":"en","kind":"public-grant-opportunities","url":"https://api.grants.gov/v1/api/search2","mode":"http"},
 ]
 
 def run():
