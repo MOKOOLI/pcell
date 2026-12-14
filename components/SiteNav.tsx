@@ -53,6 +53,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["sources", fa ? "سلامت منابع داده" : "Source health"],
         ["sponsorship", fa ? "اسپانسری و تبلیغات" : "Sponsorship & advertising"],
         ["newsletter", fa ? "خبرنامه تخصصی PCELL" : "PCELL newsletter"],
+        ["developers", fa ? "پلتفرم توسعه‌دهندگان و API" : "Developer API"],
       ],
     },
   ] as const;
