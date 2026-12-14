@@ -11,10 +11,9 @@ function tagValue(tags: string[] | null, prefix: string) {
 }
 function summaryValue(summary: string | null, label: string) {
   if (!summary) return "";
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return summary.match(new RegExp(`(?:^| · )${escaped}: ([^·]+)`, "i"))?.[1]?.trim() || "";
+  const part = summary.split(" · ").find((item) => item.toLowerCase().startsWith(`${label.toLowerCase()}: `));
+  return part ? part.slice(label.length + 2).trim() : "";
 }
-
 export default async function Grants({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ q?: string; status?: string }>;
