@@ -36,6 +36,7 @@ SOURCES = [
     {"key":"ebmt-events","name":"EBMT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.ebmt.org/events","mode":"http"},
     {"key":"bio-events","name":"BIO Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.bio.org/events","mode":"http"},
     {"key":"fundingdata-api","name":"FundingData API (cited rounds and capital events)","country":"Global","language":"en","kind":"funding-investors-api","url":"https://fundingdata.com/v1/rounds","mode":"credentialed_api"},
+    {"key":"grants-gov-api","name":"Grants.gov Applicant REST API (search2 + fetchOpportunity)","country":"United States","language":"en","kind":"public-grant-opportunities","url":"https://api.grants.gov/v1/api/search2","mode":"post_json"},
 ]
 
 def run():
@@ -80,7 +81,14 @@ def run():
             print(f"source-health {s['key']}: catalogued; automated_probe=skipped; note={error}")
             continue
         try:
-            response = requests.get(s["url"], timeout=18, headers={"User-Agent":"PCELL-Global-Intelligence/1.1"})
+            headers = {"User-Agent":"PCELL-Global-Intelligence/1.1", "Accept":"application/json"}
+            if s["mode"] == "post_json":
+                response = requests.post(
+                    s["url"], json={"rows": 1, "keyword": "cell therapy", "oppStatuses": "posted"},
+                    timeout=18, headers=headers,
+                )
+            else:
+                response = requests.get(s["url"], timeout=18, headers=headers)
             status = response.status_code
             response.raise_for_status()
             if s["mode"] == "rss":
@@ -89,6 +97,12 @@ def run():
                 if parsed.bozo and not entries:
                     raise ValueError("RSS/Atom parse failed")
                 state = "connected" if entries else "reachable_empty"
+            elif s["mode"] == "post_json":
+                payload = response.json()
+                if not isinstance(payload, dict) or payload.get("errorcode", 0) not in (0, "0", None):
+                    raise ValueError("Grants.gov returned an unsuccessful API response")
+                entries = len((payload.get("data") or {}).get("oppHits") or [])
+                state = "reachable" if entries else "reachable_empty"
             else:
                 state = "reachable"
             connected += 1

@@ -59,7 +59,7 @@ module_names = (
     "clinicaltrials", "api_radar", "pubmed", "europepmc", "fda", "rss",
     "uspto", "epo_ops", "translate", "trial_monitor", "global_radar",
     "source_registry", "story_verification", "entities", "editorial_queue",
-    "industry_radar", "official_events", "funding_radar", "daily_briefing",
+    "industry_radar", "official_events", "funding_radar", "grants_gov", "daily_briefing",
 )
 modules = []
 for name in module_names:
