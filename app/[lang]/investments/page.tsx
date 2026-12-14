@@ -169,7 +169,9 @@ export default async function Investments({ params, searchParams }: {
           <span><b>{fa ? "رکوردهای دریافتی در این درخواست:" : "Records seen in this request:"}</b> {fundingDataRun.records_seen}</span>
           <span><b>{fa ? "رکوردهای تازه درج‌شده:" : "New records inserted:"}</b> {fundingDataRun.records_inserted}</span>
         </div>
-        {fundingDataRun.error && <p className="intel-disclaimer">{fa ? "خطای آخرین تلاش: " : "Latest attempt error: "}{fundingDataRun.error}</p>}
+        {fundingDataRun.status !== "success" && <p className="intel-disclaimer">{fa
+          ? "درخواست اخیر با خطا پایان یافته است؛ برای جزئیات فنی، گزارش اجرای GitHub Actions را بررسی کنید."
+          : "The latest request failed; consult the GitHub Actions run log for technical details."}</p>}
       </> : <p className="intel-sub">{fa
         ? "هنوز تلاش API برای FundingData در جدول سلامت ثبت نشده است. وجود کلید به‌تنهایی اتصال موفق را ثابت نمی‌کند."
         : "No FundingData API attempt is recorded yet. A configured key alone does not prove a successful connection."}</p>}
