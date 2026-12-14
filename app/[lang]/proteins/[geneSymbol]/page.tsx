@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import { langs, Lang } from "@/lib/i18n";
 import { getUniProtProtein } from "@/lib/uniprot";
 
@@ -32,14 +33,14 @@ export default async function ProteinIntelligencePage({
   }
   if (!protein) notFound();
 
-  const card: React.CSSProperties = {
+  const card: CSSProperties = {
     background: "#102536",
     border: "1px solid #244253",
     borderRadius: 14,
     padding: 18,
     minWidth: 180,
   };
-  const section: React.CSSProperties = {
+  const section: CSSProperties = {
     background: "#0c1d2b",
     border: "1px solid #203b4b",
     borderRadius: 18,
