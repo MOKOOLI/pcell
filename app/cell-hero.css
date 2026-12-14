@@ -37,3 +37,28 @@
 .cx .visual-caption{position:absolute;bottom:12px;inset-inline:20px;z-index:3;display:flex;justify-content:space-between;color:#7f9aa8;font-size:.56rem;letter-spacing:.14em}.cx .visual-caption b{color:#58e0c2;font-size:.56rem}
 @media(max-width:650px){.cx{max-width:100%}.cx-label{padding:6px 9px}.cx-label span{display:none}.cx-label b{font-size:.66rem}}
 @media(prefers-reduced-motion:reduce){.cx *,.cx{animation:none!important}.cx-granule{opacity:0!important}}
+
+/* PCELL visual refresh: clean clinical-light stage with high-detail cell rendering */
+.cx{
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(16,157,143,.16) 0%,rgba(220,245,241,.78) 42%,rgba(247,250,252,.98) 76%),
+    linear-gradient(145deg,#f9fcfd,#edf5f7);
+  border:1px solid rgba(17,130,124,.18);
+  box-shadow:0 28px 68px -34px rgba(27,75,88,.28),inset 0 1px 0 rgba(255,255,255,.95);
+}
+.cx::after{
+  background:
+    radial-gradient(ellipse at 50% 48%,transparent 55%,rgba(222,235,239,.16) 100%),
+    linear-gradient(180deg,rgba(255,255,255,.1),transparent 28%,rgba(255,255,255,.08));
+}
+.cx-label{
+  border:1px solid rgba(99,142,153,.22);
+  background:rgba(255,255,255,.84);
+  box-shadow:0 10px 28px rgba(34,75,88,.10);
+  backdrop-filter:blur(14px);
+}
+.cx-label b{color:#17384a}
+.cx-label span{color:#647d8b}
+.cx .visual-caption{color:#627c89}
+.cx .visual-caption b{color:#087f79}
+@media(max-width:650px){.cx{border-radius:22px}}
