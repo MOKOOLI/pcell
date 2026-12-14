@@ -1,25 +1,187 @@
 import Link from "next/link";
-import {notFound} from "next/navigation";
-import {neon} from "@neondatabase/serverless";
-import {langs,Lang} from "@/lib/i18n";
-export const revalidate=600;
-export function generateStaticParams(){return langs.map(lang=>({lang}));}
-type Signal={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;published_at:string|null;company:string|null;tags:string[]};
-async function getSignals():Promise<Signal[]>{
- if(!process.env.DATABASE_URL)return [];
- try{const sql=neon(process.env.DATABASE_URL);return await sql`SELECT id,title_en,summary_en,original_url,source_name,published_at,company,tags FROM news_items WHERE status='published' AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[] OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%')) ORDER BY published_at DESC NULLS LAST LIMIT 100` as Signal[]}
- catch{return []}
+import { notFound } from "next/navigation";
+import { neon } from "@neondatabase/serverless";
+import { langs, Lang } from "@/lib/i18n";
+
+export const dynamic = "force-dynamic";
+export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+type Signal = {
+  id: number;
+  title_en: string;
+  summary_en: string | null;
+  original_url: string;
+  source_name: string | null;
+  published_at: string | null;
+  company: string | null;
+  tags: string[];
+};
+type Investor = {
+  investor_name: string;
+  mention_count: number;
+  company_count: number;
+  companies: string[];
+  latest_activity: string | null;
+  evidence: Array<{ title: string; url: string; company: string | null; source: string | null; published_at: string | null }>;
+};
+type Company = {
+  company: string;
+  signal_count: number;
+  investors: string[];
+  latest_activity: string | null;
+  evidence: Array<{ title: string; url: string; source: string | null; published_at: string | null }>;
+};
+
+async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; companies: Company[] }> {
+  if (!process.env.DATABASE_URL) return { signals: [], investors: [], companies: [] };
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    const needle = `%${query}%`;
+    const [signals, investors, companies] = await Promise.all([
+      sql`
+        SELECT id,title_en,summary_en,original_url,source_name,published_at,company,tags
+        FROM news_items
+        WHERE status='published'
+          AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
+            OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%'))
+          AND (${query}='' OR title_en ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle}
+            OR COALESCE(summary_en,'') ILIKE ${needle}
+            OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%' AND substring(tag FROM length('investor-mention:')+1) ILIKE ${needle}))
+        ORDER BY published_at DESC NULLS LAST LIMIT 100
+      ` as Signal[],
+      sql`
+        WITH mentions AS (
+          SELECT substring(tag FROM length('investor-mention:')+1) AS investor_name,
+                 n.id,n.title_en,n.original_url,n.company,n.source_name,n.published_at
+          FROM news_items n
+          CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+          WHERE n.status='published' AND tag LIKE 'investor-mention:%'
+            AND length(substring(tag FROM length('investor-mention:')+1))>1
+            AND (${query}='' OR substring(tag FROM length('investor-mention:')+1) ILIKE ${needle}
+              OR COALESCE(n.company,'') ILIKE ${needle} OR n.title_en ILIKE ${needle})
+        )
+        SELECT investor_name,COUNT(DISTINCT id)::int AS mention_count,
+          COUNT(DISTINCT company)::int AS company_count,
+          COALESCE(ARRAY_AGG(DISTINCT company) FILTER (WHERE company IS NOT NULL),ARRAY[]::text[]) AS companies,
+          MAX(published_at)::text AS latest_activity,
+          COALESCE(JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT('title',title_en,'url',original_url,'company',company,'source',source_name,'published_at',published_at))
+            FILTER (WHERE original_url IS NOT NULL),'[]'::jsonb) AS evidence
+        FROM mentions GROUP BY investor_name
+        ORDER BY COUNT(DISTINCT id) DESC, investor_name ASC LIMIT 24
+      ` as Investor[],
+      sql`
+        SELECT company,COUNT(DISTINCT id)::int AS signal_count,
+          COALESCE(ARRAY_AGG(DISTINCT substring(tag FROM length('investor-mention:')+1))
+            FILTER (WHERE tag LIKE 'investor-mention:%'),ARRAY[]::text[]) AS investors,
+          MAX(published_at)::text AS latest_activity,
+          COALESCE(JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT('title',title_en,'url',original_url,'source',source_name,'published_at',published_at))
+            FILTER (WHERE original_url IS NOT NULL),'[]'::jsonb) AS evidence
+        FROM news_items n
+        LEFT JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag ON TRUE
+        WHERE n.status='published' AND company IS NOT NULL AND company<>''
+          AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
+            OR tag LIKE 'investor-mention:%')
+          AND (${query}='' OR company ILIKE ${needle} OR title_en ILIKE ${needle})
+        GROUP BY company ORDER BY COUNT(DISTINCT id) DESC, company ASC LIMIT 24
+      ` as Company[],
+    ]);
+    return { signals, investors, companies };
+  } catch {
+    return { signals: [], investors: [], companies: [] };
+  }
 }
-export default async function Investments({params}:{params:Promise<{lang:string}>}){
- const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const rows=await getSignals();
- const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- const fundingDataCredentialConfigured=Boolean(process.env.FUNDINGDATA_API_KEY?.trim());
- const readiness=rows.length>0?(fa?"داده ایندکس شده":"Records indexed"):fundingDataCredentialConfigured?(fa?"در انتظار همگام‌سازی گردآورنده":"Awaiting collector sync"):(fa?"نیازمند تنظیم کلید FundingData و اجرای همگام‌سازی":"FundingData credential and collector sync required");
- return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
-  <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / CAPITAL & DEAL RADAR</p><h1>{fa?"رصد سرمایه‌گذاری و معاملات صنعت":"Cell Therapy Investment & Deal Radar"}</h1><p className="intel-sub">{fa?"سرنخ‌های عمومی درباره تأمین مالی، سرمایه‌گذاری، ادغام، خرید و مشارکت‌های صنعتی در اکوسیستم سلول‌درمانی.":"Public discovery leads on financing, investment, M&A and strategic partnerships across the cell-therapy ecosystem."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/investments`}>{fa?"English":"فارسی"}</Link></header>
-  <section className="intel-stats"><div><span>{fa?"سرنخ‌های ثبت‌شده":"Indexed leads"}</span><strong>{rows.length}</strong></div><div><span>{fa?"منبع کشف":"Discovery source"}</span><strong>{fa?"فیدها و APIهای تخصصی":"Feeds + specialist APIs"}</strong></div><div><span>{fa?"سطح اعتبار":"Evidence status"}</span><strong>{fa?"نیازمند تأیید":"Unverified leads"}</strong></div><div><span>{fa?"وضعیت اتصال داده":"Data readiness"}</span><strong>{readiness}</strong></div></section>
-  <div className="intel-section-head"><div><p className="eyebrow">FUNDING · M&A · PARTNERSHIPS</p><h2>{fa?"سیگنال‌های بازار":"Market signals"}</h2></div></div>
-  {rows.length===0?<div className="intel-empty">{fa?"هنوز سرنخ سرمایه‌گذاری ثبت نشده است. پس از اجرای گردآورنده رادار، نتایج جدید ظاهر می‌شوند.":"No investment leads indexed yet. New signals appear after the global radar collector runs."}</div>:rows.map(r=><article className="intel-record" key={r.id}><div className="intel-record-meta"><span>{r.source_name||"Discovery feed"}</span>{r.published_at&&<time>{fmt.format(new Date(r.published_at))}</time>}</div><h3><a href={r.original_url} target="_blank" rel="noopener noreferrer">{r.title_en}</a></h3>{r.company&&<p>{r.company}</p>}{r.summary_en&&<p>{r.summary_en.slice(0,420)}{r.summary_en.length>420?"…":""}</p>}<div className="feed-source">{(r.tags||[]).filter(t=>t.startsWith("tech:")||t==="investment-lead"||t.startsWith("event-type:")||t.startsWith("investor-mention:")).join(" · ")}</div></article>)}
-  <p className="intel-disclaimer">{fa?"این موارد سرنخ‌های کشف‌شده از فیدهای خبری هستند، نه افشای مالی تأییدشده. مبلغ سرمایه‌گذاری، ارزش معامله، طرفین و وضعیت نهایی باید از اطلاعیه رسمی شرکت یا پرونده قانونی تأیید شوند.":"These are discovery leads from news feeds, not verified financial disclosures. Funding amounts, deal values, counterparties and completion status must be confirmed against official company announcements or regulatory filings."}</p>
- </main>
+
+export default async function Investments({ params, searchParams }: {
+  params: Promise<{ lang: string }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) notFound();
+  const fa = lang === "fa";
+  const sp = await searchParams;
+  const query = (sp.q || "").trim().slice(0, 120);
+  const { signals, investors, companies } = await getInvestmentData(query);
+  const date = (value: string | null) => value
+    ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value))
+    : null;
+  const fundingDataCredentialConfigured = Boolean(process.env.FUNDINGDATA_API_KEY?.trim());
+  const readiness = signals.length > 0
+    ? (fa ? "رکوردهای دارای منبع ایندکس شده" : "Cited records indexed")
+    : fundingDataCredentialConfigured
+      ? (fa ? "در انتظار همگام‌سازی گردآورنده" : "Awaiting collector sync")
+      : (fa ? "نیازمند تنظیم کلید FundingData" : "FundingData credential required");
+
+  return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
+    <header className="intel-header">
+      <div>
+        <Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
+        <p className="eyebrow">PCELL / CAPITAL & DEAL RADAR</p>
+        <h1>{fa ? "هوشمندی سرمایه‌گذاری و تأمین مالی" : "Investment & Financing Intelligence"}</h1>
+        <p className="intel-sub">{fa
+          ? "ردیابی شرکت‌های فعال، دورهای تأمین مالی، سرمایه‌گذاران نام‌برده‌شده و معاملات صنعت درمان‌های سلولی و ژنی؛ با پیوند به شواهد منتشرشده."
+          : "Track cell and gene therapy companies, financing rounds, named investors and market transactions with links to cited evidence."}</p>
+      </div>
+      <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/investments`}>{fa ? "English" : "فارسی"}</Link>
+    </header>
+
+    <form className="intel-search" action={`/${lang}/investments`} method="get">
+      <label>{fa ? "جست‌وجوی شرکت، سرمایه‌گذار یا رویداد" : "Search company, investor or event"}
+        <input name="q" defaultValue={query} placeholder={fa ? "مثلاً CAR-T، Novartis، Series A" : "e.g. CAR-T, Novartis, Series A"} />
+      </label>
+      <button type="submit">{fa ? "جست‌وجو" : "Search"}</button>
+    </form>
+
+    <section className="intel-stats">
+      <div><span>{fa ? "سرنخ‌های مالی و معاملاتی" : "Financing & deal signals"}</span><strong>{signals.length}</strong></div>
+      <div><span>{fa ? "سرمایه‌گذاران شناسایی‌شده" : "Named investors"}</span><strong>{investors.length}</strong></div>
+      <div><span>{fa ? "شرکت‌های دارای سیگنال" : "Companies with signals"}</span><strong>{companies.length}</strong></div>
+      <div><span>{fa ? "وضعیت داده" : "Data readiness"}</span><strong>{readiness}</strong></div>
+    </section>
+
+    <div className="intel-section-head">
+      <div><p className="eyebrow">INVESTOR DIRECTORY</p><h2>{fa ? "سرمایه‌گذاران فعال در رکوردهای موجود" : "Investors in indexed records"}</h2></div>
+    </div>
+    {investors.length === 0
+      ? <div className="intel-empty">{fa ? "نام سرمایه‌گذاری در رکوردهای فعلی پیدا نشد. پس از همگام‌سازی FundingData یا ثبت شواهد جدید، این فهرست تکمیل می‌شود." : "No investor names were found in the current indexed records. This directory grows after FundingData syncs or new cited evidence is collected."}</div>
+      : <div className="trial-intel-grid">{investors.map((investor) => <article className="intel-record" key={investor.investor_name}>
+          <div className="intel-record-meta"><span>{fa ? "سرمایه‌گذار نام‌برده‌شده" : "Named investor"}</span><span>{investor.mention_count} {fa ? "شاهد" : "mentions"}</span></div>
+          <h3>{investor.investor_name}</h3>
+          <div className="pipeline-meta">
+            <span><b>{fa ? "شرکت‌ها:" : "Companies:"}</b> {investor.company_count}</span>
+            {investor.latest_activity && <span><b>{fa ? "آخرین مشاهده:" : "Last observed:"}</b> {date(investor.latest_activity)}</span>}
+          </div>
+          {investor.companies.length > 0 && <p>{investor.companies.slice(0, 6).join(" · ")}</p>}
+          {investor.evidence.slice(0, 2).map((item, index) => <p key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></p>)}
+        </article>)}</div>}
+
+    <div className="intel-section-head" style={{ marginTop: 32 }}>
+      <div><p className="eyebrow">COMPANY FINANCING MAP</p><h2>{fa ? "شرکت‌های دارای سابقه تأمین مالی یا معامله" : "Companies with financing or deal evidence"}</h2></div>
+    </div>
+    {companies.length === 0
+      ? <div className="intel-empty">{fa ? "شرکتی در رکوردهای فعلی ثبت نشده است." : "No companies are present in the current indexed records."}</div>
+      : <div className="trial-intel-grid">{companies.map((company) => <article className="intel-record" key={company.company}>
+          <div className="intel-record-meta"><span>{fa ? "شرکت" : "Company"}</span><span>{company.signal_count} {fa ? "سیگنال" : "signals"}</span></div>
+          <h3>{company.company}</h3>
+          {company.latest_activity && <p>{fa ? "آخرین مشاهده: " : "Last observed: "}{date(company.latest_activity)}</p>}
+          {company.investors.length > 0 && <p><b>{fa ? "سرمایه‌گذاران ثبت‌شده:" : "Named investors:"}</b> {company.investors.slice(0, 8).join(" · ")}</p>}
+          {company.evidence.slice(0, 2).map((item, index) => <p key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></p>)}
+        </article>)}</div>}
+
+    <div className="intel-section-head" style={{ marginTop: 32 }}>
+      <div><p className="eyebrow">FUNDING · M&A · PARTNERSHIPS</p><h2>{fa ? "آخرین سیگنال‌های تأمین مالی و معاملات" : "Latest financing and deal signals"}</h2></div>
+    </div>
+    {signals.length === 0
+      ? <div className="intel-empty">{fa ? "هنوز سیگنال منطبق با جست‌وجو ثبت نشده است." : "No signals match this search yet."}</div>
+      : signals.map((r) => <article className="intel-record" key={r.id}>
+          <div className="intel-record-meta"><span>{r.source_name || "Discovery feed"}</span>{r.published_at && <time>{date(r.published_at)}</time>}</div>
+          <h3><a href={r.original_url} target="_blank" rel="noopener noreferrer">{r.title_en}</a></h3>
+          {r.company && <p><b>{fa ? "شرکت:" : "Company:"}</b> {r.company}</p>}
+          {r.summary_en && <p>{r.summary_en.slice(0, 650)}{r.summary_en.length > 650 ? "…" : ""}</p>}
+          <div className="feed-source">{(r.tags || []).filter((tag) => tag.startsWith("event-type:") || tag.startsWith("event-class:") || tag.startsWith("investor-mention:")).join(" · ")}</div>
+        </article>)}
+
+    <p className="intel-disclaimer">{fa
+      ? "این دایرکتوری از نام‌هایی ساخته شده که در رکوردهای عمومی دارای منبع ذکر شده‌اند؛ تعداد اشاره‌ها معادل تعداد سرمایه‌گذاری قطعی نیست. مبالغ و مراحل تأمین مالی باید در اطلاعیه رسمی شرکت یا پرونده قانونی بررسی شوند. داده‌های FundingData تجمیعی‌اند و منبع اصلی هر رکورد در پیوند شواهد نمایش داده می‌شود."
+      : "This directory is built from names appearing in cited public records; mention counts are not confirmed deal counts. Funding amounts and stages should be checked against company announcements or regulatory filings. FundingData is an aggregator, and each record links to its cited source."}</p>
+  </main>;
 }
