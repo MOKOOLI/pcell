@@ -18,6 +18,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       icon: "✳",
       items: [
         ["cgt", fa ? "مرکز هوشمندی سلول و ژن‌درمانی" : "Cell & Gene Therapy Hub"],
+        ["radar", fa ? "رادار زنده جهانی CGT" : "Global CGT Live Radar"],
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
         ["genes/CD19", fa ? "هوش ژن (نمونه CD19)" : "Gene intelligence (CD19 demo)"],
