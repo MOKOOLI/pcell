@@ -102,7 +102,7 @@ def run():
                 if not isinstance(payload, dict) or payload.get("errorcode", 0) not in (0, "0", None):
                     raise ValueError("Grants.gov returned an unsuccessful API response")
                 entries = len((payload.get("data") or {}).get("oppHits") or [])
-                state = "reachable" if entries >= 0 else "reachable_empty"
+                state = "reachable" if entries else "reachable_empty"
             else:
                 state = "reachable"
             connected += 1
