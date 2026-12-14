@@ -92,15 +92,28 @@ def _round_record(row):
     announced = row.get("date") or row.get("firstSeenAt") or row.get("first_seen_at")
     amount = _amount(row)
     title = f"{company} — {stage} financing ({amount})"
+    description = clean(str(row.get("description") or ""))
+    website = clean(str(row.get("website") or ""))
+    geography = row.get("country") or row.get("geo") or row.get("region")
+    stage_estimate = row.get("stageEstimate") or row.get("stage_estimate")
+    confidence = row.get("confidence")
+    source_count = row.get("sourceCount") or row.get("source_count")
     details = [
         f"Announcement date: {announced}" if announced else None,
-        f"Stage: {stage}",
+        f"Stage reported by source: {stage}" if stage else None,
+        f"Estimated stage from disclosed amount (not source-stated): {stage_estimate}" if stage_estimate and row.get("stageEstimated", row.get("stage_estimated")) else None,
         f"Amount: {amount}",
+        f"Instrument: {row.get('instrument')}" if row.get("instrument") else None,
         f"Sector: {row.get('sector')}" if row.get("sector") else None,
+        f"Company location: {geography}" if geography else None,
+        f"Company description (cited): {description}" if description else None,
+        f"Company website (cited): {website}" if website else None,
         "Lead investors: " + ", ".join(map(str, lead_investors)) if lead_investors else None,
         "Investors named by the cited source: " + ", ".join(map(str, investors)) if investors else None,
+        f"Other recorded corroborating publishers: {max(0, int(source_count) - 1)}" if source_count is not None else None,
+        f"Extractor confidence (not independent verification): {confidence}" if confidence is not None else None,
         f"Original publisher: {publisher}" if publisher else None,
-        "FundingData record is an aggregated discovery record; verify deal terms in the cited source.",
+        "FundingData is an aggregator; verify deal terms, amounts and investor roles in the cited source.",
     ]
     tags = [
         "industry-radar", "investment-lead", "event-type:financing",
@@ -108,6 +121,16 @@ def _round_record(row):
         "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
         source_host_tag(url),
     ]
+    for key, prefix in (
+        (row.get("stage"), "financing-stage:"),
+        (row.get("instrument"), "financing-instrument:"),
+        (row.get("sector"), "financing-sector:"),
+        (row.get("geo"), "company-geo:"),
+        (row.get("companyId") or row.get("company_id"), "fundingdata-company-id:"),
+        (row.get("id"), "fundingdata-round-id:"),
+    ):
+        if key is not None and str(key).strip():
+            tags.append(prefix + clean(str(key))[:100])
     tags.extend("investor-mention:" + name[:120] for name in investor_names[:20])
     tags.append("company-mention:" + company[:120])
     return {
@@ -195,7 +218,7 @@ def run():
         try:
             payload = _get("/rounds", {
                 "q": term, "dateFrom": date_from, "limit": 20,
-                "fields": "company,date,stage,stageRaw,amountUSD,amountNative,currency,sector,investors,leadInvestors,citation",
+                "fields": "companyId,date,datePrecision,stage,stageRaw,stageEstimated,stageEstimate,amountUSD,amountNative,currency,valuationUSD,instrument,scope,sector,geo,country,region,investors,leadInvestors,founders,founderOrigins,confidence,provenance,sourceCount,citation,evidence",
                 "profiles": "true",
             })
             api_rows = _rows(payload)
