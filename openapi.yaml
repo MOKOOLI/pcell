@@ -3,113 +3,439 @@ info:
   title: PCELL Intelligence API
   version: 1.0.0
   description: |
-    Versioned public contract for PCELL intelligence endpoints.
-    Clinical-trial records are sourced from published registry-derived data.
-    Source facts, discovery leads, and analytical interpretations must remain distinct.
+    Contract for the existing PCELL Next.js API routes. This document describes
+    current behavior; it does not grant public access. Internal/editorial routes
+    must remain protected by application-level authorization before public release.
 servers:
   - url: https://pcell-app.vercel.app
-    description: Production web application (confirm deployment domain before public SDK release)
+    description: Production URL placeholder; verify the active custom domain before release.
 tags:
   - name: Clinical Trials
-    description: Published clinical-trial intelligence and observed field changes
+  - name: Global Atlas
+  - name: Editorial
+  - name: Entity Review
+  - name: Newsletter
 paths:
   /api/trials:
     get:
       operationId: searchClinicalTrials
       tags: [Clinical Trials]
       summary: Search published clinical-trial intelligence
-      description: |
-        Returns published PCELL clinical-trial records. Provide q for text search
-        or nctId for a single ClinicalTrials.gov identifier. If both are supplied,
-        nctId takes precedence in the current implementation.
+      description: Returns published PCELL clinical-trial records. If both q and nctId are supplied, nctId takes precedence.
       parameters:
         - name: q
           in: query
           required: false
-          description: Case-insensitive search over title, company, and NCT identifier; limited to 120 characters.
-          schema:
-            type: string
-            maxLength: 120
+          schema: { type: string, maxLength: 120 }
+          description: Case-insensitive search over title, company, and NCT identifier.
         - name: nctId
           in: query
           required: false
-          description: ClinicalTrials.gov identifier.
-          schema:
-            type: string
-            pattern: '^NCT[0-9]{8}$'
-            example: NCT01234567
+          schema: { type: string, pattern: '^NCT[0-9]{8}$', example: NCT01234567 }
       responses:
         '200':
-          description: Query completed. An empty trials array means no matching published record.
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-              description: Response cache policy.
+          description: Query completed.
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/TrialSearchResponse'
+              schema: { $ref: '#/components/schemas/TrialSearchResponse' }
         '400':
           description: Invalid NCT identifier.
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                error: Invalid NCT identifier.
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
         '503':
-          description: Trial intelligence data source is unavailable.
+          description: Trial data source unavailable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialSearchResponse' }
+  /api/atlas:
+    get:
+      operationId: getGlobalAtlasSnapshot
+      tags: [Global Atlas]
+      summary: Retrieve the current global atlas snapshot
+      description: Fetches a fresh snapshot through the atlas service.
+      responses:
+        '200':
+          description: Atlas snapshot.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TrialSearchResponse'
-              example:
-                available: false
-                trials: []
-                changes: []
+                type: object
+                required: [checkedAt, successfulQueries, totalQueries, sourceStudyCount, sourceAvailable, trials]
+                properties:
+                  checkedAt: { type: [string, 'null'] }
+                  successfulQueries: { type: integer }
+                  totalQueries: { type: integer }
+                  sourceStudyCount: { type: integer }
+                  sourceAvailable: { type: boolean }
+                  trials: { type: array, items: { type: object, additionalProperties: true } }
+  /api/atlas/events:
+    get:
+      operationId: listAtlasTrialChangeEvents
+      tags: [Global Atlas]
+      summary: List recent clinical-trial monitoring events
+      description: Returns at most 30 events and monitor-run summary. When the database is not configured or the query fails, available is false.
+      responses:
+        '200':
+          description: Monitoring event feed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, latestMonitorRun, events, available]
+                properties:
+                  total: { type: integer }
+                  latestMonitorRun: { type: [string, 'null'] }
+                  events: { type: array, items: { type: object, additionalProperties: true } }
+                  available: { type: boolean }
+  /api/editorial:
+    get:
+      operationId: listEditorialQueue
+      tags: [Editorial]
+      summary: List editorial review items
+      x-pcell-access: internal
+      description: Internal editorial workspace endpoint. No authentication is enforced in this GET handler; do not expose publicly until access control is added.
+      responses:
+        '200':
+          description: Editorial queue.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { type: object, additionalProperties: true } }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      operationId: reviewEditorialItem
+      tags: [Editorial]
+      summary: Approve or reject a pending editorial item
+      x-pcell-access: internal
+      description: Same-origin check only. The x-pcell-editorial-actor header is currently accepted as the reviewer label and is not, by itself, authentication.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, status]
+              properties:
+                id: { type: integer, minimum: 1 }
+                status: { type: string, enum: [approved, rejected] }
+                note: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Review saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Item is not pending or does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/entity-aliases:
+    get:
+      operationId: listEntityAliasCandidates
+      tags: [Entity Review]
+      summary: List pending entity-alias candidates
+      x-pcell-access: internal
+      description: Requires a trusted actor/role pair in x-pcell-editorial-actor and x-pcell-editorial-role. These headers must be populated by a trusted server-side session layer, never directly trusted from an arbitrary public client.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+        - $ref: '#/components/parameters/EditorialRole'
+      responses:
+        '200':
+          description: Pending review candidates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, can_review]
+                properties:
+                  items: { type: array, items: { type: object, additionalProperties: true } }
+                  can_review: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      operationId: reviewEntityAliasCandidate
+      tags: [Entity Review]
+      summary: Record an entity-alias review decision
+      x-pcell-access: internal
+      description: Requires trusted actor/role headers and same-origin access. Accepting a candidate records a decision; it does not merge entity keys.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+        - $ref: '#/components/parameters/EditorialRole'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, decision]
+              properties:
+                id: { type: integer, minimum: 1 }
+                decision: { type: string, enum: [accepted, rejected] }
+                note: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Review decision recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Candidate is no longer pending or does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/campaigns:
+    get:
+      operationId: listNewsletterCampaigns
+      tags: [Newsletter]
+      summary: List newsletter campaigns
+      x-pcell-access: internal
+      description: Internal campaign workspace. The current GET handler does not enforce authentication; protect it before public exposure.
+      responses:
+        '200':
+          description: Campaign list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaigns]
+                properties:
+                  campaigns: { type: array, items: { type: object, additionalProperties: true } }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      operationId: createNewsletterCampaignDraft
+      tags: [Newsletter]
+      summary: Create a newsletter campaign draft
+      x-pcell-access: internal
+      description: Same-origin protected; actor header is a label, not authentication.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampaignDraft' }
+      responses:
+        '201':
+          description: Draft created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaign]
+                properties:
+                  campaign: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      operationId: updateOrApproveNewsletterCampaign
+      tags: [Newsletter]
+      summary: Update a draft or approve a campaign
+      x-pcell-access: internal
+      description: Same-origin protected. Approval checks the role header, which must be backed by trusted server-side authentication before release.
+      parameters:
+        - $ref: '#/components/parameters/EditorialActor'
+        - $ref: '#/components/parameters/EditorialRole'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - allOf:
+                    - $ref: '#/components/schemas/CampaignDraft'
+                    - type: object
+                      required: [id]
+                      properties:
+                        id: { type: integer, minimum: 1 }
+                - type: object
+                  required: [id, action]
+                  properties:
+                    id: { type: integer, minimum: 1 }
+                    action: { const: approve }
+      responses:
+        '200':
+          description: Campaign updated or approved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [campaign]
+                properties:
+                  campaign: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Campaign is not in a state that permits the requested operation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/subscribe:
+    post:
+      operationId: subscribeToNewsletter
+      tags: [Newsletter]
+      summary: Request newsletter subscription
+      description: Uses double opt-in. The endpoint returns a generic 202 response for several non-actionable cases to reduce account enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, consent]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                interests:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum: [CAR-T, TCR-T, TIL, NK, MSC, iPSC, HSC, Treg, Manufacturing, Clinical trials, Regulatory]
+                consent: { const: true }
+                lang: { type: string, enum: [fa, en], default: en }
+      responses:
+        '202':
+          description: Generic response; confirmation instructions may be sent if eligible.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/confirm:
+    get:
+      operationId: redirectNewsletterConfirmation
+      tags: [Newsletter]
+      summary: Redirect browser to newsletter confirmation page
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}$' }
+        - name: lang
+          in: query
+          required: false
+          schema: { type: string, enum: [fa, en], default: en }
+      responses:
+        '307':
+          description: Redirect to localized confirmation page; invalid tokens redirect to the newsletter page.
+    post:
+      operationId: confirmNewsletterSubscription
+      tags: [Newsletter]
+      summary: Confirm a pending newsletter subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}$' }
+      responses:
+        '200':
+          description: Subscription confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/newsletter/unsubscribe:
+    post:
+      operationId: unsubscribeFromNewsletter
+      tags: [Newsletter]
+      summary: Unsubscribe using a signed token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}$' }
+      responses:
+        '200':
+          description: Subscription cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Unsubscribe token not found.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 components:
+  parameters:
+    EditorialActor:
+      name: x-pcell-editorial-actor
+      in: header
+      required: false
+      schema: { type: string, maxLength: 120 }
+      description: Current implementation uses this as an actor label. Never treat it as proof of identity.
+    EditorialRole:
+      name: x-pcell-editorial-role
+      in: header
+      required: false
+      schema: { type: string, maxLength: 40 }
+      description: Current implementation reads this role label; it must be supplied by trusted server-side authorization.
   schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
     TrialSearchResponse:
       type: object
       required: [available, trials, changes]
       properties:
-        available:
-          type: boolean
-          description: Whether the backing data source was available for this request.
-        trials:
-          type: array
-          items:
-            $ref: '#/components/schemas/TrialRecord'
-        changes:
-          type: array
-          description: Field-level observed changes; populated for an nctId lookup.
-          items:
-            $ref: '#/components/schemas/TrialChange'
+        available: { type: boolean }
+        trials: { type: array, items: { $ref: '#/components/schemas/TrialRecord' } }
+        changes: { type: array, items: { $ref: '#/components/schemas/TrialChange' } }
     TrialRecord:
       type: object
-      required:
-        - id
-        - external_id
-        - title_en
-        - summary_en
-        - original_url
-        - company
-        - trial_phase
-        - trial_status
-        - study_type
-        - enrollment_count
-        - enrollment_type
-        - start_date_raw
-        - completion_date_raw
-        - primary_completion_date_raw
-        - primary_outcomes
-        - secondary_outcomes
-        - collaborators
-        - published_at
+      additionalProperties: true
+      required: [id, external_id, title_en, original_url, primary_outcomes, secondary_outcomes, collaborators]
       properties:
         id: { type: integer }
-        external_id: { type: string, example: NCT01234567 }
+        external_id: { type: string }
         title_en: { type: string }
         summary_en: { type: [string, 'null'] }
         original_url: { type: string, format: uri }
@@ -122,15 +448,9 @@ components:
         start_date_raw: { type: [string, 'null'] }
         completion_date_raw: { type: [string, 'null'] }
         primary_completion_date_raw: { type: [string, 'null'] }
-        primary_outcomes:
-          type: array
-          items: { $ref: '#/components/schemas/TrialOutcome' }
-        secondary_outcomes:
-          type: array
-          items: { $ref: '#/components/schemas/TrialOutcome' }
-        collaborators:
-          type: array
-          items: { $ref: '#/components/schemas/TrialCollaborator' }
+        primary_outcomes: { type: array, items: { $ref: '#/components/schemas/TrialOutcome' } }
+        secondary_outcomes: { type: array, items: { $ref: '#/components/schemas/TrialOutcome' } }
+        collaborators: { type: array, items: { $ref: '#/components/schemas/TrialCollaborator' } }
         published_at: { type: [string, 'null'] }
     TrialOutcome:
       type: object
@@ -149,14 +469,50 @@ components:
         class: { type: string }
     TrialChange:
       type: object
-      required: [field_name, old_value, new_value, detected_at]
+      required: [field_name, detected_at]
       properties:
         field_name: { type: string }
         old_value: {}
         new_value: {}
         detected_at: { type: string }
-    ErrorResponse:
+    CampaignDraft:
       type: object
-      required: [error]
+      required: [internalTitle, language, subject, preheader, bodyText, audienceInterests]
       properties:
-        error: { type: string }
+        internalTitle: { type: string, minLength: 3, maxLength: 120 }
+        language: { type: string, enum: [fa, en] }
+        subject: { type: string, minLength: 3, maxLength: 150 }
+        preheader: { type: string, maxLength: 180 }
+        bodyText: { type: string, minLength: 20, maxLength: 12000 }
+        audienceInterests:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [CAR-T, TCR-T, TIL, NK, MSC, iPSC, HSC, Treg, Manufacturing, Clinical trials, Regulatory]
+  responses:
+    BadRequest:
+      description: Invalid request or payload.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Origin or authorization check failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Authentication required.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    PayloadTooLarge:
+      description: Request body exceeds the route limit.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ServiceUnavailable:
+      description: Service or database unavailable.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
