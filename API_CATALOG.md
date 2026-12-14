@@ -1,0 +1,71 @@
+# PCELL API & Data Provider Catalog
+
+This catalog distinguishes live request-time APIs, indexed collector feeds, credential-gated providers, and sources that are only catalogued. A source is not called "connected" merely because its homepage is listed.
+
+## Live request-time APIs
+
+| PCELL route | Providers | Purpose | Evidence boundary |
+|---|---|---|---|
+| `/api/targets/{ensemblId}` | Open Targets Platform | Target–disease associations and target evidence | Association evidence is not clinical validation |
+| `/api/genes/{symbolOrGeneId}` | NCBI Gene E-utilities | Human gene identity, nomenclature, genomic context | Use the NCBI record and assembly metadata for genomic interpretation |
+| `/api/proteins/{geneSymbol}` | UniProtKB reviewed entries | Protein function, sequence, domains, subcellular location and GO cross-references | Reviewed protein record; not a druggability verdict |
+| `/api/pathways/{geneSymbol}` | Reactome Content Service + UniProt mapping | Curated human pathway membership | Pathway membership is not proof of therapeutic actionability |
+| `/api/trials` | PCELL ClinicalTrials.gov indexed records | Trial search, status, outcomes, collaborators and change history | Registry metadata; history starts when PCELL monitoring begins |
+| `/api/literature?q=...` | Europe PMC, OpenAlex, Crossref | Federated publication discovery with DOI deduplication | Discovery metadata; not critical appraisal |
+| `/api/funding?q=...` | NIH RePORTER, Europe PMC GRIST, Grants.gov indexed records | Awarded research records plus separately labelled open notices | NIH/GRIST are awarded-grant records, not open calls |
+| `/api/grants` | Grants.gov indexed records | Search the locally indexed official opportunity notices | Availability depends on a successful collector sync |
+| `/api/investors` | PCELL indexed cited financing events | Investor discovery leads with source evidence | Not a verified current investment mandate |
+| `/api/sources` | PCELL source registry and health history | Provider status, access mode, last check and observed entries | "Catalogued", "reachable" and "connected" are distinct states |
+
+## Collector and discovery sources already present in the repository
+
+- ClinicalTrials.gov API v2.
+- NCBI PubMed E-utilities and Europe PMC REST.
+- bioRxiv and medRxiv feeds/APIs.
+- Crossref and OpenAlex metadata discovery.
+- FDA CBER licensed cellular and gene-therapy product listing.
+- Grants.gov Applicant REST API.
+- FundingData financing and capital-event API.
+- USPTO Open Data Portal.
+- EPO Open Patent Services.
+- Curated regulator, society, research-centre, company and industry discovery feeds.
+- Trial snapshot monitoring and field-level change events.
+
+## Credential-gated providers
+
+| Provider | Required secret | Role |
+|---|---|---|
+| FundingData | `FUNDINGDATA_API_KEY` | Financing rounds, named investors and capital-event discovery |
+| USPTO ODP | `USPTO_ODP_API_KEY` | US patent application records |
+| EPO OPS | `EPO_OPS_CONSUMER_KEY`, `EPO_OPS_CONSUMER_SECRET` | International patent bibliographic records and family data |
+
+Secrets must be configured in the GitHub/Vercel environment by the repository owner. They must never be committed to source control or exposed through a public API.
+
+## Catalogued but not represented as automated API integrations
+
+- WHO ICTRP and the Iranian IRCT registry: registry portals are catalogued; a stable supported automated data interface still needs separate validation and permission review.
+- EMA and PMDA: official regulatory portals are catalogued; product-specific structured API coverage is not yet asserted.
+- WIPO PATENTSCOPE: manual research only in the current implementation.
+- A catalogue entry is not a successful data connection.
+
+## Collection safety
+
+The GitHub collection workflows are deliberately restricted to the explicitly isolated Preview database and require both `PCELL_PREVIEW_DATABASE_URL` and `PCELL_PREVIEW_MIGRATION_DATABASE_URL`, plus `PCELL_PREVIEW_DB_ISOLATED=true`. The current pipeline must not be pointed at Production or have its guard removed as a shortcut. A successful Vercel deployment does not mean collectors have populated the database.
+
+## Next high-value integrations
+
+1. RCSB PDB: experimental macromolecular structures and structure-to-target context.
+2. Gene Ontology and Reactome Analysis Service: richer functional annotations and gene-set pathway enrichment.
+3. FDA openFDA and EMA structured medicine data: regulatory and safety context, with region and product-type limitations clearly labelled.
+4. EU Clinical Trials Information System (CTIS) and validated national registries: expand beyond ClinicalTrials.gov.
+5. Company primary disclosures and regulatory filings (SEC EDGAR for public issuers); private-company and venture-round coverage still requires a licensed or carefully cited provider.
+6. ROR and OpenAlex institution/funder graph: normalize organizations and connect grants, publications and clinical research.
+
+## Operating principles
+
+- Preserve original provider URLs, source names, retrieval timestamps and identifiers.
+- Deduplicate by stable identifiers (DOI, NCT ID, accession, patent publication/application ID) without conflating different identifier types.
+- Distinguish open funding calls from historical awards.
+- Distinguish a discovery lead from a primary-source verified disclosure.
+- Show provider errors and partial availability rather than silently presenting empty results as a complete global search.
+- Do not infer investor mandates, eligibility, approval status or clinical efficacy from keyword matches.
