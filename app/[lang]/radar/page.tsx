@@ -50,7 +50,13 @@ function isDeal(item: Signal) {
     || hasTag(item, "investor-mention:");
 }
 function isLatest(item: Signal) {
-  return ["clinical_trial", "literature", "patent", "regulatory"].includes(item.source_type)
+  const cgtTrialEvidence = /\\b(?:CAR[ -]?T|TCR[ -]?T|TILs?|NK cell therapy|natural killer cell therapy|MSC therapy|mesenchymal stem cell therapy|iPSC-derived|induced pluripotent stem cell therapy|gene therapy|cell therapy|engineered T cells?|genetically modified T cells?|gene-modified HSCs?)\\b/i
+    .test(`${item.title_en} ${item.summary_en ?? ""}`);
+  const clinicalTrialIsRelevant = item.source_type === "clinical_trial"
+    && (cgtTrialEvidence || hasTag(item, "tech:car-t") || hasTag(item, "tech:tcr-t")
+      || hasTag(item, "tech:til") || hasTag(item, "tech:nk"));
+  return clinicalTrialIsRelevant
+    || ["literature", "patent", "regulatory"].includes(item.source_type)
     || hasTag(item, "event:clinical-readout")
     || hasTag(item, "event-class:clinical_milestone")
     || hasTag(item, "event-type:clinical_milestone");
