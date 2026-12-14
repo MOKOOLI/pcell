@@ -15,7 +15,7 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 | `/api/literature?q=...` | Europe PMC, OpenAlex, Crossref | Federated publication discovery with DOI deduplication | Discovery metadata; not critical appraisal |
 | `/api/funding?q=...` | NIH RePORTER, Europe PMC GRIST, Grants.gov indexed records | Awarded research records plus separately labelled open notices | NIH/GRIST are awarded-grant records, not open calls |
 | `/api/grants` | Grants.gov indexed records | Search the locally indexed official opportunity notices | Availability depends on a successful collector sync |
-| `/api/investors` | PCELL indexed cited financing events | Investor discovery leads with source evidence | Not a verified current investment mandate |
+| `/api/investors` | PCELL indexed financing records and `investor-mention:` evidence tags | Searchable investor directory with mention counts, linked companies and cited evidence | Mention counts are not confirmed deal counts or current investment mandates |
 | `/api/sources` | PCELL source registry and health history | Provider status, access mode, last check and observed entries | "Catalogued", "reachable" and "connected" are distinct states |
 
 ## Collector and discovery sources already present in the repository
@@ -26,7 +26,7 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 - Crossref and OpenAlex metadata discovery.
 - FDA CBER licensed cellular and gene-therapy product listing.
 - Grants.gov Applicant REST API.
-- FundingData financing and capital-event API.
+- FundingData financing rounds and capital-event API, including cited company descriptions/websites, named and lead investors, round stage/instrument, disclosed amounts, company geography, sector and corroborating-source metadata where returned.
 - USPTO Open Data Portal.
 - EPO Open Patent Services.
 - Curated regulator, society, research-centre, company and industry discovery feeds.
