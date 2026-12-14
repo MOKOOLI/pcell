@@ -77,7 +77,7 @@ function matchesFundingQuery(title: string, summary: string | null, query: strin
   const hyphenatedTerms = query.match(/[A-Za-z0-9]+-[A-Za-z0-9]+/g) ?? [];
   for (const term of hyphenatedTerms) {
     if (term.toLowerCase() === "car-t") {
-      if (!/\\bcar[\\s-]?t\\b/i.test(haystack) && !/chimeric antigen receptor/i.test(haystack)) return false;
+      if (!/\bcar[\s-]?t\b/i.test(haystack) && !/chimeric antigen receptor/i.test(haystack)) return false;
     } else if (!normalizedHaystack.includes(normalizedText(term))) {
       return false;
     }
@@ -104,7 +104,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
         advanced_text_search: {
           operator: "and",
           search_field: "all",
-          search_text: query.replace(/\\b[A-Za-z0-9]+-[A-Za-z0-9]+\\b/g, (term) => `"${term}"`),
+          search_text: query.replace(/\b[A-Za-z0-9]+-[A-Za-z0-9]+\b/g, (term) => `"${term}"`),
         },
         fiscal_years: [],
         include_active_projects: true,
