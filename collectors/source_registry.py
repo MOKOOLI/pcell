@@ -42,6 +42,7 @@ SOURCES = [
     {"key":"ncbi-gene-api","name":"NCBI Gene E-utilities","country":"United States / Global","language":"en","kind":"gene-knowledgebase","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gene&term=CD19%5BGene%20Name%5D%20AND%20Homo%20sapiens%5BOrganism%5D&retmode=json&retmax=1","mode":"http"},
     {"key":"uniprot-rest","name":"UniProtKB REST API","country":"Global","language":"en","kind":"protein-knowledgebase","url":"https://rest.uniprot.org/uniprotkb/search?query=gene_exact%3ACD19%20AND%20organism_id%3A9606%20AND%20reviewed%3Atrue&format=json&size=1","mode":"http"},
     {"key":"reactome-content-service","name":"Reactome Content Service","country":"Global","language":"en","kind":"pathway-knowledgebase","url":"https://reactome.org/ContentService/data/mapping/UniProt/P15391/pathways?species=9606","mode":"http"},
+    {"key":"rcsb-pdb-data-api","name":"RCSB PDB Search and Data APIs","country":"Global","language":"en","kind":"protein-structure-knowledgebase","url":"https://data.rcsb.org/rest/v1/core/entry/6AL5","mode":"http"},
     {"key":"open-targets-platform","name":"Open Targets Platform GraphQL API","country":"Global","language":"en","kind":"target-disease-knowledgebase","url":"https://api.platform.opentargets.org/api/v4/graphql","mode":"post_json_opentargets"},
 ]
 
