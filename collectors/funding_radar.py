@@ -6,10 +6,12 @@ are skipped. The API key is optional at runtime and must be stored as a secret.
 """
 from datetime import date, timedelta
 import os
+import time
 
 import requests
 
 from common import clean, save, source_evidence_tier, source_host_tag
+from provider_health import record_provider_run
 
 API_ROOT = "https://fundingdata.com/v1"
 USER_AGENT = "PCELL-Global-Intelligence/1.2 (cited funding discovery)"
@@ -210,11 +212,16 @@ def run():
         print("funding_radar: skipped; bounded weekly sync runs on Mondays (UTC runner)")
         return
     if not os.getenv("FUNDINGDATA_API_KEY", "").strip():
+        record_provider_run(
+            "FundingData", "failed", 0,
+            error="FUNDINGDATA_API_KEY is not configured",
+        )
         print("funding_radar: skipped; FUNDINGDATA_API_KEY is not configured")
         return
     date_from = (date.today() - timedelta(days=120)).isoformat()
     inserted = seen = failures = raw_rows = 0
     for term in SEARCH_TERMS:
+        started = time.monotonic()
         try:
             payload = _get("/rounds", {
                 "q": term, "dateFrom": date_from, "limit": 20,
@@ -228,6 +235,7 @@ def run():
             seen += len(records)
             count = save(records)
             inserted += count
+            record_provider_run("FundingData", "success", time.monotonic() - started, len(api_rows), count)
             warnings = payload.get("warnings", []) if isinstance(payload, dict) else []
             print(
                 f"funding_radar/rounds/{term}: api_rows={len(api_rows)}, "
@@ -236,8 +244,10 @@ def run():
             )
         except Exception as exc:
             failures += 1
+            record_provider_run("FundingData", "failed", time.monotonic() - started, error=f"{type(exc).__name__}: {str(exc)[:900]}")
             print(f"funding_radar/rounds/{term} failed: {type(exc).__name__}: {str(exc)[:250]}")
     for event_type in CAPITAL_EVENT_TYPES:
+        started = time.monotonic()
         try:
             payload = _get("/events", {"type": event_type, "limit": 20})
             api_rows = _rows(payload)
@@ -247,6 +257,7 @@ def run():
             seen += len(records)
             count = save(records)
             inserted += count
+            record_provider_run("FundingData", "success", time.monotonic() - started, len(api_rows), count)
             warnings = payload.get("warnings", []) if isinstance(payload, dict) else []
             print(
                 f"funding_radar/events/{event_type}: api_rows={len(api_rows)}, "
@@ -255,6 +266,7 @@ def run():
             )
         except Exception as exc:
             failures += 1
+            record_provider_run("FundingData", "failed", time.monotonic() - started, error=f"{type(exc).__name__}: {str(exc)[:900]}")
             print(f"funding_radar/events/{event_type} failed: {type(exc).__name__}: {str(exc)[:250]}")
     print(
         f"funding radar complete: {inserted} inserted / {seen} cited candidates "
