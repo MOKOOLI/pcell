@@ -18,6 +18,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       icon: "✳",
       items: [
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
+        ["genes/CD19", fa ? "هوش ژن (نمونه CD19)" : "Gene intelligence (CD19 demo)"],
         ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
       ],
     },
