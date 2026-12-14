@@ -42,13 +42,18 @@ function hasTag(item: Signal, prefix: string) {
   return (item.tags ?? []).some((tag) => tag === prefix || tag.startsWith(prefix));
 }
 function isDeal(item: Signal) {
-  return hasTag(item, "investment-lead") || hasTag(item, "event-type:financing")
-    || hasTag(item, "event-type:merger_acquisition") || hasTag(item, "event-type:partnership")
+  return hasTag(item, "investment-lead")
+    || hasTag(item, "event:financing-or-ma")
+    || hasTag(item, "event-type:financing")
+    || hasTag(item, "event-type:merger_acquisition")
+    || hasTag(item, "event-type:partnership")
     || hasTag(item, "investor-mention:");
 }
 function isLatest(item: Signal) {
   return ["clinical_trial", "literature", "patent", "regulatory"].includes(item.source_type)
-    || hasTag(item, "event:clinical-readout") || hasTag(item, "event-class:clinical_milestone");
+    || hasTag(item, "event:clinical-readout")
+    || hasTag(item, "event-class:clinical_milestone")
+    || hasTag(item, "event-type:clinical_milestone");
 }
 function isNews(item: Signal) {
   return ["news", "industry_news", "regulatory"].includes(item.source_type)
