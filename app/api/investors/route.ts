@@ -83,9 +83,17 @@ export async function GET(request: NextRequest) {
     `;
 
     const investors = rows as unknown as InvestorRecord[];
+    const fundingDataCredentialConfigured = Boolean(process.env.FUNDINGDATA_API_KEY?.trim());
+    const dataStatus = investors.length > 0
+      ? "indexed"
+      : fundingDataCredentialConfigured
+        ? "awaiting_collector_sync"
+        : "fundingdata_credential_required";
     return NextResponse.json(
       {
         available: true,
+        dataStatus,
+        fundingDataCredentialConfigured,
         source: "PCELL indexed financing and capital-event records",
         provenance: "Investor names are extracted from cited public funding records. They are discovery leads, not independently verified investment mandates or endorsements.",
         query,
