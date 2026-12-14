@@ -15,7 +15,7 @@ type NihProject = {
 };
 
 type NihResponse = { results?: NihProject[]; meta?: { total?: number } };
-type GristValue = { value?: string; Currency?: string };
+type GristValue = { value?: string; Currency?: string; Language?: string; Type?: string };
 type GristGrant = {
   Id?: string;
   Title?: string;
