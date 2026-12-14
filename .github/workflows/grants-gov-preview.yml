@@ -1,0 +1,64 @@
+name: Grants.gov Preview ingestion
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "collectors/grants_gov.py"
+      - ".github/workflows/grants-gov-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pcell-grants-gov-preview-ingestion
+  cancel-in-progress: false
+
+jobs:
+  grants-gov-preview:
+    # Fail closed unless the repository owner has explicitly confirmed that
+    # PCELL_PREVIEW_DATABASE_URL points to the isolated Preview branch.
+    if: vars.PCELL_PREVIEW_DB_ISOLATED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+
+      - name: Install collector dependencies
+        run: pip install -r collectors/requirements.txt
+
+      - name: Verify isolated Preview database target
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::PCELL_PREVIEW_DATABASE_URL is missing; refusing ingestion."
+            exit 2
+          fi
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+
+          parsed = urlparse(os.environ["DATABASE_URL"])
+          expected_host = "ep-withered-frog-bdt61ubq.c-8.us-east-2.aws.neon.tech"
+          if parsed.hostname != expected_host:
+              raise SystemExit("Database host is not the approved pcell-preview endpoint; refusing ingestion.")
+          if parsed.path.lstrip("/") != "neondb":
+              raise SystemExit("Database name is not neondb; refusing ingestion.")
+          if not parsed.username or parsed.username == "neondb_owner":
+              raise SystemExit("A restricted Preview application role is required; refusing ingestion.")
+          print("Preview endpoint, database name, and non-owner runtime role verified.")
+          PY
+
+      - name: Run Grants.gov collector only
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: python grants_gov.py
