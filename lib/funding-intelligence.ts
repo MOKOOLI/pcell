@@ -1,17 +1,18 @@
 import { getGrantOpportunities } from "@/lib/grants";
 
 type NihProject = {
-  ApplId?: number;
-  ProjectNum?: string;
-  ProjectTitle?: string;
-  AbstractText?: string;
-  Organization?: { OrgName?: string; City?: string; State?: string; Country?: string };
-  AwardAmount?: number;
-  FiscalYear?: number;
-  ProjectStartDate?: string;
-  ProjectEndDate?: string;
-  PrincipalInvestigators?: { FullName?: string }[];
-  ProjectDetailUrl?: string;
+  appl_id?: number;
+  project_num?: string;
+  project_title?: string;
+  abstract_text?: string;
+  organization?: { org_name?: string; org_city?: string; org_state?: string; org_country?: string };
+  award_amount?: number;
+  fiscal_year?: number;
+  project_start_date?: string;
+  project_end_date?: string;
+  principal_investigators?: { full_name?: string }[];
+  project_detail_url?: string;
+  agency_code?: string;
 };
 
 type NihResponse = { results?: NihProject[]; meta?: { total?: number } };
@@ -81,13 +82,18 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
     body: JSON.stringify({
       criteria: {
         advanced_text_search: {
-          operator: "or",
+          operator: "and",
           search_field: "all",
           search_text: query,
         },
         fiscal_years: [],
         include_active_projects: true,
       },
+      include_fields: [
+        "ApplId", "ProjectNum", "ProjectTitle", "AbstractText", "Organization",
+        "PrincipalInvestigators", "AwardAmount", "FiscalYear", "ProjectStartDate",
+        "ProjectEndDate", "ProjectDetailUrl", "AgencyCode",
+      ],
       offset: 0,
       limit: 25,
       sort_field: "project_start_date",
@@ -99,24 +105,24 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
   if (!response.ok) throw new Error(`NIH RePORTER HTTP ${response.status}`);
   const payload = await response.json() as NihResponse;
   const items = (payload.results ?? []).map((project): FundingItem => {
-    const id = String(project.ApplId ?? project.ProjectNum ?? "nih-record");
-    const detailUrl = project.ProjectDetailUrl
-      || (project.ApplId ? `https://reporter.nih.gov/project-details/${project.ApplId}` : "https://reporter.nih.gov/");
+    const id = String(project.appl_id ?? project.project_num ?? "nih-record");
+    const detailUrl = clean(project.project_detail_url)
+      || (project.appl_id ? `https://reporter.nih.gov/project-details/${project.appl_id}` : "https://reporter.nih.gov/");
     return {
       id: `nih:${id}`,
-      title: clean(project.ProjectTitle) ?? "Untitled NIH-funded project",
-      summary: clean(project.AbstractText),
+      title: clean(project.project_title) ?? "Untitled NIH-funded project",
+      summary: clean(project.abstract_text),
       source: "NIH RePORTER",
       sourceUrl: detailUrl,
       recordType: "awarded_grant",
-      funder: "US National Institutes of Health",
-      institution: clean(project.Organization?.OrgName),
-      investigator: clean(project.PrincipalInvestigators?.map((person) => person.FullName).filter(Boolean).join(", ")),
-      amount: typeof project.AwardAmount === "number" ? project.AwardAmount : null,
-      currency: typeof project.AwardAmount === "number" ? "USD" : null,
-      startDate: clean(project.ProjectStartDate),
-      endDate: clean(project.ProjectEndDate),
-      fiscalYear: typeof project.FiscalYear === "number" ? project.FiscalYear : null,
+      funder: clean(project.agency_code) ?? "NIH RePORTER / U.S. federal research",
+      institution: clean(project.organization?.org_name),
+      investigator: clean(project.principal_investigators?.map((person) => person.full_name).filter(Boolean).join(", ")),
+      amount: typeof project.award_amount === "number" ? project.award_amount : null,
+      currency: typeof project.award_amount === "number" ? "USD" : null,
+      startDate: clean(project.project_start_date),
+      endDate: clean(project.project_end_date),
+      fiscalYear: typeof project.fiscal_year === "number" ? project.fiscal_year : null,
       status: "Awarded / project record",
     };
   });

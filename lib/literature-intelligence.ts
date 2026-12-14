@@ -3,7 +3,9 @@ type EuropePmcWork = {
   title?: string;
   authorString?: string;
   journalTitle?: string;
+  journalInfo?: { journal?: { title?: string } };
   firstPublicationDate?: string;
+  pubYear?: string;
   doi?: string;
   pmid?: string;
   pmcid?: string;
@@ -78,11 +80,12 @@ function dateParts(value?: number[][]): string | null {
 
 async function fetchEuropePmc(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
   const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
-  url.searchParams.set("query", query);
+  const today = new Date().toISOString().slice(0, 10);
+  url.searchParams.set("query", `(${query}) AND FIRST_PDATE:[1900-01-01 TO ${today}]`);
   url.searchParams.set("format", "json");
   url.searchParams.set("resultType", "core");
   url.searchParams.set("pageSize", String(limit));
-  url.searchParams.set("sort", "FIRST_PDATE_D");
+  url.searchParams.set("sort", "P_PDATE_D desc");
   const response = await fetch(url, {
     headers: HEADERS,
     signal: AbortSignal.timeout(18000),
@@ -103,10 +106,10 @@ async function fetchEuropePmc(query: string, limit: number): Promise<{ works: Li
     return [{
       id: `epmc:${item.pmid || item.pmcid || item.id || doi || title}`,
       title, doi, url, source: "Europe PMC",
-      journal: clean(item.journalTitle),
+      journal: clean(item.journalTitle || item.journalInfo?.journal?.title),
       authors: (item.authorString || "").split(",").map((author) => author.trim()).filter(Boolean).slice(0, 8),
-      publicationDate: clean(item.firstPublicationDate),
-      publicationYear: yearFromDate(item.firstPublicationDate || null),
+      publicationDate: clean(item.firstPublicationDate || item.pubYear),
+      publicationYear: yearFromDate(item.firstPublicationDate || item.pubYear || null),
       abstract: clean(item.abstractText),
       citations: typeof item.citedByCount === "number" ? item.citedByCount : null,
       openAccess: item.isOpenAccess === "Y",
@@ -118,8 +121,10 @@ async function fetchEuropePmc(query: string, limit: number): Promise<{ works: Li
 
 async function fetchOpenAlex(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
   const url = new URL("https://api.openalex.org/works");
+  const today = new Date().toISOString().slice(0, 10);
   url.searchParams.set("search", query);
   url.searchParams.set("per-page", String(limit));
+  url.searchParams.set("filter", `to_publication_date:${today}`);
   url.searchParams.set("sort", "publication_date:desc");
   url.searchParams.set("select", "id,doi,title,publication_year,cited_by_count,type,authorships,primary_location,open_access");
   const response = await fetch(url, {
@@ -152,8 +157,10 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
 
 async function fetchCrossref(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
   const url = new URL("https://api.crossref.org/works");
-  url.searchParams.set("query", query);
+  const today = new Date().toISOString().slice(0, 10);
+  url.searchParams.set("query.title", query);
   url.searchParams.set("rows", String(limit));
+  url.searchParams.set("filter", `until-pub-date:${today}`);
   url.searchParams.set("select", "DOI,title,author,published,container-title,URL,type,is-referenced-by-count,abstract");
   const response = await fetch(url, {
     headers: HEADERS,
@@ -183,7 +190,8 @@ async function fetchCrossref(query: string, limit: number): Promise<{ works: Lit
 }
 
 export async function searchLiterature(query: string, requestedLimit = 15) {
-  const q = query.trim().slice(0, 160) || "cell therapy";
+  const rawQuery = query.trim().slice(0, 160) || "cell therapy";
+  const q = rawQuery.replace(/\b[A-Za-z0-9]+-[A-Za-z0-9]+\b/g, (term) => `"${term}"`);
   const limit = Math.min(25, Math.max(1, requestedLimit));
   const [epmcResult, openAlexResult, crossrefResult] = await Promise.allSettled([
     fetchEuropePmc(q, limit),
@@ -191,9 +199,15 @@ export async function searchLiterature(query: string, requestedLimit = 15) {
     fetchCrossref(q, limit),
   ]);
   const sources = {
-    europePmc: epmcResult.status === "fulfilled" ? { status: "available", total: epmcResult.value.total } : { status: "error" },
-    openAlex: openAlexResult.status === "fulfilled" ? { status: "available", total: openAlexResult.value.total } : { status: "error" },
-    crossref: crossrefResult.status === "fulfilled" ? { status: "available", total: crossrefResult.value.total } : { status: "error" },
+    europePmc: epmcResult.status === "fulfilled"
+      ? { status: "available", total: epmcResult.value.total }
+      : { status: "error", message: epmcResult.reason instanceof Error ? epmcResult.reason.message : "Request failed" },
+    openAlex: openAlexResult.status === "fulfilled"
+      ? { status: "available", total: openAlexResult.value.total }
+      : { status: "error", message: openAlexResult.reason instanceof Error ? openAlexResult.reason.message : "Request failed" },
+    crossref: crossrefResult.status === "fulfilled"
+      ? { status: "available", total: crossrefResult.value.total }
+      : { status: "error", message: crossrefResult.reason instanceof Error ? crossrefResult.reason.message : "Request failed" },
   };
   const all = [
     ...(epmcResult.status === "fulfilled" ? epmcResult.value.works : []),
