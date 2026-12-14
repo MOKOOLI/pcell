@@ -56,9 +56,19 @@ class CordisCollectorTests(unittest.TestCase):
     def test_reads_cordis_zip_with_per_record_json(self):
         inner = io.BytesIO()
         with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("json/project-101000001_en.json", json.dumps(self.project))
+            archive.writestr("project-101000001_en.json", json.dumps(self.project))
             archive.writestr("information/readme.txt", "metadata")
         self.assertEqual(_json_records(inner.getvalue()), [self.project])
+
+    def test_reads_nested_json_zip_layout(self):
+        inner = io.BytesIO()
+        with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("project-101000001_en.json", json.dumps(self.project))
+        outer = io.BytesIO()
+        with zipfile.ZipFile(outer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("json.zip", inner.getvalue())
+            archive.writestr("information/readme.txt", "metadata")
+        self.assertEqual(_json_records(outer.getvalue()), [self.project])
 
 
 if __name__ == "__main__":
