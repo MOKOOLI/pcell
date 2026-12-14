@@ -1,0 +1,238 @@
+"""CORDIS Data Extraction Tool REST API collector for PCELL.
+
+One bounded extraction is submitted at a time because CORDIS allows only one
+running extraction per account. The personal API key is read only from the
+CORDIS_API_KEY environment variable and is never printed.
+"""
+import io
+import json
+import os
+import time
+import zipfile
+from urllib.parse import quote, urlencode, urljoin
+
+import requests
+
+from common import clean, save, source_host_tag
+
+BASE_URL = "https://cordis.europa.eu"
+SUBMIT_URL = BASE_URL + "/api/dataextractions/getExtraction"
+STATUS_URL = BASE_URL + "/api/dataextractions/getExtractionStatus"
+SEARCH_QUERY = (
+    "contenttype='project' AND (cell AND therapy OR gene AND therapy "
+    "OR 'CAR-T' OR 'stem cell' OR 'regenerative medicine' "
+    "OR 'advanced therapy' OR 'hematopoietic') "
+    "AND contentUpdateDate>=2020-01-01"
+)
+POLL_SECONDS = 5
+MAX_WAIT_SECONDS = 600
+REQUEST_TIMEOUT = 45
+USER_AGENT = "PCELL-Global-Cell-Gene-Therapy-Intelligence/1.0"
+
+
+def _get_json(session, url, params):
+    # CORDIS expects percent-encoded spaces (%20), not plus signs.
+    query = urlencode(params, quote_via=quote)
+    response = session.get(
+        url + "?" + query,
+        timeout=REQUEST_TIMEOUT,
+        headers={"Accept": "application/json", "User-Agent": USER_AGENT},
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict) or payload.get("status") is not True:
+        detail = payload.get("payload", {}).get("message") if isinstance(payload, dict) else None
+        raise RuntimeError("CORDIS API rejected request" + (": " + str(detail) if detail else ""))
+    return payload.get("payload") or {}
+
+
+def _submit(session, api_key, query=SEARCH_QUERY):
+    payload = _get_json(session, SUBMIT_URL, {
+        "query": query,
+        "key": api_key,
+        "outputFormat": "json",
+        "archived": "false",
+    })
+    task_id = payload.get("taskID")
+    if task_id is None:
+        raise RuntimeError("CORDIS extraction response did not contain taskID")
+    return task_id
+
+
+def _wait_for_file(session, api_key, task_id, sleep=time.sleep, max_wait=MAX_WAIT_SECONDS):
+    elapsed = 0
+    while elapsed <= max_wait:
+        status = _get_json(session, STATUS_URL, {"key": api_key, "taskId": task_id})
+        uri = status.get("destinationFileUri")
+        if uri:
+            return urljoin(BASE_URL, uri)
+        progress = str(status.get("progress") or "").casefold()
+        if any(word in progress for word in ("failed", "error", "cancelled")):
+            raise RuntimeError("CORDIS extraction ended without a result file")
+        sleep(POLL_SECONDS)
+        elapsed += POLL_SECONDS
+    raise TimeoutError(f"CORDIS extraction task {task_id} timed out")
+
+
+def _json_records(raw):
+    """Read plain JSON or CORDIS's nested ZIP/JSON export layout."""
+    # ZIP's local-file header is the four-byte PK signature. Keep this as
+    # actual bytes (not a literal backslash sequence) before attempting UTF-8.
+    if raw.startswith(b"PK\x03\x04"):
+        records = []
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            names = sorted(
+                name for name in archive.namelist()
+                if name.casefold().endswith(".json")
+                and not name.casefold().startswith("information/")
+                and "/information/" not in name.casefold()
+            )
+            for name in names:
+                try:
+                    records.extend(_json_records(archive.read(name)))
+                except (ValueError, UnicodeDecodeError, zipfile.BadZipFile):
+                    continue
+            if not records:
+                nested_archives = [
+                    name for name in archive.namelist()
+                    if name.casefold().endswith(".zip")
+                    and "json" in name.casefold()
+                    and "information" not in name.casefold()
+                ]
+                for name in nested_archives:
+                    try:
+                        records.extend(_json_records(archive.read(name)))
+                    except (ValueError, UnicodeDecodeError, zipfile.BadZipFile):
+                        continue
+        return records
+    data = json.loads(raw.decode("utf-8-sig"))
+    if isinstance(data, list):
+        return [item for item in data if isinstance(item, dict)]
+    if isinstance(data, dict):
+        for key in ("results", "data", "projects", "records"):
+            value = data.get(key)
+            if isinstance(value, list):
+                return [item for item in value if isinstance(item, dict)]
+        return [data]
+    return []
+
+
+def _flatten_text(value):
+    if value is None:
+        return ""
+    if isinstance(value, (str, int, float)):
+        return clean(str(value))
+    if isinstance(value, list):
+        return " ".join(filter(None, (_flatten_text(item) for item in value)))
+    if isinstance(value, dict):
+        preferred = ("en", "eng", "title", "name", "description", "text")
+        selected = [value[key] for key in preferred if key in value]
+        return _flatten_text(selected if selected else list(value.values()))
+    return ""
+
+
+def _project_record(project):
+    project_id = str(project.get("id") or project.get("rcn") or "").strip()
+    title = _flatten_text(project.get("title") or project.get("acronym"))
+    if not project_id or not title:
+        return None
+
+    relations = project.get("relations") or {}
+    associations = relations.get("associations") or []
+    organisations = []
+    programmes = []
+    for association in associations:
+        if not isinstance(association, dict):
+            continue
+        kind = association.get("contenttype")
+        if kind == "organization":
+            organisations.append(_flatten_text(
+                association.get("legalName") or association.get("name") or association.get("shortName")
+            ))
+        elif kind == "programme":
+            programmes.append(_flatten_text(association.get("title") or association.get("code")))
+
+    categories = project.get("categories") or []
+    category_text = " ".join(_flatten_text(item) for item in categories)
+    objective = _flatten_text(
+        project.get("objective") or project.get("objectiveSummary")
+        or project.get("abstract") or project.get("description")
+    )
+    context = " ".join((title, objective, category_text, " ".join(organisations)))
+    normalized = context.casefold().replace("car t", "car-t")
+    terms = (
+        "cell therap", "gene therap", "car-t", "tcr-t", "nk cell",
+        "stem cell", "hematopoietic", "haematopoietic", "mesenchymal",
+        "induced pluripotent", "ipsc", "regenerative medicine",
+        "advanced therapy", "atmp", "cellular therapy",
+    )
+    if not any(term in normalized for term in terms):
+        return None
+
+    acronym = _flatten_text(project.get("acronym"))
+    status = _flatten_text(project.get("status"))
+    start = _flatten_text(project.get("startDate"))
+    end = _flatten_text(project.get("endDate"))
+    updated = _flatten_text(project.get("contentUpdateDate"))
+    contribution = _flatten_text(project.get("ecMaxContribution"))
+    total_cost = _flatten_text(project.get("totalCost"))
+    details = [
+        f"CORDIS project ID: {project_id}",
+        f"Acronym: {acronym}" if acronym else None,
+        f"Status: {status}" if status else None,
+        f"Start: {start}" if start else None,
+        f"End: {end}" if end else None,
+        f"EU contribution: {contribution}" if contribution else None,
+        f"Total project cost: {total_cost}" if total_cost else None,
+        f"Participating organisations: {'; '.join(filter(None, organisations[:20]))}" if organisations else None,
+        f"Programmes: {'; '.join(filter(None, programmes[:10]))}" if programmes else None,
+        objective or None,
+        "Source: European Commission CORDIS project record.",
+    ]
+    tags = [
+        "funding-radar", "eu-funded-research", "cell-gene-therapy",
+        "source:cordis", "evidence-tier:primary", source_host_tag(
+            f"https://cordis.europa.eu/project/id/{project_id}"
+        ),
+    ]
+    if status:
+        tags.append("cordis-status:" + status[:80].casefold().replace(" ", "-"))
+    return {
+        "title_en": (f"{acronym} — {title}" if acronym and acronym.casefold() not in title.casefold() else title)[:500],
+        "summary_en": " · ".join(part for part in details if part)[:1500],
+        "original_url": f"https://cordis.europa.eu/project/id/{project_id}",
+        "source_name": "CORDIS · European Commission",
+        "source_type": "industry_news",
+        "published_at": updated or None,
+        "company": None,
+        "external_id": "CORDIS:" + project_id,
+        "tags": tags,
+        "source_confidence": "primary_registry",
+    }
+
+
+def run(session=requests, sleep=time.sleep):
+    api_key = os.getenv("CORDIS_API_KEY", "").strip()
+    if not api_key:
+        print("cordis: skipped; CORDIS_API_KEY is not configured")
+        return
+    task_id = _submit(session, api_key)
+    print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
+    destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
+    response = session.get(
+        destination, timeout=120,
+        headers={"User-Agent": USER_AGENT},
+    )
+    response.raise_for_status()
+    projects = _json_records(response.content)
+    records = [_project_record(project) for project in projects]
+    records = [record for record in records if record]
+    inserted = save(records)
+    print(
+        f"cordis complete: {len(projects)} projects downloaded, "
+        f"{len(records)} relevant cell/gene therapy projects, {inserted} inserted"
+    )
+
+
+if __name__ == "__main__":
+    run()

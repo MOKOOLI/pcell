@@ -58,7 +58,7 @@ del runtime_database_url
 module_names = (
     "clinicaltrials", "api_radar", "pubmed", "europepmc", "fda", "rss",
     "uspto", "epo_ops", "translate", "trial_monitor", "global_radar",
-    "source_registry", "story_verification", "entities", "editorial_queue",
+    "source_registry", "cordis", "story_verification", "entities", "editorial_queue",
     "industry_radar", "official_events", "funding_radar", "grants_gov", "daily_briefing",
 )
 modules = []
