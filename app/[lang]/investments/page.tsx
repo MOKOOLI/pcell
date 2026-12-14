@@ -44,7 +44,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
   try {
     const sql = neon(process.env.DATABASE_URL);
     const needle = `%${query}%`;
-    const [signals, investors, companies] = await Promise.all([
+    const [signalsRaw, investorsRaw, companiesRaw] = await Promise.all([
       sql`
         SELECT id,title_en,summary_en,original_url,source_name,published_at,company,tags
         FROM news_items
@@ -55,7 +55,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
             OR COALESCE(summary_en,'') ILIKE ${needle}
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%' AND substring(tag FROM length('investor-mention:')+1) ILIKE ${needle}))
         ORDER BY published_at DESC NULLS LAST LIMIT 100
-      ` as Signal[],
+      `,
       sql`
         WITH mentions AS (
           SELECT substring(tag FROM length('investor-mention:')+1) AS investor_name,
@@ -75,7 +75,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
             FILTER (WHERE original_url IS NOT NULL),'[]'::jsonb) AS evidence
         FROM mentions GROUP BY investor_name
         ORDER BY COUNT(DISTINCT id) DESC, investor_name ASC LIMIT 24
-      ` as Investor[],
+      `,
       sql`
         SELECT company,COUNT(DISTINCT id)::int AS signal_count,
           COALESCE(ARRAY_AGG(DISTINCT substring(tag FROM length('investor-mention:')+1))
@@ -90,8 +90,11 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
             OR tag LIKE 'investor-mention:%')
           AND (${query}='' OR company ILIKE ${needle} OR title_en ILIKE ${needle})
         GROUP BY company ORDER BY COUNT(DISTINCT id) DESC, company ASC LIMIT 24
-      ` as Company[],
+      `,
     ]);
+    const signals = signalsRaw as unknown as Signal[];
+    const investors = investorsRaw as unknown as Investor[];
+    const companies = companiesRaw as unknown as Company[];
     const runTable = await sql`SELECT to_regclass('public.provider_runs') IS NOT NULL AS available`;
     const fundingDataRun = runTable[0]?.available
       ? ((await sql`
