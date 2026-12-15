@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({error:"Name, valid email, a short biography and consent are required."},{status:400});
     if(v.websiteUrl && !websiteUrl || v.scholarUrl && !scholarUrl || v.linkedinUrl && !linkedinUrl)
       return NextResponse.json({error:"Profile links must use https."},{status:400});
-    if(orcid && !/^\\d{4}-\\d{4}-\\d{4}-[\\dX]{4}$/i.test(orcid))
+    if(orcid && !/^\d{4}-\d{4}-\d{4}-[\dX]{4}$/i.test(orcid))
       return NextResponse.json({error:"Enter ORCID in 0000-0000-0000-0000 format."},{status:400});
     if(!process.env.DATABASE_URL) return NextResponse.json({error:"Profile submissions are temporarily unavailable."},{status:503});
     const sql=neon(process.env.DATABASE_URL);
