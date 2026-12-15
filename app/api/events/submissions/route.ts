@@ -15,6 +15,24 @@ function safeUrl(value: unknown, required = false): string | null {
   } catch { return null; }
 }
 
+function parseLocalDateTime(value: unknown, timezone: string): Date | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const [datePart,timePart] = value.split("T");
+  const [year,month,day] = datePart.split("-").map(Number);
+  const [hour,minute] = timePart.split(":").map(Number);
+  const wallClock = Date.UTC(year,month-1,day,hour,minute);
+  try {
+    const formatter = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" });
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(wallClock)).map((part) => [part.type,part.value]));
+    const represented = Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));
+    const offset = represented - wallClock;
+    const result = new Date(wallClock - offset);
+    const check = Object.fromEntries(formatter.formatToParts(result).map((part) => [part.type,part.value]));
+    if (Number(check.year)!==year || Number(check.month)!==month || Number(check.day)!==day || Number(check.hour)!==hour || Number(check.minute)!==minute) return null;
+    return result;
+  } catch { return null; }
+}
+
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   if (!origin || origin !== req.nextUrl.origin) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
@@ -31,9 +49,9 @@ export async function POST(req: NextRequest) {
     const description = typeof v.description === "string" ? v.description.trim().slice(0, 5000) : "";
     const organizer = typeof v.organizer === "string" ? v.organizer.trim().slice(0, 200) : "";
     const email = typeof v.email === "string" ? v.email.trim().slice(0, 254) : "";
-    const startAt = typeof v.startAt === "string" ? new Date(v.startAt) : null;
-    const endAt = typeof v.endAt === "string" && v.endAt ? new Date(v.endAt) : null;
     const timezone = typeof v.timezone === "string" ? v.timezone.trim().slice(0, 80) : "UTC";
+    const startAt = parseLocalDateTime(v.startAt, timezone);
+    const endAt = typeof v.endAt === "string" && v.endAt ? parseLocalDateTime(v.endAt, timezone) : null;
     const format = typeof v.format === "string" ? v.format : "";
     const eventUrl = safeUrl(v.eventUrl, true);
     const registrationUrl = v.registrationUrl ? safeUrl(v.registrationUrl) : null;
