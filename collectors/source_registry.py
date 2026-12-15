@@ -32,7 +32,10 @@ SOURCES = [
     {"key":"ema-atmp","name":"European Medicines Agency — ATMP","country":"European Union","language":"en","kind":"regulator","url":"https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview","mode":"http"},
     {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
     {"key":"who-ictrp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
-    {"key":"irct","name":"Iranian Registry of Clinical Trials","country":"Iran","language":"fa/en","kind":"trial-registry","url":"https://irct.behdasht.gov.ir/","mode":"http"},
+    {"key":"irct","name":"Iranian Registry of Clinical Trials (IRCT)","country":"Iran","language":"fa/en","kind":"trial-registry","url":"https://en.irct.ir/","mode":"manual_only","manual_reason":"Official Iranian primary trial registry; no verified public API or commercial bulk-data permission. Keep as a linked source until access terms are confirmed."},
+    {"key":"ifda-nfi","name":"Iran FDA National Drug Information Portal (NFI)","country":"Iran","language":"fa","kind":"regulatory-drug-information","url":"https://nfi.ttac.ir/","mode":"manual_only","manual_reason":"Public-facing official drug-information portal; no documented public API verified. Manual source link only; do not scrape or infer regulatory status."},
+    {"key":"ifda-irc-list","name":"Iran FDA IRC Official Drug List","country":"Iran","language":"fa","kind":"regulatory-product-list","url":"https://irc.fda.gov.ir/Home/HomePage","mode":"manual_only","manual_reason":"Official public drug-list portal; no documented public API verified. Manual source link only pending permitted machine-readable access."},
+    {"key":"google-news-iran-cell-gene-therapy","name":"Google News — Iran Cell & Gene Therapy","country":"Iran","language":"multi","kind":"regional-news-discovery","url":"https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=(Iran+OR+Iranian)+(%22cell+therapy%22+OR+%22stem+cell%22+OR+%22CAR-T%22+OR+%22gene+therapy%22+OR+%22regenerative+medicine%22)","mode":"rss"},
     {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE (manual search only)","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"manual_only"},
     {"key":"epo-ops","name":"EPO Open Patent Services (credentialed API)","country":"Europe / Global","language":"en","kind":"patents","url":"https://ops.epo.org/3.2/rest-services/published-data/search/biblio","mode":"credentialed_api"},
     {"key":"asgct-events","name":"ASGCT Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.asgct.org/events","mode":"http"},
@@ -79,7 +82,7 @@ def run():
         status, entries, error, state = None, 0, None, "unreachable"
         if s["mode"] in ("manual_only", "credentialed_api"):
             error = (
-                "Automated queries prohibited by WIPO PATENTSCOPE terms; manual research only"
+                s.get("manual_reason", "Manual source; automated ingestion is not enabled pending documented access terms")
                 if s["mode"] == "manual_only"
                 else "Credentialed API; live health is checked by its collector when credentials are configured"
             )
