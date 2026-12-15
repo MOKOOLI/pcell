@@ -45,6 +45,14 @@ export async function POST(req: NextRequest) {
     const bio=typeof v.bio==="string"?v.bio.trim().slice(0,3000):"";
     const expertise=Array.isArray(v.expertise)?v.expertise.filter((x):x is string=>typeof x==="string").map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,12):[];
     const orcid=typeof v.orcid==="string"?v.orcid.trim().slice(0,30):"";
+    const researcherId=typeof v.researcherId==="string"?v.researcherId.trim().slice(0,120):"";
+    const listField=(value:unknown,maxItems:number,maxLength:number)=>Array.isArray(value)?value.filter((x):x is string=>typeof x==="string").map(x=>x.trim().slice(0,maxLength)).filter(Boolean).slice(0,maxItems):[];
+    const labSkills=listField(v.labSkills,30,100);
+    const careerHistory=listField(v.careerHistory,20,240);
+    const collaborationInterests=listField(v.collaborationInterests,20,120);
+    const rawPublications=listField(v.publicationLinks,20,500);
+    const publicationLinks=rawPublications.map(secureUrl);
+    if(rawPublications.some((url,i)=>!publicationLinks[i])) return NextResponse.json({error:"Publication links must use https."},{status:400});
     const websiteUrl=v.websiteUrl?secureUrl(v.websiteUrl):null;
     const scholarUrl=v.scholarUrl?secureUrl(v.scholarUrl):null;
     const linkedinUrl=v.linkedinUrl?secureUrl(v.linkedinUrl):null;
@@ -59,8 +67,8 @@ export async function POST(req: NextRequest) {
     const limit=await sql`SELECT pcell_consume_public_submission_limit('scientist_profile',${requesterHash(req)},3) AS count`;
     if(Number(limit[0]?.count||0)>3)
       return NextResponse.json({error:"Daily profile request limit reached. Please try again tomorrow."},{status:429,headers:{"Cache-Control":"no-store"}});
-    const result=await sql`INSERT INTO pcell_scientist_profiles(display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,contact_email,visibility,verification_status,consent_at)
-      VALUES(${name},${headline||null},${institution||null},${country||null},${bio},${expertise},${orcid||null},${websiteUrl},${scholarUrl},${linkedinUrl},${email},'private','pending',now())
+    const result=await sql`INSERT INTO pcell_scientist_profiles(display_name,headline,institution,country,bio,expertise,orcid,researcher_id,lab_skills,career_history,publication_links,collaboration_interests,website_url,scholar_url,linkedin_url,contact_email,visibility,verification_status,consent_at)
+      VALUES(${name},${headline||null},${institution||null},${country||null},${bio},${expertise},${orcid||null},${researcherId||null},${labSkills},${careerHistory},${publicationLinks},${collaborationInterests},${websiteUrl},${scholarUrl},${linkedinUrl},${email},'private','pending',now())
       RETURNING id`;
     return NextResponse.json({accepted:true,id:result[0].id,status:"pending_review"},{status:201,headers:{"Cache-Control":"no-store"}});
   } catch(error) {
