@@ -146,7 +146,7 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
           <a href={event.event_url} target="_blank" rel="noopener noreferrer">{fa ? "اطلاعات رسمی" : "Official details"} ↗</a>
           {event.registration_url && <a href={event.registration_url} target="_blank" rel="noopener noreferrer">{fa ? "ثبت‌نام" : "Register"} ↗</a>}
           {event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer">{fa ? "ورود به جلسه زنده" : "Join live session"} ↗</a>}
-          {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}
+          {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}\n          <a href={"/api/events/" + event.id + "/calendar"}>{fa ? "افزودن به تقویم" : "Add to calendar"} ↓</a>
         </p>
       </article>;
     })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
