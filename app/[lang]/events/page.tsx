@@ -11,6 +11,14 @@ export function generateStaticParams() { return langs.map((lang) => ({ lang }));
 
 type CommunityEvent = { id:number; title:string; description:string; organizer:string; start_at:string; end_at:string|null; timezone:string; event_format:string; venue:string|null; country:string|null; modalities:string[]; event_url:string; registration_url:string|null; meeting_url:string|null; recording_url:string|null; };
 
+type ConferenceSession = {
+  id:number; event_id:number; title:string; abstract:string|null; session_type:string;
+  track_name:string|null; starts_at:string; ends_at:string; timezone:string;
+  speaker_name:string|null; speaker_title:string|null; speaker_institution:string|null;
+  moderator_name:string|null; room_name:string|null; meeting_url:string|null;
+  recording_url:string|null; slides_url:string|null; status:string;
+};
+
 type EventRecord = {
   id: number;
   title_en: string;
@@ -62,11 +70,38 @@ async function getCommunityEvents(): Promise<CommunityEvent[]> {
   }
 }
 
+async function getConferenceSessions(eventIds:number[]):Promise<ConferenceSession[]> {
+  if (!process.env.DATABASE_URL || eventIds.length===0) return [];
+  try {
+    const sql=neon(process.env.DATABASE_URL);
+    const rows=await sql`
+      SELECT id,event_id,title,abstract,session_type,track_name,starts_at,ends_at,timezone,
+        speaker_name,speaker_title,speaker_institution,moderator_name,room_name,meeting_url,
+        recording_url,slides_url,status
+      FROM pcell_event_sessions
+      WHERE event_id = ANY(${eventIds}::bigint[])
+        AND status IN ('published','live','completed')
+      ORDER BY starts_at ASC,display_order ASC,id ASC
+    `;
+    return rows as unknown as ConferenceSession[];
+  } catch(error) {
+    console.error("[PCELL] Conference agenda unavailable",error instanceof Error?error.name:"UnknownError");
+    return [];
+  }
+}
+
 export default async function Events({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const [events, communityEvents] = await Promise.all([getEvents(), getCommunityEvents()]);
+  const conferenceSessions=await getConferenceSessions(communityEvents.map((event)=>event.id));
+  const sessionsByEvent=new Map<number,ConferenceSession[]>();
+  for (const session of conferenceSessions) {
+    const list=sessionsByEvent.get(session.event_id)||[];
+    list.push(session);
+    sessionsByEvent.set(session.event_id,list);
+  }
   const now = new Date().toISOString().slice(0, 10);
   const eventDate = (event: EventRecord) => (event.tags || []).find((tag) => tag.startsWith("event-date:"))?.slice("event-date:".length) || null;
   const upcoming = events.filter((event) => eventDate(event) && eventDate(event)! >= now);
@@ -156,6 +191,32 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
           {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}
           <a href={"/api/events/" + event.id + "/calendar"}>{fa ? "افزودن به تقویم" : "Add to calendar"} ↓</a>
         </p>
+        {sessionsByEvent.has(event.id) && <section className="conference-agenda">
+          <div className="conference-agenda-heading">
+            <strong>{fa?"برنامه علمی و اتاق‌های نشست":"Scientific agenda & session rooms"}</strong>
+            <span>{sessionsByEvent.get(event.id)!.length} {fa?"نشست":"sessions"}</span>
+          </div>
+          <div className="conference-session-list">
+            {sessionsByEvent.get(event.id)!.map((session)=>{
+              const sessionDate=(value:string)=>new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium",timeStyle:"short",timeZone:session.timezone||event.timezone||"UTC"}).format(new Date(value));
+              const kind:Record<string,string>={keynote:fa?"سخنرانی کلیدی":"Keynote",talk:fa?"ارائه علمی":"Scientific talk",panel:fa?"میزگرد":"Panel",workshop:fa?"کارگاه":"Workshop",qa:fa?"پرسش‌وپاسخ":"Q&A",networking:fa?"شبکه‌سازی":"Networking",break:fa?"استراحت":"Break"};
+              const state:Record<string,string>={published:fa?"برنامه‌ریزی‌شده":"Scheduled",live:fa?"در حال برگزاری":"Live now",completed:fa?"پایان‌یافته":"Completed",cancelled:fa?"لغوشده":"Cancelled"};
+              return <article className="conference-session" key={session.id}>
+                <div className="conference-session-meta"><span>{kind[session.session_type]||session.session_type}</span><span>{state[session.status]||session.status}</span></div>
+                <h4>{session.title}</h4>
+                <p className="conference-session-time">{sessionDate(session.starts_at)} – {sessionDate(session.ends_at)} · {session.timezone}</p>
+                {session.track_name&&<p className="feed-source">{fa?"مسیر":"Track"}: {session.track_name}{session.room_name?" · "+(fa?"اتاق":"Room")+": "+session.room_name:""}</p>}
+                {session.abstract&&<p>{session.abstract.slice(0,700)}</p>}
+                {(session.speaker_name||session.moderator_name)&&<p className="feed-source">{session.speaker_name?((fa?"سخنران: ":"Speaker: ")+session.speaker_name):""}{session.speaker_title?" · "+session.speaker_title:""}{session.speaker_institution?" · "+session.speaker_institution:""}{session.moderator_name?" · "+(fa?"مدیر نشست: ":"Moderator: ")+session.moderator_name:""}</p>}
+                <div className="conference-session-links">
+                  {session.meeting_url&&<a href={session.meeting_url} target="_blank" rel="noopener noreferrer">{fa?"ورود به اتاق نشست":"Join session room"} ↗</a>}
+                  {session.recording_url&&<a href={session.recording_url} target="_blank" rel="noopener noreferrer">{fa?"مشاهده ضبط":"Watch recording"} ↗</a>}
+                  {session.slides_url&&<a href={session.slides_url} target="_blank" rel="noopener noreferrer">{fa?"دریافت اسلایدها":"Slides"} ↗</a>}
+                </div>
+              </article>;
+            })}
+          </div>
+        </section>}
         <EventCommunityActions eventId={event.id} fa={fa} />
       </article>;
     })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
