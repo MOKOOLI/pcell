@@ -45,12 +45,14 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const events = await getEvents();
-  const now = Date.now();
-  const upcoming = events.filter((event) => event.published_at && new Date(event.published_at).getTime() >= now);
-  const archive = events.filter((event) => !event.published_at || new Date(event.published_at).getTime() < now);
+  const now = new Date().toISOString().slice(0, 10);
+  const eventDate = (event: EventRecord) => (event.tags || []).find((tag) => tag.startsWith("event-date:"))?.slice("event-date:".length) || null;
+  const upcoming = events.filter((event) => eventDate(event) && eventDate(event)! >= now);
+  const archive = events.filter((event) => eventDate(event) && eventDate(event)! < now);
+  const undated = events.filter((event) => !eventDate(event));
   const date = (value: string | null) => value
-    ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "long" }).format(new Date(value))
-    : (fa ? "تاریخ در منبع مشخص نشده" : "Date not specified by source");
+    ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "long" }).format(new Date(value + (value.length === 10 ? "T12:00:00Z" : "")))
+    : (fa ? "تاریخ برگزاری مشخص نشده" : "Event date not specified");
   const isOnline = (tags: string[]) => tags.some((tag) => /webinar|online|virtual|live/i.test(tag));
   const title = (event: EventRecord) => event.title_en;
   const summary = (event: EventRecord) => event.summary_en || (fa
@@ -61,7 +63,7 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
     <article className="intel-record" key={event.id}>
       <div className="intel-record-meta">
         <span>{isOnline(event.tags) ? (fa ? "رویداد آنلاین" : "Online event") : (fa ? "رویداد علمی" : "Scientific event")}</span>
-        <time>{date(event.published_at)}</time>
+        <time>{date(eventDate(event))}</time>
       </div>
       <h3>{title(event)}</h3>
       <p>{summary(event).slice(0, 520)}</p>
@@ -120,7 +122,13 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
       <div><p className="eyebrow">PAST EVENTS · REPLAY</p><h2>{fa ? "آرشیو رویدادها و جلسات گذشته" : "Past events & session archive"}</h2></div>
     </div>
     {archive.length ? <div className="trial-intel-grid">{archive.slice(0, 30).map((event) => card(event, true))}</div> :
-      <div className="intel-empty">{fa ? "هنوز رویدادی در آرشیو ثبت نشده است." : "No archived events are indexed yet."}</div>}
+      <div className="intel-empty">{fa ? "هنوز رویداد گذشته‌ای با تاریخ تأییدشده در آرشیو نیست." : "No past event with a verified event date is archived yet."}</div>}
+
+    <div className="intel-section-head" style={{ marginTop: 34 }}>
+      <div><p className="eyebrow">DATE TO BE CONFIRMED</p><h2>{fa ? "رویدادهای شناسایی‌شده با تاریخ نامشخص" : "Discovered events awaiting date confirmation"}</h2></div>
+    </div>
+    {undated.length ? <div className="trial-intel-grid">{undated.slice(0, 30).map((event) => card(event, true))}</div> :
+      <div className="intel-empty">{fa ? "رویداد بدون تاریخ وجود ندارد." : "No undated event listings."}</div>}
 
     <p className="intel-disclaimer">{fa
       ? "رویدادها از منابع عمومی و لینک‌های برگزارکنندگان گردآوری می‌شوند. تاریخ انتشار خبر لزوماً تاریخ برگزاری رویداد نیست؛ تا زمانی که تاریخ برگزاری به‌صورت مستقل تأیید نشود، نباید آن را رویداد آینده تلقی کرد. پیشنهاد ثبت رویداد و همکاری علمی از مسیر تماس با PCELL قابل پیگیری است."
