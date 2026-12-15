@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { neon } from "@neondatabase/serverless";
+import { langs, Lang } from "@/lib/i18n";
+
+export const dynamic = "force-dynamic";
+export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+type EventRecord = {
+  id: number;
+  title_en: string;
+  summary_en: string | null;
+  original_url: string;
+  source_name: string | null;
+  published_at: string | null;
+  tags: string[];
+};
+
+async function getEvents(): Promise<EventRecord[]> {
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    const rows = await sql`
+      SELECT id,title_en,summary_en,original_url,source_name,published_at,tags
+      FROM news_items
+      WHERE status='published'
+        AND (
+          tags && ARRAY['event-type:event','event-type:conference','event-type:webinar','event-type:workshop','event-type:symposium','event-type:meeting']::text[]
+          OR EXISTS (
+            SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag
+            WHERE tag ILIKE 'event-class:%' OR tag ILIKE 'event-format:%'
+          )
+        )
+      ORDER BY published_at DESC NULLS LAST
+      LIMIT 100
+    `;
+    return rows as unknown as EventRecord[];
+  } catch {
+    return [];
+  }
+}
+
+export default async function Events({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) notFound();
+  const fa = lang === "fa";
+  const events = await getEvents();
+  const now = Date.now();
+  const upcoming = events.filter((event) => event.published_at && new Date(event.published_at).getTime() >= now);
+  const archive = events.filter((event) => !event.published_at || new Date(event.published_at).getTime() < now);
+  const date = (value: string | null) => value
+    ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "long" }).format(new Date(value))
+    : (fa ? "تاریخ در منبع مشخص نشده" : "Date not specified by source");
+  const isOnline = (tags: string[]) => tags.some((tag) => /webinar|online|virtual|live/i.test(tag));
+  const title = (event: EventRecord) => event.title_en;
+  const summary = (event: EventRecord) => event.summary_en || (fa
+    ? "برای مشاهده جزئیات، برنامه و نحوه ثبت‌نام به منبع اصلی رویداد مراجعه کنید."
+    : "Visit the original event source for details, agenda and registration information.");
+
+  const card = (event: EventRecord, archived = false) => (
+    <article className="intel-record" key={event.id}>
+      <div className="intel-record-meta">
+        <span>{isOnline(event.tags) ? (fa ? "رویداد آنلاین" : "Online event") : (fa ? "رویداد علمی" : "Scientific event")}</span>
+        <time>{date(event.published_at)}</time>
+      </div>
+      <h3>{title(event)}</h3>
+      <p>{summary(event).slice(0, 520)}</p>
+      <div className="feed-source">{event.source_name || "PCELL Events"} · {(event.tags || []).filter((tag) => /event-|webinar|conference|workshop|symposium/i.test(tag)).slice(0, 4).join(" · ")}</div>
+      <p style={{ marginTop: 14 }}>
+        <a href={event.original_url} target="_blank" rel="noopener noreferrer">
+          {archived ? (fa ? "مشاهده اطلاعات رویداد" : "View event details") : (fa ? "جزئیات و ثبت‌نام / ورود" : "Details & registration / join")} ↗
+        </a>
+      </p>
+    </article>
+  );
+
+  return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
+    <header className="intel-header">
+      <div>
+        <Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
+        <p className="eyebrow">PCELL / EVENTS & LIVE SESSIONS</p>
+        <h1>{fa ? "رویدادها و نشست‌های زنده" : "Events & Live Sessions"}</h1>
+        <p className="intel-sub">{fa
+          ? "تقویم تخصصی کنگره‌ها، وبینارها، کارگاه‌ها و نشست‌های حوزه سلول‌درمانی و ژن‌درمانی؛ همراه با مسیر دسترسی به ثبت‌نام و پخش آنلاین."
+          : "A focused calendar of congresses, webinars, workshops and expert sessions across cell and gene therapy, with links to registration and online attendance."}</p>
+      </div>
+      <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/events`}>{fa ? "English" : "فارسی"}</Link>
+    </header>
+
+    <section className="intel-stats">
+      <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{upcoming.length}</strong></div>
+      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{archive.length}</strong></div>
+      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{events.filter((event) => isOnline(event.tags)).length}</strong></div>
+      <div><span>{fa ? "زبان پلتفرم" : "Workspace"}</span><strong>{fa ? "فارسی / انگلیسی" : "Bilingual"}</strong></div>
+    </section>
+
+    <section className="intel-record" style={{ marginTop: 18, marginBottom: 28 }}>
+      <p className="eyebrow">PCELL LIVE · EXPERT EXCHANGE</p>
+      <h2>{fa ? "نشست‌های تصویری تخصصی PCELL" : "PCELL Expert Live Sessions"}</h2>
+      <p className="intel-sub">{fa
+        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. در نسخه فعلی، ثبت‌نام و ورود از طریق لینک برگزارکننده انجام می‌شود؛ اتصال مستقیم به سرویس ویدئو و میزبانی داخلی در مرحله بعد توسعه می‌یابد."
+        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. In this release, registration and attendance use the organizer’s meeting link; native video hosting and in-platform registration are planned for a later phase."}</p>
+      <div className="pipeline-meta">
+        <span>Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Live stream & recordings</span>
+      </div>
+      <p className="intel-disclaimer">{fa
+        ? "PCELL در این مرحله میزبان تماس تصویری نیست و لینک جلسه را از برگزارکننده اصلی نمایش می‌دهد. پیش از ورود، دامنه و اعتبار لینک را بررسی کنید."
+        : "PCELL does not host video calls in this release; it links to the organizer’s official meeting page. Verify the destination before joining."}</p>
+    </section>
+
+    <div className="intel-section-head">
+      <div><p className="eyebrow">UPCOMING · CONFERENCES · WEBINARS</p><h2>{fa ? "رویدادهای پیش‌رو" : "Upcoming events"}</h2></div>
+    </div>
+    {upcoming.length ? <div className="trial-intel-grid">{upcoming.map((event) => card(event))}</div> :
+      <div className="intel-empty">{fa
+        ? "در حال حاضر رویداد آینده‌ای با تاریخ قابل‌تشخیص در رکوردهای منتشرشده پیدا نشد. این بخش با دریافت داده‌های معتبر از تقویم‌های رسمی تکمیل می‌شود."
+        : "No upcoming event with a recognizable date is currently present in published records. This section will populate as verified records arrive from official calendars."}</div>}
+
+    <div className="intel-section-head" style={{ marginTop: 34 }}>
+      <div><p className="eyebrow">PAST EVENTS · REPLAY</p><h2>{fa ? "آرشیو رویدادها و جلسات گذشته" : "Past events & session archive"}</h2></div>
+    </div>
+    {archive.length ? <div className="trial-intel-grid">{archive.slice(0, 30).map((event) => card(event, true))}</div> :
+      <div className="intel-empty">{fa ? "هنوز رویدادی در آرشیو ثبت نشده است." : "No archived events are indexed yet."}</div>}
+
+    <p className="intel-disclaimer">{fa
+      ? "رویدادها از منابع عمومی و لینک‌های برگزارکنندگان گردآوری می‌شوند. تاریخ انتشار خبر لزوماً تاریخ برگزاری رویداد نیست؛ تا زمانی که تاریخ برگزاری به‌صورت مستقل تأیید نشود، نباید آن را رویداد آینده تلقی کرد. پیشنهاد ثبت رویداد و همکاری علمی از مسیر تماس با PCELL قابل پیگیری است."
+      : "Events are collected from public sources and organizer links. A publication date is not necessarily the event date; an item must not be treated as upcoming until its actual schedule is independently verified."}</p>
+  </main>;
+}
