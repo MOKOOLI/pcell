@@ -1,0 +1,188 @@
+"""Public research-award discovery through NIH RePORTER and Europe PMC GRIST."""
+from datetime import date
+import time
+from urllib.parse import quote
+import requests
+from common import clean, relevant, save, source_host_tag
+from provider_health import record_provider_run
+
+NIH_URL = "https://api.reporter.nih.gov/v2/projects/search"
+GRIST_URL = "https://www.ebi.ac.uk/europepmc/GristAPI/rest/get"
+HEADERS = {"User-Agent": "PCELL-Global-Intelligence/1.0 (research funding discovery)"}
+TERMS = ('"cell therapy"', '"gene therapy"', '"CAR-T" OR "TCR-T"',
+         '"stem cell" OR "regenerative medicine"',
+         '"mesenchymal stromal cell" OR "natural killer cell"')
+
+
+def _first(row, *keys):
+    for key in keys:
+        value = row.get(key) if isinstance(row, dict) else None
+        if value not in (None, ""):
+            return value
+    return None
+
+
+def _iso(value):
+    try:
+        return date.fromisoformat(str(value)[:10]).isoformat() if value else None
+    except ValueError:
+        return None
+
+
+def _text(value):
+    if isinstance(value, (str, int, float)):
+        return clean(str(value))
+    if isinstance(value, list):
+        return "; ".join(filter(None, (_text(x) for x in value)))
+    if isinstance(value, dict):
+        return clean(str(value.get("name") or value.get("full_name") or value.get("value") or ""))
+    return ""
+
+
+def _nih_record(p):
+    title = clean(str(_first(p, "ProjectTitle", "project_title", "title") or ""))
+    abstract = clean(str(_first(p, "AbstractText", "abstract_text", "abstract") or ""))
+    terms = _text(_first(p, "PrefTerms", "pref_terms", "terms"))
+    if not title or not relevant(" ".join((title, abstract, terms))):
+        return None
+    appl = _first(p, "ApplId", "appl_id", "application_id")
+    project = _first(p, "ProjectNum", "project_num", "core_project_num")
+    identifier = str(appl or project or "").strip()
+    if not identifier:
+        return None
+    org = _first(p, "OrgName", "org_name", "Organization", "organization_name")
+    if isinstance(org, dict):
+        org = _first(org, "OrgName", "org_name", "name")
+    org = clean(str(org or ""))
+    country = _first(p, "OrgCountry", "org_country")
+    fy = _first(p, "FiscalYear", "fiscal_year")
+    amount = _first(p, "AwardAmount", "award_amount")
+    start = _iso(_first(p, "ProjectStartDate", "project_start_date"))
+    end = _iso(_first(p, "ProjectEndDate", "project_end_date"))
+    award = _iso(_first(p, "AwardNoticeDate", "award_notice_date"))
+    url = _first(p, "ProjectDetailUrl", "project_detail_url", "URL", "url")
+    if not url and appl:
+        url = "https://reporter.nih.gov/project-details/" + str(appl)
+    if not url:
+        url = "https://reporter.nih.gov/search/" + quote(title[:160])
+    pis = _first(p, "PrincipalInvestigators", "principal_investigators") or []
+    names = [_text(_first(x, "FullName", "full_name", "Name", "name"))
+             for x in pis if isinstance(x, dict)] if isinstance(pis, list) else []
+    details = [
+        f"Funded organization: {org}" if org else None,
+        f"Country: {country}" if country else None,
+        f"Fiscal year: {fy}" if fy else None,
+        f"Award amount (reported): {amount}" if amount not in (None, "") else None,
+        f"Project period: {start or 'unknown'} to {end or 'unknown'}",
+        "Principal investigators: " + ", ".join(x for x in names if x) if any(names) else None,
+        f"Project number: {project}" if project else None,
+        abstract[:900] if abstract else None,
+        "Awarded research project; this is not an open funding call."
+    ]
+    tags = ["funding-radar", "awarded-research-funding", "source:nih-reporter",
+            "evidence-tier:primary", source_host_tag(url)]
+    if country:
+        tags.append("organization-country:" + clean(str(country))[:80])
+    if fy:
+        tags.append("fiscal-year:" + str(fy))
+    return {"title_en": title[:500], "summary_en": " · ".join(x for x in details if x)[:1500],
+            "original_url": url, "source_name": "NIH RePORTER", "source_type": "industry_news",
+            "company": org or None, "published_at": award or start,
+            "external_id": "NIH-REPORTER:" + identifier, "tags": tags,
+            "source_confidence": "primary_registry_record"}
+
+
+def fetch_nih(session=requests, sleep=time.sleep):
+    records = {}
+    for i, term in enumerate(TERMS):
+        if i:
+            sleep(1.05)  # NIH recommends no more than one request per second.
+        body = {"criteria": {"advanced_text_search": {"operator": "or", "search_field": "all",
+                "search_text": term}, "fiscal_years": [], "include_active_projects": True,
+                "use_relevance": True}, "offset": 0, "limit": 100,
+                "sort_field": "project_start_date", "sort_order": "desc"}
+        response = session.post(NIH_URL, json=body, headers=HEADERS, timeout=35)
+        response.raise_for_status()
+        for p in response.json().get("results", []):
+            item = _nih_record(p)
+            if item:
+                records[item["external_id"]] = item
+    return list(records.values())
+
+
+def _grist_rows(data):
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for key in ("grants", "resultList", "results", "result", "data"):
+            value = data.get(key)
+            rows = _grist_rows(value) if isinstance(value, (dict, list)) else []
+            if rows:
+                return rows
+    return []
+
+
+def _grist_record(g, query):
+    title = _text(_first(g, "Title", "title", "GrantTitle"))
+    abstract = _text(_first(g, "Abstract", "abstract", "Description", "description"))
+    if not title or not relevant(title + " " + abstract):
+        return None
+    gid = _text(_first(g, "Id", "id", "GrantId", "grant_id"))
+    funder = _text(_first(g, "Funder", "funder", "GrantAgency", "grant_agency"))
+    institution = _text(_first(g, "Institution", "institution", "Organisation", "organization"))
+    start = _iso(_first(g, "StartDate", "startDate", "start_date"))
+    end = _iso(_first(g, "EndDate", "endDate", "end_date"))
+    amount = _first(g, "Amount", "amount")
+    currency = _first(g, "Currency", "currency")
+    link = GRIST_URL + "/query=" + quote("gid:" + gid) + "?format=json" if gid else (
+        GRIST_URL + "/query=" + quote(query) + "?format=json")
+    details = [f"Grant ID: {gid}" if gid else None, f"Funder: {funder}" if funder else None,
+        f"Institution: {institution}" if institution else None,
+        f"Grant period: {start or 'unknown'} to {end or 'unknown'}",
+        f"Reported amount: {amount} {currency or ''}" if amount not in (None, "") else None,
+        abstract[:900] if abstract else None,
+        "Europe PMC GRIST awarded grant; not an open funding call."]
+    return {"title_en": title[:500], "summary_en": " · ".join(x for x in details if x)[:1500],
+        "original_url": link, "source_name": "Europe PMC GRIST", "source_type": "industry_news",
+        "company": institution or None, "published_at": start,
+        "external_id": "EUROPEPMC-GRIST:" + gid if gid else None,
+        "tags": ["funding-radar", "awarded-research-funding", "source:europe-pmc-grist",
+                 "evidence-tier:primary", source_host_tag(link)],
+        "source_confidence": "primary_registry_record"}
+
+
+def fetch_grist(session=requests):
+    queries = ('kw:"cell therapy"', 'kw:"gene therapy"', 'kw:"CAR-T"',
+               'kw:"stem cell" regenerative medicine', 'kw:"mesenchymal stromal cell"')
+    records = {}
+    for query in queries:
+        response = session.get(GRIST_URL, params={"query": query, "resultType": "core",
+            "format": "json", "page": 1}, headers=HEADERS, timeout=35)
+        response.raise_for_status()
+        for grant in _grist_rows(response.json()):
+            item = _grist_record(grant, query)
+            if item:
+                records[item.get("external_id") or item["original_url"]] = item
+        time.sleep(0.25)
+    return list(records.values())
+
+
+def run():
+    total = 0
+    for name, fetcher in (("NIH RePORTER", fetch_nih), ("Europe PMC GRIST", fetch_grist)):
+        started = time.monotonic()
+        try:
+            records = fetcher()
+            inserted = save(records)
+            total += inserted
+            record_provider_run(name, "success", time.monotonic() - started, len(records), inserted)
+            print(f"research_funding/{name}: {inserted} inserted from {len(records)} awards")
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {str(exc)[:350]}"
+            print(f"research_funding/{name} failed: {message}")
+            record_provider_run(name, "failed", time.monotonic() - started, 0, 0, message)
+    print(f"research funding radar complete: {total} inserted")
+
+
+if __name__ == "__main__":
+    run()
