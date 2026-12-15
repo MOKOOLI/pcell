@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 
@@ -35,7 +36,12 @@ export async function POST(req: NextRequest, { params }: Context) {
     const sql = neon(process.env.DATABASE_URL);
     const event = await sql`SELECT id FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
     if (!event.length) return NextResponse.json({ error: "Event not found." }, { status: 404 });
-    await sql`INSERT INTO pcell_event_questions(event_id,display_name,question,is_anonymous) VALUES(${Number(id)},${anonymous ? null : displayName || null},${question},${anonymous})`;
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
+    const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
+    const recent = await sql`SELECT count(*)::int AS count FROM pcell_event_questions WHERE event_id=${Number(id)} AND submitter_ip_hash=${ipHash} AND created_at > now()-interval '24 hours'`;
+    if (Number(recent[0]?.count || 0) >= 5) return NextResponse.json({ error: "Question limit reached. Please try again tomorrow." }, { status: 429 });
+    await sql`INSERT INTO pcell_event_questions(event_id,display_name,question,is_anonymous,submitter_ip_hash) VALUES(${Number(id)},${anonymous ? null : displayName || null},${question},${anonymous},${ipHash})`;
     return NextResponse.json({ accepted: true, status: "pending_review" }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[PCELL] Event question submission failed", error instanceof Error ? error.name : "UnknownError");
