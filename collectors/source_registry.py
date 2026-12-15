@@ -24,6 +24,8 @@ SOURCES = [
     {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http"},
     {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products?redirect=1","mode":"http"},
     {"key":"fda-openfda","name":"FDA openFDA Drugs@FDA API","country":"United States","language":"en","kind":"regulatory-api","url":"https://api.fda.gov/drug/drugsfda.json?limit=1","mode":"http"},
+    {"key":"health-canada-noc","name":"Health Canada Notice of Compliance API","country":"Canada","language":"en/fr","kind":"regulatory-approval-api","url":"https://health-products.canada.ca/api/notice-of-compliance/noticeofcompliancemain/?lang=en&type=json","mode":"http"},
+    {"key":"health-canada-sbd","name":"Health Canada Summary Basis of Decision API","country":"Canada","language":"en/fr","kind":"regulatory-assessment-api","url":"https://health-products.canada.ca/api/summary-report/api/basisdecision/?lang=en&type=json","mode":"http"},
     {"key":"ema-atmp","name":"European Medicines Agency — ATMP","country":"European Union","language":"en","kind":"regulator","url":"https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview","mode":"http"},
     {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
     {"key":"who-ictrp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
