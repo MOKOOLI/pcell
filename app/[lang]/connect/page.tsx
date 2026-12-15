@@ -3,6 +3,7 @@ import Link from "next/link";
 import { langs, Lang } from "@/lib/i18n";
 import { getAuth } from "@/lib/auth/server";
 import MemberSignOut from "@/components/MemberSignOut";
+import LinkScientistProfile from "@/components/LinkScientistProfile";
 import "../auth/member-auth.css";
 
 export const dynamic = "force-dynamic";
