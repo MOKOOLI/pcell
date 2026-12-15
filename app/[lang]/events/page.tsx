@@ -6,6 +6,8 @@ import { langs, Lang } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
+type CommunityEvent = { id:number; title:string; description:string; organizer:string; start_at:string; end_at:string|null; timezone:string; event_format:string; venue:string|null; country:string|null; modalities:string[]; event_url:string; registration_url:string|null; meeting_url:string|null; recording_url:string|null; };
+
 type EventRecord = {
   id: number;
   title_en: string;
@@ -40,11 +42,28 @@ async function getEvents(): Promise<EventRecord[]> {
   }
 }
 
+async function getCommunityEvents(): Promise<CommunityEvent[]> {
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    const rows = await sql`
+      SELECT id,title,description,organizer,start_at,end_at,timezone,event_format,venue,country,
+        modalities,event_url,registration_url,meeting_url,recording_url
+      FROM pcell_events WHERE status='published'
+      ORDER BY start_at ASC LIMIT 100
+    `;
+    return rows as unknown as CommunityEvent[];
+  } catch (error) {
+    console.error("[PCELL] Community events unavailable", error instanceof Error ? error.name : "UnknownError");
+    return [];
+  }
+}
+
 export default async function Events({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
-  const events = await getEvents();
+  const [events, communityEvents] = await Promise.all([getEvents(), getCommunityEvents()]);
   const now = new Date().toISOString().slice(0, 10);
   const eventDate = (event: EventRecord) => (event.tags || []).find((tag) => tag.startsWith("event-date:"))?.slice("event-date:".length) || null;
   const upcoming = events.filter((event) => eventDate(event) && eventDate(event)! >= now);
@@ -90,8 +109,8 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
     </header>
 
     <section className="intel-stats">
-      <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{upcoming.length}</strong></div>
-      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{archive.length}</strong></div>
+      <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{upcoming.length + communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length}</strong></div>
+      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{archive.length + communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length}</strong></div>
       <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{events.filter((event) => isOnline(event.tags)).length}</strong></div>
       <div><span>{fa ? "زبان پلتفرم" : "Workspace"}</span><strong>{fa ? "فارسی / انگلیسی" : "Bilingual"}</strong></div>
     </section>
