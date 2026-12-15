@@ -9,7 +9,7 @@ import re
 import requests
 from common import clean, save
 
-URL = "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products"
+URL = "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products?redirect=1"
 
 
 class ProductTableParser(HTMLParser):
