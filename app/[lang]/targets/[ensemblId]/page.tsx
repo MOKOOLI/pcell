@@ -88,6 +88,18 @@ export default async function TargetIntelligencePage({
           </div>
         </section>
 
+        <section style={{ background: "#0c1d2b", border: "1px solid #203b4b", borderRadius: 18, padding: "clamp(16px,3vw,28px)", marginTop: 18 }}>
+          <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{fa ? "پرونده ژن در PCELL" : "Gene record in PCELL"}</h2>
+          <p style={{ color: "#a9c1cb", lineHeight: 1.8 }}>
+            {fa
+              ? "این هدف مولکولی با نماد تأییدشده زیر در NCBI Gene قابل بررسی است. این پیوند برای پیمایش بین دو منبع مرجع است و به‌تنهایی به معنای یکسان‌بودن شناسه‌ها یا تأیید ارتباط بیماری نیست."
+              : "Explore the NCBI Gene reference record for this target using its approved symbol. This is a navigation link between reference records; it does not imply identifier equivalence or validate a disease association."}
+          </p>
+          <Link href={`/${lang}/genes/${encodeURIComponent(target.approvedSymbol)}`} style={{ display: "inline-block", color: "#07131f", background: "#69ddc6", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+            {fa ? "مشاهده پرونده ژن ↗" : "Open gene intelligence ↗"}
+          </Link>
+        </section>
+
         <footer style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, marginTop: 24, color: "#7895a3", fontSize: 12 }}>
           <span>Data source: Open Targets Platform · 26.12 API</span>
           <a href={`https://platform.opentargets.org/target/${target.id}`} target="_blank" rel="noreferrer" style={{ color: "#69ddc6" }}>
