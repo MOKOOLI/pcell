@@ -28,7 +28,7 @@ export default function AgendaManager({eventId,fa}:{eventId:number;fa:boolean}) 
   const update=(key:keyof typeof initial,value:string)=>setForm(current=>({...current,[key]:value}));
   async function create(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setMessage("");
-    try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});const data=await r.json();if(!r.ok)throw new Error(data.error||"Create failed");setForm(initial);setMessage(fa?"جلسه به‌صورت پیش‌نویس ذخیره شد.":"Session saved as draft.");await load();}
+    try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,starts_at:new Date(form.starts_at).toISOString(),ends_at:new Date(form.ends_at).toISOString()})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Create failed");setForm(initial);setMessage(fa?"جلسه به‌صورت پیش‌نویس ذخیره شد.":"Session saved as draft.");await load();}
     catch(e){setMessage(e instanceof Error?e.message:"Unable to save session.");}
     finally{setBusy(false);}
   }
