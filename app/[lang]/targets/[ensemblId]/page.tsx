@@ -88,6 +88,24 @@ export default async function TargetIntelligencePage({
           </div>
         </section>
 
+
+        <section style={{ background: "#0c1d2b", border: "1px solid #203b4b", borderRadius: 18, padding: "clamp(16px,3vw,28px)", marginTop: 18 }}>
+          <h2 style={{ fontSize: 22, marginTop: 0 }}>{fa ? "کاوش شواهد پیرامون هدف زیستی" : "Explore evidence around this target"}</h2>
+          <p style={{ color: "#a9c1cb", lineHeight: 1.8 }}>
+            {fa
+              ? "جست‌وجوهای زیر با نماد تأییدشده هدف انجام می‌شوند. نتایج صرفاً برای کشف منابع‌اند و به‌تنهایی ارتباط علّی، اعتبار هدف یا اثربخشی درمان را ثابت نمی‌کنند."
+              : "The following searches use the approved target symbol. They are for source discovery only and do not establish causality, target validity or treatment efficacy."}
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            <Link href={`/${lang}/literature?q=${encodeURIComponent(target.approvedSymbol)}`} style={{ color: "#07131f", background: "#69ddc6", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+              {fa ? "جست‌وجوی مقالات ↗" : "Search literature ↗"}
+            </Link>
+            <Link href={`/${lang}/trial-intelligence?q=${encodeURIComponent(target.approvedSymbol)}`} style={{ color: "#69ddc6", border: "1px solid #31566a", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+              {fa ? "جست‌وجوی کارآزمایی‌ها ↗" : "Search clinical trials ↗"}
+            </Link>
+          </div>
+        </section>
+
         <footer style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, marginTop: 24, color: "#7895a3", fontSize: 12 }}>
           <span>Data source: Open Targets Platform · 26.12 API</span>
           <a href={`https://platform.opentargets.org/target/${target.id}`} target="_blank" rel="noreferrer" style={{ color: "#69ddc6" }}>
