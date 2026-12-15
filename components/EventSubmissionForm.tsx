@@ -1,9 +1,9 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 type Props = { fa: boolean };
 const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC/HSCT","iPSC","Gene therapy","Gene editing","Exosome/EV","Other"];
 export default function EventSubmissionForm({ fa }: Props) {
- const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false);
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false),[timezone,setTimezone]=useState("UTC");\n useEffect(()=>{setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");},[]);
  const label=(en:string,faText:string)=>fa?faText:en;
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy)return;setBusy(true);setMessage("");setError(false);
@@ -26,7 +26,7 @@ export default function EventSubmissionForm({ fa }: Props) {
     <label>{label("Event format *","نوع برگزاری *")}<select name="format" required defaultValue="online"><option value="online">{label("Online","آنلاین")}</option><option value="hybrid">{label("Hybrid","ترکیبی")}</option><option value="in_person">{label("In person","حضوری")}</option></select></label>
     <label>{label("Start date & time *","تاریخ و ساعت شروع *")}<input name="startAt" type="datetime-local" required/></label>
     <label>{label("End date & time","تاریخ و ساعت پایان")}<input name="endAt" type="datetime-local"/></label>
-    <label>{label("Time zone *","منطقه زمانی *")}<input name="timezone" required defaultValue="UTC" placeholder="Europe/Berlin"/></label>
+    <label>{label("Time zone *","منطقه زمانی *")}<input name="timezone" required value={timezone} onChange={(event)=>setTimezone(event.target.value)} placeholder="Europe/Berlin"/></label>
     <label>{label("Country / region","کشور / منطقه")}<input name="country" maxLength={120}/></label>
     <label>{label("Venue (if applicable)","محل برگزاری (در صورت نیاز)")}<input name="venue" maxLength={240}/></label>
     <label>{label("Official event page *","صفحه رسمی رویداد *")}<input name="eventUrl" type="url" required placeholder="https://..."/></label>
