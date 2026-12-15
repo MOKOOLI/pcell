@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useState} from "react";\nimport Link from "next/link";
+import {useEffect,useState} from "react";
+import Link from "next/link";
 type Opportunity={id:number;title:string;summary:string;opportunity_type:string;research_areas:string[];skills:string[];institution:string|null;country:string|null;deadline:string|null;owner_name:string;owner_headline:string|null;application_count:number};
 type ScientistProfile={expertise?:string[];lab_skills?:string[];collaboration_interests?:string[]};
 export default function CollaborationBoard({fa}:{fa:boolean}){
