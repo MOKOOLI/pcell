@@ -10,10 +10,10 @@ export async function POST(req:NextRequest){
   const body:unknown=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid request."},{status:400});
   const sql=neon(process.env.DATABASE_URL!);
   const candidate=await sql`SELECT id FROM pcell_scientist_profiles
-    WHERE lower(contact_email)=lower(${user.email}) AND verification_status IN ('pending','verified')
+    WHERE lower(contact_email)=lower(${user.email}) AND verification_status='verified'
       AND (auth_user_id IS NULL OR auth_user_id=${user.id})
     ORDER BY created_at DESC LIMIT 1`;
-  if(!candidate.length)return NextResponse.json({error:"No matching profile found. Submit a scientist profile using this verified email first."},{status:404});
+  if(!candidate.length)return NextResponse.json({error:"No editorially verified profile matches this verified account email yet. A pending submission must be reviewed first."},{status:404});
   const rows=await sql`UPDATE pcell_scientist_profiles SET auth_user_id=${user.id},updated_at=now()
     WHERE id=${Number(candidate[0].id)} AND lower(contact_email)=lower(${user.email})
       AND (auth_user_id IS NULL OR auth_user_id=${user.id}) RETURNING id`;
