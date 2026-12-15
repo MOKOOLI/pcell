@@ -7,10 +7,11 @@ type Member={id:string;email:string;emailVerified:true};
 async function currentMember():Promise<Member|null>{const s=await getMemberSession();const u=s?.user as ({id?:string;email?:string;emailVerified?:boolean}|undefined);return u?.id&&u.email&&u.emailVerified===true?{id:u.id,email:u.email,emailVerified:true}:null;}
 function sameOrigin(req:NextRequest){return Boolean(req.headers.get("origin"))&&req.headers.get("origin")===req.nextUrl.origin;}
 function safeId(v:unknown){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;}
-async function consumeLimit(sql:ReturnType<typeof neon>,userId:string){
+async function consumeLimit(userId:string){
  const pepper=process.env.PCELL_RATE_LIMIT_SECRET||process.env.NEON_AUTH_COOKIE_SECRET;
  if(!pepper)throw new Error("rate_limit_secret_not_configured");
  const hash=createHash("sha256").update(pepper+":"+userId).digest("hex");
+ const sql=neon(process.env.DATABASE_URL!);
  const result=await sql`SELECT pcell_consume_collaboration_limit(${hash},5) AS count`;
  const rows=result as unknown as Array<{count:number|string}>;
  return Number(rows[0]?.count||0)<=5;
@@ -54,7 +55,7 @@ export async function POST(req:NextRequest){
   const body:unknown=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid submission."},{status:400});
   const v=body as Record<string,unknown>,action=v.action;
   const sql=neon(process.env.DATABASE_URL);
-  if(!await consumeLimit(sql,user.id))return NextResponse.json({error:"Hourly submission limit reached."},{status:429});
+  if(!await consumeLimit(user.id))return NextResponse.json({error:"Hourly submission limit reached."},{status:429});
   if(action==="create"){
    const title=typeof v.title==="string"?v.title.trim():"",summary=typeof v.summary==="string"?v.summary.trim():"";
    const type=String(v.opportunity_type||"");
