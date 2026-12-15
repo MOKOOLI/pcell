@@ -128,6 +128,24 @@ export default async function GeneIntelligencePage({
           </Link>
         </section>
 
+
+        <section style={{ ...section, marginTop: 18 }}>
+          <h2 style={{ fontSize: 22, marginTop: 0 }}>{fa ? "کاوش شواهد مرتبط با این نماد ژنی" : "Explore evidence for this gene symbol"}</h2>
+          <p style={{ color: "#a9c1cb", lineHeight: 1.8 }}>
+            {fa
+              ? "این پیوندها جست‌وجوهای اکتشافی بر اساس نماد ژن هستند؛ نمایش نتیجه به‌معنای اثبات ارتباط زیستی یا بالینی نیست. هر مقاله یا کارآزمایی باید جداگانه بررسی شود."
+              : "These are discovery searches using the gene symbol; a returned result does not establish a biological or clinical relationship. Review each paper or trial independently."}
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            <Link href={`/${lang}/literature?q=${encodeURIComponent(gene.symbol)}`} style={{ color: "#07131f", background: "#69ddc6", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+              {fa ? "جست‌وجوی مقالات ↗" : "Search literature ↗"}
+            </Link>
+            <Link href={`/${lang}/trial-intelligence?q=${encodeURIComponent(gene.symbol)}`} style={{ color: "#69ddc6", border: "1px solid #31566a", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+              {fa ? "جست‌وجوی کارآزمایی‌ها ↗" : "Search clinical trials ↗"}
+            </Link>
+          </div>
+        </section>
+
         <footer style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, marginTop: 24, color: "#7895a3", fontSize: 12 }}>
           <span>Data source: NCBI Gene / Entrez E-utilities</span>
           <a href={`https://www.ncbi.nlm.nih.gov/gene/${gene.geneId}`} target="_blank" rel="noreferrer" style={{ color: "#69ddc6" }}>
