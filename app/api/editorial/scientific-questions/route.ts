@@ -44,8 +44,8 @@ export async function PATCH(req:NextRequest){
    SET status=${status as string},
        answer=${status==="answered"?answer:null},
        answered_by=${status==="answered"?actor:null},
-       answered_at=${status==="answered"?"now()":null},
-       WHERE id=${id}
+       answered_at=CASE WHEN ${status==="answered"} THEN now() ELSE NULL END
+   WHERE id=${id}
    RETURNING id,event_id,status,answer,answered_at
   `;
   if(!rows.length)return NextResponse.json({error:"Question not found."},{status:404});
