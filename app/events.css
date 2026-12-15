@@ -39,3 +39,5 @@
 .scientist-search input,.scientist-search select{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid var(--border,#dbe2ea);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:14px}
 .scientist-search-count{padding:11px 2px;color:var(--text-muted,#687789);font-size:12px;white-space:nowrap}
 @media(max-width:760px){.scientist-search{grid-template-columns:1fr}.scientist-search-count{padding:0}}
+
+.scientist-profile-detail{margin-top:13px;font-size:13px;line-height:1.75}.scientist-profile-detail>strong{display:block;margin-bottom:5px;color:var(--text-primary,#233044)}.scientist-profile-detail ul{margin:5px 0;padding-inline-start:20px}.scientist-profile-detail li{margin:3px 0}.scientist-profile-detail a{color:var(--accent,#176b82);font-weight:650;overflow-wrap:anywhere}
