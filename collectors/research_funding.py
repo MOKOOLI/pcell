@@ -114,11 +114,13 @@ def _grist_rows(data):
     if isinstance(data, list):
         return data
     if isinstance(data, dict):
-        for key in ("grants", "resultList", "results", "result", "data"):
-            value = data.get(key)
-            rows = _grist_rows(value) if isinstance(value, (dict, list)) else []
-            if rows:
-                return rows
+        if _first(data, "Title", "title", "GrantTitle") and _first(data, "Id", "id", "GrantId", "grant_id"):
+            return [data]
+        for value in data.values():
+            if isinstance(value, (dict, list)):
+                rows = _grist_rows(value)
+                if rows:
+                    return rows
     return []
 
 
@@ -156,8 +158,9 @@ def fetch_grist(session=requests):
                'kw:"stem cell" regenerative medicine', 'kw:"mesenchymal stromal cell"')
     records = {}
     for query in queries:
-        response = session.get(GRIST_URL, params={"query": query, "resultType": "core",
-            "format": "json", "page": 1}, headers=HEADERS, timeout=35)
+        response = session.get(GRIST_URL + "/query=" + quote(query),
+            params={"resultType": "core", "format": "json", "page": 1},
+            headers=HEADERS, timeout=35)
         response.raise_for_status()
         for grant in _grist_rows(response.json()):
             item = _grist_record(grant, query)
