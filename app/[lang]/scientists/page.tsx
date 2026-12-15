@@ -9,11 +9,11 @@ import "@/app/events.css";
 export const dynamic="force-dynamic";
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 
-type Profile={id:number;can_message:boolean;display_name:string;headline:string|null;institution:string|null;country:string|null;bio:string;expertise:string[];orcid:string|null;website_url:string|null;scholar_url:string|null;linkedin_url:string|null;public_slug:string|null};
+type Profile={id:number;can_message:boolean;display_name:string;headline:string|null;institution:string|null;country:string|null;bio:string;expertise:string[];orcid:string|null;researcher_id:string|null;lab_skills:string[];career_history:string[];publication_links:string[];collaboration_interests:string[];website_url:string|null;scholar_url:string|null;linkedin_url:string|null;public_slug:string|null};
 
 async function getProfiles():Promise<Profile[]>{
  if(!process.env.DATABASE_URL)return [];
- try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug,(auth_user_id IS NOT NULL) AS can_message FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified' ORDER BY display_name LIMIT 200`;return rows as unknown as Profile[];}
+ try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,researcher_id,lab_skills,career_history,publication_links,collaboration_interests,website_url,scholar_url,linkedin_url,public_slug,(auth_user_id IS NOT NULL) AS can_message FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified' ORDER BY display_name LIMIT 200`;return rows as unknown as Profile[];}
  catch(error){console.error("[PCELL] Scientist directory unavailable",error instanceof Error?error.name:"UnknownError");return [];}
 }
 
