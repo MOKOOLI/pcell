@@ -3,6 +3,7 @@ import Link from "next/link";
 import { langs, Lang } from "@/lib/i18n";
 import { getAuth } from "@/lib/auth/server";
 import MemberSignOut from "@/components/MemberSignOut";
+import LinkScientistProfile from "@/components/LinkScientistProfile";
 import "../auth/member-auth.css";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export default async function MemberConnectPage({ params }: { params: Promise<{ 
       <h1>{current==="fa"?"خوش آمدید":"Welcome to PCELL Connect"}</h1>
       <p className="member-auth-intro">{current==="fa"?"حساب شما با موفقیت احراز هویت شده است. امکانات ارتباطی علمی به‌صورت مرحله‌ای فعال می‌شوند.":"Your account is authenticated. Scientific collaboration features will be enabled in staged releases."}</p>
       <p>{user.name || "PCELL member"}</p><p>{user.email}</p>
+      <div className="member-connect-actions"><Link href={`/${current}/connect/messages`}>{current==="fa"?"صندوق پیام‌های خصوصی":"Private message inbox"} →</Link><Link href={`/${current}/scientists`}>{current==="fa"?"شبکه پژوهشگران":"Scientist network"} →</Link></div>
+      <LinkScientistProfile fa={current==="fa"}/>
       <MemberSignOut lang={current}/>
     </section>
   </main>;
