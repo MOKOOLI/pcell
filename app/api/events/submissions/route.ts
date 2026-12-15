@@ -1,0 +1,75 @@
+import { createHash } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { neon } from "@neondatabase/serverless";
+
+export const dynamic = "force-dynamic";
+const allowedFormats = ["in_person", "online", "hybrid"] as const;
+const allowedModalities = ["CAR-T", "TCR-T", "TIL", "NK", "MSC", "HSC/HSCT", "iPSC", "Gene therapy", "Gene editing", "Exosome/EV", "Other"];
+
+function safeUrl(value: unknown, required = false): string | null {
+  if (typeof value !== "string" || !value.trim()) return required ? null : null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return url.toString();
+  } catch { return null; }
+}
+
+export async function POST(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  if (!origin || origin !== req.nextUrl.origin) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  if (Number(req.headers.get("content-length") || "0") > 12000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
+
+  try {
+    const body: unknown = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
+    const v = body as Record<string, unknown>;
+    // Honeypot: silently accept automated submissions without storing them.
+    if (typeof v.website === "string" && v.website.trim()) return NextResponse.json({ accepted: true }, { status: 202 });
+
+    const title = typeof v.title === "string" ? v.title.trim().slice(0, 240) : "";
+    const description = typeof v.description === "string" ? v.description.trim().slice(0, 5000) : "";
+    const organizer = typeof v.organizer === "string" ? v.organizer.trim().slice(0, 200) : "";
+    const email = typeof v.email === "string" ? v.email.trim().slice(0, 254) : "";
+    const startAt = typeof v.startAt === "string" ? new Date(v.startAt) : null;
+    const endAt = typeof v.endAt === "string" && v.endAt ? new Date(v.endAt) : null;
+    const timezone = typeof v.timezone === "string" ? v.timezone.trim().slice(0, 80) : "UTC";
+    const format = typeof v.format === "string" ? v.format : "";
+    const eventUrl = safeUrl(v.eventUrl, true);
+    const registrationUrl = v.registrationUrl ? safeUrl(v.registrationUrl) : null;
+    const meetingUrl = v.meetingUrl ? safeUrl(v.meetingUrl) : null;
+    const venue = typeof v.venue === "string" ? v.venue.trim().slice(0, 240) : "";
+    const country = typeof v.country === "string" ? v.country.trim().slice(0, 120) : "";
+    const modalities = Array.isArray(v.modalities) ? v.modalities.filter((x): x is string => typeof x === "string" && allowedModalities.includes(x)).slice(0, 8) : [];
+
+    if (title.length < 8 || description.length < 30 || organizer.length < 2) return NextResponse.json({ error: "Please provide a title, organizer and a meaningful description." }, { status: 400 });
+    if (!startAt || Number.isNaN(startAt.getTime()) || startAt.getTime() < Date.now() - 86400000 * 365) return NextResponse.json({ error: "Please provide a valid event date." }, { status: 400 });
+    if (endAt && (Number.isNaN(endAt.getTime()) || endAt <= startAt)) return NextResponse.json({ error: "End time must be after start time." }, { status: 400 });
+    if (!allowedFormats.includes(format as typeof allowedFormats[number])) return NextResponse.json({ error: "Choose a valid event format." }, { status: 400 });
+    if (!eventUrl) return NextResponse.json({ error: "A secure official event page URL (https) is required." }, { status: 400 });
+    if (v.registrationUrl && !registrationUrl) return NextResponse.json({ error: "Registration URL must use https." }, { status: 400 });
+    if (v.meetingUrl && !meetingUrl) return NextResponse.json({ error: "Meeting URL must use https." }, { status: 400 });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid contact email." }, { status: 400 });
+    try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { return NextResponse.json({ error: "Invalid time zone." }, { status: 400 }); }
+
+    if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Event submissions are temporarily unavailable." }, { status: 503 });
+    const sql = neon(process.env.DATABASE_URL);
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
+    const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
+    const recent = await sql`SELECT count(*)::int AS count FROM pcell_events WHERE submitter_ip_hash=${ipHash} AND created_at > now() - interval '24 hours'`;
+    if (Number(recent[0]?.count || 0) >= 5) return NextResponse.json({ error: "Submission limit reached. Please try again tomorrow." }, { status: 429 });
+
+    const rows = await sql`
+      INSERT INTO pcell_events
+        (title,description,organizer,organizer_email,start_at,end_at,timezone,event_format,venue,country,modalities,event_url,registration_url,meeting_url,submitted_by_email,submitter_ip_hash)
+      VALUES
+        (${title},${description},${organizer},${email || null},${startAt.toISOString()},${endAt ? endAt.toISOString() : null},${timezone},${format},${venue || null},${country || null},${modalities},${eventUrl},${registrationUrl},${meetingUrl},${email || null},${ipHash})
+      RETURNING id
+    `;
+    return NextResponse.json({ accepted: true, id: rows[0].id, message: "Submitted for editorial review." }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("[PCELL] Event submission failed", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ error: "Event submission failed. Please try again later." }, { status: 503 });
+  }
+}
