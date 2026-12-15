@@ -9,6 +9,7 @@ FEEDS = [
   ("medRxiv", "https://connect.medrxiv.org/medrxiv_xml.php?subject=all", "preprint", None, True),
   ("Nature News", "https://www.nature.com/nature.rss", "news", None, True),
   ("Cell therapy news", GN + '"CAR-T"+OR+"cell therapy"+when:3d', "news", None, False),
+  ("Google News — Iran Cell & Gene Therapy", "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=(Iran+OR+Iranian)+(%22cell+therapy%22+OR+%22stem+cell%22+OR+%22CAR-T%22+OR+%22gene+therapy%22+OR+%22regenerative+medicine%22)", "news", None, False),
   ("Patent monitoring news", GN + '"cell therapy"+patent+when:14d', "news", None, False),
   ("CRISPR Therapeutics", GN + '"CRISPR Therapeutics"+when:7d', "company", "CRISPR Therapeutics", False),
   ("Intellia Therapeutics", GN + '"Intellia Therapeutics"+when:7d', "company", "Intellia Therapeutics", False),
