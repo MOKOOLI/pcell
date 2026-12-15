@@ -16,3 +16,6 @@
 .event-public-questions article p{margin:0 0 6px}
 .event-public-questions small{color:var(--text-muted,#687789)}
 .event-public-questions blockquote{margin:9px 0 0;padding-inline-start:10px;border-inline-start:3px solid var(--border,#dbe2ea)}
+
+.event-profile-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px}
+.event-profile-links a{font-weight:650}
