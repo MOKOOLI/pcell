@@ -56,7 +56,7 @@ del runtime_database_url
 # Import modules one at a time and log boundaries. Previously, a single
 # multi-module import produced no clue about which import was taking time.
 module_names = (
-    "clinicaltrials", "api_radar", "pubmed", "europepmc", "fda", "rss",
+    "clinicaltrials", "api_radar", "pubmed", "europepmc", "fda", "openfda", "rss",
     "uspto", "epo_ops", "translate", "trial_monitor", "global_radar",
     "source_registry", "cordis", "story_verification", "entities", "editorial_queue",
     "industry_radar", "official_events", "funding_radar", "grants_gov", "daily_briefing",
