@@ -30,3 +30,5 @@ CREATE TABLE IF NOT EXISTS pcell_events (
 CREATE INDEX IF NOT EXISTS pcell_events_public_start_idx ON pcell_events (start_at) WHERE status='published';
 CREATE INDEX IF NOT EXISTS pcell_events_review_idx ON pcell_events (created_at DESC) WHERE status='pending_review';
 CREATE INDEX IF NOT EXISTS pcell_events_submitter_rate_idx ON pcell_events (submitter_ip_hash, created_at DESC) WHERE submitter_ip_hash IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS pcell_events_unique_active_event_url_idx ON pcell_events (lower(event_url)) WHERE status IN ('pending_review','published');
