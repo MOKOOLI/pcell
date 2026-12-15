@@ -1,0 +1,29 @@
+import { redirect, notFound } from "next/navigation";
+import Link from "next/link";
+import { langs, Lang } from "@/lib/i18n";
+import { getAuth } from "@/lib/auth/server";
+import MemberSignOut from "@/components/MemberSignOut";
+import "../auth/member-auth.css";
+
+export const dynamic = "force-dynamic";
+
+export default async function MemberConnectPage({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) notFound();
+  const current = lang as "fa" | "en";
+  const auth = getAuth();
+  if (!auth) return <main className="member-auth-page"><section className="member-auth-card"><h1>{current==="fa"?"ورود اعضا هنوز پیکربندی نشده":"Member sign-in is not configured"}</h1><p>{current==="fa"?"این محیط هنوز به سرویس احراز هویت متصل نشده است.":"This deployment is not connected to the authentication service yet."}</p></section></main>;
+  const result = await auth.getSession();
+  const user = result.data?.user;
+  if (!user) redirect(`/${current}/auth`);
+  return <main className="member-auth-page" dir={current==="fa"?"rtl":"ltr"}>
+    <header className="member-auth-header"><Link href={`/${current}`}>← PCELL</Link><Link href={`/${current==="fa"?"en":"fa"}/connect`}>{current==="fa"?"English":"فارسی"}</Link></header>
+    <section className="member-auth-card">
+      <div className="member-auth-brand"><span className="member-auth-mark">P</span><span><b>PCELL CONNECT</b><small>{current==="fa"?"حساب علمی شما":"YOUR SCIENTIFIC ACCOUNT"}</small></span></div>
+      <h1>{current==="fa"?"خوش آمدید":"Welcome to PCELL Connect"}</h1>
+      <p className="member-auth-intro">{current==="fa"?"حساب شما با موفقیت احراز هویت شده است. امکانات ارتباطی علمی به‌صورت مرحله‌ای فعال می‌شوند.":"Your account is authenticated. Scientific collaboration features will be enabled in staged releases."}</p>
+      <p>{user.name || "PCELL member"}</p><p>{user.email}</p>
+      <MemberSignOut lang={current}/>
+    </section>
+  </main>;
+}

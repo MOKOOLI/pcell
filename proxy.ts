@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createTrustedEditorialHeaders, resolveEditorialAccount } from "@/lib/editorial-auth.mjs";
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const p = req.nextUrl.pathname;
   if (p === "/") {
     const al = req.headers.get("accept-language") || "";

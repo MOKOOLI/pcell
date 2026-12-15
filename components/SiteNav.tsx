@@ -107,6 +107,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
             </div>
           </div>
         ))}
+        <Link className="member-nav-link" href={`/${lang}/auth`}>{fa ? "ورود اعضا" : "Member sign in"} ↗</Link>
       </div>
 
       <button className="mobile-menu-trigger-v2" type="button" aria-expanded={mobileOpen}
@@ -137,6 +138,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
                 </section>
               ))}
             </div>
+            <Link className="member-nav-link member-nav-link-mobile" href={`/${lang}/auth`} onClick={closeMobile}>{fa ? "ورود اعضا / ایجاد حساب" : "Member sign in / create account"} ↗</Link>
             <div className="drawer-foot"><span className="drawer-status-dot" />{fa ? "پلتفرم هوشمندی جهانی PCELL" : "PCELL GLOBAL INTELLIGENCE"}<small>v2 · BILINGUAL WORKSPACE</small></div>
           </aside>
         </div>
