@@ -15,7 +15,8 @@ export default function EventCommunityActions({ eventId, fa }: Props) {
 
   async function submitRegistration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const response = await fetch(`/api/events/${eventId}/registrations`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({
         fullName:form.get("fullName"), email:form.get("email"), institution:form.get("institution"), country:form.get("country"), consent:form.get("consent")==="on", website:form.get("website")
@@ -23,7 +24,7 @@ export default function EventCommunityActions({ eventId, fa }: Props) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Registration failed.");
       setMessage(data.status==="waitlisted" ? (fa ? "ظرفیت تکمیل است؛ در فهرست انتظار قرار گرفتید." : "Capacity is full; you have been added to the waitlist.") : (fa ? "ثبت‌نام شما انجام شد." : "Your registration is confirmed."));
-      event.currentTarget.reset();
+      formElement.reset();
     } catch(e) { setError(e instanceof Error ? e.message : "Registration failed."); }
     finally { setBusy(false); }
   }
