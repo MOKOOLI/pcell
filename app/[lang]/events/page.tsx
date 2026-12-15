@@ -119,6 +119,12 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
     </section>
 
     <section className="intel-record" style={{ marginTop: 18, marginBottom: 28 }}>
+      <p className="eyebrow">PCELL SCIENTIFIC NETWORK</p>
+      <h2>{fa ? "شبکه پژوهشگران PCELL" : "PCELL Scientist Network"}</h2>
+      <p className="intel-sub">{fa ? "پروفایل پژوهشگران و متخصصان تأییدشده را ببینید یا برای ایجاد پروفایل علمی درخواست دهید." : "Explore verified researcher profiles or request your own scientific profile."}</p>
+      <p><Link href={`/${lang}/scientists`}>{fa ? "ورود به شبکه پژوهشگران" : "Explore the scientist network"} →</Link></p>
+    </section>
+    <section className="intel-record" style={{ marginTop: 18, marginBottom: 28 }}>
       <p className="eyebrow">PCELL LIVE · EXPERT EXCHANGE</p>
       <h2>{fa ? "نشست‌های تصویری تخصصی PCELL" : "PCELL Expert Live Sessions"}</h2>
       <p className="intel-sub">{fa
