@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, { params }: Context) {
     const institution = typeof v.institution === "string" ? v.institution.trim().slice(0,200) : "";
     const country = typeof v.country === "string" ? v.country.trim().slice(0,120) : "";
     if (v.website) return NextResponse.json({ accepted: true }, { status: 202 });
-    if (fullName.length < 2 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || v.consent !== true)
+    if (fullName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || v.consent !== true)
       return NextResponse.json({ error: "Name, valid email and consent are required." }, { status: 400 });
     if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Registration is temporarily unavailable." }, { status: 503 });
     const sql = neon(process.env.DATABASE_URL);
