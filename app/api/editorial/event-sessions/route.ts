@@ -23,7 +23,7 @@ function validText(value: unknown, max: number, min = 0): value is string {
   return typeof value === "string" && value.trim().length >= min && value.length <= max;
 }
 function validUrl(value: unknown) {
-  if (value === null || value === "") return true;
+  if (value === undefined || value === null || value === "") return true;
   if (typeof value !== "string" || value.length > 2000) return false;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 }
