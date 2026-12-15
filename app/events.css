@@ -19,3 +19,16 @@
 
 .event-profile-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px}
 .event-profile-links a{font-weight:650}
+
+
+.conference-agenda{margin-top:18px;padding:16px;border:1px solid var(--border,#dbe2ea);border-radius:13px;background:var(--surface-muted,#f7f9fb)}
+.conference-agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:14px}
+.conference-agenda-heading span,.conference-session-meta{font-size:11px;color:var(--text-muted,#687789)}
+.conference-session-list{display:grid;gap:10px}
+.conference-session{padding:14px;border:1px solid var(--border,#dbe2ea);border-radius:11px;background:var(--surface,#fff)}
+.conference-session-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.conference-session h4{margin:8px 0;font-size:15px;color:var(--text-primary,#233044)}
+.conference-session p{font-size:13px;line-height:1.7}
+.conference-session-time{font-weight:650;color:var(--text-primary,#233044)}
+.conference-session-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;font-weight:650}
+.conference-session-links a{color:var(--accent,#176b82)}
