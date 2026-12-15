@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const title = typeof v.title === "string" ? v.title.trim().slice(0, 240) : "";
     const description = typeof v.description === "string" ? v.description.trim().slice(0, 5000) : "";
     const organizer = typeof v.organizer === "string" ? v.organizer.trim().slice(0, 200) : "";
-    const email = typeof v.email === "string" ? v.email.trim().slice(0, 254) : "";
+    const email = typeof v.email === "string" ? v.email.trim().slice(0, 254) : "";\n    const consent = v.consent === true;
     const timezone = typeof v.timezone === "string" ? v.timezone.trim().slice(0, 80) : "UTC";
     const startAt = parseLocalDateTime(v.startAt, timezone);
     const endAt = typeof v.endAt === "string" && v.endAt ? parseLocalDateTime(v.endAt, timezone) : null;
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     const country = typeof v.country === "string" ? v.country.trim().slice(0, 120) : "";
     const modalities = Array.isArray(v.modalities) ? v.modalities.filter((x): x is string => typeof x === "string" && allowedModalities.includes(x)).slice(0, 8) : [];
 
-    if (title.length < 8 || description.length < 30 || organizer.length < 2) return NextResponse.json({ error: "Please provide a title, organizer and a meaningful description." }, { status: 400 });
+    if (!consent) return NextResponse.json({ error: "Consent is required to process this submission." }, { status: 400 });\n    if (title.length < 8 || description.length < 30 || organizer.length < 2) return NextResponse.json({ error: "Please provide a title, organizer and a meaningful description." }, { status: 400 });
     if (!startAt || Number.isNaN(startAt.getTime()) || startAt.getTime() < Date.now() - 86400000 * 365) return NextResponse.json({ error: "Please provide a valid event date." }, { status: 400 });
     if (typeof v.endAt === "string" && v.endAt && !endAt) return NextResponse.json({ error: "Please provide a valid end time in the selected time zone." }, { status: 400 });
     if (endAt && (Number.isNaN(endAt.getTime()) || endAt <= startAt)) return NextResponse.json({ error: "End time must be after start time." }, { status: 400 });
