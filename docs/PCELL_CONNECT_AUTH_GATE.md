@@ -65,3 +65,22 @@ Google sign-in can remain disabled until its credentials are configured. Email/p
 ## Release boundary
 
 This repository change is planning only. No account registration, login, chat, voice call, or video call is live as a result of this document. The next code change should implement and test the selected authentication stack before messaging tables or APIs are enabled.
+
+## Provider evaluation — 15 December 2026
+
+The Neon project `pcell` is hosted in AWS `us-east-2`, which is within Managed Neon Auth's supported AWS regions. The project currently has no IP Allow list and no Private Networking setting enabled. This makes Managed Better Auth a viable candidate and avoids adding a separate identity vendor.
+
+A Managed Better Auth integration was provisioned on the isolated Neon `pcell-preview` branch only (branch ID `br-super-bread-bdaq0jih`). Its email/password method is enabled, sign-up requires email verification by OTP, and password reset revokes sessions. The preview branch uses Neon's shared SMTP sender and shared Google OAuth credentials for pre-production testing only. No production auth integration was provisioned and no production users or schema were changed.
+
+### Compatibility gate
+
+The current application uses Next.js 15.1.0. The current `@neon/auth/next/server` integration documents an optional Next.js peer requirement of Next.js 16 or newer. Do not install that integration into this app while it remains on Next.js 15. The safe next step is a separate, tested Next.js 16 compatibility upgrade (including middleware-to-proxy review) before adopting the managed Next.js integration, OR a separately validated self-managed Better Auth implementation compatible with the existing Next.js 15 runtime. Do not silently mix the two integration paths.
+
+### Production release requirements
+
+- Configure a production Neon Auth integration only after the Next.js compatibility decision and user approval.
+- Production email delivery requires a custom SMTP provider; Neon's shared sender is for development/pre-production, not production.
+- Google OAuth shared credentials are pre-production only; production Google sign-in requires the project's own OAuth client ID and secret.
+- Add exact production and preview origins to trusted origins; disable localhost for production.
+- Never commit auth URLs, cookie secrets, SMTP credentials, OAuth secrets, or tokens. Configure secrets directly in Neon/Vercel settings.
+- Test sign-up, OTP verification, sign-in, sign-out, session restoration, wrong-password errors, password reset, and protected server-side API access before release.
