@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 
@@ -7,6 +8,14 @@ function secureUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   try { const u=new URL(value.trim()); return u.protocol==="https:" && !u.username && !u.password ? u.toString() : null; }
   catch { return null; }
+}
+
+function requesterHash(req: NextRequest): string {
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || req.headers.get("x-real-ip")?.trim()
+    || "unknown";
+  const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL || "pcell-public";
+  return createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
 }
 
 export async function GET() {
@@ -47,6 +56,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({error:"Enter ORCID in 0000-0000-0000-0000 format."},{status:400});
     if(!process.env.DATABASE_URL) return NextResponse.json({error:"Profile submissions are temporarily unavailable."},{status:503});
     const sql=neon(process.env.DATABASE_URL);
+    const limit=await sql`SELECT pcell_consume_public_submission_limit('scientist_profile',${requesterHash(req)},3) AS count`;
+    if(Number(limit[0]?.count||0)>3)
+      return NextResponse.json({error:"Daily profile request limit reached. Please try again tomorrow."},{status:429,headers:{"Cache-Control":"no-store"}});
     const result=await sql`INSERT INTO pcell_scientist_profiles(display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,contact_email,visibility,verification_status,consent_at)
       VALUES(${name},${headline||null},${institution||null},${country||null},${bio},${expertise},${orcid||null},${websiteUrl},${scholarUrl},${linkedinUrl},${email},'private','pending',now())
       RETURNING id`;
