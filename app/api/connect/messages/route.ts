@@ -3,14 +3,16 @@ import {NextRequest,NextResponse} from "next/server";
 import {neon} from "@neondatabase/serverless";
 import {getMemberSession} from "@/lib/auth/server";
 export const dynamic="force-dynamic";
-type Member={id?:string;email?:string;emailVerified?:boolean};
-async function currentMember(){const s=await getMemberSession();const u=s?.user as (Member|undefined);return u?.id&&u.email&&u.emailVerified===true?u:null;}
+type Member={id:string;email:string;emailVerified:true};
+async function currentMember():Promise<Member|null>{const s=await getMemberSession();const u=s?.user as ({id?:string;email?:string;emailVerified?:boolean}|undefined);return u?.id&&u.email&&u.emailVerified===true?{id:u.id,email:u.email,emailVerified:true}:null;}
 function validOrigin(req:NextRequest){return Boolean(req.headers.get("origin"))&&req.headers.get("origin")===req.nextUrl.origin;}
 function safeId(v:unknown){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;}
-async function rateLimit(sql:ReturnType<typeof neon>,userId:string){
+async function rateLimit(userId:string){
  const pepper=process.env.PCELL_RATE_LIMIT_SECRET||process.env.NEON_AUTH_COOKIE_SECRET||"pcell-member-rate";
  const hash=createHash("sha256").update(pepper+":"+userId).digest("hex");
- const rows=await sql`SELECT pcell_consume_member_message_limit(${hash},30) AS count`;
+ const sql=neon(process.env.DATABASE_URL!);
+ const result=await sql`SELECT pcell_consume_member_message_limit(${hash},30) AS count`;
+ const rows=result as unknown as Array<{count:number|string}>;
  return Number(rows[0]?.count||0)<=30;
 }
 export async function GET(req:NextRequest){
@@ -52,7 +54,7 @@ export async function POST(req:NextRequest){
   const text=typeof v.body==="string"?v.body.trim():"";
   if(text.length<1||text.length>4000)return NextResponse.json({error:"Messages must be 1–4000 characters."},{status:400});
   const sql=neon(process.env.DATABASE_URL!);
-  if(!await rateLimit(sql,user.id))return NextResponse.json({error:"Hourly messaging limit reached. Please try again later."},{status:429});
+  if(!await rateLimit(user.id))return NextResponse.json({error:"Hourly messaging limit reached. Please try again later."},{status:429});
   if(action==="request"){
    const profileId=safeId(v.profile_id);if(!profileId)return NextResponse.json({error:"A valid scientist profile is required."},{status:400});
    const target=await sql`SELECT auth_user_id,display_name FROM pcell_scientist_profiles
