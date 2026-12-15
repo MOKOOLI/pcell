@@ -37,7 +37,7 @@ export default async function RelatedLiteratureDiscovery({ term, lang }: Props) 
           ))}
         </ul>
       )}
-      <a href={`/ ${lang}/literature?q=${encodeURIComponent(term)}`.replace("/ ", "/")} style={{ color: "#69ddc6", fontSize: 13, textDecoration: "none" }}>
+      <a href={`/${lang}/literature?q=${encodeURIComponent(term)}`} style={{ color: "#69ddc6", fontSize: 13, textDecoration: "none" }}>
         {fa ? "مشاهده جست‌وجوی کامل مقالات در PCELL ↗" : "Open full literature search in PCELL ↗"}
       </a>
     </section>
