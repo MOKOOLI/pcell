@@ -6,7 +6,7 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_req: NextRequest, { params }: Context) {
   const { id } = await params;
-  if (!/^\\d+$/.test(id)) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
+  if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
   if (!process.env.DATABASE_URL) return NextResponse.json({ questions: [] });
   try {
     const sql = neon(process.env.DATABASE_URL);
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest, { params }: Context) {
   if (!req.headers.get("origin") || req.headers.get("origin") !== req.nextUrl.origin)
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const { id } = await params;
-  if (!/^\\d+$/.test(id)) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
+  if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
   try {
     const body: unknown = await req.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid question." }, { status: 400 });
