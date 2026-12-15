@@ -171,6 +171,8 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
     {undated.length ? <div className="trial-intel-grid">{undated.slice(0, 30).map((event) => card(event, true))}</div> :
       <div className="intel-empty">{fa ? "رویداد بدون تاریخ وجود ندارد." : "No undated event listings."}</div>}
 
+    <EventSubmissionForm fa={fa} />
+
     <p className="intel-disclaimer">{fa
       ? "رویدادها از منابع عمومی و لینک‌های برگزارکنندگان گردآوری می‌شوند. تاریخ انتشار خبر لزوماً تاریخ برگزاری رویداد نیست؛ تا زمانی که تاریخ برگزاری به‌صورت مستقل تأیید نشود، نباید آن را رویداد آینده تلقی کرد. پیشنهاد ثبت رویداد و همکاری علمی از مسیر تماس با PCELL قابل پیگیری است."
       : "Events are collected from public sources and organizer links. A publication date is not necessarily the event date; an item must not be treated as upcoming until its actual schedule is independently verified."}</p>
