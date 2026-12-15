@@ -1,6 +1,7 @@
 "use client";
 
 import {useMemo,useState} from "react";
+import Link from "next/link";
 import ScientistMessageButton from "@/components/ScientistMessageButton";
 
 type Profile={
@@ -38,7 +39,7 @@ export default function ScientistDirectory({profiles,fa}:{profiles:Profile[];fa:
   </section>
   {filtered.length?<div className="trial-intel-grid">{filtered.map(p=><article className="intel-record" key={p.id}>
    <div className="intel-record-meta"><span>{fa?"پروفایل تأییدشده":"Verified profile"}</span>{p.country&&<span>{p.country}</span>}</div>
-   <h3>{p.display_name}</h3>{p.headline&&<p><strong>{p.headline}</strong></p>}
+   <h3><Link href={`/${fa?"fa":"en"}/scientists/${p.public_slug||p.id}`}>{p.display_name}</Link></h3>{p.headline&&<p><strong>{p.headline}</strong></p>}
    {p.institution&&<p className="feed-source">{p.institution}</p>}
    <p>{p.bio.slice(0,600)}</p>
    {p.expertise?.length>0&&<div className="pipeline-meta">{p.expertise.map(x=><span key={x}>{x}</span>)}</div>}
@@ -46,6 +47,7 @@ export default function ScientistDirectory({profiles,fa}:{profiles:Profile[];fa:
    {p.collaboration_interests?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"علایق همکاری":"Collaboration interests"}</strong><div className="pipeline-meta">{p.collaboration_interests.map(x=><span key={x}>{x}</span>)}</div></div>}
    {p.career_history?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"سوابق حرفه‌ای":"Career history"}</strong><ul>{p.career_history.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
    {p.publication_links?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"مقالات و انتشارات":"Publications"}</strong><ul>{p.publication_links.map((x,i)=><li key={x}><a href={x} target="_blank" rel="noopener noreferrer">{fa?"مشاهده منبع":"View publication"} {i+1} ↗</a></li>)}</ul></div>}
+   <p className="scientist-profile-open"><Link href={`/${fa?"fa":"en"}/scientists/${p.public_slug||p.id}`}>{fa?"مشاهده پروفایل کامل":"View full profile"} →</Link></p>
    <p className="event-profile-links">{p.orcid&&<span>ORCID: {p.orcid}</span>}{p.researcher_id&&<span>Researcher ID: {p.researcher_id}</span>}{p.website_url&&<a href={p.website_url} target="_blank" rel="noopener noreferrer">Website ↗</a>}{p.scholar_url&&<a href={p.scholar_url} target="_blank" rel="noopener noreferrer">Scholar ↗</a>}{p.linkedin_url&&<a href={p.linkedin_url} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}</p>
    {p.can_message&&<ScientistMessageButton profileId={p.id} fa={fa}/>}
   </article>)}</div>:<div className="intel-empty">{profiles.length?(fa?"پروفایلی با این معیارها پیدا نشد. عبارت یا فیلتر تخصصی را تغییر دهید.":"No profiles match these filters. Try another search term or expertise area."):(fa?"هنوز پروفایل عمومی تأییدشده‌ای منتشر نشده است. درخواست‌های جدید پس از بررسی در اینجا نمایش داده می‌شوند.":"No verified public profiles have been published yet. Approved profiles will appear here.")}</div>}
