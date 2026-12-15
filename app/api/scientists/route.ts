@@ -22,7 +22,7 @@ export async function GET() {
   if (!process.env.DATABASE_URL) return NextResponse.json({ profiles: [] });
   try {
     const sql=neon(process.env.DATABASE_URL);
-    const profiles=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug,(auth_user_id IS NOT NULL) AS can_message
+    const profiles=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,researcher_id,lab_skills,career_history,publication_links,collaboration_interests,website_url,scholar_url,linkedin_url,public_slug,(auth_user_id IS NOT NULL) AS can_message
       FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified'
       ORDER BY display_name ASC LIMIT 200`;
     return NextResponse.json({profiles},{headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=600"}});
