@@ -28,7 +28,7 @@ export async function GET(_request: Request,{params}:{params:Promise<{id:string}
     const body=[
       "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//PCELL//Events and Live Sessions//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",
       "BEGIN:VEVENT","UID:pcell-event-"+id+"@pcell","DTSTAMP:"+icsDate(new Date()),"DTSTART:"+icsDate(start),"DTEND:"+icsDate(end),
-      "SUMMARY:"+escapeIcs(event.title),"DESCRIPTION:"+escapeIcs(description),"ORGANIZER;CN="+escapeIcs(event.organizer)+":mailto:events@pcellintelligence.org",
+      "SUMMARY:"+escapeIcs(event.title),"DESCRIPTION:"+escapeIcs(description),
       location?"LOCATION:"+escapeIcs(location):"","URL:"+event.event_url,"END:VEVENT","END:VCALENDAR"
     ].filter(Boolean).join("\r\n");
     return new NextResponse(body,{headers:{"Content-Type":"text/calendar; charset=utf-8","Content-Disposition":'attachment; filename="pcell-event-'+id+'.ics"',"Cache-Control":"no-store"}});
