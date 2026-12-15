@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import EventSubmissionForm from "@/components/EventSubmissionForm";
+import EventCommunityActions from "@/components/EventCommunityActions";
 import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
@@ -149,6 +150,7 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
           {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}
           <a href={"/api/events/" + event.id + "/calendar"}>{fa ? "افزودن به تقویم" : "Add to calendar"} ↓</a>
         </p>
+        <EventCommunityActions eventId={event.id} fa={fa} />
       </article>;
     })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
 
