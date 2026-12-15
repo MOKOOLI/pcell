@@ -59,7 +59,7 @@ export async function POST(req:NextRequest){
     WHERE id=${profileId} AND visibility='public' AND verification_status='verified' AND auth_user_id IS NOT NULL LIMIT 1`;
    if(!target.length)return NextResponse.json({error:"This verified profile is not yet available for private messaging."},{status:404});
    const peer=String(target[0].auth_user_id);if(peer===user.id)return NextResponse.json({error:"You cannot message your own profile."},{status:400});
-   const [a,b]=[user.id,peer].sort((x,y)=>x.localeCompare(y));
+   const [a,b]=(user.id < peer ? [user.id,peer] : [peer,user.id]);
    const existing=await sql`SELECT id,status,initiator_user_id,blocked_by_user_id FROM pcell_member_conversations WHERE participant_a=${a} AND participant_b=${b} LIMIT 1`;
    let conversation=existing[0];
    if(conversation){
