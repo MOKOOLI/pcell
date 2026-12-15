@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     const modalities = Array.isArray(v.modalities) ? v.modalities.filter((x): x is string => typeof x === "string" && allowedModalities.includes(x)).slice(0, 8) : [];
 
     if (title.length < 8 || description.length < 30 || organizer.length < 2) return NextResponse.json({ error: "Please provide a title, organizer and a meaningful description." }, { status: 400 });
-    if (!startAt || Number.isNaN(startAt.getTime()) || startAt.getTime() < Date.now() - 86400000 * 365) return NextResponse.json({ error: "Please provide a valid event date." }, { status: 400 });
+    if (!startAt || Number.isNaN(startAt.getTime()) || startAt.getTime() < Date.now() - 86400000 * 365) return NextResponse.json({ error: "Please provide a valid event date." }, { status: 400 });\n    if (typeof v.endAt === "string" && v.endAt && !endAt) return NextResponse.json({ error: "Please provide a valid end time in the selected time zone." }, { status: 400 });
     if (endAt && (Number.isNaN(endAt.getTime()) || endAt <= startAt)) return NextResponse.json({ error: "End time must be after start time." }, { status: 400 });
     if (!allowedFormats.includes(format as typeof allowedFormats[number])) return NextResponse.json({ error: "Choose a valid event format." }, { status: 400 });
     if (!eventUrl) return NextResponse.json({ error: "A secure official event page URL (https) is required." }, { status: 400 });
