@@ -48,6 +48,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
         ["grants", fa ? "رادار فرصت‌های گرنت" : "Grant opportunities"],
         ["funding", fa ? "رادار جهانی تأمین مالی" : "Global funding intelligence"],
+        ["events", fa ? "رویدادها و نشست‌های زنده" : "Events & live sessions"],
       ],
     },
     {
