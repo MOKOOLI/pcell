@@ -74,7 +74,9 @@ export default async function TargetIntelligencePage({
                 {target.associatedDiseases.rows.map((row) => (
                   <tr key={row.disease.id} style={{ borderBottom: "1px solid #1b3544" }}>
                     <td style={{ padding: 12 }}>
-                      <strong>{row.disease.name}</strong>
+                      <Link href={`/${lang}/diseases/${encodeURIComponent(row.disease.id)}`} style={{ color: "#8ce8d7", textDecoration: "none", fontWeight: 700 }}>
+                        {row.disease.name}
+                      </Link>
                       <small style={{ display: "block", color: "#7895a3", marginTop: 4 }}>{row.disease.id}</small>
                     </td>
                     <td style={{ padding: 12, color: "#69ddc6", fontVariantNumeric: "tabular-nums" }}>{score(row.score)}</td>
