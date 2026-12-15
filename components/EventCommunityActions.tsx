@@ -31,7 +31,8 @@ export default function EventCommunityActions({ eventId, fa }: Props) {
 
   async function submitQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const response = await fetch(`/api/events/${eventId}/questions`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({
         displayName:form.get("displayName"), question:form.get("question"), anonymous:form.get("anonymous")==="on", website:form.get("website")
@@ -39,7 +40,7 @@ export default function EventCommunityActions({ eventId, fa }: Props) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Question submission failed.");
       setMessage(fa ? "پرسش برای بررسی و انتشار ارسال شد." : "Your question was submitted for moderation.");
-      event.currentTarget.reset();
+      formElement.reset();
     } catch(e) { setError(e instanceof Error ? e.message : "Question submission failed."); }
     finally { setBusy(false); }
   }
