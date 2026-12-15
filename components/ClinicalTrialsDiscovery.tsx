@@ -1,10 +1,10 @@
-import { findRegistryTrialMatches } from "@/lib/clinicaltrials-discovery";
+import { findRegistryTrialMatches, type RegistryTrialMatch } from "@/lib/clinicaltrials-discovery";
 
 export default async function ClinicalTrialsDiscovery({
   term, field, lang,
 }: { term: string; field: "condition" | "intervention"; lang: string }) {
   const fa = lang === "fa";
-  let trials = [];
+  let trials: RegistryTrialMatch[] = [];
   let unavailable = false;
   try { trials = await findRegistryTrialMatches(term, field); }
   catch { unavailable = true; }
