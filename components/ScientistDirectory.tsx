@@ -5,7 +5,7 @@ import ScientistMessageButton from "@/components/ScientistMessageButton";
 
 type Profile={
  id:number;can_message:boolean;display_name:string;headline:string|null;institution:string|null;
- country:string|null;bio:string;expertise:string[];orcid:string|null;website_url:string|null;
+ country:string|null;bio:string;expertise:string[];orcid:string|null;researcher_id:string|null;lab_skills:string[];career_history:string[];publication_links:string[];collaboration_interests:string[];website_url:string|null;
  scholar_url:string|null;linkedin_url:string|null;public_slug:string|null;
 };
 
@@ -17,7 +17,7 @@ export default function ScientistDirectory({profiles,fa}:{profiles:Profile[];fa:
   const q=query.trim().toLocaleLowerCase();
   return profiles.filter(p=>{
    const matchesArea=area==="all"||(p.expertise||[]).includes(area);
-   const searchable=[p.display_name,p.headline,p.institution,p.country,p.bio,p.orcid,...(p.expertise||[])].filter(Boolean).join(" ").toLocaleLowerCase();
+   const searchable=[p.display_name,p.headline,p.institution,p.country,p.bio,p.orcid,p.researcher_id,...(p.expertise||[]),...(p.lab_skills||[]),...(p.career_history||[]),...(p.collaboration_interests||[])].filter(Boolean).join(" ").toLocaleLowerCase();
    return matchesArea&&(!q||searchable.includes(q));
   });
  },[profiles,query,area]);
@@ -42,7 +42,11 @@ export default function ScientistDirectory({profiles,fa}:{profiles:Profile[];fa:
    {p.institution&&<p className="feed-source">{p.institution}</p>}
    <p>{p.bio.slice(0,600)}</p>
    {p.expertise?.length>0&&<div className="pipeline-meta">{p.expertise.map(x=><span key={x}>{x}</span>)}</div>}
-   <p className="event-profile-links">{p.orcid&&<span>ORCID: {p.orcid}</span>}{p.website_url&&<a href={p.website_url} target="_blank" rel="noopener noreferrer">Website ↗</a>}{p.scholar_url&&<a href={p.scholar_url} target="_blank" rel="noopener noreferrer">Scholar ↗</a>}{p.linkedin_url&&<a href={p.linkedin_url} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}</p>
+   {p.lab_skills?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"مهارت‌های آزمایشگاهی":"Laboratory skills"}</strong><div className="pipeline-meta">{p.lab_skills.map(x=><span key={x}>{x}</span>)}</div></div>}
+   {p.collaboration_interests?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"علایق همکاری":"Collaboration interests"}</strong><div className="pipeline-meta">{p.collaboration_interests.map(x=><span key={x}>{x}</span>)}</div></div>}
+   {p.career_history?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"سوابق حرفه‌ای":"Career history"}</strong><ul>{p.career_history.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
+   {p.publication_links?.length>0&&<div className="scientist-profile-detail"><strong>{fa?"مقالات و انتشارات":"Publications"}</strong><ul>{p.publication_links.map((x,i)=><li key={x}><a href={x} target="_blank" rel="noopener noreferrer">{fa?"مشاهده منبع":"View publication"} {i+1} ↗</a></li>)}</ul></div>}
+   <p className="event-profile-links">{p.orcid&&<span>ORCID: {p.orcid}</span>}{p.researcher_id&&<span>Researcher ID: {p.researcher_id}</span>}{p.website_url&&<a href={p.website_url} target="_blank" rel="noopener noreferrer">Website ↗</a>}{p.scholar_url&&<a href={p.scholar_url} target="_blank" rel="noopener noreferrer">Scholar ↗</a>}{p.linkedin_url&&<a href={p.linkedin_url} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}</p>
    {p.can_message&&<ScientistMessageButton profileId={p.id} fa={fa}/>}
   </article>)}</div>:<div className="intel-empty">{profiles.length?(fa?"پروفایلی با این معیارها پیدا نشد. عبارت یا فیلتر تخصصی را تغییر دهید.":"No profiles match these filters. Try another search term or expertise area."):(fa?"هنوز پروفایل عمومی تأییدشده‌ای منتشر نشده است. درخواست‌های جدید پس از بررسی در اینجا نمایش داده می‌شوند.":"No verified public profiles have been published yet. Approved profiles will appear here.")}</div>}
  </>;
