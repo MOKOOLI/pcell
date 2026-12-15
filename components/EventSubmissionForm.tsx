@@ -7,9 +7,10 @@ export default function EventSubmissionForm({ fa }: Props) {
  const label=(en:string,faText:string)=>fa?faText:en;
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy)return;setBusy(true);setMessage("");setError(false);
-  const form=new FormData(event.currentTarget);
+  const formElement=event.currentTarget;
+  const form=new FormData(formElement);
   const payload={title:form.get("title"),description:form.get("description"),organizer:form.get("organizer"),email:form.get("email"),startAt:form.get("startAt"),endAt:form.get("endAt"),timezone:form.get("timezone"),format:form.get("format"),venue:form.get("venue"),country:form.get("country"),modalities:form.getAll("modalities"),eventUrl:form.get("eventUrl"),registrationUrl:form.get("registrationUrl"),meetingUrl:form.get("meetingUrl"),website:form.get("website")};
-  try{const response=await fetch("/api/events/submissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Submission failed");setMessage(label("Your event has been submitted for PCELL editorial review.","پیشنهاد شما ثبت شد و پس از بررسی تیم علمی PCELL منتشر خواهد شد."));event.currentTarget.reset();}
+  try{const response=await fetch("/api/events/submissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Submission failed");setMessage(label("Your event has been submitted for PCELL editorial review.","پیشنهاد شما ثبت شد و پس از بررسی تیم علمی PCELL منتشر خواهد شد."));formElement.reset();}
   catch(e){setError(true);setMessage(e instanceof Error?e.message:label("Could not submit the event.","ثبت رویداد انجام نشد."));}
   finally{setBusy(false);}
  }
@@ -25,7 +26,7 @@ export default function EventSubmissionForm({ fa }: Props) {
     <label>{label("Event format *","نوع برگزاری *")}<select name="format" required defaultValue="online"><option value="online">{label("Online","آنلاین")}</option><option value="hybrid">{label("Hybrid","ترکیبی")}</option><option value="in_person">{label("In person","حضوری")}</option></select></label>
     <label>{label("Start date & time *","تاریخ و ساعت شروع *")}<input name="startAt" type="datetime-local" required/></label>
     <label>{label("End date & time","تاریخ و ساعت پایان")}<input name="endAt" type="datetime-local"/></label>
-    <label>{label("Time zone *","منطقه زمانی *")}<input name="timezone" required defaultValue="UTC" placeholder="Europe/Berlin"/></label>
+    <label>{label("Time zone *","منطقه زمانی *")}<input name="timezone" required defaultValue={Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"} placeholder="Europe/Berlin"/></label>
     <label>{label("Country / region","کشور / منطقه")}<input name="country" maxLength={120}/></label>
     <label>{label("Venue (if applicable)","محل برگزاری (در صورت نیاز)")}<input name="venue" maxLength={240}/></label>
     <label>{label("Official event page *","صفحه رسمی رویداد *")}<input name="eventUrl" type="url" required placeholder="https://..."/></label>
