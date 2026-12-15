@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
+import EventSubmissionForm from "@/components/EventSubmissionForm";
+import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -128,6 +130,26 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
         ? "PCELL در این مرحله میزبان تماس تصویری نیست و لینک جلسه را از برگزارکننده اصلی نمایش می‌دهد. پیش از ورود، دامنه و اعتبار لینک را بررسی کنید."
         : "PCELL does not host video calls in this release; it links to the organizer’s official meeting page. Verify the destination before joining."}</p>
     </section>
+
+    <div className="intel-section-head">
+      <div><p className="eyebrow">PCELL COMMUNITY · VERIFIED SUBMISSIONS</p><h2>{fa ? "رویدادهای تأییدشده جامعه PCELL" : "PCELL community events"}</h2></div>
+    </div>
+    {communityEvents.length ? <div className="trial-intel-grid">{communityEvents.map((event) => {
+      const starts = new Date(event.start_at);
+      const eventDateLabel = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle:"long", timeStyle:"short", timeZone:event.timezone || "UTC" }).format(starts);
+      const online = event.event_format === "online";
+      return <article className="intel-record" key={"community-" + event.id}>
+        <div className="intel-record-meta"><span>{online ? (fa ? "نشست آنلاین" : "Online session") : event.event_format === "hybrid" ? (fa ? "حضوری و آنلاین" : "Hybrid event") : (fa ? "رویداد حضوری" : "In-person event")}</span><time>{eventDateLabel}</time></div>
+        <h3>{event.title}</h3><p>{event.description.slice(0,520)}</p>
+        <div className="feed-source">{event.organizer}{event.country ? " · " + event.country : ""}{event.modalities?.length ? " · " + event.modalities.join(" / ") : ""}</div>
+        <p style={{marginTop:14,display:"flex",gap:14,flexWrap:"wrap"}}>
+          <a href={event.event_url} target="_blank" rel="noopener noreferrer">{fa ? "اطلاعات رسمی" : "Official details"} ↗</a>
+          {event.registration_url && <a href={event.registration_url} target="_blank" rel="noopener noreferrer">{fa ? "ثبت‌نام" : "Register"} ↗</a>}
+          {event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer">{fa ? "ورود به جلسه زنده" : "Join live session"} ↗</a>}
+          {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}
+        </p>
+      </article>;
+    })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
 
     <div className="intel-section-head">
       <div><p className="eyebrow">UPCOMING · CONFERENCES · WEBINARS</p><h2>{fa ? "رویدادهای پیش‌رو" : "Upcoming events"}</h2></div>
