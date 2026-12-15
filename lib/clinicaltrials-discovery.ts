@@ -35,13 +35,13 @@ export async function findRegistryTrialMatches(term: string, field: "condition" 
     const design = protocol.designModule || {};
     const references = (protocol.referencesModule?.references || []).flatMap((reference) => {
       const citation = typeof reference.citation === "string" ? reference.citation.trim() : "";
-      const pmid = typeof reference.pmid === "string" && /^\\d+$/.test(reference.pmid) ? reference.pmid : null;
+      const pmid = typeof reference.pmid === "string" && /^\d+$/.test(reference.pmid) ? reference.pmid : null;
       if (!citation && !pmid) return [];
-      const doiMatch = citation.match(/\\b10\\.\\d{4,9}\\/[A-Z0-9._;()/:+-]+/i);
+      const doiMatch = citation.match(/\b10\.\d{4,9}\/[A-Z0-9._;()/:+-]+/i);
       return [{ pmid, citation: citation || (pmid ? `PubMed PMID ${pmid}` : ""), doi: doiMatch?.[0]?.replace(/[.,;]+$/, "") || null }];
     }).slice(0, 12);
     const nctId = identification.nctId;
-    if (typeof nctId !== "string" || !/^NCT\\d{8}$/.test(nctId)) return [];
+    if (typeof nctId !== "string" || !/^NCT\d{8}$/.test(nctId)) return [];
     return [{
       nctId,
       title: typeof identification.briefTitle === "string" ? identification.briefTitle : nctId,
