@@ -113,7 +113,7 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
     <section className="intel-stats">
       <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{upcoming.length + communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length}</strong></div>
       <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{archive.length + communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length}</strong></div>
-      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{events.filter((event) => isOnline(event.tags)).length}</strong></div>
+      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{events.filter((event) => isOnline(event.tags)).length + communityEvents.filter((event) => event.event_format === "online" || event.event_format === "hybrid").length}</strong></div>
       <div><span>{fa ? "زبان پلتفرم" : "Workspace"}</span><strong>{fa ? "فارسی / انگلیسی" : "Bilingual"}</strong></div>
     </section>
 
