@@ -19,7 +19,7 @@ export async function findRegistryTrialMatches(term: string, field: "condition" 
     pageSize: "8",
     format: "json",
     "sort": "LastUpdatePostDate:desc",
-    "fields": "NCTId,BriefTitle,OverallStatus,Phase,StudyType,LastUpdatePostDate,ReferencesModule",
+    "fields": "NCTId,BriefTitle,OverallStatus,Phase,StudyType,LastUpdatePostDate,ReferencePMID,ReferenceCitation",
   });
   const response = await fetch(`${API}?${params.toString()}`, {
     headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" },
