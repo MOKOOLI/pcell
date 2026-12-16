@@ -6,6 +6,20 @@ import { getEvidenceCompanies, companySlug } from "@/lib/intelligence";
 export const revalidate=600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 const labels:Record<string,string>={clinical_trial:"Clinical trials",company:"Company signals",news:"News",journal:"Research",patent:"Patents"};
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"نقشه شواهد سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Evidence Map | PCELL";
+ const description=fa?"شواهد مرتبط با شرکت‌ها و مطالعات بالینی را با نمایش منبع و میزان اطمینان پیوند رکوردها بررسی کنید.":"Explore source-linked company and clinical evidence, with record provenance and transparent relationship confidence.";
+ const canonical=`/${lang}/evidence`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/evidence",en:"/en/evidence"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Evidence({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const rows=await getEvidenceCompanies();
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
