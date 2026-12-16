@@ -263,7 +263,7 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
 
 export async function getProductEvidence(productTitle: string, manufacturer: string | null): Promise<PipelineStudy[]> {
   // Product names are matched as complete text tokens, not loose substrings.
-  const safeProduct = productTitle.trim().replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const safeProduct = productTitle.trim().replace(/[^a-zA-Z0-9 -]/g, "");");
+  const safeProduct = productTitle.trim().replace(/[^\p{L}\p{N} -]/gu, "");
   if (safeProduct.length < 3) return [];
   const productPattern = "(^|[^[:alnum:]])" + safeProduct + "([^[:alnum:]]|$)";
   try {
