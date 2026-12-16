@@ -22,7 +22,7 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 | `/api/gene-ontology?q=...` | EMBL-EBI QuickGO / Gene Ontology | Search curated biological process, molecular function and cellular component terms | Ontology annotation is not clinical efficacy evidence |
 | `POST /api/pathway-analysis` | Reactome Analysis Service | Submit a gene/protein list for pathway over-representation analysis | Computational enrichment is hypothesis-generating, not causal or clinical proof |
 
-## Collector and discovery sources already present in the repository
+| `/api/sec-edgar/{cik}` | U.S. SEC EDGAR Submissions API | Public-company identity, ticker/exchange metadata and recent material filings | Requires `SEC_EDGAR_USER_AGENT` with application name and monitored contact email; issuer disclosures are not independent clinical verification |\n\n## Collector and discovery sources already present in the repository
 
 - ClinicalTrials.gov API v2.
 - NCBI PubMed E-utilities and Europe PMC REST.
