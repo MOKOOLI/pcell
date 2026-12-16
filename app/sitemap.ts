@@ -10,7 +10,8 @@ const routes = [
   "/pipeline", "/trial-intelligence", "/alerts", "/radar", "/briefing",
   "/companies", "/products", "/grants", "/funding", "/investments",
   "/competitive-intelligence", "/iran", "/events", "/scientists",
-  "/sources", "/sponsorship", "/newsletter",
+  "/sources", "/sponsorship", "/newsletter", "/genes/CD19",
+  "/pathways", "/proteins", "/structures", "/targets",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
