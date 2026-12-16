@@ -13,7 +13,7 @@ import requests
 
 from common import conn
 from provider_health import record_provider_run
-from taxonomy import classify
+from taxonomy import classify, is_cgt_direct_evidence
 
 API_URL = "https://api.tech.ec.europa.eu/search-api/prod/rest/search"
 API_KEY = "SEDIA"  # Public portal key documented by the European Commission.
@@ -29,20 +29,7 @@ SEARCH_TERMS = (
 PAGE_SIZE = 30
 REQUEST_TIMEOUT = 35
 ALLOWED_HOSTS = {"ec.europa.eu", "api.tech.ec.europa.eu", "webgate.ec.europa.eu"}
-CGT_EVIDENCE = re.compile(
-    r"cell[- ]based therap|cell therap|cellular therap|adoptive cell|"
-    r"\bcar[ -]?t\b|\btcr[ -]?t\b|tumou?r infiltrating lymphocyte|"
-    r"natural killer cell therap|\bnkt cells?\b|mesenchymal (stem|stromal) cell|"
-    r"hematopoietic stem cell transplant|haematopoietic stem cell transplant|\bhsct\b|"
-    r"induced pluripotent stem cell[- ]derived therap|regulatory t cell therap|"
-    r"dendritic cell vaccin|exosome therap|extracellular vesicle therap|"
-    r"gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|"
-    r"gene silencing|genome editing|gene editing|crispr|\baav\b|"
-    r"adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|"
-    r"non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|"
-    r"zinc finger nucleases?|\btalens?\b",
-    re.I,
-)
+
 
 
 def _first(value):
@@ -115,7 +102,7 @@ def _record(result, now=None):
         keywords = [keywords]
     searchable = " ".join((title, description, " ".join(map(str, keywords))))
     signal = classify(searchable)
-    if not signal.get("relevant") or not CGT_EVIDENCE.search(searchable):
+    if not signal.get("relevant") or not is_cgt_direct_evidence(searchable):
         return None
     if len(title) < 8:
         return None
