@@ -30,6 +30,7 @@ export default function OpportunitySubmissionForm({fa}:{fa:boolean}) {
    <div className="event-form-grid">
     <label>{label("Opportunity type *","نوع فرصت *")}<select name="type" required defaultValue="job">
      <option value="job">{label("Job / industry role","شغل / موقعیت صنعتی")}</option>
+     <option value="internship">{label("Internship","کارآموزی")}</option>
      <option value="phd">PhD / {label("Doctoral position","موقعیت دکتری")}</option>
      <option value="postdoc">Postdoctoral / {label("پسادکتری","موقعیت پسادکتری")}</option>
      <option value="scholarship">{label("Scholarship / fellowship","بورسیه / فلوشیپ")}</option>
