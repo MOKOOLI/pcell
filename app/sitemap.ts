@@ -7,7 +7,7 @@ const base = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
 const routes = [
   "", "/cgt", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/delivery", "/manufacturing", "/safety",
   "/pipeline", "/registries", "/trial-intelligence", "/alerts", "/radar", "/briefing",
-  "/companies", "/diseases", "/products", "/grants", "/funding", "/investments",
+  "/companies", "/diseases", "/api", "/products", "/grants", "/funding", "/investments",
   "/competitive-intelligence", "/iran", "/events", "/live", "/videos", "/scientists",
   "/sources", "/sponsorship", "/newsletter", "/contact", "/collaborate",
 ];
