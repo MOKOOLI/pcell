@@ -39,7 +39,7 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
       </div>
       <div className="company-dossier-print">
         <header className="dossier-report-header">
-          <p>PCELL · CELL THERAPY INTELLIGENCE</p>
+          <p>PCELL · CELL & GENE THERAPY INTELLIGENCE</p>
           <h1>{company.company}</h1>
           <span>{fa ? "پرونده شواهد و سیگنال‌های عمومی" : "Public evidence & intelligence brief"}</span>
         </header>

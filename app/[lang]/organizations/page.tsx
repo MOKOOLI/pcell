@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const fa = lang === "fa";
   const title = fa ? "اطلس سازمان‌ها و مراکز پژوهشی | PCELL" : "Global Research Organization Atlas | PCELL";
   const description = fa
-    ? "جست‌وجوی دانشگاه‌ها، بیمارستان‌ها، مراکز پژوهشی و شرکت‌های زیست‌فناوری با شناسه‌های رجیستری ROR."
-    : "Discover universities, hospitals, research institutes and biotechnology organizations using the public ROR registry.";
+    ? "کشف هویت ثبتی سازمان‌ها در ROR؛ این اطلس عمومی، فهرست تأییدشده سازمان‌های سلول‌درمانی یا ژن‌درمانی نیست."
+    : "Discover registry identities through ROR. This general atlas is not a verified directory of cell- or gene-therapy organizations.";
   return { title, description, alternates: { canonical: `/${lang}/organizations`, languages: { fa: "/fa/organizations", en: "/en/organizations" } } };
 }
 
@@ -26,8 +26,8 @@ export default async function Organizations({ params }: { params: Promise<{ lang
       <p className="eyebrow">PCELL / GLOBAL ORGANIZATION ATLAS</p>
       <h1>{fa ? "اطلس جهانی دانشگاه‌ها و مراکز پژوهشی" : "Global Organization Atlas"}</h1>
       <p className="intel-sub">{fa
-        ? "کشف سازمان‌های علمی و صنعتی برای شناخت زیست‌بوم جهانی سلول‌درمانی و ژن‌درمانی؛ با تکیه بر رجیستری عمومی ROR."
-        : "Discover scientific and industry organizations across the global cell and gene therapy ecosystem, using the public ROR registry."}</p>
+        ? "کشف هویت سازمان‌ها در رجیستری عمومی ROR؛ حضور در این اطلس به‌معنی ارتباط اثبات‌شده با سلول‌درمانی یا ژن‌درمانی نیست."
+        : "Discover organization identities in the public ROR registry. Inclusion here does not establish cell- or gene-therapy relevance."}</p>
     </div><Link className="intel-lang" href={`/${fa ? "en" : "fa"}/organizations`}>{fa ? "English" : "فارسی"}</Link></header>
     <section className="intel-stats">
       <div><span>{fa ? "منبع داده" : "Data source"}</span><strong>ROR</strong></div>
@@ -41,7 +41,7 @@ export default async function Organizations({ params }: { params: Promise<{ lang
       <Link href={`/${lang}/scientists`}>{fa ? "مشاهده شبکه پژوهشگران" : "Explore scientist network"} →</Link>
     </section>
     <p className="intel-disclaimer">{fa
-      ? "جست‌وجو در ROR یک ابزار کشف سازمان است، نه رتبه‌بندی مراکز یا تأیید صلاحیت بالینی و صنعتی آن‌ها."
-      : "ROR search is an organization discovery tool, not an institutional ranking or validation of clinical or industrial capabilities."}</p>
+      ? "اطلس ROR فقط ابزار کشف هویت سازمانی است. سازمان‌ها تا زمان وجود شواهد صریح و قابل ردیابی از فعالیت در سلول‌درمانی یا ژن‌درمانی، عضو فهرست تخصصی PCELL محسوب نمی‌شوند."
+      : "ROR is a registry-discovery tool, not a CGT qualification. Organizations enter PCELL's specialist cell- and gene-therapy directory only after explicit, traceable evidence is established."}</p>
   </main>;
 }
