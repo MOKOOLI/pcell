@@ -217,15 +217,15 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
       LIMIT 60
     `;
     const items = rows.flatMap((row): FundingItem[] => {
-      if (!row.original_url || !/^https?:\\/\\//i.test(String(row.original_url))) return [];
+      const sourceUrl = String(row.original_url || "");
+      if (!(sourceUrl.startsWith("https://") || sourceUrl.startsWith("http://"))) return [];
       const source = clean(row.source_name) || "PCELL indexed funding source";
       const externalId = clean(row.external_id);
       return [{
         id: `stored:${externalId || row.id}`,
         title: clean(row.title_en) || "Untitled awarded funding record",
         summary: clean(row.summary_en),
-        source,
-        sourceUrl: String(row.original_url),
+        sourceUrl,
         recordType: "awarded_grant",
         funder: source,
         institution: clean(row.company),
@@ -284,15 +284,16 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
   for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
     const key = item.sourceUrl || item.id;
     if (!awardedById.has(key)) awardedById.set(key, item);
-  }\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();\n  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {\n    const key = item.sourceUrl || item.id;\n    if (!awardedById.has(key)) awardedById.set(key, item);\n  }
+  }
 
   return {
     query: q,
-    available: grantsResult.status === "fulfilled" && grantsResult.value.available
+    available: (grantsResult.status === "fulfilled" && grantsResult.value.available)
       || nihResult.status === "fulfilled"
-      || epmcResult.status === "fulfilled"\n      || stored.available,
+      || epmcResult.status === "fulfilled"
+      || stored.available,
     openOpportunities,
-    awardedGrants: [...nih.items, ...epmc.items],
+    awardedGrants: [...awardedById.values()],
     providers: {
       grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
         ? { status: "available", returned: openOpportunities.length }
