@@ -3,12 +3,27 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { searchLiterature } from "@/lib/literature-intelligence";
 
-export const metadata = {
-  title: "Scientific Literature Search | PCELL",
-  description: "Discover cell and gene therapy research across Europe PMC, OpenAlex and Crossref with source provenance and DOI deduplication.",
-  alternates: { canonical: "/en/literature", languages: { fa: "/fa/literature", en: "/en/literature" } },
-  openGraph: { type: "website", siteName: "PCELL", title: "Scientific Literature Search | PCELL", description: "Discover cell and gene therapy research across Europe PMC, OpenAlex and Crossref with source provenance and DOI deduplication." },
-};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  const title = fa ? "جست‌وجوی مقالات علمی | PCELL" : "Scientific Literature Search | PCELL";
+  const description = fa ? "پژوهش‌های سلول‌درمانی و ژن‌درمانی را در Europe PMC، OpenAlex و Crossref با حفظ منشأ منابع و حذف رکوردهای تکراری کشف کنید." : "Discover cell and gene therapy research across Europe PMC, OpenAlex and Crossref with source provenance and DOI deduplication.";
+  const canonical = `/${lang}/literature`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { fa: "/fa/literature", en: "/en/literature" } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: fa ? "fa_IR" : "en_US",
+    },
+  };
+}
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
