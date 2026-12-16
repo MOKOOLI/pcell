@@ -23,7 +23,7 @@ export default async function Funding({ params, searchParams }: {
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const sp = await searchParams;
-  const query = (sp.q || "cell therapy").trim().slice(0, 120);
+  const query = (sp.q || "").trim().slice(0, 120);
   const data = await getFundingIntelligence(query);
   const locale = fa ? "fa-IR" : "en-US";
   const date = (value: string | null) => value ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value)) : null;
@@ -36,7 +36,7 @@ export default async function Funding({ params, searchParams }: {
         <p className="eyebrow">PCELL / GLOBAL FUNDING INTELLIGENCE</p>
         <h1>{fa ? "رادار جهانی تأمین مالی" : "Global Funding Intelligence"}</h1>
         <p className="intel-sub">{fa
-          ? "فرصت‌های باز گرنت را از سوابق گرنت‌های اعطاشده جدا می‌کنیم تا سابقه تأمین مالی با فراخوان قابل درخواست اشتباه نشود."
+          ? "فقط فرصت‌ها و سوابق مرتبط با سلول‌درمانی و ژن‌درمانی نمایش داده می‌شوند؛ فراخوان‌های باز از گرنت‌های اعطاشده جدا هستند."
           : "Open calls are separated from awarded-grant records, so historical funding is never mistaken for an application opportunity."}</p>
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/funding`}>{fa ? "English" : "فارسی"}</Link>
@@ -44,7 +44,7 @@ export default async function Funding({ params, searchParams }: {
 
     <form className="intel-search" action={`/${lang}/funding`} method="get">
       <label>{fa ? "موضوع پژوهش یا فناوری" : "Research or technology topic"}
-        <input name="q" defaultValue={query} placeholder={fa ? "مثلاً CAR-T، MSC، gene therapy" : "e.g. CAR-T, MSC, gene therapy"} />
+        <input name="q" defaultValue={query} placeholder={fa ? "مثلاً CAR-T، MSC، AAV، ژن‌درمانی" : "e.g. CAR-T, MSC, AAV, gene therapy"} />
       </label>
       <button type="submit">{fa ? "جست‌وجو در منابع جهانی" : "Search global sources"}</button>
     </form>
