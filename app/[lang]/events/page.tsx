@@ -129,14 +129,14 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
       <p className="eyebrow">PCELL LIVE · EXPERT EXCHANGE</p>
       <h2>{fa ? "نشست‌های تصویری تخصصی PCELL" : "PCELL Expert Live Sessions"}</h2>
       <p className="intel-sub">{fa
-        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. در نسخه فعلی، ثبت‌نام و ورود از طریق لینک برگزارکننده انجام می‌شود؛ اتصال مستقیم به سرویس ویدئو و میزبانی داخلی در مرحله بعد توسعه می‌یابد."
-        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. In this release, registration and attendance use the organizer’s meeting link; native video hosting and in-platform registration are planned for a later phase."}</p>
+        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. برای رویدادهای آنلاین و ترکیبی جامعه PCELL، در صورت نبود لینک برگزارکننده یک اتاق Jitsi رایگان ساخته می‌شود؛ ثبت‌نام، پرسش‌وپاسخ و گفت‌وگوی زنده در دسترس است."
+        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. Online and hybrid community events receive a free Jitsi room when no organizer meeting link is supplied; registration, moderated Q&A and live chat are available."}</p>
       <div className="pipeline-meta">
         <span>Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Live stream & recordings</span>
       </div>
       <p className="intel-disclaimer">{fa
-        ? "PCELL در این مرحله میزبان تماس تصویری نیست و لینک جلسه را از برگزارکننده اصلی نمایش می‌دهد. پیش از ورود، دامنه و اعتبار لینک را بررسی کنید."
-        : "PCELL does not host video calls in this release; it links to the organizer’s official meeting page. Verify the destination before joining."}</p>
+        ? "اتاق‌های Jitsi روی سرویس عمومی و خارج از زیرساخت PCELL اجرا می‌شوند. برای اطلاعات محرمانه بیمار یا داده‌های حساس استفاده نکنید و پیش از ورود، لینک برگزارکننده را بررسی کنید."
+        : "Jitsi rooms run on a public third-party service, not on PCELL infrastructure. Do not share confidential patient information or sensitive data, and verify organizer links before joining."}</p>
     </section>
 
     <div className="intel-section-head">
