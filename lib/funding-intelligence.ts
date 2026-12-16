@@ -1,4 +1,5 @@
 import { getGrantOpportunities } from "@/lib/grants";
+import { neon } from "@neondatabase/serverless";
 
 type NihProject = {
   appl_id?: number;
@@ -189,6 +190,62 @@ async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem
   return { items: relevantItems, total: relevantItems.length };
 }
 
+
+async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingItem[]; available: boolean }> {
+  if (!process.env.DATABASE_URL) return { items: [], available: false };
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    const term = `%${query.slice(0, 120)}%`;
+    const rows = await sql`
+      SELECT id,external_id,title_en,summary_en,original_url,source_name,company,published_at,tags
+      FROM news_items
+      WHERE status='published' AND source_type='industry_news'
+        AND tags && ARRAY['funding-radar','awarded-research-funding','eu-funded-research']::text[]
+        AND (
+          source_name ILIKE '%CORDIS%'
+          OR source_name ILIKE '%INSF%'
+          OR source_name ILIKE '%NIH RePORTER%'
+          OR source_name ILIKE '%Europe PMC GRIST%'
+        )
+        AND (
+          title_en ILIKE ${term}
+          OR COALESCE(summary_en,'') ILIKE ${term}
+          OR COALESCE(company,'') ILIKE ${term}
+          OR ${query.trim()}=''
+        )
+      ORDER BY published_at DESC NULLS LAST, id DESC
+      LIMIT 60
+    `;
+    const items = rows.flatMap((row): FundingItem[] => {
+      if (!row.original_url || !/^https?:\\/\\//i.test(String(row.original_url))) return [];
+      const source = clean(row.source_name) || "PCELL indexed funding source";
+      const externalId = clean(row.external_id);
+      return [{
+        id: `stored:${externalId || row.id}`,
+        title: clean(row.title_en) || "Untitled awarded funding record",
+        summary: clean(row.summary_en),
+        source,
+        sourceUrl: String(row.original_url),
+        recordType: "awarded_grant",
+        funder: source,
+        institution: clean(row.company),
+        investigator: null,
+        amount: null,
+        currency: null,
+        startDate: clean(row.published_at),
+        endDate: null,
+        fiscalYear: null,
+        status: source.toLowerCase().includes("cordis") ? "EU-funded project record"
+          : source.toLowerCase().includes("insf") ? "Iranian funding record"
+          : "Awarded / indexed funding record",
+      }];
+    });
+    return { items, available: true };
+  } catch {
+    return { items: [], available: false };
+  }
+}
+
 export async function getFundingIntelligence(query = "cell therapy", status = "all") {
   const q = query.trim().slice(0, 120) || "cell therapy";
   const grantsPromise = getGrantOpportunities(q, status, 30);
@@ -220,13 +277,13 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
       : [];
 
   const nih = nihResult.status === "fulfilled" ? nihResult.value : { items: [], total: 0 };
-  const epmc = epmcResult.status === "fulfilled" ? epmcResult.value : { items: [], total: 0 };
+  const epmc = epmcResult.status === "fulfilled" ? epmcResult.value : { items: [], total: 0 };\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();\n  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {\n    const key = item.sourceUrl || item.id;\n    if (!awardedById.has(key)) awardedById.set(key, item);\n  }
 
   return {
     query: q,
     available: grantsResult.status === "fulfilled" && grantsResult.value.available
       || nihResult.status === "fulfilled"
-      || epmcResult.status === "fulfilled",
+      || epmcResult.status === "fulfilled"\n      || stored.available,
     openOpportunities,
     awardedGrants: [...nih.items, ...epmc.items],
     providers: {
