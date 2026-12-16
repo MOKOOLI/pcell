@@ -12,19 +12,21 @@ type PageProps = {
 async function loadTrial(lang: string, nctId: string) {
   if (!langs.includes(lang as Lang) || !/^NCT\d{8}$/i.test(nctId)) return null;
   const result = await searchTrialIntelligence("", nctId.toUpperCase());
-  return result.available ? result.trials[0] ?? null : null;
+  if (!result.available || !result.trials[0]) return null;
+  return { trial: result.trials[0], changes: result.changes };
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const { lang, nctId } = await params;
   if (!langs.includes(lang as Lang) || !/^NCT\d{8}$/i.test(nctId)) return {};
-  const trial = await loadTrial(lang, nctId);
-  if (!trial) {
+  const record = await loadTrial(lang, nctId);
+  if (!record) {
     return {
       title: "Clinical trial record unavailable | PCELL",
       robots: { index: false, follow: true },
     };
   }
+  const trial = record.trial;
   const fa = lang === "fa";
   const title = `${trial.title_en} | ${trial.external_id} | PCELL`;
   const description = (trial.summary_en || trial.title_en).replace(/\s+/g, " ").slice(0, 300);
@@ -55,8 +57,9 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function TrialDetailPage({ params }: PageProps) {
   const { lang, nctId } = await params;
   if (!langs.includes(lang as Lang) || !/^NCT\d{8}$/i.test(nctId)) notFound();
-  const trial = await loadTrial(lang, nctId);
-  if (!trial) notFound();
+  const record = await loadTrial(lang, nctId);
+  if (!record) notFound();
+  const trial = record.trial;
   const fa = lang === "fa";
   const date = (value: string | null) => value || "—";
   const outcomes = [
@@ -111,6 +114,16 @@ export default async function TrialDetailPage({ params }: PageProps) {
       <section className="trial-intel-panel">
         <h2>{fa ? "همکاران پژوهش" : "Research collaborators"}</h2>
         {trial.collaborators?.length ? <ul>{trial.collaborators.map((item, index) => <li key={index}><b>{item.name}</b>{item.class && <small> · {item.class}</small>}</li>)}</ul> : <p>—</p>}
+      </section>
+      <section className="trial-intel-panel">
+        <h2>{fa ? "تاریخچه تغییرات مشاهده‌شده در PCELL" : "Changes observed by PCELL"}</h2>
+        {record.changes.length ? <ul>{record.changes.map((change, index) => (
+          <li key={index}>
+            <b>{change.field_name}</b>
+            <small> · {new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(change.detected_at))}</small>
+            <p>{JSON.stringify(change.old_value)} → {JSON.stringify(change.new_value)}</p>
+          </li>
+        ))}</ul> : <p>{fa ? "تغییر ثبت‌شده‌ای در تاریخچه قابل نمایش موجود نیست." : "No recorded change events are currently available for display."}</p>}
       </section>
       <p className="intel-disclaimer">
         {fa
