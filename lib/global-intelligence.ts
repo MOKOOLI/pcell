@@ -125,9 +125,19 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
  const technologies = [
   ["CAR-T", "tech:car-t"],
   ["TCR-T", "tech:tcr-t"],
+  ["TIL", "tech:til"],
   ["NK", "tech:nk"],
   ["MSC", "tech:msc"],
+  ["HSC / HSCT", "tech:hsc"],
   ["iPSC", "tech:ipsc"],
+  ["Treg", "tech:treg"],
+  ["Gene therapy", "tech:gene-therapy"],
+  ["AAV vectors", "tech:aav-vector"],
+  ["Lentiviral vectors", "tech:lentiviral-vector"],
+  ["Genome editing", "tech:genome-editing"],
+  ["CRISPR", "tech:crispr"],
+  ["Base editing", "tech:base-editing"],
+  ["Prime editing", "tech:prime-editing"],
  ] as const;
  const empty = technologies.map(([technology]) => ({
   technology, records: 0, last7Days: 0, last30Days: 0, latestRecord: null, available: false,
