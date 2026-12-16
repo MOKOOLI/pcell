@@ -10,6 +10,20 @@ import IranActorComparator from "@/components/IranActorComparator";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"هوشمندی صنعت سلول‌درمانی و ژن‌درمانی ایران | PCELL":"Iran Cell & Gene Therapy Industry Intelligence | PCELL";
+ const description=fa?"کارآزمایی‌های مرتبط با ایران، سازمان‌ها و سیگنال‌های عمومی صنعت سلول‌درمانی و ژن‌درمانی را بررسی کنید.":"Explore Iran-linked clinical trials, organizations and public industry signals in cell and gene therapy.";
+ const canonical=`/${lang}/iran`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/iran",en:"/en/iran"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function IranIntelligence({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
