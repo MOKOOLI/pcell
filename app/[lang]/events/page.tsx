@@ -6,6 +6,13 @@ import EventSubmissionForm from "@/components/EventSubmissionForm";
 import EventCommunityActions from "@/components/EventCommunityActions";
 import "@/app/events.css";
 
+export const metadata = {
+  title: "Cell & Gene Therapy Events | PCELL",
+  description: "Track conferences, webinars, workshops and expert sessions across the global cell and gene therapy ecosystem.",
+  alternates: { canonical: "/en/events", languages: { fa: "/fa/events", en: "/en/events" } },
+  openGraph: { type: "website", siteName: "PCELL", title: "Cell & Gene Therapy Events | PCELL", description: "Track conferences, webinars, workshops and expert sessions across the global cell and gene therapy ecosystem." },
+};
+
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
