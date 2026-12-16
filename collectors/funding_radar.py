@@ -23,6 +23,9 @@ SEARCH_TERMS = (
     "lentiviral vector", "adeno-associated virus",
 )
 CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
+# 15 round searches + 5 event searches, capped at 8 rows each = 160 rows/run.
+# Four to five weekly runs consume at most 640–800 rows/month on the Free plan.
+MAX_RECORDS_PER_ENDPOINT = 8
 
 
 def _rows(payload):
@@ -220,7 +223,7 @@ def _get(path, params, session=requests):
 
 def run():
     # The free API plan is metered by returned records. Run one bounded weekly
-    # sync (max 180 rows/request cycle) rather than consuming the quota daily.
+    # sync (max 160 rows/cycle) rather than consuming the quota daily.
     if date.today().weekday() != 0:
         print("funding_radar: skipped; bounded weekly sync runs on Mondays (UTC runner)")
         return
@@ -237,7 +240,7 @@ def run():
         started = time.monotonic()
         try:
             payload = _get("/rounds", {
-                "q": term, "dateFrom": date_from, "limit": 20,
+                "q": term, "dateFrom": date_from, "limit": MAX_RECORDS_PER_ENDPOINT,
                 "fields": "companyId,date,datePrecision,stage,stageRaw,stageEstimated,stageEstimate,amountUSD,amountNative,currency,valuationUSD,instrument,scope,sector,geo,country,region,investors,leadInvestors,founders,founderOrigins,confidence,provenance,sourceCount,citation,evidence",
                 "profiles": "true",
             })
@@ -262,7 +265,7 @@ def run():
     for event_type in CAPITAL_EVENT_TYPES:
         started = time.monotonic()
         try:
-            payload = _get("/events", {"type": event_type, "limit": 20})
+            payload = _get("/events", {"type": event_type, "limit": MAX_RECORDS_PER_ENDPOINT})
             api_rows = _rows(payload)
             records = [_event_record(row, event_type) for row in api_rows]
             records = [row for row in records if row]
@@ -283,7 +286,7 @@ def run():
             print(f"funding_radar/events/{event_type} failed: {type(exc).__name__}: {str(exc)[:250]}")
     print(
         f"funding radar complete: {inserted} inserted / {seen} cited candidates "
-        f"from {raw_rows} API rows; "
+        f"from {raw_rows} API rows (weekly cap {MAX_RECORDS_PER_ENDPOINT * (len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES))}); "
         f"failed requests {failures}/{len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES)}"
     )
     if failures == len(SEARCH_TERMS) + len(CAPITAL_EVENT_TYPES):
