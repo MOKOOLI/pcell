@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs,Lang } from "@/lib/i18n";
-import { getItems,Item } from "@/lib/db";
+import { getItems } from "@/lib/db";
+import type { Item } from "@/lib/db";
 
 export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
