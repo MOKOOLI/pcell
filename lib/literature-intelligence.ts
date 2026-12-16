@@ -1,3 +1,5 @@
+import { isCgtRelevantLiteratureWork } from "@/lib/cgt-relevance.mjs";
+
 type EuropePmcWork = {
   id?: string;
   title?: string;
@@ -243,7 +245,7 @@ export async function searchLiterature(query: string, requestedLimit = 15) {
     ...(openAlexResult.status === "fulfilled" ? openAlexResult.value.works : []),
     ...(crossrefResult.status === "fulfilled" ? crossrefResult.value.works : []),
   ];
-  const relevantWorks = all.filter((work) => matchesLiteratureQuery(work, q));
+  const relevantWorks = all.filter((work) => matchesLiteratureQuery(work, q) && isCgtRelevantLiteratureWork(work));
   const byDoi = new Map<string, LiteratureWork>();
   const withoutDoi: LiteratureWork[] = [];
   for (const work of relevantWorks) {
