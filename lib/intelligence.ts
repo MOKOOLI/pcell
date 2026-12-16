@@ -261,7 +261,7 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
   } catch { return []; }
 }
 
-export async function getProductEvidence(productTitle: string, manufacturer: string | null): Promise<PipelineStudy[]> {
+export async function getProductEvidence(productTitle: string, manufacturer: string | null, productId?: number): Promise<PipelineStudy[]> {
   // Product names are matched as complete text tokens, not loose substrings.
   const safeProduct = productTitle.trim().replace(/[^\p{L}\p{N} -]/gu, "");
   if (safeProduct.length < 3) return [];
@@ -272,6 +272,7 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
         SELECT id FROM news_items
         WHERE status='published' AND title_en=${productTitle}
           AND tags && ARRAY['fda','licensed-product','ema','article-57']
+          AND (${productId ?? null}::bigint IS NULL OR id=${productId ?? null})
         ORDER BY id DESC LIMIT 1
       )
       SELECT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
