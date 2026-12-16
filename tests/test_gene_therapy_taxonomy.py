@@ -11,7 +11,7 @@ class GeneTherapyTaxonomyTests(unittest.TestCase):
             "Lentiviral vector": "Lentiviral vector gene therapy for hematologic disease",
             "Retroviral vector": "Retroviral vector-based gene transfer",
             "Adenoviral vector": "Adenoviral vector gene delivery",
-            "Non-viral delivery": "Non-viral gene delivery using lipid nanoparticles",
+            "Non-viral delivery": "Non-viral gene delivery using lipid nanoparticles",\n            "Non-viral delivery (unhyphenated)": "Nonviral gene delivery in vivo",
             "CRISPR": "CRISPR-Cas9 genome editing clinical study",
             "Base editing": "In vivo base editing therapeutic program",
             "Prime editing": "Prime editing for correction of a pathogenic variant",
