@@ -284,15 +284,20 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
   for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
     const key = item.sourceUrl || item.id;
     if (!awardedById.has(key)) awardedById.set(key, item);
-  }\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();\n  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {\n    const key = item.sourceUrl || item.id;\n    if (!awardedById.has(key)) awardedById.set(key, item);\n  }
+  }\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();
+  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
+    const key = item.sourceUrl || item.id;
+    if (!awardedById.has(key)) awardedById.set(key, item);
+  }
 
   return {
     query: q,
-    available: grantsResult.status === "fulfilled" && grantsResult.value.available
+    available: (grantsResult.status === "fulfilled" && grantsResult.value.available)
       || nihResult.status === "fulfilled"
-      || epmcResult.status === "fulfilled"\n      || stored.available,
+      || epmcResult.status === "fulfilled"
+      || stored.available,
     openOpportunities,
-    awardedGrants: [...nih.items, ...epmc.items],
+    awardedGrants: [...awardedById.values()],
     providers: {
       grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
         ? { status: "available", returned: openOpportunities.length }
