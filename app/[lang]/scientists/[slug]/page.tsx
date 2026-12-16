@@ -18,6 +18,7 @@ type Scientist = {
   linkedin_url: string | null;
   public_slug: string;
 };
+type Appearance = { event_id:number; title:string; start_at:string; timezone:string; organizer:string; speaker_role:string|null; talk_title:string|null };
 
 async function getScientist(slug: string): Promise<Scientist | null> {
   if (!process.env.DATABASE_URL) return null;
@@ -75,6 +76,24 @@ export default async function ScientistProfilePage({ params }: PageProps) {
   if (!langs.includes(lang as Lang)) notFound();
   const person = await getScientist(slug);
   if (!person) notFound();
+  let appearances: Appearance[] = [];
+  if (process.env.DATABASE_URL) {
+    try {
+      const sql = neon(process.env.DATABASE_URL);
+      const rows = await sql`
+        SELECT e.id AS event_id,e.title,e.start_at,e.timezone,e.organizer,s.speaker_role,s.talk_title
+        FROM pcell_event_speakers s
+        JOIN pcell_events e ON e.id=s.event_id
+        JOIN pcell_scientist_profiles p ON p.id=s.profile_id
+        WHERE p.public_slug=${slug} AND p.visibility='public' AND p.verification_status='verified'
+          AND e.status='published'
+        ORDER BY e.start_at DESC LIMIT 30
+      `;
+      appearances = rows as unknown as Appearance[];
+    } catch (error) {
+      console.error("[PCELL] Scientist event appearances unavailable", error instanceof Error ? error.name : "UnknownError");
+    }
+  }
   const fa = lang === "fa";
   return (
     <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
@@ -107,6 +126,19 @@ export default async function ScientistProfilePage({ params }: PageProps) {
           {person.linkedin_url && <a href={person.linkedin_url} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}
         </div>
       </article>
+      <section className="intel-record" style={{marginTop:20}}>
+        <p className="eyebrow">PCELL SCIENTIFIC CONTRIBUTIONS</p>
+        <h2>{fa ? "سخنرانی‌ها و مشارکت‌های علمی" : "Scientific talks & event contributions"}</h2>
+        {appearances.length ? <div className="trial-intel-grid">{appearances.map(item => (
+          <article className="intel-record" key={item.event_id}>
+            <div className="intel-record-meta"><span>{fa ? "رویداد منتشرشده" : "Published event"}</span><time>{new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US",{dateStyle:"long",timeZone:item.timezone || "UTC"}).format(new Date(item.start_at))}</time></div>
+            <h3><Link href={`/${lang}/events/${item.event_id}`}>{item.title}</Link></h3>
+            <p className="feed-source">{item.organizer}</p>
+            {item.speaker_role && <p>{fa ? "نقش" : "Role"}: {item.speaker_role}</p>}
+            {item.talk_title && <p>{fa ? "عنوان ارائه" : "Talk title"}: {item.talk_title}</p>}
+          </article>
+        ))}</div> : <p className="intel-empty">{fa ? "هنوز مشارکت یا سخنرانی منتشرشده‌ای در رویدادهای جامعه PCELL برای این پژوهشگر ثبت نشده است." : "No published PCELL community event appearances are currently linked to this researcher."}</p>}
+      </section>
       <p className="intel-disclaimer">
         {fa
           ? "این پروفایل فقط پس از تأیید تحریریه و با تنظیم نمایش عمومی منتشر شده است. PCELL وابستگی یا تأیید سازمانی را فراتر از اطلاعات ارائه‌شده تضمین نمی‌کند."
