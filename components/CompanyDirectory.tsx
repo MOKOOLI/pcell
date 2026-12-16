@@ -8,7 +8,8 @@ type Props = { companies: CompanyProfile[]; lang: "fa" | "en" };
 type Filter = "all" | "trials" | "patents" | "regulatory";
 type Sort = "signals" | "trials" | "patents" | "recent";
 
-const companySlug = (name: string) => encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+// Preserve Unicode letters so Persian and other non-Latin organization names get stable, distinct profile URLs.
+const companySlug = (name: string) => name.toLocaleLowerCase().trim().replace(/[^\\p{L}\\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
 export default function CompanyDirectory({ companies, lang }: Props) {
   const fa = lang === "fa";
