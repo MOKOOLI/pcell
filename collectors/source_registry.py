@@ -143,7 +143,7 @@ def run():
             elif s["mode"] == "post_multipart_eu":
                 query = {"bool": {"must": [
                     {"terms": {"type": ["1", "2", "8"]}},
-                    {"terms": {"status": ["31094501", "31094502", "31094503"]}},
+                    {"terms": {"status": ["31094501", "31094503"]}},
                 ]}}
                 response = requests.post(
                     s["url"],
