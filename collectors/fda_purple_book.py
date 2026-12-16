@@ -47,7 +47,7 @@ class DownloadLinkParser(HTMLParser):
         if tag.lower() != "a":
             return
         href = dict(attrs).get("href", "")
-        if re.search(r"purplebook-search-\\d{4}-.*-data-download\\.csv$", href, re.I):
+        if re.search(r"purplebook-search-\d{4}-.*-data-download\.csv$", href, re.I):
             self.links.append(href)
 
 
