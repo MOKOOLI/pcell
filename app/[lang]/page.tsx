@@ -56,7 +56,29 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const count=(k:string)=>allItems.filter(i=>i.source_type===k).length;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
+ const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+   {
+    "@type": "Organization",
+    "@id": "https://gcelltherapy.ir/#organization",
+    name: "PCELL",
+    url: "https://gcelltherapy.ir",
+    description: "Global cell and gene therapy intelligence platform.",
+    knowsAbout: ["Cell therapy", "Gene therapy", "Clinical trials", "Regenerative medicine", "Cellular immunotherapy"],
+  },
+  {
+    "@type": "WebSite",
+    "@id": "https://gcelltherapy.ir/#website",
+    name: "PCELL",
+    url: `https://gcelltherapy.ir/${l}`,
+    inLanguage: l === "fa" ? "fa-IR" : "en",
+    publisher: { "@id": "https://gcelltherapy.ir/#organization" },
+  },
+ ],
+};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}} />
   <header className="home-topbar">
    <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark cell-brand-mark" aria-hidden="true"><i/><b/><em/></span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
    <SiteNav lang={l} />
