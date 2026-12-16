@@ -273,7 +273,7 @@ export async function getFundingIntelligence(query = "", status = "all"): Promis
     const unique = (items: FundingItem[]) => [...new Map(items.map((item) => [item.sourceUrl || item.id, item])).values()];
     const openOpportunities = unique([...cell.openOpportunities, ...gene.openOpportunities]);
     const awardedGrants = unique([...cell.awardedGrants, ...gene.awardedGrants]);
-    const statusOf = (a: string, b: string) => a === "available" || b === "available" ? "available" : a === "error" || b === "error" ? "error" : "unavailable";
+    const statusOf = (a: string, b: string): "available" | "error" | "unavailable" => a === "available" || b === "available" ? "available" : a === "error" || b === "error" ? "error" : "unavailable";
     return {
       query: "cell therapy + gene therapy",
       available: cell.available || gene.available,
