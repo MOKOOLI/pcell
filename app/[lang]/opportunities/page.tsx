@@ -13,7 +13,7 @@ type Opportunity = {
  id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
  modalities:string[]; organization:string|null; country:string|null; remote:boolean; project_stage:string|null;
  funding_amount:string|null; funding_currency:string|null; deadline:string|null; source_url:string|null;
- application_url:string|null; contact_email:string|null; featured:boolean; created_at:string;
+ application_url:string|null; contact_email:string|null; source_attribution:string|null; featured:boolean; created_at:string;
 };
 const labels:Record<string,{en:string;fa:string}> = {
  job:{en:"Jobs & industry roles",fa:"فرصت‌های شغلی و صنعتی"},
@@ -46,7 +46,7 @@ async function loadOpportunities(type:string):Promise<{items:Opportunity[];avail
  if(!process.env.DATABASE_URL) return {items:[],available:false};
  try {
   const sql=neon(process.env.DATABASE_URL);
-  const rows=type==="all" ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at FROM pcell_opportunities WHERE status='published' AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100` : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at FROM pcell_opportunities WHERE status='published' AND opportunity_type=${type} AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100`;
+  const rows=type==="all" ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at FROM pcell_opportunities WHERE status='published' AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100` : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at FROM pcell_opportunities WHERE status='published' AND opportunity_type=${type} AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100`;
   return {items:rows.filter((row)=>isCgtRelevantText([row.title,row.title_fa,row.summary,row.summary_fa,(row.modalities||[]).join(" ")].filter(Boolean).join(" "))) as Opportunity[],available:true};
  } catch { return {items:[],available:false}; }
 }
@@ -91,6 +91,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
     <h3>{fa&&item.title_fa?item.title_fa:item.title}</h3>
     <p>{fa&&item.summary_fa?item.summary_fa:item.summary}</p>
     <p className="intel-sub">{[item.organization,item.country,item.remote?(fa?"دورکار / بین‌المللی":"Remote / international"):null,item.project_stage].filter(Boolean).join(" · ")}</p>
+    {item.source_attribution&&<p className="intel-sub">{item.source_attribution}</p>}
     <p className="intel-sub">{(item.modalities||[]).join(" · ")}{item.funding_amount? " · "+money(item.funding_amount,item.funding_currency):""}{item.deadline?" · "+(fa?"مهلت: ":"Deadline: ")+fmt.format(new Date(item.deadline)):""}</p>
     <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>{item.application_url&&<a href={item.application_url} target="_blank" rel="noopener noreferrer">{fa?"درخواست / جزئیات":"Apply / details"} ↗</a>}{item.source_url&&<a href={item.source_url} target="_blank" rel="noopener noreferrer">{fa?"منبع":"Source"} ↗</a>}{item.contact_email&&<a href={`mailto:${item.contact_email}`}>{fa?"تماس":"Contact"}</a>}</div>
    </article>)}</div>}
