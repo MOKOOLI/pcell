@@ -226,7 +226,6 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
         title: clean(row.title_en) || "Untitled awarded funding record",
         summary: clean(row.summary_en),
         sourceUrl,
-        sourceUrl: String(row.original_url),
         recordType: "awarded_grant",
         funder: source,
         institution: clean(row.company),
@@ -284,16 +283,17 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
   const awardedById = new Map<string, FundingItem>();
   for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
     const key = item.sourceUrl || item.id;
-
-  }\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();\n  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {\n    const key = item.sourceUrl || item.id;\n    if (!awardedById.has(key)) awardedById.set(key, item);\n  }
+    if (!awardedById.has(key)) awardedById.set(key, item);
+  }
 
   return {
     query: q,
-    available: grantsResult.status === "fulfilled" && grantsResult.value.available
-      || epmcResult.status === "fulfilled" || stored.available,
-      || epmcResult.status === "fulfilled"\n      || stored.available,
+    available: (grantsResult.status === "fulfilled" && grantsResult.value.available)
+      || nihResult.status === "fulfilled"
+      || epmcResult.status === "fulfilled"
+      || stored.available,
+    openOpportunities,
     awardedGrants: [...awardedById.values()],
-    awardedGrants: [...nih.items, ...epmc.items],
     providers: {
       grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
         ? { status: "available", returned: openOpportunities.length }
