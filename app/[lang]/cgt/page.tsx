@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 type Module = { title:string; description:string; status:"live"|"partial"|"planned"; href:string; evidence:string };
 const modules:Record<Lang,Module[]> = {
  en:[
+ {title:"International trial registry coverage",description:"Inspect catalogued global registry sources and distinguish confirmed connections from reachable endpoints and catalog-only entries.",status:"partial",href:"/registries",evidence:"Coverage reflects PCELL source-registry entries only; registry inclusion and endpoint reachability do not prove ingestion or completeness."},
  {title:"Clinical & trial intelligence",description:"Trial records, phase, recruitment, endpoints, outcomes, sponsors and observed changes.",status:"live",href:"/atlas",evidence:"ClinicalTrials.gov-backed; registry coverage is not universal."},
  {title:"Gene, target & protein intelligence",description:"Gene identity, target–disease evidence, reviewed proteins, pathways and structural context.",status:"live",href:"/molecular",evidence:"NCBI Gene, Open Targets, UniProt, Reactome; association is not clinical validation."},
  {title:"Scientific literature",description:"Federated publication discovery with source links and identifier-aware deduplication.",status:"live",href:"/literature",evidence:"Europe PMC, OpenAlex and Crossref; discovery is not critical appraisal."},
@@ -21,6 +22,7 @@ const modules:Record<Lang,Module[]> = {
  {title:"Knowledge graph & AI research assistant",description:"Connect gene, protein, pathway, disease, target, therapy, trial, patent, company and investor.",status:"partial",href:"/evidence",evidence:"Graph/evidence foundations exist; answers must expose sources, dates and limitations."}
  ],
  fa:[
+ {title:"پوشش رجیستری‌های بین‌المللی کارآزمایی",description:"بررسی منابع رجیستری ثبت‌شده و تفکیک اتصال تأییدشده، پاسخ‌گویی endpoint و ثبت صرف در فهرست.",status:"partial",href:"/registries",evidence:"پوشش بر اساس رجیستری منابع PCELL است؛ ثبت منبع یا پاسخ‌گویی endpoint به معنی ورود داده یا کامل بودن پوشش نیست."},
  {title:"هوش بالینی و کارآزمایی‌ها",description:"رکورد مطالعات، فاز، وضعیت جذب، پیامدها، حامیان و تغییرات مشاهده‌شده.",status:"live",href:"/atlas",evidence:"مبتنی بر ClinicalTrials.gov؛ پوشش همه رجیستری‌های جهان ادعا نمی‌شود."},
  {title:"هوش ژن، هدف و پروتئین",description:"هویت ژن، شواهد هدف و بیماری، پروتئین‌های بازبینی‌شده، مسیرها و ساختارها.",status:"live",href:"/genes/CD19",evidence:"NCBI Gene، Open Targets، UniProt و Reactome؛ ارتباط زیستی معادل اعتبار بالینی نیست."},
  {title:"ادبیات و مقالات علمی",description:"جست‌وجوی چندمنبعی مقالات با پیوند منبع و حذف تکرار بر اساس شناسه.",status:"live",href:"/literature",evidence:"Europe PMC، OpenAlex و Crossref؛ کشف مقاله جایگزین ارزیابی نقادانه نیست."},
