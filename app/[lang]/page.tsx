@@ -31,7 +31,7 @@ const modules = [
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;if (!langs.includes(lang as Lang)) return {};
- const L = t[lang as Lang];return { title: L.site, description: L.tagline, alternates: { languages: { fa: "/fa", en: "/en" } } };
+ const L = t[lang as Lang];return { title: L.site, description: L.tagline, alternates: { canonical: `/${lang}`, languages: { fa: "/fa", en: "/en" } }, openGraph: { type: "website", siteName: "PCELL", title: L.site, description: L.tagline, url: `https://gcelltherapy.ir/${lang}`, locale: lang === "fa" ? "fa_IR" : "en_US" } };
 }
 export default async function Home({ params, searchParams }: {params: Promise<{ lang: string }>; searchParams: Promise<{ type?: string }>}) {
  const { lang } = await params;const { type } = await searchParams;

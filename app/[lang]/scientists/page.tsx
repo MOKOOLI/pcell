@@ -29,7 +29,7 @@ export async function generateMetadata({params}:{params:Promise<{lang:string}>})
  return {
   title, description,
   alternates:{canonical:`/${lang}/scientists`,languages:{fa:"/fa/scientists",en:"/en/scientists"}},
-  robots:profiles.length?{index:true,follow:true}:{index:false,follow:true},
+  robots:{index:true,follow:true},
   openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/scientists`,locale:fa?"fa_IR":"en_US"},
  };
 }
