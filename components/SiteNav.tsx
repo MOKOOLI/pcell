@@ -23,6 +23,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
         ["genes/CD19", fa ? "هوش ژن (نمونه CD19)" : "Gene intelligence (CD19 demo)"],
         ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
+        ["patents", fa ? "هوشمندی پتنت و فناوری" : "Patent & technology intelligence"],
         ["scientists", fa ? "شبکه پژوهشگران" : "Scientist network"],
       ],
     },
