@@ -13,7 +13,7 @@ Extend the existing precision-oriented cell-therapy classifier so PCELL can disc
 - Gene replacement / augmentation
 - Gene silencing / RNA interference
 
-A record may receive multiple technology tags. Cell and gene therapy class tags are assigned independently; a gene-only record is not labelled as cell therapy. Combined engineered-cell and vector approaches may receive both classes.
+A record may receive multiple technology tags. PCELL separates three discovery classes: cell therapy, gene therapy/vector delivery, and gene editing. CRISPR/base/prime/genome-editing-only records receive a `gene-editing` class rather than being automatically labelled gene therapy. A gene-only record is not labelled as cell therapy. Combined engineered-cell, vector and editing approaches may receive multiple classes.
 
 ## Research, trials and industry discovery
 
