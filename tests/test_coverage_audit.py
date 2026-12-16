@@ -64,6 +64,15 @@ class CoverageAuditTests(unittest.TestCase):
             "aging": 1, "fresh": 1, "never_checked": 1, "stale": 1
         })
 
+    def test_redacts_sensitive_query_parameters_from_duplicate_url_candidates(self):
+        report = build_coverage_report([
+            {"source_type": "news", "original_url": "https://example.org/story?api_key=secret123&lang=en", "tags": []},
+            {"source_type": "journal", "original_url": "https://example.org/story?lang=en", "tags": []},
+        ], [])
+        candidates = report["metadata_quality"]["duplicate_url_candidates"]
+        self.assertEqual(candidates, {"https://example.org/story?lang=en": 2})
+        self.assertNotIn("secret123", str(report))
+
     def test_whitespace_only_trial_fields_are_missing(self):
         report = build_coverage_report([{
             "source_type": "clinical_trial", "external_id": "  ",
