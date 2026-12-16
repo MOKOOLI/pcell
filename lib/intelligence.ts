@@ -262,14 +262,49 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
 }
 
 export async function getProductEvidence(productTitle: string, manufacturer: string | null): Promise<PipelineStudy[]> {
-  if (!manufacturer) return [];
+  // Product names are matched as complete text tokens, not loose substrings.
+  const safeProduct = productTitle.trim().replace(/[^a-zA-Z0-9 -]/g, "");
+  if (safeProduct.length < 3) return [];
+  const productPattern = "(^|[^[:alnum:]])" + safeProduct + "([^[:alnum:]]|$)";
   try {
     const rows = await sql()`
-      SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at
-      FROM news_items
-      WHERE status='published' AND lower(company)=lower(${manufacturer})
-        AND original_url <> (SELECT original_url FROM news_items WHERE title_en=${productTitle} AND tags && ARRAY['fda','licensed-product'] LIMIT 1)
-      ORDER BY published_at DESC NULLS LAST LIMIT 100
+      WITH product_source AS (
+        SELECT id FROM news_items
+        WHERE status='published' AND title_en=${productTitle}
+          AND tags && ARRAY['fda','licensed-product']
+        ORDER BY id DESC LIMIT 1
+      )
+      SELECT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
+        ni.trial_phase, ni.published_at, ni.source_type, ni.source_name,
+        ni.external_id, ni.trial_status,
+        CASE
+          WHEN coalesce(ni.title_en, '') ~* ${productPattern} THEN 'title_en'
+          WHEN coalesce(ni.summary_en, '') ~* ${productPattern} THEN 'summary_en'
+          WHEN array_to_string(coalesce(ni.interventions, '{}'::text[]), ' ') ~* ${productPattern} THEN 'interventions'
+          ELSE 'company'
+        END AS evidence_field,
+        ${productTitle}::text AS evidence_value,
+        CASE WHEN
+          coalesce(ni.title_en, '') ~* ${productPattern}
+          OR coalesce(ni.summary_en, '') ~* ${productPattern}
+          OR array_to_string(coalesce(ni.interventions, '{}'::text[]), ' ') ~* ${productPattern}
+          THEN 'exact-product-name-text-match' ELSE 'manufacturer-name-only' END AS link_confidence
+      FROM news_items ni
+      WHERE ni.status='published'
+        AND ni.id <> coalesce((SELECT id FROM product_source), -1)
+        AND (
+          coalesce(ni.title_en, '') ~* ${productPattern}
+          OR coalesce(ni.summary_en, '') ~* ${productPattern}
+          OR array_to_string(coalesce(ni.interventions, '{}'::text[]), ' ') ~* ${productPattern}
+          OR (${manufacturer}::text IS NOT NULL AND lower(coalesce(ni.company, ''))=lower(${manufacturer}))
+        )
+      ORDER BY CASE WHEN
+        coalesce(ni.title_en, '') ~* ${productPattern}
+        OR coalesce(ni.summary_en, '') ~* ${productPattern}
+        OR array_to_string(coalesce(ni.interventions, '{}'::text[]), ' ') ~* ${productPattern}
+        THEN 0 ELSE 1 END,
+        ni.published_at DESC NULLS LAST, ni.id DESC
+      LIMIT 100
     `;
     return rows as PipelineStudy[];
   } catch { return []; }
