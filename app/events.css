@@ -31,3 +31,14 @@
 .pcell-live-room-toolbar button{background:rgba(255,255,255,.14)}
 .pcell-live-room-frame iframe{display:block;width:100%;height:min(72vh,720px);min-height:420px;border:0;background:#101820}
 @media(max-width:680px){.pcell-live-room-intro{align-items:stretch;flex-direction:column}.pcell-live-room-intro button,.pcell-live-room-intro>a{width:100%;text-align:center}.pcell-live-room-frame iframe{height:68vh;min-height:360px}}
+
+
+.scientist-discovery{margin:24px 0 34px;padding:clamp(18px,3vw,28px);border:1px solid var(--border,#dbe2ea);border-radius:16px;background:var(--surface,#fff)}
+.scientist-discovery-heading h2{margin:4px 0 8px;font-size:clamp(20px,2.4vw,27px)}
+.scientist-discovery-heading p:last-child{max-width:760px;color:var(--text-muted,#687789);font-size:13px;line-height:1.8}
+.scientist-discovery-form{display:flex;gap:10px;margin:18px 0;max-width:820px}
+.scientist-discovery-form input{flex:1;min-width:0;border:1px solid var(--border,#dbe2ea);border-radius:10px;padding:12px 14px;background:var(--surface,#fff);color:inherit;font:inherit}
+.scientist-discovery-form button{border:0;border-radius:10px;padding:11px 18px;background:#153b52;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.scientist-discovery-form button:disabled{opacity:.55;cursor:wait}
+.scientist-discovery-results{margin-top:16px}
+@media(max-width:600px){.scientist-discovery-form{flex-direction:column}.scientist-discovery-form button{width:100%}}
