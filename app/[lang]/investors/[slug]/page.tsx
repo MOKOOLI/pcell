@@ -41,6 +41,12 @@ async function getInvestorProfile(slug: string): Promise<InvestorProfile | null>
         CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) AS tag
         WHERE n.status = 'published'
           AND tag LIKE 'investor-mention:%'
+          AND (
+          COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+          OR concat_ws(' ', n.title_en, n.summary_en,
+            array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+            '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+        )
           AND length(substring(tag FROM length('investor-mention:') + 1)) > 1
           AND trim(both '-' from regexp_replace(
             lower(substring(tag FROM length('investor-mention:') + 1)),
