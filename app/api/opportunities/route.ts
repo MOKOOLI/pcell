@@ -3,7 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
-const TYPES = new Set(["job","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"]);
+const TYPES = new Set(["job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"]);
 
 function safeHttps(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
