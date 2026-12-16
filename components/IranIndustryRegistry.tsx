@@ -10,17 +10,16 @@ const categories = ["all", "manufacturer", "research", "service", "trial-sponsor
 export default function IranIndustryRegistry({ fa }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<(typeof categories)[number]>("all");
-  const [cellOnly, setCellOnly] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return iranIndustryActors.filter((actor) => {
       if (category !== "all" && actor.category !== category) return false;
-      if (cellOnly && actor.scope !== "cell-therapy") return false;
+      if (actor.scope !== "cell-therapy") return false;
       if (!q) return true;
       return [actor.name, actor.nameFa, actor.city, ...actor.capabilities].filter(Boolean).join(" ").toLowerCase().includes(q);
     });
-  }, [query, category, cellOnly]);
+  }, [query, category]);
 
   const categoryLabel = (value: string) => {
     const labels: Record<string, [string, string]> = {
@@ -48,17 +47,13 @@ export default function IranIndustryRegistry({ fa }: Props) {
       <div><p className="eyebrow">IRAN INDUSTRY ACTOR REGISTRY</p><h2>{fa ? "بانک بازیگران صنعت و پژوهش" : "Industry & research actor registry"}</h2></div>
       <span>{fa ? "نسخه پایه مستند" : "Evidence-linked baseline"}</span>
     </div>
-    <p style={{ color: "#91a8b5", fontSize: ".76rem", lineHeight: 1.9, margin: "0 0 16px" }}>{fa ? iranActorEvidenceNotes.inventory : "The source review compiles the wider tissue-engineering ecosystem through 2024; it includes cell, biomaterial, equipment, service and research entities, not only cell-therapy companies."}</p>
+    <p style={{ color: "#91a8b5", fontSize: ".76rem", lineHeight: 1.9, margin: "0 0 16px" }}>{fa ? iranActorEvidenceNotes.inventory : "Only actors with direct, traceable cell-therapy evidence are shown. Broader tissue-engineering and biomaterials-only entities are excluded from PCELL’s specialist directory."}</p>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 9, marginBottom: 12 }}>
       <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={fa ? "جست‌وجوی نام، شهر یا فناوری..." : "Search name, city or capability..."} aria-label={fa ? "جست‌وجوی بازیگران" : "Search actors"} style={{ minWidth: 0, border: "1px solid rgba(148,163,184,.24)", borderRadius: 10, padding: "11px 12px", background: "rgba(4,14,24,.75)", color: "#e5f1f4", fontSize: ".78rem" }} />
       <select value={category} onChange={(e) => setCategory(e.target.value as (typeof categories)[number])} aria-label={fa ? "فیلتر نقش" : "Filter by role"} style={{ minWidth: 0, border: "1px solid rgba(148,163,184,.24)", borderRadius: 10, padding: "11px 12px", background: "#0b1c29", color: "#e5f1f4", fontSize: ".78rem" }}>
         {categories.map((value) => <option key={value} value={value}>{categoryLabel(value)}</option>)}
       </select>
     </div>
-    <label style={{ display: "flex", alignItems: "center", gap: 8, color: "#b7c8ce", fontSize: ".75rem", marginBottom: 14, cursor: "pointer" }}>
-      <input type="checkbox" checked={cellOnly} onChange={(e) => setCellOnly(e.target.checked)} />
-      {fa ? "فقط شواهد با تمرکز مستقیم بر سلول‌درمانی" : "Only entries with a direct cell-therapy focus"}
-    </label>
     <div style={{ display: "flex", justifyContent: "space-between", color: "#8da6b1", fontSize: ".7rem", marginBottom: 10 }}>
       <span>{fa ? "نتایج منطبق" : "Matching records"}</span><b style={{ color: "#78d8c6" }}>{filtered.length.toLocaleString(fa ? "fa-IR" : "en-US")}</b>
     </div>
