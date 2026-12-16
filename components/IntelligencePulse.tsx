@@ -53,7 +53,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
       label: labels[key],
       count: selected.filter((item) => item.source_type === key).length,
     })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count);
-    const latest = [...items].slice(0, 5);
+    const latest = [...items].filter((item) => item.published_at && !Number.isNaN(new Date(item.published_at).getTime())).sort((a, b) => new Date(b.published_at!).getTime() - new Date(a.published_at!).getTime()).slice(0, 5);
     return { selected, buckets, max, categories, latest, datedCount: dated.length };
   }, [items, range, asOf, fa]);
 
