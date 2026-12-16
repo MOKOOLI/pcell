@@ -14,7 +14,6 @@ class GeneTherapyTaxonomyTests(unittest.TestCase):
             "Retroviral vector": "Retroviral vector-based gene transfer",
             "Adenoviral vector": "Adenoviral vector gene delivery",
             "Non-viral delivery": "Non-viral gene delivery using lipid nanoparticles",
-            "Non-viral delivery (unhyphenated)": "Nonviral gene delivery in vivo",
             "CRISPR": "CRISPR-Cas9 genome editing clinical study",
             "Base editing": "In vivo base editing therapeutic program",
             "Prime editing": "Prime editing for correction of a pathogenic variant",
@@ -27,6 +26,10 @@ class GeneTherapyTaxonomyTests(unittest.TestCase):
                 result = classify(text)
                 self.assertTrue(result["relevant"])
                 self.assertIn(expected, result["technologies"])
+        with self.subTest(modality="Non-viral delivery (unhyphenated)"):
+            result = classify("Nonviral gene delivery in vivo")
+            self.assertTrue(result["relevant"])
+            self.assertIn("Non-viral delivery", result["technologies"])
 
     def test_gene_only_studies_are_relevant_without_cell_therapy_terms(self):
         result = classify("AAV-mediated gene therapy Phase 1 clinical trial")
