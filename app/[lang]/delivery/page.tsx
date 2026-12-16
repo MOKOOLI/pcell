@@ -27,7 +27,7 @@ export default async function DeliveryIntelligence({ params, searchParams }: {
     const matches = categories.filter((item) => item.pattern.test(text));
     return { ...study, categories: matches.map((item) => item.key) };
   });
-  const selected = categories.some((item) => item.key === sp.technology) ? sp.technology : "all";
+  const selected = (categories.find((item) => item.key === sp.technology)?.key ?? "all") as (typeof categories)[number]["key"] | "all";
   const filtered = selected === "all" ? classified.filter((item) => item.categories.length) : classified.filter((item) => item.categories.includes(selected));
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
