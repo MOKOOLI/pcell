@@ -1,7 +1,7 @@
 import unittest
 
 from collectors.taxonomy import (
-    classify, CELL_MODALITIES, GENE_MODALITIES, therapy_class_tags,
+    classify, CELL_MODALITIES, GENE_MODALITIES, GENE_EDITING_MODALITIES, therapy_class_tags,
 )
 
 
@@ -50,6 +50,12 @@ class GeneTherapyTaxonomyTests(unittest.TestCase):
             therapy_class_tags(result["technologies"]),
             ["cell-therapy", "gene-therapy"],
         )
+
+    def test_gene_editing_is_distinct_from_gene_therapy_class(self):
+        result = classify("CRISPR genome editing for therapeutic gene correction")
+        self.assertTrue(result["relevant"])
+        self.assertTrue(any(name in GENE_EDITING_MODALITIES for name in result["technologies"]))
+        self.assertEqual(therapy_class_tags(result["technologies"]), ["gene-editing"])
 
     def test_does_not_promote_generic_genetics_to_gene_therapy(self):
         self.assertFalse(classify("Genetic association study of inherited disease")["relevant"])
