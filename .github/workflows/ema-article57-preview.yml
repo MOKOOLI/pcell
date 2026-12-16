@@ -1,0 +1,58 @@
+name: EMA Article 57 Preview Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_preview_only:
+        description: "Type PREVIEW to run the EMA collector against the isolated Preview database"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ema-article57-preview-validation
+  cancel-in-progress: false
+
+jobs:
+  validate-ema-preview:
+    if: github.event.inputs.confirm_preview_only == 'PREVIEW'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: collectors
+    env:
+      DATABASE_URL: \${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install collector dependencies
+        run: pip install -r requirements.txt
+      - name: Validate isolated Preview credential
+        shell: bash
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::PCELL_PREVIEW_DATABASE_URL is missing. Refusing to run."
+            exit 2
+          fi
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          parsed = urlparse(os.environ["DATABASE_URL"])
+          host = (parsed.hostname or "").lower()
+          if not host or "neon.tech" not in host:
+              raise SystemExit("Refusing to run: Preview database host is not a Neon endpoint.")
+          if "preview" not in host and "ep-" not in host:
+              raise SystemExit("Refusing to run: host does not look like a Neon branch endpoint.")
+          print("Preview endpoint validation passed; credential value is not displayed.")
+          PY
+      - name: Run EMA Article 57 collector
+        run: python ema_article57.py
