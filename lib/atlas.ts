@@ -1,3 +1,5 @@
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
+
 export type AtlasLocation = {
   facility: string;
   city: string;
@@ -28,6 +30,7 @@ type ApiStudy = {
     sponsorCollaboratorsModule?: { leadSponsor?: { name?: string } };
     designModule?: { phases?: string[] };
     conditionsModule?: { conditions?: string[] };
+    armsInterventionsModule?: { interventions?: Array<{ name?: string; description?: string }> };
     contactsLocationsModule?: { locations?: Array<{
       facility?: string; city?: string; state?: string; country?: string; status?: string;
       geoPoint?: { lat?: number; lon?: number };
@@ -35,7 +38,7 @@ type ApiStudy = {
   };
 };
 
-const SEARCH_TERMS = ["cell therapy", "CAR T", "mesenchymal stem cell", "regenerative medicine"];
+const SEARCH_TERMS = ["cell therapy", "CAR T", "TCR T", "NK cell therapy", "mesenchymal stem cell therapy", "gene therapy", "AAV vector", "genome editing"];
 
 export type AtlasSnapshot = { trials: AtlasTrial[]; checkedAt: string; successfulQueries: number; totalQueries: number; sourceStudyCount: number; sourceAvailable: boolean };
 
@@ -44,6 +47,7 @@ export async function getGlobalAtlasSnapshot(options: { fresh?: boolean } = {}):
     "NCTId", "BriefTitle", "Phase", "OverallStatus", "LeadSponsorName",
     "StudyFirstPostDate", "LastUpdatePostDate", "Condition", "LocationFacility",
     "LocationCity", "LocationState", "LocationCountry", "LocationStatus", "LocationGeoPoint",
+    "InterventionName", "InterventionDescription",
   ].join(",");
 
   const pages = await Promise.all(SEARCH_TERMS.map(async (term) => {
@@ -72,6 +76,9 @@ export async function getGlobalAtlasSnapshot(options: { fresh?: boolean } = {}):
     const protocol = study.protocolSection;
     const id = protocol?.identificationModule?.nctId;
     if (!id || unique.has(id)) continue;
+    const interventions = protocol?.armsInterventionsModule?.interventions ?? [];
+    const relevantText = [protocol?.identificationModule?.briefTitle, ...(protocol?.conditionsModule?.conditions ?? []), ...interventions.flatMap((item) => [item.name, item.description])].filter(Boolean).join(" ");
+    if (!isCgtRelevantText(relevantText)) continue;
     const locations = (protocol?.contactsLocationsModule?.locations ?? [])
       .filter((loc) => Number.isFinite(loc.geoPoint?.lat) && Number.isFinite(loc.geoPoint?.lon))
       .map((loc) => ({
