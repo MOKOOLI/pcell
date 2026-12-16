@@ -52,6 +52,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["funding", fa ? "رادار جهانی تأمین مالی" : "Global funding intelligence"],
         ["manufacturing", fa ? "تولید، GMP و CMC" : "Manufacturing, GMP & CMC"],
         ["events", fa ? "رویدادها و نشست‌های زنده" : "Events & live sessions"],
+        ["live", fa ? "مرکز کنفرانس ویدئویی" : "Video conference center"],
       ],
     },
     {
