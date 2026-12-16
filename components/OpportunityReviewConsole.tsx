@@ -13,6 +13,7 @@ export default function OpportunityReviewConsole({fa}:{fa:boolean}) {
  const [token,setToken]=useState("");
  const [items,setItems]=useState<Opportunity[]>([]);
  const [busy,setBusy]=useState(false);
+ const [loaded,setLoaded]=useState(false);
  const [message,setMessage]=useState("");
  const [error,setError]=useState("");
  const [notes,setNotes]=useState<Record<number,string>>({});
@@ -25,7 +26,7 @@ export default function OpportunityReviewConsole({fa}:{fa:boolean}) {
    const response=await fetch("/api/opportunities/review",{headers:{Authorization:"Bearer "+token.trim()},cache:"no-store"});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Could not load queue.");
-   setItems(data.opportunities||[]);
+   setItems(data.opportunities||[]);setLoaded(true);
    setMessage(label("Review queue refreshed.","صف بررسی به‌روزرسانی شد."));
   } catch(e) {setError(e instanceof Error?e.message:label("Could not load queue.","بارگذاری صف بررسی انجام نشد."));}
   finally{setBusy(false);}
@@ -71,6 +72,6 @@ export default function OpportunityReviewConsole({fa}:{fa:boolean}) {
    <label className="event-description-label" style={{display:"grid",gap:6,marginTop:12}}>{label("Internal review note (optional)","یادداشت داخلی بررسی (اختیاری)")}<textarea rows={2} maxLength={2000} value={notes[item.id]||""} onChange={e=>setNotes(current=>({...current,[item.id]:e.target.value}))}/></label>
    <div className="event-review-actions"><button type="button" disabled={busy} onClick={()=>decide(item.id,"published")}>{label("Approve & publish","تأیید و انتشار")}</button><button type="button" className="event-reject" disabled={busy} onClick={()=>decide(item.id,"rejected")}>{label("Reject","رد کردن")}</button></div>
   </article>)}
-  {items.length===0&&<p className="intel-empty">{label("Load the queue to view pending submissions.","برای مشاهده پیشنهادهای در انتظار، صف را بارگذاری کنید.")}</p>}
+  {items.length===0&&<p className="intel-empty">{loaded?label("No pending submissions.","هیچ پیشنهاد در انتظاری وجود ندارد."):label("Load the queue to view pending submissions.","برای مشاهده پیشنهادهای در انتظار، صف را بارگذاری کنید.")}</p>}
  </section>;
 }
