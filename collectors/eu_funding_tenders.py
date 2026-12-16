@@ -240,10 +240,14 @@ def _upsert(records):
         application_url=EXCLUDED.application_url, source_attribution=EXCLUDED.source_attribution,
         updated_at=now()
     """
+    inserted = 0
     with conn() as db, db.cursor() as cur:
         for record in records:
-            cur.execute(statement, record)
-    return len(records)
+            cur.execute(statement + " RETURNING (xmax = 0)", record)
+            outcome = cur.fetchone()
+            if outcome and outcome[0]:
+                inserted += 1
+    return inserted
 
 
 def run(session=requests, sleep=time.sleep):
@@ -267,17 +271,18 @@ def run(session=requests, sleep=time.sleep):
         if failures == len(SEARCH_TERMS):
             raise RuntimeError("All EU Funding & Tenders API searches failed; " + "; ".join(errors[:3]))
         records = list(discovered.values())[:150]
-        upserted = _upsert(records)
+        inserted = _upsert(records)
         record_provider_run(
             "EU Funding & Tenders", "success", time.monotonic() - started,
-            records_seen=len(discovered), records_inserted=upserted,
+            records_seen=len(discovered), records_inserted=inserted,
             error="; ".join(errors) if errors else None,
         )
         print(
             f"eu_funding_tenders complete: {len(discovered)} CGT calls, "
-            f"{upserted} upserted as pending review, {failures}/{len(SEARCH_TERMS)} search failures"
+            f"{inserted} new records and {len(records)} total upserts, "
+            f"{failures}/{len(SEARCH_TERMS)} search failures"
         )
-        return {"seen": len(discovered), "upserted": upserted, "failures": failures}
+        return {"seen": len(discovered), "inserted": inserted, "upserted": len(records), "failures": failures}
     except Exception as exc:
         record_provider_run(
             "EU Funding & Tenders", "failed", time.monotonic() - started,
