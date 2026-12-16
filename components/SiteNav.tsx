@@ -22,6 +22,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
         ["molecular", fa ? "هوشمندی مولکولی و اهداف درمانی" : "Molecular & target intelligence"],
+        ["delivery", fa ? "فناوری‌های انتقال ژن" : "Gene delivery technologies"],
         ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
         ["patents", fa ? "هوشمندی پتنت و فناوری" : "Patent & technology intelligence"],
         ["scientists", fa ? "شبکه پژوهشگران" : "Scientist network"],
