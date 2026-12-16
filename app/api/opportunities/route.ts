@@ -19,11 +19,11 @@ export async function GET(req: NextRequest) {
     const sql = neon(process.env.DATABASE_URL);
     const type = req.nextUrl.searchParams.get("type") || "";
     const rows = type && TYPES.has(type)
-      ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at
+      ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
           FROM pcell_opportunities WHERE status='published' AND opportunity_type=${type}
           AND (deadline IS NULL OR deadline >= now() - interval '30 days')
           ORDER BY featured DESC, deadline ASC NULLS LAST, created_at DESC LIMIT 100`
-      : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at
+      : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
           FROM pcell_opportunities WHERE status='published'
           AND (deadline IS NULL OR deadline >= now() - interval '30 days')
           ORDER BY featured DESC, deadline ASC NULLS LAST, created_at DESC LIMIT 100`;
