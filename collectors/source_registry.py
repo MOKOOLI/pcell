@@ -5,6 +5,8 @@ return parseable RSS/Atom entries are marked connected.
 """
 import feedparser
 import requests
+from io import BytesIO
+from zipfile import BadZipFile, ZipFile
 from common import conn
 
 SOURCES = [
@@ -31,7 +33,7 @@ SOURCES = [
     {"key":"health-canada-noc","name":"Health Canada Notice of Compliance API","country":"Canada","language":"en/fr","kind":"regulatory-approval-api","url":"https://health-products.canada.ca/api/notice-of-compliance/noticeofcompliancemain/?lang=en&type=json","mode":"http"},
     {"key":"health-canada-sbd","name":"Health Canada Summary Basis of Decision API","country":"Canada","language":"en/fr","kind":"regulatory-assessment-api","url":"https://health-products.canada.ca/api/summary-report/api/basisdecision/?lang=en&type=json","mode":"http"},
     {"key":"ema-atmp","name":"European Medicines Agency — ATMP","country":"European Union","language":"en","kind":"regulator","url":"https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview","mode":"http"},
-    {"key":"ema-article57","name":"European Medicines Agency — Article 57 Product Dataset","country":"European Economic Area","language":"en","kind":"regulatory-product-catalogue","url":"https://www.ema.europa.eu/en/documents/other/article-57-product-data_en.xlsx","mode":"http"},
+    {"key":"ema-article57","name":"European Medicines Agency — Article 57 Product Dataset","country":"European Economic Area","language":"en","kind":"regulatory-product-catalogue","url":"https://www.ema.europa.eu/en/documents/other/article-57-product-data_en.xlsx","mode":"xlsx"},
     {"key":"ema-pms-public-api","name":"European Medicines Agency — Product Management Service Public API (Beta)","country":"European Union","language":"en","kind":"regulatory-product-master-data-api","url":"https://api.pms.ema.europa.eu/public/v1","mode":"manual_only","manual_reason":"EMA public PMS API beta requires registration and Bearer-token authentication. EMA beta terms state it may be used for familiarisation, testing and analytical exploration, but not for business purposes. Catalogue only; do not ingest into PCELL commercial workflows until EMA updates the terms and permitted use is confirmed."},
     {"key":"pmda","name":"Japan PMDA","country":"Japan","language":"en/ja","kind":"regulator","url":"https://www.pmda.go.jp/english/","mode":"http"},
     {"key":"who-ictrp","name":"WHO ICTRP","country":"Global","language":"multi","kind":"trial-registry","url":"https://trialsearch.who.int/","mode":"http"},
@@ -140,7 +142,20 @@ def run():
                 response = requests.get(s["url"], timeout=18, headers=headers)
             status = response.status_code
             response.raise_for_status()
-            if s["mode"] == "rss":
+            if s["mode"] == "xlsx":
+                try:
+                    with ZipFile(BytesIO(response.content)) as workbook:
+                        names = set(workbook.namelist())
+                        if "xl/workbook.xml" not in names:
+                            raise ValueError("XLSX package is missing xl/workbook.xml")
+                        worksheets = [name for name in names if name.startswith("xl/worksheets/sheet") and name.endswith(".xml")]
+                        if not worksheets:
+                            raise ValueError("XLSX package contains no worksheet XML")
+                        state = "reachable"
+                        entries = 0  # Workbook sheets are not counted as ingested records.
+                except BadZipFile as exc:
+                    raise ValueError("EMA endpoint did not return a valid XLSX package") from exc
+            elif s["mode"] == "rss":
                 parsed = feedparser.parse(response.content)
                 entries = len(parsed.entries)
                 if parsed.bozo and not entries:
