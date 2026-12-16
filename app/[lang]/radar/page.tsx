@@ -77,7 +77,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const { items, lastRun } = await getSignals();
-  const funding = await getFundingIntelligence("cell therapy");
+  const funding = await getFundingIntelligence("");
   const news = items.filter(isNews).slice(0, 8);
   const latest = items.filter(isLatest).slice(0, 8);
   const deals = items.filter(isDeal).slice(0, 8);
