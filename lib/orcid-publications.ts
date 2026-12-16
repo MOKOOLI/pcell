@@ -112,6 +112,8 @@ export async function getOrcidPublications(orcidValue: string): Promise<{
         || safeHttpsUrl(work.primary_location?.landing_page_url)
         || (doi ? `https://doi.org/${doi}` : safeHttpsUrl(work.id));
       if (!url) return [];
+      const abstract = reconstructAbstract(work.abstract_inverted_index);
+      if (!isCgtRelevantLiteratureWork({ title, abstract })) return [];
       return [{
         id: work.id || doi || title,
         title,
@@ -122,6 +124,7 @@ export async function getOrcidPublications(orcidValue: string): Promise<{
         journal: typeof work.primary_location?.source?.display_name === "string"
           ? work.primary_location.source.display_name
           : null,
+        abstract,
       }];
     });
     return { status: "available", works: works.slice(0, 8) };
