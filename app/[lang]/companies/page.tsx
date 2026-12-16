@@ -5,12 +5,27 @@ import { getCompanyProfiles } from "@/lib/intelligence";
 import CompanyDirectory from "@/components/CompanyDirectory";
 import CompanyCompare from "@/components/CompanyCompare";
 
-export const metadata = {
-  title: "Cell & Gene Therapy Companies | PCELL",
-  description: "Explore organizations active in cell and gene therapy through indexed research, clinical-trial, regulatory and industry signals.",
-  alternates: { canonical: "/en/companies", languages: { fa: "/fa/companies", en: "/en/companies" } },
-  openGraph: { type: "website", siteName: "PCELL", title: "Cell & Gene Therapy Companies | PCELL", description: "Explore organizations active in cell and gene therapy through indexed research, clinical-trial, regulatory and industry signals." },
-};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  const title = fa ? "شرکت‌های سلول‌درمانی و ژن‌درمانی | PCELL" : "Cell & Gene Therapy Companies | PCELL";
+  const description = fa ? "شرکت‌های فعال در سلول‌درمانی و ژن‌درمانی را از طریق پژوهش‌ها، کارآزمایی‌های بالینی و سیگنال‌های نظارتی و صنعتی دنبال کنید." : "Explore organizations active in cell and gene therapy through indexed research, clinical-trial, regulatory and industry signals.";
+  const canonical = `/${lang}/companies`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { fa: "/fa/companies", en: "/en/companies" } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: fa ? "fa_IR" : "en_US",
+    },
+  };
+}
 
 export const revalidate = 600;
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
