@@ -38,7 +38,7 @@ type ApiStudy = {
   };
 };
 
-const SEARCH_TERMS = ["cell therapy", "CAR T", "TCR T", "NK cell therapy", "mesenchymal stem cell therapy", "gene therapy", "AAV vector", "genome editing"];
+const SEARCH_TERMS = ["cell therapy", "CAR T", "TCR T", "TIL therapy", "NK cell therapy", "mesenchymal stem cell therapy", "HSC transplant", "iPSC-derived cell therapy", "gene therapy", "AAV vector", "lentiviral vector", "genome editing"];
 
 export type AtlasSnapshot = { trials: AtlasTrial[]; checkedAt: string; successfulQueries: number; totalQueries: number; sourceStudyCount: number; sourceAvailable: boolean };
 
