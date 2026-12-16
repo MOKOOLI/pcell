@@ -32,9 +32,6 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   };
 }
 
-export const dynamic = "force-dynamic";
-export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
-
 type CommunityEvent = { id:number; title:string; description:string; organizer:string; start_at:string; end_at:string|null; timezone:string; event_format:string; venue:string|null; country:string|null; modalities:string[]; event_url:string; registration_url:string|null; meeting_url:string|null; recording_url:string|null; };
 
 type EventRecord = {
