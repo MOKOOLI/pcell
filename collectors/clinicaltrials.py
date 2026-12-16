@@ -212,7 +212,7 @@ def run():
         signal = classify(title + " " + summary)
         # Search terms intentionally favor recall. Keep the published dataset
         # precision-oriented by requiring the taxonomy classifier to confirm
-        # a cell-therapy-related concept before indexing the record.
+        # a cell- or gene-therapy-related concept before indexing the record.
         if not signal["relevant"]:
             continue
         trial_url = f"https://clinicaltrials.gov/study/{nct}"
