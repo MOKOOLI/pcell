@@ -187,7 +187,7 @@ async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem
       status: "Awarded / grant record",
     }];
   });
-  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query));
+  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query) && isCgtRelevantText([item.title, item.summary || ""].join(" ")));
   return { items: relevantItems, total: relevantItems.length };
 }
 
