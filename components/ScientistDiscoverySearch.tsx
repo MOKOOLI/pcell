@@ -10,6 +10,9 @@ type Author = {
   works: number;
   citations: number;
   hIndex: number | null;
+  cgtEvidenceCount: number;
+  cgtEvidenceTitle: string;
+  cgtEvidenceYear: number | null;
 };
 
 export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
@@ -45,13 +48,13 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
         <div><p className="eyebrow">OPENALEX · GLOBAL RESEARCH GRAPH</p>
           <h2>{fa ? "جست‌وجوی پژوهشگران در سراسر جهان" : "Discover researchers worldwide"}</h2>
           <p>{fa
-            ? "نام دانشمند، دانشگاه یا حوزه پژوهشی را جست‌وجو کنید. نتایج از نمایه عمومی OpenAlex دریافت می‌شوند."
-            : "Search a scientist, institution or research topic. Results are retrieved from the public OpenAlex scholarly index."}</p>
+            ? "نام دانشمند یا دانشگاه را جست‌وجو کنید؛ نتیجه فقط وقتی نمایش داده می‌شود که آثار نمایه‌شده او شواهد سلول‌درمانی یا ژن‌درمانی داشته باشند."
+            : "Search a scientist or institution. Results appear only when OpenAlex publications contain cell- or gene-therapy evidence."}</p>
         </div>
       </div>
       <form className="scientist-discovery-form" onSubmit={search}>
         <input value={query} onChange={(event) => setQuery(event.target.value)} minLength={2} maxLength={100}
-          placeholder={fa ? "مثلاً cell therapy، CAR-T یا نام پژوهشگر" : "e.g. cell therapy, CAR-T or a researcher name"}
+          placeholder={fa ? "مثلاً پژوهشگر CAR-T یا نام دانشگاه" : "e.g. a CAR-T researcher or university"}
           aria-label={fa ? "عبارت جست‌وجو" : "Search query"} />
         <button type="submit" disabled={busy || query.trim().length < 2}>{busy ? (fa ? "در حال جست‌وجو…" : "Searching…") : (fa ? "جست‌وجو" : "Search")}</button>
       </form>
@@ -62,6 +65,7 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
           <div className="intel-record-meta"><span>{fa ? "نمایه پژوهشی عمومی" : "Public scholarly profile"}</span><span>OpenAlex</span></div>
           <h3>{author.name}</h3>
           {author.institution && <p className="feed-source">{author.institution}</p>}
+          <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? "اثر مرتبط در ۱۲ مقاله اخیر بررسی‌شده" : "relevant works among 12 recent works checked"}</p>
           <div className="pipeline-meta">
             <span>{fa ? "مقالات" : "Works"}: <b>{number(author.works)}</b></span>
             <span>{fa ? "استنادها" : "Citations"}: <b>{number(author.citations)}</b></span>
@@ -74,8 +78,8 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
         </article>)}
       </div>}
       <p className="intel-disclaimer">{fa
-        ? "این نتایج از نمایه کتاب‌سنجی عمومی دریافت می‌شوند و به‌معنای تأیید هویت، تخصص یا وابستگی سازمانی از سوی PCELL نیستند. پروفایل‌های تأییدشده PCELL جداگانه نمایش داده می‌شوند."
-        : "These are public bibliometric records, not PCELL identity, expertise or affiliation endorsements. PCELL-verified profiles are listed separately."}</p>
+        ? "این نتایج از نمایه عمومی OpenAlex هستند و صرفاً سرنخ کشف پژوهشگرند؛ هر نتیجه دست‌کم یک اثر نمایه‌شده مرتبط با سلول‌درمانی یا ژن‌درمانی دارد و به‌معنای تأیید هویت یا وابستگی سازمانی نیست."
+        : "These public bibliometric records are discovery leads, not PCELL identity or affiliation endorsements. Each displayed researcher has at least one indexed CGT-related work."}</p>
     </section>
   );
 }
