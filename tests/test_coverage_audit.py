@@ -45,6 +45,17 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertEqual(expected["Exosome / EV"], 1)
         self.assertEqual(expected["CAR-T"], 0)
 
+    def test_expected_modalities_include_gene_therapy_and_gene_editing(self):
+        report = build_coverage_report([
+            {"source_type": "journal", "title_en": "AAV and CRISPR paper",
+             "original_url": "https://example.org/paper", "source_name": "Example",
+             "tags": ["tech:aav-vector", "tech:crispr", "gene-therapy", "gene-editing"]},
+        ], [])
+        expected = {item["modality"]: item["records"] for item in report["modalities"]["expected"]}
+        self.assertEqual(expected["AAV vector"], 1)
+        self.assertEqual(expected["CRISPR"], 1)
+        self.assertEqual(expected["Gene therapy"], 0)
+
     def test_reports_duplicate_url_candidates_and_source_freshness(self):
         report = build_coverage_report([
             {"source_type": "news", "original_url": "HTTPS://Example.org/story#top", "tags": []},
