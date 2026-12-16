@@ -31,23 +31,7 @@ const modules = [
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;if (!langs.includes(lang as Lang)) return {};
- const L = t[lang as Lang];return {
-  title: L.site,
-  description: L.tagline,
-  alternates: {
-   canonical: `/${lang}`,
-   languages: { fa: "/fa", en: "/en", "x-default": "/en" },
-  },
-  openGraph: {
-   type: "website",
-   title: L.site,
-   description: L.tagline,
-   url: `https://gcelltherapy.ir/${lang}`,
-   siteName: "PCELL",
-   locale: lang === "fa" ? "fa_IR" : "en_US",
-   alternateLocale: lang === "fa" ? ["en_US"] : ["fa_IR"],
-  },
- };
+ const L = t[lang as Lang];return { title: L.site, description: L.tagline, alternates: { canonical: `/${lang}`, languages: { fa: "/fa", en: "/en" } }, openGraph: { type: "website", siteName: "PCELL", title: L.site, description: L.tagline, url: `https://gcelltherapy.ir/${lang}`, locale: lang === "fa" ? "fa_IR" : "en_US" } };
 }
 export default async function Home({ params, searchParams }: {params: Promise<{ lang: string }>; searchParams: Promise<{ type?: string }>}) {
  const { lang } = await params;const { type } = await searchParams;
@@ -57,29 +41,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const count=(k:string)=>allItems.filter(i=>i.source_type===k).length;
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
-  const structuredData = {
-  "@context": "https://schema.org",
-  "@graph": [
-   {
-    "@type": "Organization",
-    "@id": "https://gcelltherapy.ir/#organization",
-    name: "PCELL",
-    url: "https://gcelltherapy.ir",
-    description: "Global cell and gene therapy intelligence platform.",
-    knowsAbout: ["Cell therapy", "Gene therapy", "Clinical trials", "Regenerative medicine", "Cellular immunotherapy"],
-  },
-  {
-    "@type": "WebSite",
-    "@id": "https://gcelltherapy.ir/#website",
-    name: "PCELL",
-    url: `https://gcelltherapy.ir/${l}`,
-    inLanguage: l === "fa" ? "fa-IR" : "en",
-    publisher: { "@id": "https://gcelltherapy.ir/#organization" },
-  },
- ],
-};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
-  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}} />
   <header className="home-topbar">
    <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark cell-brand-mark" aria-hidden="true"><img src="/pcell-mark.svg" alt="" width="30" height="30" /></span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
    <SiteNav lang={l} />
