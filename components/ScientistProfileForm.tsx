@@ -17,7 +17,7 @@ export default function ScientistProfileForm({fa}:{fa:boolean}) {
  return <section className="intel-record event-submit-panel" id="scientist-profile-form">
   <p className="eyebrow">JOIN THE PCELL SCIENTIFIC NETWORK</p>
   <h2>{fa?"درخواست ایجاد پروفایل پژوهشگر":"Request a scientist profile"}</h2>
-  <p className="intel-sub">{fa?"پروفایل‌ها ابتدا خصوصی و در وضعیت بررسی باقی می‌مانند. فقط پس از بررسی و تأیید علمی امکان نمایش عمومی دارند.":"Profiles remain private and pending review by default. Only verified profiles explicitly approved for public visibility can appear in the directory."}</p>
+  <p className="intel-sub">{fa?"درخواست باید تخصص صریح در سلول‌درمانی یا ژن‌درمانی را توضیح دهد. پروفایل تا زمان بررسی و تأیید علمی خصوصی باقی می‌ماند.":"Profiles must describe explicit cell- or gene-therapy expertise. They remain private and pending review until editorial verification."}</p>
   <form className="event-submit-form" onSubmit={submit}>
    <div className="event-form-grid">
     <label>{fa?"نام کامل":"Full name"}<input name="name" required minLength={2} maxLength={160}/></label>
@@ -26,7 +26,7 @@ export default function ScientistProfileForm({fa}:{fa:boolean}) {
     <label>{fa?"دانشگاه / سازمان":"Institution"}<input name="institution" maxLength={200}/></label>
     <label>{fa?"کشور":"Country"}<input name="country" maxLength={120}/></label>
     <label>ORCID<input name="orcid" placeholder="0000-0000-0000-0000" maxLength={30}/></label>
-    <label>{fa?"حوزه‌های تخصصی (با کاما جدا کنید)":"Expertise (comma-separated)"}<input name="expertise" placeholder="CAR-T, MSC, Gene editing"/></label>
+    <label>{fa?"تخصص در سلول‌درمانی یا ژن‌درمانی (با کاما جدا کنید)":"CGT expertise (comma-separated)"}<input name="expertise" placeholder="CAR-T, MSC, Gene editing"/></label>
     <label>{fa?"وب‌سایت":"Website"}<input name="websiteUrl" type="url" placeholder="https://"/></label>
     <label>Google Scholar<input name="scholarUrl" type="url" placeholder="https://"/></label>
     <label>LinkedIn<input name="linkedinUrl" type="url" placeholder="https://"/></label>
