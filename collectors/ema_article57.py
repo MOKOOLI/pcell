@@ -39,17 +39,12 @@ def find_column(headers, candidates):
                 return index
     return None
 
-def run():
-    response = requests.get(DATA_URL, headers={"User-Agent": "PCELL-Research-Index/1.0"}, timeout=90)
-    if response.status_code in (403, 404, 429):
-        print(f"EMA Article 57: skipped; source temporarily unavailable (HTTP {response.status_code}).")
-        return
-    response.raise_for_status()
-    if not response.content.startswith(b"PK"):
-        print("EMA Article 57: skipped; response was not an XLSX workbook.")
-        return
+def parse_workbook(content):
+    """Parse an EMA workbook into candidate records without network or database side effects."""
+    if not content.startswith(b"PK"):
+        raise ValueError("Response is not an XLSX workbook")
 
-    workbook = load_workbook(BytesIO(response.content), read_only=True, data_only=True)
+    workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
     items, scanned, matched_rows = [], 0, 0
     try:
         for sheet_index, sheet in enumerate(workbook.worksheets, start=1):
@@ -59,7 +54,6 @@ def run():
             for row_number, row in enumerate(iterator, start=1):
                 values = list(row)
                 if columns is None:
-                    # EMA workbooks may include title/metadata rows before the actual header.
                     if row_number > 30:
                         break
                     mapped = {key: find_column(values, candidates) for key, candidates in HEADERS.items()}
@@ -69,7 +63,7 @@ def run():
 
                 scanned += 1
                 def cell(key):
-                    index = columns[key]
+                    index = columns.get(key)
                     return clean(str(values[index])) if index is not None and index < len(values) and values[index] is not None else ""
 
                 product, substance = cell("product"), cell("substance")
@@ -82,9 +76,7 @@ def run():
                     continue
 
                 matched_rows += 1
-                fingerprint_input = "|".join((
-                    sheet.title, str(row_number), product, substance, route, country, holder
-                ))
+                fingerprint_input = "|".join((sheet.title, str(row_number), product, substance, route, country, holder))
                 fingerprint = sha256(fingerprint_input.encode("utf-8")).hexdigest()[:20]
                 summary = (
                     "EMA Article 57 public dataset row. EMA states this dataset contains products with valid "
@@ -98,7 +90,6 @@ def run():
                 items.append({
                     "title_en": product,
                     "summary_en": summary,
-                    # Fragment keeps a stable per-row identifier without inventing a server-side query endpoint.
                     "original_url": f"{DATA_URL}#pcell-sheet-{sheet_index}-row-{row_number}",
                     "external_id": f"EMA57:{fingerprint}",
                     "source_name": "European Medicines Agency – Article 57",
@@ -109,6 +100,20 @@ def run():
                 })
     finally:
         workbook.close()
+    return items, scanned, matched_rows
+
+
+def run():
+    response = requests.get(DATA_URL, headers={"User-Agent": "PCELL-Research-Index/1.0"}, timeout=90)
+    if response.status_code in (403, 404, 429):
+        print(f"EMA Article 57: skipped; source temporarily unavailable (HTTP {response.status_code}).")
+        return
+    response.raise_for_status()
+    try:
+        items, scanned, matched_rows = parse_workbook(response.content)
+    except ValueError as exc:
+        print(f"EMA Article 57: skipped; {exc}.")
+        return
 
     if not items:
         print(f"EMA Article 57: scanned {scanned} data rows; no explicit CGT keyword matches. No records written.")
