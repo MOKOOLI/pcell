@@ -5,6 +5,13 @@ import { getCompanyProfiles } from "@/lib/intelligence";
 import CompanyDirectory from "@/components/CompanyDirectory";
 import CompanyCompare from "@/components/CompanyCompare";
 
+export const metadata = {
+  title: "Cell & Gene Therapy Companies | PCELL",
+  description: "Explore organizations active in cell and gene therapy through indexed research, clinical-trial, regulatory and industry signals.",
+  alternates: { canonical: "/en/companies", languages: { fa: "/fa/companies", en: "/en/companies" } },
+  openGraph: { type: "website", siteName: "PCELL", title: "Cell & Gene Therapy Companies | PCELL", description: "Explore organizations active in cell and gene therapy through indexed research, clinical-trial, regulatory and industry signals." },
+};
+
 export const revalidate = 600;
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
