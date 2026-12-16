@@ -12,12 +12,15 @@ import requests
 
 from common import clean, save, source_evidence_tier, source_host_tag
 from provider_health import record_provider_run
+from taxonomy import classify, therapy_class_tags
 
 API_ROOT = "https://fundingdata.com/v1"
 USER_AGENT = "PCELL-Global-Intelligence/1.2 (cited funding discovery)"
 SEARCH_TERMS = (
     "cell therapy", "gene therapy", "CAR-T", "stem cell",
     "biotechnology", "biotech", "regenerative medicine", "advanced therapy", "ATMP",
+    "AAV", "CRISPR", "genome editing", "base editing", "prime editing",
+    "lentiviral vector", "adeno-associated virus",
 )
 CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
 
@@ -52,7 +55,9 @@ def _relevant(value):
     return any(term.casefold() in text for term in (
         "cell therapy", "gene therapy", "car-t", "car t", "tcr-t",
         "nk cell", "stem cell", "hematopoietic", "regenerative medicine",
-        "biotechnology", "biotech", "advanced therapy", "atmp",
+        "biotechnology", "biotech", "advanced therapy", "atmp", "aav",
+        "crispr", "genome editing", "base editing", "prime editing",
+        "lentiviral vector", "adeno-associated virus",
     ))
 
 
@@ -117,12 +122,16 @@ def _round_record(row):
         f"Original publisher: {publisher}" if publisher else None,
         "FundingData is an aggregator; verify deal terms, amounts and investor roles in the cited source.",
     ]
+    signal = classify(context)
     tags = [
         "industry-radar", "investment-lead", "event-type:financing",
         "event-class:funding_round", "discovery-source:fundingdata",
         "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
         source_host_tag(url),
     ]
+    if signal["relevant"]:
+        tags += therapy_class_tags(signal["technologies"])
+        tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
     for key, prefix in (
         (row.get("stage"), "financing-stage:"),
         (row.get("instrument"), "financing-instrument:"),
@@ -165,14 +174,18 @@ def _event_record(row, event_type):
     if isinstance(investors, str):
         investors = [investors]
     event_key = "merger_acquisition" if event_type == "acquisition" else "financing"
+    signal = classify(context)
     tags = [
         "industry-radar", "investment-lead", "event-type:" + event_key,
         "event-class:" + event_type, "discovery-source:fundingdata",
         "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
         source_host_tag(url),
     ]
+    if signal["relevant"]:
+        tags += therapy_class_tags(signal["technologies"])
+        tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
     tags.extend(
-        "investor-mention:" + clean(str(name))[:120]
+        "investor-mention:" + clean(str(name))[:120
         for name in investors[:20] if clean(str(name))
     )
     return {
