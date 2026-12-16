@@ -65,3 +65,10 @@ Please do not submit fabricated records, citations, company relationships or pro
 ### Grants.gov attribution
 
 This product uses the Grants.gov API but is not endorsed or certified by the U.S. Department of Health and Human Services. Grants.gov opportunity information is presented with links to the official notice; applicants must verify eligibility, deadlines, and award terms in the original notice.
+
+## CGT opportunity editorial review
+
+- Apply the latest `db/migrations/20261217_01_pcell_cgt_opportunities.sql`, `20261217_02_eu_funding_tenders_provenance.sql` and `20261217_03_opportunity_editorial_review.sql` migrations to the target Neon database. The collector migration runner also creates and upgrades these tables.
+- Set `PCELL_OPPORTUNITY_REVIEW_TOKEN` to a long, unique secret in the Vercel environment used by the deployment. Never commit the real value to Git.
+- Open `/fa/editorial/opportunities` or `/en/editorial/opportunities`, enter the token and load the pending queue. The token is held in page memory only and is not persisted in browser storage.
+- Only token-authorized editors can see submitter contact details or approve/reject records. Public opportunity endpoints expose only published records.

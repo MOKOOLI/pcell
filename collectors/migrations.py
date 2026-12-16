@@ -265,6 +265,7 @@ def run():
         "CREATE INDEX IF NOT EXISTS pcell_opportunities_public_idx ON pcell_opportunities(opportunity_type, deadline, created_at DESC) WHERE status='published'",
         "CREATE INDEX IF NOT EXISTS pcell_opportunities_review_idx ON pcell_opportunities(status, created_at DESC)",
         "ALTER TABLE pcell_opportunities ADD COLUMN IF NOT EXISTS source_key TEXT, ADD COLUMN IF NOT EXISTS external_id TEXT, ADD COLUMN IF NOT EXISTS source_attribution TEXT",
+        "ALTER TABLE pcell_opportunities ADD COLUMN IF NOT EXISTS review_note TEXT, ADD COLUMN IF NOT EXISTS reviewed_by TEXT, ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ",
         "ALTER TABLE pcell_opportunities ALTER COLUMN submitter_name DROP NOT NULL, ALTER COLUMN submitter_email DROP NOT NULL, ALTER COLUMN consent_at DROP NOT NULL",
         "CREATE INDEX IF NOT EXISTS pcell_opportunities_modalities_idx ON pcell_opportunities USING GIN(modalities)",
         "CREATE UNIQUE INDEX IF NOT EXISTS pcell_opportunities_source_external_uidx ON pcell_opportunities(source_key, external_id) WHERE source_key IS NOT NULL AND external_id IS NOT NULL",
