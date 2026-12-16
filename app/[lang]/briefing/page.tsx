@@ -2,6 +2,7 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {neon} from "@neondatabase/serverless";
 import {langs,Lang} from "@/lib/i18n";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 type BriefItem={id:number;title:string;summary:string;url:string;source:string;category:string;published_at:string|null;phase:string|null;company:string|null;tags:string[];importance:string;score:number};
@@ -23,7 +24,7 @@ export default async function Briefing({params,searchParams}:{params:Promise<{la
  const label=(v:string)=>v==="high"?(fa?"اهمیت بالا":"High importance"):v==="medium"?(fa?"اهمیت متوسط":"Medium importance"):(fa?"استاندارد":"Standard");
  const categoryLabel=(v:string)=>({clinical_trial:fa?"کارآزمایی بالینی":"Clinical trials",journal:fa?"مقاله علمی":"Research papers",company:fa?"شرکت و محصول":"Companies & products",news:fa?"خبر":"News",patent:fa?"پتنت":"Patents"} as Record<string,string>)[v]||v;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
- <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / DAILY INTELLIGENCE</p><h1>{fa?"گزارش روزانه هوشمندی جهانی":"Daily Global Cell Therapy Briefing"}</h1><p className="intel-sub">{fa?"گزارش را بر اساس فناوری، نوع منبع و سطح اهمیت شخصی‌سازی کن.":"Tailor the briefing by technology, source category and importance."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/briefing`}>{fa?"English":"فارسی"}</Link></header>
+ <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / DAILY INTELLIGENCE</p><h1>{fa?"گزارش روزانه هوشمندی جهانی سلول‌درمانی و ژن‌درمانی":"Daily Global Cell & Gene Therapy Briefing"}</h1><p className="intel-sub">{fa?"گزارش را بر اساس فناوری، نوع منبع و سطح اهمیت شخصی‌سازی کن.":"Tailor the briefing by technology, source category and importance."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/briefing`}>{fa?"English":"فارسی"}</Link></header>
  {!data?<div className="intel-empty">{fa?"هنوز گزارشی تولید نشده است. پس از اجرای جمع‌آوری‌کننده‌ها، گزارش روزانه ساخته می‌شود.":"No briefing has been generated yet. The daily snapshot is created after the collector workflow runs."}</div>:<>
  <section className="intel-stats"><div><span>{fa?"موارد منتخب":"Matching items"}</span><strong>{items.length}</strong></div><div><span>{fa?"کل موارد گزارش":"Total briefing items"}</span><strong>{allItems.length}</strong></div><div><span>{fa?"زمان تولید":"Generated"}</span><strong>{fmt.format(new Date(data.generated_at))}</strong></div></section>
  <form method="get" className="briefing-filters">
