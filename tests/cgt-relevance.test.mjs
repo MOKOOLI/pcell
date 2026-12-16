@@ -5,7 +5,7 @@ import { isCgtRelevantText, isCgtRelevantProfile, isCgtRelevantEvent, isCgtRelev
 test("accepts core cell and gene therapy modalities", () => {
   for (const value of [
     "CAR-T clinical development", "TCR-T engineered cells", "TIL therapy", "cell-based therapy", "HSC transplant",
-    "NK cell therapy", "MSC therapy", "HSCT", "iPSC-derived cell therapy",
+    "NK cell therapy", "NKT cells", "MSC therapy", "HSCT", "HSPC transplant", "gamma-delta T cells", "TIL", "iPSC-derived cell therapy",
     "AAV vector gene therapy", "lentiviral vector", "CRISPR genome editing",
     "base editing", "gene replacement therapy", "exosome therapy",
     "سلول‌درمانی CAR-T", "ژن‌درمانی ویرایش ژن",
