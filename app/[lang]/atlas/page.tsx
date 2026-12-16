@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   if (!langs.includes(lang as Lang)) return {};
   const fa = lang === "fa";
   return {
-    title: fa ? "اطلس جهانی سلول‌درمانی | PCELL" : "Global Cell Therapy Atlas | PCELL",
-    description: fa ? "نقشه تعاملی مراکز و کارآزمایی‌های بالینی سلول‌درمانی به همراه تحلیل روندهای پژوهشی بر اساس داده‌های عمومی ClinicalTrials.gov." : "Interactive cell therapy clinical trial atlas and exploratory research trend intelligence powered by public ClinicalTrials.gov data.",
+    title: fa ? "اطلس جهانی سلول‌درمانی و ژن‌درمانی | PCELL" : "Global Cell & Gene Therapy Atlas | PCELL",
+    description: fa ? "نقشه تعاملی مراکز و کارآزمایی‌های بالینی سلول‌درمانی و ژن‌درمانی بر اساس رکوردهای عمومی ClinicalTrials.gov." : "Interactive cell- and gene-therapy clinical trial atlas powered by public ClinicalTrials.gov records.",
   };
 }
 
@@ -28,18 +28,18 @@ export default async function AtlasPage({ params }: { params: Promise<{ lang: st
   const { trials } = snapshot;
   return <main className="home-shell atlas-page" dir={fa ? "rtl" : "ltr"} lang={l}>
     <header className="home-topbar">
-      <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
+      <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark">P</span><span><b>PCELL</b><small>GLOBAL CELL & GENE THERAPY INTELLIGENCE</small></span></Link>
       <SiteNav lang={l} />
       <Link className="language-pill" href={`/${fa ? "en" : "fa"}/atlas`}>{fa ? "EN" : "فارسی"}</Link>
     </header>
     <section className="atlas-hero">
       <span className="hero-kicker"><i/> {fa ? "اطلس جهانی توسعه بالینی" : "GLOBAL CLINICAL DEVELOPMENT ATLAS"}</span>
-      <h1>{fa ? <>نقشه جهانی <em>سلول‌درمانی</em></> : <>Mapping the global <em>cell therapy</em> frontier.</>}</h1>
-      <p>{fa ? "از کارآزمایی‌های ثبت‌شده تا مراکز اجرای مطالعه؛ نمایی جغرافیایی از توسعه بالینی درمان‌های سلولی." : "From registered trials to individual study sites — a geographic view of the clinical cell therapy landscape."}</p>
+      <h1>{fa ? <>نقشه جهانی <em>سلول‌درمانی و ژن‌درمانی</em></> : <>Mapping the global <em>cell & gene therapy</em> frontier.</>}</h1>
+      <p>{fa ? "از کارآزمایی‌های ثبت‌شده تا مراکز اجرای مطالعه؛ نمایی جغرافیایی از توسعه بالینی درمان‌های سلولی و ژنی." : "From registered trials to individual study sites — a geographic view of the clinical cell and gene therapy landscape."}</p>
     </section>
     <AtlasOpportunityRadar trials={trials} lang={l} />
     <AtlasTrendInsights trials={trials} lang={l} />
     <GlobalCellAtlas trials={trials} lang={l} refreshedAt={snapshot.checkedAt} sourceAvailable={snapshot.sourceAvailable} />
-    <footer className="home-footer"><span>PCELL — GLOBAL CELL THERAPY INTELLIGENCE</span><span>{fa ? "منبع اصلی: ClinicalTrials.gov | پوشش داده‌ها محدود به رکوردهای بازیابی‌شده است." : "Primary source: ClinicalTrials.gov | Coverage is limited to retrieved records."}</span></footer>
+    <footer className="home-footer"><span>PCELL — GLOBAL CELL & GENE THERAPY INTELLIGENCE</span><span>{fa ? "منبع اصلی: ClinicalTrials.gov | پوشش داده‌ها محدود به رکوردهای بازیابی‌شده است." : "Primary source: ClinicalTrials.gov | Coverage is limited to retrieved records."}</span></footer>
   </main>;
 }
