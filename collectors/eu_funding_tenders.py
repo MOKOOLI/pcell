@@ -144,7 +144,7 @@ def _record(result, now=None):
         "opportunity_type": "grant",
         "title": title[:240],
         "summary": summary,
-        "modalities": modalities[:12],
+        "modalities": [name for name in modalities if name != "Organoid"][:12],
         "organization": str(organization)[:200] if organization else "European Commission",
         "country": "European Union",
         "remote": False,
