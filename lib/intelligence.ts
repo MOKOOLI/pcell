@@ -28,21 +28,6 @@ export type EvidenceCompany = {
   company: string; record_count: number; evidence_types: string[]; latest_at: string | null;
 };
 
-// PCELL scope gate: only records with explicit cell/gene-therapy taxonomy tags
-// or a conservative, modality-specific mention can enter specialist intelligence.
-// A company name, ROR relationship, generic biotech term, or broad "cell" mention
-// is never sufficient on its own. SQL consumers use the stable alias "ni".
-const CGT_SQL_FILTER = `(
-  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
-  OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
-    WHERE therapy_tag LIKE 'tech:%'
-  )
-  OR concat_ws(' ', ni.title_en, ni.summary_en,
-      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
-    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
-)`;
-
 export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
   // Prefer source-linked organization entities when the entity schema is available.
   try {
@@ -62,7 +47,16 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
       FROM intelligence_entities e
       JOIN story_entity_links l ON l.entity_key=e.entity_key
       JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
-      WHERE e.entity_type='organization' AND ${CGT_SQL_FILTER}
+      WHERE e.entity_type='organization' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       GROUP BY e.entity_key, e.canonical_name
       ORDER BY COUNT(DISTINCT ni.id) DESC, MAX(ni.published_at) DESC NULLS LAST
       LIMIT 100
@@ -85,7 +79,16 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(*) FILTER (WHERE published_at IS NOT NULL)::int AS dated_signals,
         COUNT(DISTINCT source_type) FILTER (WHERE source_type IS NOT NULL)::int AS source_category_count
       FROM news_items ni
-      WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND ${CGT_SQL_FILTER}
+      WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       GROUP BY company ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST LIMIT 100
     `;
     return rows as CompanyProfile[];
@@ -104,7 +107,16 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
           ni.countries, ni.results_available, ni.source_confidence
         FROM story_entity_links l
         JOIN news_items ni ON ni.id=l.news_item_id
-        WHERE l.entity_key=${entityKey} AND ni.status='published' AND ${CGT_SQL_FILTER}
+        WHERE l.entity_key=${entityKey} AND ni.status='published' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
         ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 100
       `;
       if (linked.length > 0) return linked as PipelineStudy[];
@@ -120,7 +132,16 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
         external_id, trial_status, study_type, enrollment_count, start_date,
         completion_date, conditions, interventions, countries, results_available,
         source_confidence
-      FROM news_items ni WHERE ni.status='published' AND lower(ni.company)=lower(${company}) AND ${CGT_SQL_FILTER}
+      FROM news_items ni WHERE ni.status='published' AND lower(ni.company)=lower(${company}) AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       ORDER BY published_at DESC NULLS LAST LIMIT 100
     `;
     return rows as PipelineStudy[];
@@ -140,7 +161,16 @@ export async function getCompanyTrialStudies(company: string, entityKey?: string
         FROM story_entity_links l
         JOIN news_items ni ON ni.id=l.news_item_id
         WHERE l.entity_key=${entityKey} AND ni.status='published'
-          AND ni.source_type='clinical_trial' AND ${CGT_SQL_FILTER}
+          AND ni.source_type='clinical_trial' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
         ORDER BY ni.published_at DESC NULLS LAST, ni.id DESC LIMIT 200
       `;
       if (linked.length > 0) return linked as PipelineStudy[];
@@ -158,7 +188,16 @@ export async function getCompanyTrialStudies(company: string, entityKey?: string
         source_confidence
       FROM news_items ni
       WHERE ni.status='published' AND ni.source_type='clinical_trial'
-        AND lower(ni.company)=lower(${company}) AND ${CGT_SQL_FILTER}
+        AND lower(ni.company)=lower(${company}) AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       ORDER BY published_at DESC NULLS LAST, id DESC LIMIT 200
     `;
     return rows as PipelineStudy[];
@@ -171,7 +210,16 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
         tags, external_id, trial_status, study_type, enrollment_count, start_date,
         completion_date, conditions, interventions, countries, results_available, source_confidence
-      FROM news_items ni WHERE ni.status='published' AND ni.source_type='clinical_trial' AND ${CGT_SQL_FILTER}
+      FROM news_items ni WHERE ni.status='published' AND ni.source_type='clinical_trial' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       ORDER BY published_at DESC NULLS LAST LIMIT 500
     `;
     return rows as PipelineStudy[];
@@ -185,7 +233,16 @@ export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
         tags, external_id, trial_status, study_type, enrollment_count, start_date,
         completion_date, conditions, interventions, countries, results_available, source_confidence
       FROM news_items ni
-      WHERE ni.status='published' AND ni.source_type='clinical_trial' AND ${CGT_SQL_FILTER}
+      WHERE ni.status='published' AND ni.source_type='clinical_trial' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
         AND ni.countries IS NOT NULL
         AND EXISTS (SELECT 1 FROM unnest(countries) AS country WHERE lower(btrim(country))='iran')
       ORDER BY published_at DESC NULLS LAST, title_en ASC
@@ -225,7 +282,16 @@ export async function getCompanyTrialChanges(company: string, entityKey?: string
       JOIN news_items ni
         ON upper(COALESCE(ni.external_id, '')) = upper(ev.nct_id)
         AND ni.source_type = 'clinical_trial'
-        AND ni.status = 'published' AND ${CGT_SQL_FILTER}
+        AND ni.status = 'published' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       WHERE (
         lower(COALESCE(ni.company, '')) = lower(${company})
         OR (
@@ -256,7 +322,16 @@ export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
       FROM trial_field_change_events ev
       JOIN news_items ni ON ni.original_url=ev.original_url
         AND ni.status='published' AND ni.source_type='clinical_trial'
-        AND ${CGT_SQL_FILTER}
+        AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       ORDER BY ev.detected_at DESC, ev.id DESC
       LIMIT 100
     `;
@@ -272,7 +347,16 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, source_name, published_at, tags
       FROM news_items ni
-      WHERE ni.status='published' AND ni.tags && ARRAY['fda','licensed-product','ema','article-57'] AND ${CGT_SQL_FILTER}
+      WHERE ni.status='published' AND ni.tags && ARRAY['fda','licensed-product','ema','article-57'] AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       ORDER BY published_at DESC NULLS LAST, title_en ASC LIMIT 250
     `;
     return rows as ProductRecord[];
@@ -288,7 +372,16 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
     const rows = await sql()`
       WITH product_source AS (
         SELECT ni.id FROM news_items ni
-        WHERE ni.status='published' AND ni.title_en=${productTitle} AND ${CGT_SQL_FILTER}
+        WHERE ni.status='published' AND ni.title_en=${productTitle} AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
           AND tags && ARRAY['fda','licensed-product','ema','article-57']
           AND (${productId ?? null}::bigint IS NULL OR id=${productId ?? null})
         ORDER BY id DESC LIMIT 1
@@ -309,7 +402,16 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
           OR array_to_string(coalesce(ni.interventions, '{}'::text[]), ' ') ~* ${productPattern}
           THEN 'exact-product-name-text-match' ELSE 'manufacturer-name-only' END AS link_confidence
       FROM news_items ni
-      WHERE ni.status='published' AND ${CGT_SQL_FILTER}
+      WHERE ni.status='published' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
         AND ni.id <> coalesce((SELECT id FROM product_source), -1)
         AND (
           coalesce(ni.title_en, '') ~* ${productPattern}
@@ -336,7 +438,16 @@ export async function getEvidenceCompanies(): Promise<EvidenceCompany[]> {
         ARRAY_AGG(DISTINCT source_type ORDER BY source_type) AS evidence_types,
         MAX(published_at) AS latest_at
       FROM news_items ni
-      WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND ${CGT_SQL_FILTER}
+      WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       GROUP BY ni.company HAVING COUNT(DISTINCT source_type) > 1
       ORDER BY COUNT(DISTINCT source_type) DESC, COUNT(*) DESC LIMIT 100
     `;
@@ -447,7 +558,16 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
         ) AS records
       FROM intelligence_entities e
       LEFT JOIN story_entity_links l ON l.entity_key=e.entity_key
-      LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published' AND ${CGT_SQL_FILTER}
+      LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published' AND (
+  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', ni.title_en, ni.summary_en,
+      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       GROUP BY e.entity_key, e.entity_type, e.canonical_name
       HAVING COUNT(DISTINCT ni.id) > 0
       ORDER BY e.entity_type ASC, COUNT(DISTINCT ni.id) DESC, e.canonical_name ASC
@@ -512,7 +632,16 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
           'g'
         ) AS m(parts)
         WHERE p.status='published' AND p.source_type='patent'
-          AND ${CGT_SQL_FILTER.replaceAll('ni.', 'p.')}
+          AND (
+  COALESCE(p.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(p.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', p.title_en, p.summary_en,
+      array_to_string(p.conditions, ' '), array_to_string(p.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
         GROUP BY p.id, p.title_en, p.original_url, p.source_name, p.external_id, m.parts[2]
       )
       SELECT DISTINCT ON (
@@ -529,7 +658,16 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
         ON t.source_type='clinical_trial'
        AND t.status='published'
        AND upper(t.external_id)=p.nct_id
-       AND ${CGT_SQL_FILTER.replaceAll('ni.', 't.')}
+       AND (
+  COALESCE(t.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
+  OR EXISTS (
+    SELECT 1 FROM unnest(COALESCE(t.tags, ARRAY[]::text[])) AS therapy_tag
+    WHERE therapy_tag LIKE 'tech:%'
+  )
+  OR concat_ws(' ', t.title_en, t.summary_en,
+      array_to_string(t.conditions, ' '), array_to_string(t.interventions, ' ')) ~*
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+)
       ORDER BY
         COALESCE(NULLIF(p.patent_external_id, ''), NULLIF(p.patent_url, ''), p.patent_title),
         p.nct_id,
