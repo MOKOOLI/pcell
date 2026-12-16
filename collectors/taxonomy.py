@@ -80,6 +80,29 @@ CORE = re.compile(
 )
 NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell biology textbook|cell line authentication", re.I)
 
+DIRECT_CGT_EVIDENCE = re.compile(
+    r"cell[- ]based therap|cell therap|cellular therap|adoptive cell|"
+    r"\\bcar[ -]?t\\b|\\btcr[ -]?t\\b|tumou?r[- ]infiltrating lymphocyte|"
+    r"natural killer cell therap|\\bnkt cells?\\b|natural killer t cells?|"
+    r"mesenchymal (stem|stromal) cell|hematopoietic stem cell transplant|"
+    r"haematopoietic stem cell transplant|\\bhsc transplant\\b|\\bhsct\\b|"
+    r"induced pluripotent stem cell[- ]derived therap|regulatory t cell therap|"
+    r"dendritic cell vaccin|exosome therap|extracellular vesicle therap|"
+    r"gene[- ]therap(y|ies)|genetic medicine|gene transfer|gene replacement|"
+    r"gene augmentation|gene silencing|genome editing|gene editing|crispr|"
+    r"\\baav\\b.{0,30}vector|adeno[- ]associated virus|lentiviral vector|"
+    r"retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|"
+    r"base editing|prime editing|zinc finger nucleases?|\\btalens?\\b|"
+    r"سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن(?:وم)?|درمان ژنی",
+    re.I,
+)
+
+
+def is_cgt_direct_evidence(text):
+    """Require explicit cell- or gene-therapy evidence; generic biotech is insufficient."""
+    value = re.sub(r"\\s+", " ", text or "").strip()
+    return bool(value and not NEGATIVE.search(value) and DIRECT_CGT_EVIDENCE.search(value))
+
 
 def classify(text):
     value = re.sub(r"\s+", " ", text or "").strip()
