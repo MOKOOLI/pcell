@@ -15,6 +15,12 @@ Extend the existing precision-oriented cell-therapy classifier so PCELL can disc
 
 A record may receive multiple technology tags. Cell and gene therapy class tags are assigned independently; a gene-only record is not labelled as cell therapy. Combined engineered-cell and vector approaches may receive both classes.
 
+## Research, trials and industry discovery
+
+- ClinicalTrials.gov: broadens trial discovery across gene therapy, vectors and genome-editing terms, while the precision classifier remains the indexing gate.
+- PubMed and Europe PMC: expands recent literature queries and tags papers with explicit technology and cell/gene class matches found in title or abstract.
+- Global Radar: adds gene-therapy platform, gene-editing and financing discovery queries. Google News remains a discovery aggregator; its records are not treated as primary evidence.
+
 ## ClinicalTrials.gov discovery
 
 The existing ClinicalTrials.gov query gains gene-therapy and vector/editing search terms. The collector retains its existing bounded pagination and then applies the precision classifier before saving records. Query retrieval is not treated as proof that a study is a gene-therapy trial; the classifier's terms and original registry record remain inspectable.
