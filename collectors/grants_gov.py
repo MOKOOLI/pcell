@@ -12,8 +12,8 @@ import time
 
 import requests
 
-from common import clean, save, source_evidence_tier, source_host_tag
-from taxonomy import classify, therapy_class_tags
+from common import clean, conn, save, source_evidence_tier, source_host_tag
+from taxonomy import classify, is_cgt_direct_evidence, therapy_class_tags
 
 API_ROOT = "https://api.grants.gov/v1/api"
 SEARCH_TERMS = (
@@ -191,7 +191,107 @@ def _opportunity_record(hit, detail):
         "external_id": "GRANTSGOV:" + opportunity_id,
         "tags": tags,
         "source_confidence": "primary_registry",
+        # Extra fields are ignored by news_items.save and reused by the opportunity bridge.
+        "deadline": close_date,
+        "funding_amount": _parse_money(award_ceiling),
+        "funding_currency": "USD" if _parse_money(award_ceiling) is not None else None,
+        "organization": agency or None,
+        "modalities": signal["technologies"],
     }
+
+
+
+def _parse_money(value):
+    if value in (None, ""):
+        return None
+    raw = re.sub(r"[^0-9.]", "", str(value).replace(",", ""))
+    try:
+        amount = float(raw)
+        return amount if amount >= 0 and amount < float("inf") else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _opportunity_payload(record, now=None):
+    """Convert only explicit, active CGT grant notices to reviewed opportunity rows."""
+    if not isinstance(record, dict):
+        return None
+    tags = record.get("tags") or []
+    if "grant-opportunity" not in tags:
+        return None
+    status_tags = [tag.split(":", 1)[1] for tag in tags if isinstance(tag, str) and tag.startswith("opportunity-status:")]
+    if status_tags and status_tags[0] not in ("posted", "forecasted"):
+        return None
+    title = str(record.get("title_en") or "").strip()
+    summary = str(record.get("summary_en") or "").strip()
+    modalities = record.get("modalities") or classify(title + " " + summary).get("technologies", [])
+    evidence = " ".join((title, summary, " ".join(map(str, modalities))))
+    if not is_cgt_direct_evidence(evidence):
+        return None
+    deadline = record.get("deadline")
+    if deadline:
+        try:
+            from datetime import date, datetime, time, timezone
+            parsed_date = date.fromisoformat(str(deadline)[:10])
+            if parsed_date < (now or datetime.now(timezone.utc)).date():
+                return None
+            deadline = datetime.combine(parsed_date, time.max, tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            deadline = None
+    source_url = str(record.get("original_url") or "").strip()
+    external_id = str(record.get("external_id") or "").strip()
+    if not source_url.startswith("https://www.grants.gov/") or not external_id:
+        return None
+    return {
+        "opportunity_type": "grant",
+        "title": title[:240],
+        "summary": summary[:5000] if len(summary) >= 30 else (summary + " Official Grants.gov record; verify the full notice at source.")[:5000],
+        "modalities": list(modalities)[:12],
+        "organization": str(record.get("organization") or "Grants.gov")[:200],
+        "country": None,
+        "remote": False,
+        "funding_amount": record.get("funding_amount"),
+        "funding_currency": record.get("funding_currency"),
+        "deadline": deadline,
+        "source_url": source_url,
+        "application_url": source_url,
+        "source_key": "grants_gov",
+        "external_id": external_id,
+        "source_attribution": "Source: Grants.gov official Applicant API. Filtered by PCELL for cell- and gene-therapy relevance; verify eligibility and current status on the original notice.",
+    }
+
+
+def _upsert_opportunities(records):
+    payloads = [payload for payload in (_opportunity_payload(record) for record in records) if payload]
+    if not payloads:
+        return 0
+    statement = """
+      INSERT INTO pcell_opportunities (
+        opportunity_type,title,summary,modalities,organization,country,remote,
+        funding_amount,funding_currency,deadline,source_url,application_url,
+        source_key,external_id,source_attribution,status
+      ) VALUES (
+        %(opportunity_type)s,%(title)s,%(summary)s,%(modalities)s,%(organization)s,%(country)s,%(remote)s,
+        %(funding_amount)s,%(funding_currency)s,%(deadline)s,%(source_url)s,%(application_url)s,
+        %(source_key)s,%(external_id)s,%(source_attribution)s,'pending_review'
+      )
+      ON CONFLICT (source_key,external_id)
+      WHERE source_key IS NOT NULL AND external_id IS NOT NULL
+      DO UPDATE SET
+        title=EXCLUDED.title, summary=EXCLUDED.summary, modalities=EXCLUDED.modalities,
+        organization=EXCLUDED.organization, funding_amount=EXCLUDED.funding_amount,
+        funding_currency=EXCLUDED.funding_currency, deadline=EXCLUDED.deadline,
+        source_url=EXCLUDED.source_url, application_url=EXCLUDED.application_url,
+        source_attribution=EXCLUDED.source_attribution, updated_at=now()
+    """
+    inserted = 0
+    with conn() as db, db.cursor() as cur:
+        for payload in payloads:
+            cur.execute(statement + " RETURNING (xmax = 0)", payload)
+            outcome = cur.fetchone()
+            if outcome and outcome[0]:
+                inserted += 1
+    return inserted
 
 
 def run(session=requests):
@@ -223,10 +323,12 @@ def run(session=requests):
         time.sleep(0.15)
 
     inserted = save(records)
+    opportunity_inserted = _upsert_opportunities(records)
     print(
         f"grants_gov complete: {len(discovered)} unique search hits, "
         f"{len(selected)} details checked, {len(records)} relevant records, "
-        f"{inserted} inserted, {failures} search failures, {detail_failures} detail failures"
+        f"{inserted} news records inserted, {opportunity_inserted} new CGT opportunities, "
+        f"{failures} search failures, {detail_failures} detail failures"
     )
     if failures == len(SEARCH_TERMS) and detail_failures == len(selected):
         raise RuntimeError("All Grants.gov search and detail requests failed")
