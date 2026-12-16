@@ -171,6 +171,9 @@ CREATE TABLE IF NOT EXISTS pcell_opportunities (
   source_key TEXT,
   external_id TEXT,
   source_attribution TEXT,
+  review_note TEXT,
+  reviewed_by TEXT,
+  reviewed_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'pending_review'
     CHECK (status IN ('pending_review','published','rejected','expired')),
   verified_at TIMESTAMPTZ,
