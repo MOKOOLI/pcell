@@ -12,6 +12,15 @@ test("accepts core cell and gene therapy modalities", () => {
   ]) assert.equal(isCgtRelevantText(value), true, value);
 });
 
+test("normalizes explicit taxonomy tags but excludes adjacent non-therapy tags", () => {
+  for (const tag of ["tech:car-t", "tech:gene-therapy", "tech:aav-vector", "tech:cell-manufacturing", "tech:dendritic-cell", "tech:hsc"]) {
+    assert.equal(isCgtRelevantText(tag), true, tag);
+  }
+  for (const tag of ["tech:organoid", "tech:stem-cell", "tech:exosome---ev"]) {
+    assert.equal(isCgtRelevantText(tag), false, tag);
+  }
+});
+
 test("rejects generic biotechnology and unrelated cell mentions", () => {
   for (const value of [
     "General biotechnology conference", "cell biology textbook",
