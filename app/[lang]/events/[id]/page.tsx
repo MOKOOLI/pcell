@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import EventCommunityActions from "@/components/EventCommunityActions";
 import LiveSessionRoom from "@/components/LiveSessionRoom";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ async function getDetail(id:number) {
         modalities,event_url,registration_url,meeting_url,recording_url,capacity,registration_deadline,registration_open
       FROM pcell_events WHERE id=${id} AND status='published' LIMIT 1
     `;
-    if (!rows.length) return null;
+    if (!rows.length || !isCgtRelevantEvent(rows[0] as unknown as EventDetail)) return null;
     const [speakers,resources] = await Promise.all([
       sql`
         SELECT p.display_name,p.headline,p.institution,p.public_slug,s.speaker_role,s.talk_title
