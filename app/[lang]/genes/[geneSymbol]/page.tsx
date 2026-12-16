@@ -21,7 +21,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical, languages: { fa: canonical.replace(/^\\/\\w+/, "/fa"), en: canonical.replace(/^\\/\\w+/, "/en") } },
+    alternates: { canonical, languages: { fa: canonical.replace(\`/\${lang}/\`, "/fa/"), en: canonical.replace(\`/\${lang}/\`, "/en/") } },
     openGraph: {
       type: "website",
       siteName: "PCELL",
