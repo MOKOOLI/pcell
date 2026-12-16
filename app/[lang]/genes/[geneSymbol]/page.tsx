@@ -13,11 +13,23 @@ export async function generateMetadata({
 }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  return {
-    title: `Gene Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa"
+  const title = `Gene Intelligence — ${geneSymbol.toUpperCase()} | PCELL`;
+  const description = lang === "fa"
       ? "اطلاعات ژن، موقعیت کروموزومی و خلاصه مرجع از پایگاه NCBI Gene."
-      : "Gene identity, genomic context and curated reference summary from NCBI Gene.",
+      : "Gene identity, genomic context and curated reference summary from NCBI Gene.";
+  const canonical = `/${lang}/genes/${encodeURIComponent(geneSymbol)}`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { fa: canonical.replace(/^\\/\\w+/, "/fa"), en: canonical.replace(/^\\/\\w+/, "/en") } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: lang === "fa" ? "fa_IR" : "en_US",
+    },
   };
 }
 
