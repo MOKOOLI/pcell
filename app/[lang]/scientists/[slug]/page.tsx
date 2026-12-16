@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
+import { getOrcidPublications, OrcidPublication } from "@/lib/orcid-publications";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,7 @@ export default async function ScientistProfilePage({ params }: PageProps) {
       console.error("[PCELL] Scientist event appearances unavailable", error instanceof Error ? error.name : "UnknownError");
     }
   }
+  const publicationResult = person.orcid ? await getOrcidPublications(person.orcid) : { status: "not_found" as const, works: [] as OrcidPublication[] };
   const fa = lang === "fa";
   return (
     <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
@@ -138,6 +140,27 @@ export default async function ScientistProfilePage({ params }: PageProps) {
             {item.talk_title && <p>{fa ? "عنوان ارائه" : "Talk title"}: {item.talk_title}</p>}
           </article>
         ))}</div> : <p className="intel-empty">{fa ? "هنوز مشارکت یا سخنرانی منتشرشده‌ای در رویدادهای جامعه PCELL برای این پژوهشگر ثبت نشده است." : "No published PCELL community event appearances are currently linked to this researcher."}</p>}
+      </section>
+      <section className="intel-record" style={{marginTop:20}}>
+        <p className="eyebrow">ORCID / OPENALEX PUBLICATIONS</p>
+        <h2>{fa ? "مقالات و آثار علمی مرتبط با ORCID" : "Research publications linked by ORCID"}</h2>
+        {publicationResult.status === "available" && publicationResult.works.length > 0 ? (
+          <div className="trial-intel-grid">
+            {publicationResult.works.map((work) => (
+              <article className="intel-record" key={work.id}>
+                <div className="intel-record-meta"><span>{fa ? "نمایه‌شده در OpenAlex" : "Indexed in OpenAlex"}</span>{work.year && <time>{work.year}</time>}</div>
+                <h3><a href={work.url} target="_blank" rel="noopener noreferrer">{work.title} ↗</a></h3>
+                {work.journal && <p className="feed-source">{work.journal}</p>}
+                <div className="pipeline-meta">{work.doi && <span>DOI: {work.doi}</span>}{work.citedByCount !== null && <span>{fa ? "استنادها" : "Citations"}: {work.citedByCount}</span>}</div>
+              </article>
+            ))}
+          </div>
+        ) : publicationResult.status === "unavailable" ? (
+          <p className="intel-empty">{fa ? "سرویس نمایه‌سازی مقالات موقتاً در دسترس نیست؛ بعداً دوباره تلاش کنید." : "The publication index is temporarily unavailable. Please try again later."}</p>
+        ) : (
+          <p className="intel-empty">{fa ? "فعلاً مقاله‌ای با تطبیق دقیق شناسه ORCID در نمایه OpenAlex پیدا نشد." : "No publications with an exact ORCID match were found in the OpenAlex index."}</p>
+        )}
+        <p className="intel-disclaimer">{fa ? "این فهرست از OpenAlex و بر اساس تطبیق دقیق ORCID بازیابی می‌شود؛ ممکن است کامل یا کاملاً به‌روز نباشد." : "Works are retrieved from OpenAlex using an exact ORCID match; the list may be incomplete or not fully up to date."}</p>
       </section>
       <p className="intel-disclaimer">
         {fa
