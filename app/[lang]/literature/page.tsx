@@ -3,6 +3,13 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { searchLiterature } from "@/lib/literature-intelligence";
 
+export const metadata = {
+  title: "Scientific Literature Search | PCELL",
+  description: "Discover cell and gene therapy research across Europe PMC, OpenAlex and Crossref with source provenance and DOI deduplication.",
+  alternates: { canonical: "/en/literature", languages: { fa: "/fa/literature", en: "/en/literature" } },
+  openGraph: { type: "website", siteName: "PCELL", title: "Scientific Literature Search | PCELL", description: "Discover cell and gene therapy research across Europe PMC, OpenAlex and Crossref with source provenance and DOI deduplication." },
+};
+
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
