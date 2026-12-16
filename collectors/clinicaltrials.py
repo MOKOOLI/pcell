@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 import requests
 from common import save, clean, source_evidence_tier, source_host_tag
-from taxonomy import classify, CELL_MODALITIES, GENE_MODALITIES
+from taxonomy import classify, therapy_class_tags
 from provider_health import record_provider_run
 
 API = "https://clinicaltrials.gov/api/v2/studies"
@@ -217,11 +217,7 @@ def run():
             continue
         trial_url = f"https://clinicaltrials.gov/study/{nct}"
         technologies = signal["technologies"]
-        tags = ["clinical-trial"] + conditions[:8]
-        if any(name in CELL_MODALITIES for name in technologies):
-            tags.append("cell-therapy")
-        if any(name in GENE_MODALITIES for name in technologies):
-            tags.append("gene-therapy")
+        tags = ["clinical-trial"] + conditions[:8] + therapy_class_tags(technologies)
         tags += ["evidence-tier:" + source_evidence_tier(trial_url, "clinical_trial", "ClinicalTrials.gov")]
         tags.append(source_host_tag(trial_url))
         tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in technologies]
