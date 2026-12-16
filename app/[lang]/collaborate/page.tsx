@@ -47,7 +47,8 @@ export default async function Collaborate({ params }: { params: Promise<{ lang: 
   const body = encodeURIComponent(fa
     ? "سلام مدیریت PCELL،\n\nموضوع همکاری:\nنام و وابستگی سازمانی:\nحوزه تخصصی:\nنوع همکاری موردنظر:\nلینک پروفایل یا مقاله مرتبط:\n\nبا احترام"
     : "Hello PCELL team,\n\nCollaboration topic:\nName and affiliation:\nArea of expertise:\nProposed collaboration:\nRelevant profile or publication link:\n\nBest regards");
-  const mailto = `mailto:Gcelltherapy@gmail.com?subject=${subject}&body=${body}`;
+  const mailto = `mailto:Gcelltherapy@gmail.com?subject=${subject}`;
+  const generalMailto = `${mailto}&body=${body}`;
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header">
       <div>
@@ -85,7 +86,7 @@ export default async function Collaborate({ params }: { params: Promise<{ lang: 
         ).map(item => <li key={item}>{item}</li>)}
       </ol>
       <div className="hero-actions" style={{ marginTop: 18 }}>
-        <a className="primary-cta" href={mailto}>{fa ? "ارسال پیشنهاد همکاری" : "Send a collaboration proposal"} ↗</a>
+        <a className="primary-cta" href={generalMailto}>{fa ? "ارسال پیشنهاد همکاری" : "Send a collaboration proposal"} ↗</a>
         <a className="secondary-cta" href="https://t.me/moh3nko" target="_blank" rel="noopener noreferrer">{fa ? "ارتباط در تلگرام" : "Contact on Telegram"} ↗</a>
       </div>
     </section>
