@@ -16,6 +16,23 @@ async function getProfiles():Promise<Profile[]>{
  catch(error){console.error("[PCELL] Scientist directory unavailable",error instanceof Error?error.name:"UnknownError");return [];}
 }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const profiles=await getProfiles();
+ const title=fa?"شبکه پژوهشگران سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Scientist Network | PCELL";
+ const description=fa
+  ?"فهرست پژوهشگران و متخصصان حوزه سلول‌درمانی و ژن‌درمانی با نمایش پروفایل‌های عمومی تأییدشده."
+  :"Discover verified public profiles of researchers and specialists working across cell and gene therapy.";
+ return {
+  title, description,
+  alternates:{canonical:`/${lang}/scientists`,languages:{fa:"/fa/scientists",en:"/en/scientists"}},
+  robots:profiles.length?{index:true,follow:true}:{index:false,follow:true},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/scientists`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Scientists({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const profiles=await getProfiles();
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
