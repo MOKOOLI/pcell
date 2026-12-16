@@ -1,0 +1,27 @@
+# PCELL gene-therapy taxonomy and trial discovery
+
+## Purpose
+
+Extend the existing precision-oriented cell-therapy classifier so PCELL can discover gene-therapy studies independently of cell-therapy terminology. The classifier is a retrieval and tagging aid, not a clinical, regulatory, efficacy, or causality assessment.
+
+## Covered gene-therapy concepts
+
+- Broad gene therapy / genetic medicine
+- AAV, lentiviral, retroviral, and adenoviral vectors
+- Non-viral gene delivery
+- CRISPR, base editing, prime editing, and other genome-editing approaches
+- Gene replacement / augmentation
+- Gene silencing / RNA interference
+
+A record may receive multiple technology tags. Cell and gene therapy class tags are assigned independently; a gene-only record is not labelled as cell therapy. Combined engineered-cell and vector approaches may receive both classes.
+
+## ClinicalTrials.gov discovery
+
+The existing ClinicalTrials.gov query gains gene-therapy and vector/editing search terms. The collector retains its existing bounded pagination and then applies the precision classifier before saving records. Query retrieval is not treated as proof that a study is a gene-therapy trial; the classifier's terms and original registry record remain inspectable.
+
+## Data quality boundaries
+
+- Preserve the original NCT identifier, registry URL, status, phase, sponsor, country and update date.
+- Technology tags are explicit text matches and may need editorial review.
+- A zero count means no matching currently indexed record, not no global activity.
+- No new API key, paid service, database migration, secret, or production write is introduced.
