@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 
 export type GrantOpportunity = {
   id: number;
@@ -20,9 +21,10 @@ export async function getGrantOpportunities(query = "", status = "all", limit = 
     const term = `%${query.slice(0, 120)}%`;
     const tag = status === "posted" || status === "forecasted" ? `opportunity-status:${status}` : null;
     const grants = tag
-      ? await sql`SELECT id, external_id, title_en, summary_en, original_url, source_name, published_at, tags, source_confidence FROM news_items WHERE status='published' AND source_name='Grants.gov' AND source_type='industry_news' AND tags @> ARRAY[${tag}]::text[] AND (title_en ILIKE ${term} OR COALESCE(summary_en,'') ILIKE ${term}) ORDER BY published_at DESC NULLS LAST, id DESC LIMIT ${limit}`
-      : await sql`SELECT id, external_id, title_en, summary_en, original_url, source_name, published_at, tags, source_confidence FROM news_items WHERE status='published' AND source_name='Grants.gov' AND source_type='industry_news' AND (title_en ILIKE ${term} OR COALESCE(summary_en,'') ILIKE ${term}) ORDER BY published_at DESC NULLS LAST, id DESC LIMIT ${limit}`;
-    return { available: true, grants: grants as unknown as GrantOpportunity[] };
+      ? await sql`SELECT id, external_id, title_en, summary_en, original_url, source_name, published_at, tags, source_confidence FROM news_items WHERE status='published' AND source_name='Grants.gov' AND source_type='industry_news' AND tags @> ARRAY[${tag}]::text[] AND (title_en ILIKE ${term} OR COALESCE(summary_en,'') ILIKE ${term}) ORDER BY published_at DESC NULLS LAST, id DESC LIMIT ${Math.min(500, limit * 4)}`
+      : await sql`SELECT id, external_id, title_en, summary_en, original_url, source_name, published_at, tags, source_confidence FROM news_items WHERE status='published' AND source_name='Grants.gov' AND source_type='industry_news' AND (title_en ILIKE ${term} OR COALESCE(summary_en,'') ILIKE ${term}) ORDER BY published_at DESC NULLS LAST, id DESC LIMIT ${Math.min(500, limit * 4)}`;
+    const relevant = (grants as unknown as GrantOpportunity[]).filter((grant) => isCgtRelevantText([grant.title_en, grant.summary_en || "", ...(grant.tags || [])].join(" ")));
+    return { available: true, grants: relevant.slice(0, limit) };
   } catch (error) {
     console.error("[PCELL] Grants.gov query failed:", error instanceof Error ? error.name : "UnknownError");
     return { available: false, grants: [] as GrantOpportunity[] };

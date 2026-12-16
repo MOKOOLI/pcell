@@ -67,6 +67,12 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         WHERE status='published'
           AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%'))
+          AND (
+          COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+          OR concat_ws(' ', news_items.title_en, news_items.summary_en,
+            array_to_string(news_items.conditions, ' '), array_to_string(news_items.interventions, ' ')) ~*
+            '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+        )
           AND (${query}='' OR title_en ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle}
             OR COALESCE(summary_en,'') ILIKE ${needle}
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag ILIKE ${needle}))
@@ -80,6 +86,12 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
           CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
           WHERE n.status='published' AND tag LIKE 'investor-mention:%'
             AND length(substring(tag FROM length('investor-mention:')+1))>1
+            AND (
+          COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+          OR concat_ws(' ', n.title_en, n.summary_en,
+            array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+            '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+        )
             AND (${query}='' OR substring(tag FROM length('investor-mention:')+1) ILIKE ${needle}
               OR COALESCE(n.company,'') ILIKE ${needle} OR n.title_en ILIKE ${needle})
         )
@@ -104,6 +116,12 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         WHERE n.status='published' AND company IS NOT NULL AND company<>''
           AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
             OR tag LIKE 'investor-mention:%')
+          AND (
+          COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+          OR concat_ws(' ', n.title_en, n.summary_en,
+            array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+            '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+        )
           AND (${query}='' OR company ILIKE ${needle} OR title_en ILIKE ${needle})
         GROUP BY company ORDER BY COUNT(DISTINCT id) DESC, company ASC LIMIT 24
       `,

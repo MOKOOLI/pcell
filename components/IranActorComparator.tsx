@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { iranIndustryActors, type IranIndustryActor } from "@/data/iran-industry-actors";
 
 type ActorId = string;
-const initial: ActorId[] = ["cell-tech-pharmed", "royan-atmp-tdc", "kian-immune-cell"];
+const initial: ActorId[] = ["cell-tech-pharmed", "royan-atmp-tdc", "kara-yakhteh-tajhiz-azma"];
 const evidenceName = (actor: IranIndustryActor, fa: boolean) => actor.evidenceLevel === "primary-registry"
   ? (fa ? "ثبت رسمی کارآزمایی" : "Primary trial registry")
   : actor.evidenceLevel === "peer-reviewed-product"
@@ -27,7 +27,7 @@ const roleName = (actor: IranIndustryActor, fa: boolean) => {
 
 export default function IranActorComparator({ fa }: { fa: boolean }) {
   const [selected, setSelected] = useState<ActorId[]>(initial);
-  const actors = useMemo(() => selected.map(id => iranIndustryActors.find(actor => actor.id === id)).filter((actor): actor is IranIndustryActor => Boolean(actor)), [selected]);
+  const actors = useMemo(() => selected.map(id => iranIndustryActors.find(actor => actor.id === id && actor.scope === "cell-therapy")).filter((actor): actor is IranIndustryActor => Boolean(actor)), [selected]);
   const setActor = (index: number, id: string) => setSelected(current => current.map((value, i) => i === index ? id : value));
   const rows: { label: string; value: (actor: IranIndustryActor) => string }[] = [
     { label: fa ? "نقش ثبت‌شده در منبع" : "Source-listed role", value: actor => roleName(actor, fa) },
@@ -49,7 +49,7 @@ export default function IranActorComparator({ fa }: { fa: boolean }) {
       {selected.map((id, index) => <label key={index} style={{ display: "grid", gap: 6, color: "#8fe4d2", fontSize: ".68rem" }}>
         {fa ? `بازیگر ${index + 1}` : `Actor ${index + 1}`}
         <select value={id} onChange={event => setActor(index, event.target.value)} style={{ width: "100%", minWidth: 0, border: "1px solid rgba(148,163,184,.24)", borderRadius: 9, padding: "10px", background: "#0b1c29", color: "#e5f1f4", fontSize: ".72rem" }}>
-          {iranIndustryActors.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
+          {iranIndustryActors.filter(actor => actor.scope === "cell-therapy").map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
         </select>
       </label>)}
     </div>

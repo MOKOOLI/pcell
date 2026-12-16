@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import { getFundingIntelligence } from "@/lib/funding-intelligence";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,11 +27,11 @@ async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null }> {
           AND (tags && ARRAY['global-radar','industry-radar','investment-lead','breaking-candidate']::text[]
             OR source_type IN ('news','industry_news','regulatory','clinical_trial'))
         ORDER BY published_at DESC NULLS LAST
-        LIMIT 160
+        LIMIT 500
       `;
     const runsQuery = sql`SELECT module,status,finished_at FROM collector_runs ORDER BY finished_at DESC LIMIT 1`;
     const [itemsResult, runsResult] = await Promise.all([itemsQuery, runsQuery]);
-    const items = itemsResult as unknown as Signal[];
+    const items = (itemsResult as unknown as Signal[]).filter(isCgtRelevantEvent).slice(0, 160);
     const runs = runsResult as unknown as Run[];
     return { items, lastRun: runs[0] ?? null };
   } catch {
@@ -76,7 +77,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const { items, lastRun } = await getSignals();
-  const funding = await getFundingIntelligence("cell therapy");
+  const funding = await getFundingIntelligence("");
   const news = items.filter(isNews).slice(0, 8);
   const latest = items.filter(isLatest).slice(0, 8);
   const deals = items.filter(isDeal).slice(0, 8);

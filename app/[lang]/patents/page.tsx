@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import { getPatentTrialEvidenceLinks } from "@/lib/intelligence";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -33,9 +34,10 @@ async function getPatentRecords(query: string): Promise<{ records: PatentRecord[
           OR COALESCE(company,'') ILIKE ${needle}
           OR COALESCE(external_id,'') ILIKE ${needle})
       ORDER BY published_at DESC NULLS LAST, id DESC
-      LIMIT 200
+      LIMIT 500
     `;
-    return { records: rows as unknown as PatentRecord[], available: true };
+    const relevant = (rows as unknown as PatentRecord[]).filter((record) => isCgtRelevantText([record.title_en, record.summary_en || "", ...(record.tags || [])].join(" ")));
+    return { records: relevant.slice(0, 200), available: true };
   } catch (error) {
     console.error("[PCELL] Patent intelligence query failed", error instanceof Error ? error.name : "UnknownError");
     return { records: [], available: false };

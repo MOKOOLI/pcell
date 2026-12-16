@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
  if (!langs.includes(lang as Lang)) return {};
  const fa = lang === "fa";
  const title = fa ? "هوشمندی تولید، GMP و CMC | PCELL" : "Manufacturing, GMP & CMC Intelligence | PCELL";
- const description = fa ? "پایش سیگنال‌های صریح درباره تولید سلولی، ظرفیت‌سازی، توسعه فرایند، GMP، CDMO و زنجیره تأمین. این صفحه پایگاه جامع ممیزی GMP یا ارزیابی کیفیت نیست." : "Discover explicitly tagged signals about cell manufacturing, capacity, process development, GMP, CDMOs and supply chains. This is not a comprehensive GMP audit or quality assessment database.";
+ const description = fa ? "پایش سیگنال‌های صریح درباره تولید سلولی و ژنی، تولید وکتور، ظرفیت‌سازی، توسعه فرایند، GMP، CDMO و زنجیره تأمین. این صفحه پایگاه جامع ممیزی GMP یا ارزیابی کیفیت نیست." : "Discover explicitly tagged signals about cell- and gene-therapy manufacturing, vector production, capacity, process development, GMP, CDMOs and supply chains. This is not a comprehensive GMP audit or quality assessment database.";
  return { title, description, alternates: { canonical: `/${lang}/manufacturing`, languages: { fa: "/fa/manufacturing", en: "/en/manufacturing" } } };
 }
 

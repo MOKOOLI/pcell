@@ -1,4 +1,5 @@
 import { getGrantOpportunities } from "@/lib/grants";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { neon } from "@neondatabase/serverless";
 
 type NihProject = {
@@ -147,7 +148,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
       status: "Awarded / project record",
     };
   });
-  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query));
+  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query) && isCgtRelevantText([item.title, item.summary || ""].join(" ")));
   return { items: relevantItems, total: relevantItems.length };
 }
 
@@ -186,7 +187,7 @@ async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem
       status: "Awarded / grant record",
     }];
   });
-  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query));
+  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query) && isCgtRelevantText([item.title, item.summary || ""].join(" ")));
   return { items: relevantItems, total: relevantItems.length };
 }
 
@@ -241,14 +242,53 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
           : "Awarded / indexed funding record",
       }];
     });
-    return { items, available: true };
+    return { items: items.filter((item) => isCgtRelevantText([item.title, item.summary || ""].join(" "))), available: true };
   } catch {
     return { items: [], available: false };
   }
 }
 
-export async function getFundingIntelligence(query = "cell therapy", status = "all") {
-  const q = query.trim().slice(0, 120) || "cell therapy";
+export type FundingProviderStatus = { status: "available" | "unavailable" | "error"; returned: number; total?: number; message?: string };
+export type FundingIntelligenceResult = {
+  query: string;
+  available: boolean;
+  openOpportunities: FundingItem[];
+  awardedGrants: FundingItem[];
+  providers: {
+    grantsGov: FundingProviderStatus;
+    nihReporter: FundingProviderStatus;
+    europePmcGrist: FundingProviderStatus;
+    indexedGlobalAndIranianAwards: FundingProviderStatus;
+  };
+  retrievedAt: string;
+};
+
+export async function getFundingIntelligence(query = "", status = "all"): Promise<FundingIntelligenceResult> {
+  const normalizedQuery = query.trim().slice(0, 120);
+  if (!normalizedQuery) {
+    const [cell, gene] = await Promise.all([
+      getFundingIntelligence("cell therapy", status),
+      getFundingIntelligence("gene therapy", status),
+    ]);
+    const unique = (items: FundingItem[]) => [...new Map(items.map((item) => [item.sourceUrl || item.id, item])).values()];
+    const openOpportunities = unique([...cell.openOpportunities, ...gene.openOpportunities]);
+    const awardedGrants = unique([...cell.awardedGrants, ...gene.awardedGrants]);
+    const statusOf = (a: string, b: string): "available" | "error" | "unavailable" => a === "available" || b === "available" ? "available" : a === "error" || b === "error" ? "error" : "unavailable";
+    return {
+      query: "cell therapy + gene therapy",
+      available: cell.available || gene.available,
+      openOpportunities,
+      awardedGrants,
+      providers: {
+        grantsGov: { status: statusOf(cell.providers.grantsGov.status, gene.providers.grantsGov.status), returned: openOpportunities.filter((item) => item.source === "Grants.gov").length },
+        nihReporter: { status: statusOf(cell.providers.nihReporter.status, gene.providers.nihReporter.status), returned: awardedGrants.filter((item) => item.source === "NIH RePORTER").length, total: (cell.providers.nihReporter.total ?? 0) + (gene.providers.nihReporter.total ?? 0) },
+        europePmcGrist: { status: statusOf(cell.providers.europePmcGrist.status, gene.providers.europePmcGrist.status), returned: awardedGrants.filter((item) => item.source === "Europe PMC GRIST").length, total: (cell.providers.europePmcGrist.total ?? 0) + (gene.providers.europePmcGrist.total ?? 0) },
+        indexedGlobalAndIranianAwards: { status: statusOf(cell.providers.indexedGlobalAndIranianAwards.status, gene.providers.indexedGlobalAndIranianAwards.status), returned: awardedGrants.filter((item) => !["NIH RePORTER", "Europe PMC GRIST"].includes(item.source)).length },
+      },
+      retrievedAt: new Date().toISOString(),
+    };
+  }
+  const q = normalizedQuery;
   const grantsPromise = getGrantOpportunities(q, status, 30);
   const nihPromise = fetchNihAwards(q);
   const epmcPromise = fetchEuropePmcAwards(q);

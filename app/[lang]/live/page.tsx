@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import LiveSessionRoom from "@/components/LiveSessionRoom";
 import EventCommunityActions from "@/components/EventCommunityActions";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +28,9 @@ async function getSessions(): Promise<Session[]> {
       FROM pcell_events
       WHERE status='published' AND event_format IN ('online','hybrid')
       ORDER BY start_at ASC
-      LIMIT 100
+      LIMIT 300
     `;
-    return rows as unknown as Session[];
+    return (rows as unknown as Session[]).filter(isCgtRelevantEvent).slice(0,100);
   } catch (error) {
     console.error("[PCELL] Video conference sessions unavailable", error instanceof Error ? error.name : "UnknownError");
     return [];
