@@ -3,6 +3,13 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getRegulatoryProducts, productSlug } from "@/lib/intelligence";
 
+export const metadata = {
+  title: "Cell & Gene Therapy Product Registry | PCELL",
+  description: "Explore cell and gene therapy products listed by FDA CBER, with manufacturer details and source-linked evidence.",
+  alternates: { canonical: "/en/products", languages: { fa: "/fa/products", en: "/en/products" } },
+  openGraph: { type: "website", siteName: "PCELL", title: "Cell & Gene Therapy Product Registry | PCELL", description: "Explore cell and gene therapy products listed by FDA CBER, with manufacturer details and source-linked evidence." },
+};
+
 export const revalidate=600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 export default async function Products({params}:{params:Promise<{lang:string}>}){
