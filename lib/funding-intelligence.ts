@@ -217,7 +217,10 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
       LIMIT 60
     `;
     const items = rows.flatMap((row): FundingItem[] => {
-      if (!row.original_url || !/^https?:\\/\\//i.test(String(row.original_url))) return [];
+      if (!row.original_url) return [];
+      let sourceUrl: URL;
+      try { sourceUrl = new URL(String(row.original_url)); } catch { return []; }
+      if (sourceUrl.protocol !== "http:" && sourceUrl.protocol !== "https:") return [];
       const source = clean(row.source_name) || "PCELL indexed funding source";
       const externalId = clean(row.external_id);
       return [{
@@ -290,8 +293,9 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
     query: q,
     available: grantsResult.status === "fulfilled" && grantsResult.value.available
       || nihResult.status === "fulfilled"
-      || epmcResult.status === "fulfilled"\n      || stored.available,
-    openOpportunities,
+      || epmcResult.status === "fulfilled"
+      || stored.available,
+    awardedGrants: [...awardedById.values()],
     awardedGrants: [...nih.items, ...epmc.items],
     providers: {
       grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
