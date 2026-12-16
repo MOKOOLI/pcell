@@ -21,7 +21,7 @@ TAXONOMY = {
     "Gamma-delta T": (r"gamma[- ]delta t cells?", r"\bγδ t cells?"),
     "Dendritic cell": (r"dendritic cell vaccines?", r"\bdc vaccines?\b"),
     "Stem cell": (r"stem cell therap", r"stem cell transplant"),
-    "Gene-modified cell": (r"gene[- ]modified (cell|t cell)", r"engineered immune cells?"),
+    "Gene-modified cell": (r"gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?", r"engineered immune cells?"),
     "Exosome / EV": (r"exosomes?", r"extracellular vesicles?"),
     "Organoid": (r"organoids?",),
     "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
@@ -49,12 +49,23 @@ GENE_MODALITIES = {
     "Adenoviral vector", "Non-viral delivery", "CRISPR", "Base editing",
     "Prime editing", "Genome editing", "Gene replacement", "Gene silencing",
 }
+
+def therapy_class_tags(technologies):
+    """Return explicit cell/gene class tags from matched modality labels."""
+    matched = set(technologies or [])
+    tags = []
+    if matched & CELL_MODALITIES:
+        tags.append("cell-therapy")
+    if matched & GENE_MODALITIES:
+        tags.append("gene-therapy")
+    return tags
+
 CORE = re.compile(
     r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|"
     r"\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|"
     r"tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|"
     r"gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|"
-    r"\bdc vaccines?\b|extracellular vesicles?|exosomes?|"
+    r"\bdc vaccines?\b|extracellular vesicles?|exosomes?|gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?|engineered immune cells?|"
     r"gene[- ]therap(y|ies)|genetic medicine|genome editing|gene editing|"
     r"gene transfer|gene replacement|gene augmentation|gene silencing|"
     r"\bcrispr(?:[- ]cas\d+)?\b|\baav\b|adeno[- ]associated virus|"
