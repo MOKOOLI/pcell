@@ -82,8 +82,8 @@ NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell bi
 
 DIRECT_CGT_EVIDENCE = re.compile(
     r"cell[- ]based therap|cell therap|cellular therap|adoptive cell|"
-    r"\\bcar[ -]?t\\b|\\btcr[ -]?t\\b|tumou?r[- ]infiltrating lymphocyte|"
-    r"natural killer cell therap|\\bnkt cells?\\b|natural killer t cells?|"
+    r"\\bcar[ -]?t\\b|\\btcr[ -]?t\\b|car[- ]nk|\\btils?\\b|tumou?r[- ]infiltrating lymphocyte|"
+    r"natural killer cell therap|\\bnkt cells?\\b|natural killer t cells?|gene[- ]modified cells?|engineered immune cells?|"
     r"mesenchymal (stem|stromal) cell|hematopoietic stem cell transplant|"
     r"haematopoietic stem cell transplant|\\bhsc transplant\\b|\\bhsct\\b|"
     r"induced pluripotent stem cell[- ]derived therap|regulatory t cell therap|"
