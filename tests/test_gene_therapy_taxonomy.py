@@ -1,6 +1,6 @@
 import unittest
 
-from collectors.taxonomy import classify, CELL_MODALITIES, GENE_MODALITIES
+from collectors.taxonomy import classify, CELL_MODALITIES, GENE_MODALITIES, therapy_class_tags
 
 
 class GeneTherapyTaxonomyTests(unittest.TestCase):
@@ -31,14 +31,14 @@ class GeneTherapyTaxonomyTests(unittest.TestCase):
         self.assertIn("Gene therapy", result["technologies"])
         self.assertIn("AAV vector", result["technologies"])
         self.assertFalse(any(name in CELL_MODALITIES for name in result["technologies"]))
-        self.assertTrue(any(name in GENE_MODALITIES for name in result["technologies"]))
+        self.assertTrue(any(name in GENE_MODALITIES for name in result["technologies"]))\n        self.assertEqual(therapy_class_tags(result["technologies"]), ["gene-therapy"])
 
     def test_combined_cell_and_gene_platform_can_receive_both_classes(self):
         result = classify("Gene-modified CAR-T cells using lentiviral vector engineering")
         self.assertTrue(result["relevant"])
         self.assertIn("CAR-T", result["technologies"])
         self.assertIn("Gene-modified cell", result["technologies"])
-        self.assertIn("Lentiviral vector", result["technologies"])
+        self.assertIn("Lentiviral vector", result["technologies"])\n        self.assertEqual(therapy_class_tags(result["technologies"]), ["cell-therapy", "gene-therapy"])
 
     def test_does_not_promote_generic_genetics_to_gene_therapy(self):
         self.assertFalse(classify("Genetic association study of inherited disease")[ "relevant"])
