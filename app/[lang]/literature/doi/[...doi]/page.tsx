@@ -192,6 +192,7 @@ export default async function LiteratureStudyPage({ params }: PageProps) {
       {study.abstract && <section><h3>{fa ? "چکیده" : "Abstract"}</h3><p>{study.abstract}</p></section>}
       <p><a href={study.sourceUrl} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده رکورد ناشر / DOI" : "Open publisher / DOI record"} ↗</a></p>
     </article>
+    <TrialPublicationLinks pmid={study.pmid} doi={study.doi} lang={lang} />
     <p className="intel-disclaimer" style={{ marginTop: 24 }}>
       {fa
         ? "تعداد استناد، وضعیت دسترسی آزاد و فراداده از نمایه‌های ثالث دریافت می‌شوند و ممکن است با تأخیر یا اختلاف همراه باشند. این صفحه ارزیابی کیفیت روش‌شناختی، سطح شواهد بالینی یا توصیه درمانی ارائه نمی‌کند."
