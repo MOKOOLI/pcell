@@ -56,6 +56,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["manufacturing", fa ? "تولید، GMP و CMC" : "Manufacturing, GMP & CMC"],
         ["events", fa ? "رویدادها و نشست‌های زنده" : "Events & live sessions"],
         ["live", fa ? "مرکز کنفرانس ویدئویی" : "Video conference center"],
+        ["videos", fa ? "کتابخانه ویدئویی علمی" : "Scientific video library"],
       ],
     },
     {
