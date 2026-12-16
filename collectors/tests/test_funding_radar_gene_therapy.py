@@ -17,3 +17,13 @@ def test_funding_round_receives_gene_therapy_technology_tags():
     assert record is not None
     assert "gene-therapy" in record["tags"]
     assert "tech:aav-vector" in record["tags"]
+
+
+def test_fundingdata_free_tier_weekly_record_cap():
+    # 15 targeted round queries + 5 event queries, each capped at 8 rows.
+    assert len(funding_radar.SEARCH_TERMS) == 15
+    assert len(funding_radar.CAPITAL_EVENT_TYPES) == 5
+    assert funding_radar.MAX_RECORDS_PER_ENDPOINT == 8
+    assert funding_radar.MAX_RECORDS_PER_ENDPOINT * (
+        len(funding_radar.SEARCH_TERMS) + len(funding_radar.CAPITAL_EVENT_TYPES)
+    ) == 160
