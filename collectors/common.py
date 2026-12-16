@@ -31,7 +31,13 @@ def canonicalize_url(url):
         netloc = host if port is None or (parts.scheme.lower() == "https" and port == 443) or (parts.scheme.lower() == "http" and port == 80) else f"{host}:{port}"
         query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
                  if not key.lower().startswith("utm_") and key.lower() not in TRACKING_QUERY_KEYS]
-        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", urlencode(query, doseq=True), ""))
+        # Preserve only PCELL EMA workbook row locators; strip ordinary fragments.
+        fragment = ""
+        if (host == "www.ema.europa.eu"
+                and parts.path == "/en/documents/other/article-57-product-data_en.xlsx"
+                and re.fullmatch(r"pcell-sheet-\d+-row-\d+", parts.fragment)):
+            fragment = parts.fragment
+        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", urlencode(query, doseq=True), fragment))
     except (TypeError, ValueError):
         return raw
 
