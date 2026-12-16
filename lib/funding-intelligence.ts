@@ -295,6 +295,7 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
       || nihResult.status === "fulfilled"
       || epmcResult.status === "fulfilled"
       || stored.available,
+    openOpportunities,
     awardedGrants: [...awardedById.values()],
     providers: {
       grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
