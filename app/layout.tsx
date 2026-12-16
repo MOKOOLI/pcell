@@ -13,14 +13,6 @@ export const metadata: Metadata = {
   description:
     "A bilingual global intelligence platform for cell and gene therapy research, clinical trials, companies, products, regulatory developments, funding and market signals.",
   applicationName: "PCELL",
-  alternates: {
-    canonical: "/en",
-    languages: {
-      en: "/en",
-      fa: "/fa",
-      "x-default": "/en",
-    },
-  },
   openGraph: {
     type: "website",
     siteName: "PCELL",
