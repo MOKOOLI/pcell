@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { companySlug, getCompanyProfiles, getRegulatoryProducts, productSlug } from "@/lib/intelligence";
+import { searchTrialIntelligence } from "@/lib/trial-intelligence";
 
 export const revalidate = 3600;
 
@@ -40,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const detailRoutes = [
     ...companies.map((company) => `/companies/${companySlug(company.company)}`),
-    ...products.map((product) => `/products/${productSlug(product.title_en)}`),
+    ...products.map((product) => `/products/${productSlug(product.title_en)}`),\n    ...trialFeed.trials\n      .map((trial) => trial.external_id.toUpperCase())\n      .filter((nctId) => /^NCT\\d{8}$/.test(nctId))\n      .map((nctId) => `/trial-intelligence/${nctId}`),
   ].filter((route) => !route.endsWith("/"));
 
   const publicRoutes = [...new Set([...routes, ...detailRoutes])];
