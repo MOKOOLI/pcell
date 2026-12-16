@@ -45,8 +45,6 @@ See [API_CATALOG.md](API_CATALOG.md) for the live routes, provider coverage, cre
 
 For local collection, set `DATABASE_URL` to the intended database connection string in your local environment.
 
-For local collection, set `DATABASE_URL` to the intended database connection string in your local environment.
-
 ## Local collection
 ```bash
 pip install -r collectors/requirements.txt
