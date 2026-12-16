@@ -9,9 +9,21 @@ export const revalidate = 21600;
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
+  const title = `Protein Structure Intelligence — ${geneSymbol.toUpperCase()} | PCELL`;
+  const description = lang === "fa" ? "ساختارهای تجربی و مدل‌های محاسباتی پروتئین از RCSB PDB." : "Experimental protein structures and computed models from RCSB PDB.";
+  const canonical = `/${lang}/structures/${encodeURIComponent(geneSymbol)}`;
   return {
-    title: `Protein Structure Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa" ? "ساختارهای تجربی و مدل‌های محاسباتی پروتئین از RCSB PDB." : "Experimental protein structures and computed models from RCSB PDB.",
+    title,
+    description,
+    alternates: { canonical, languages: { fa: canonical.replace(/^\\/\\w+/, "/fa"), en: canonical.replace(/^\\/\\w+/, "/en") } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: lang === "fa" ? "fa_IR" : "en_US",
+    },
   };
 }
 
