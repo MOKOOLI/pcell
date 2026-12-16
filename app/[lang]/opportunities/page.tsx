@@ -60,7 +60,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
  const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
  const {items,available}=await loadOpportunities(selected);
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
- const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):​null;
+ const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):null;
  const typeLabel=(type:string)=>labels[type]?.[fa?"fa":"en"]||type;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header">
