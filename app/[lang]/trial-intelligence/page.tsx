@@ -6,6 +6,22 @@ import { searchTrialIntelligence } from "@/lib/trial-intelligence";
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map(lang => ({ lang })); }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+  const {lang}=await params;
+  if(!langs.includes(lang as Lang)) return {};
+  const fa=lang==="fa";
+  const title=fa?"هوشمندی کارآزمایی‌های بالینی | PCELL":"Clinical Trial Intelligence | PCELL";
+  const description=fa
+    ?"جست‌وجو و بررسی کارآزمایی‌های بالینی سلول‌درمانی و ژن‌درمانی، پیامدهای مطالعه، حامیان و تاریخچه تغییرات با پیوند به ClinicalTrials.gov."
+    :"Search cell and gene therapy clinical trials, study outcomes, sponsors and observed registry changes with links to ClinicalTrials.gov.";
+  const canonical=`/${lang}/trial-intelligence`;
+  return {
+    title,description,
+    alternates:{canonical,languages:{fa:"/fa/trial-intelligence",en:"/en/trial-intelligence"}},
+    openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+  };
+}
+
 export default async function TrialIntelligence({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ q?: string; nct?: string }>;
