@@ -1,7 +1,7 @@
 """Read-only audit of indexed cell-therapy data coverage and metadata quality."""
 from collections import Counter
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import argparse
 import json
 from pathlib import Path
@@ -41,7 +41,17 @@ def _normalized_url(value):
         parts = urlsplit(str(value).strip())
         if not parts.scheme or not parts.netloc:
             return None
-        return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, ''))
+        # Coverage artifacts must never echo credentials embedded in source URLs.
+        sensitive = {"token", "access_token", "refresh_token", "api_key", "apikey",
+                     "key", "secret", "client_secret", "password", "signature", "auth"}
+        safe_query = [
+            (key, item) for key, item in parse_qsl(parts.query, keep_blank_values=True)
+            if key.lower() not in sensitive
+        ]
+        return urlunsplit((
+            parts.scheme.lower(), parts.netloc.lower(), parts.path,
+            urlencode(safe_query, doseq=True), '',
+        ))
     except (TypeError, ValueError):
         return None
 
