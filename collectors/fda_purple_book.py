@@ -5,6 +5,7 @@ biological products; this collector retains only records that can be identified
 as cell/gene therapy products from explicit product text or a curated name list.
 """
 import csv
+import calendar
 from datetime import datetime
 from html.parser import HTMLParser
 import io
@@ -47,7 +48,7 @@ class DownloadLinkParser(HTMLParser):
         if tag.lower() != "a":
             return
         href = dict(attrs).get("href", "")
-        if re.search(r"purplebook-search-\d{4}-.*-data-download\.csv$", href, re.I):
+        if re.search(r"purplebook-search-[A-Za-z]+-data-download\.csv$", href, re.I):
             self.links.append(href)
 
 
@@ -56,9 +57,16 @@ def _latest_csv_url(html, page_url=DOWNLOADS_URL):
     parser.feed(html or "")
     if not parser.links:
         raise ValueError("FDA Purple Book downloads page did not expose a monthly CSV link")
-    # Monthly archive filenames include year and month; lexicographic order
-    # correctly selects the newest YYYY-month entry for the current archive.
-    return urljoin(page_url, sorted(parser.links)[-1])
+    def archive_key(href):
+        match = re.search(r"/(20\d{2})/purplebook-search-([A-Za-z]+)-data-download\.csv$", href, re.I)
+        if not match:
+            return (0, 0)
+        try:
+            month = list(calendar.month_name).index(match.group(2).title())
+        except ValueError:
+            month = 0
+        return (int(match.group(1)), month)
+    return urljoin(page_url, max(parser.links, key=archive_key))
 
 
 def _norm_key(value):
@@ -101,7 +109,7 @@ def _date(value):
 
 
 def parse_purple_book_csv(csv_text, csv_url):
-    reader = csv.DictReader(io.StringIO(csv_text.lstrip("\\ufeff")))
+    reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")))
     if not reader.fieldnames:
         raise ValueError("FDA Purple Book CSV has no header row")
     items = []
