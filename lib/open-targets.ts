@@ -1,4 +1,4 @@
-const OPEN_TARGETS_ENDPOINT = "https://api.platform.opentargets.org/graphql";
+const OPEN_TARGETS_ENDPOINT = "https://api.platform.opentargets.org/api/v4/graphql";
 
 export type OpenTargetsDisease = {
   score: number;
@@ -38,7 +38,7 @@ const TARGET_QUERY = `
 `;
 
 export async function getOpenTargetsTarget(ensemblId: string): Promise<OpenTargetsTarget | null> {
-  if (!/^ENSG\d{11}$/.test(ensemblId)) {
+  if (!/^ENSG\\d{11}$/.test(ensemblId)) {
     throw new Error("Invalid Ensembl gene identifier.");
   }
 
