@@ -1,4 +1,5 @@
 import { getGrantOpportunities } from "@/lib/grants";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { neon } from "@neondatabase/serverless";
 
 type NihProject = {
@@ -147,7 +148,7 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
       status: "Awarded / project record",
     };
   });
-  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query));
+  const relevantItems = items.filter((item) => matchesFundingQuery(item.title, item.summary, query) && isCgtRelevantText([item.title, item.summary || ""].join(" ")));
   return { items: relevantItems, total: relevantItems.length };
 }
 
@@ -241,7 +242,7 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
           : "Awarded / indexed funding record",
       }];
     });
-    return { items, available: true };
+    return { items: items.filter((item) => isCgtRelevantText([item.title, item.summary || ""].join(" "))), available: true };
   } catch {
     return { items: [], available: false };
   }
