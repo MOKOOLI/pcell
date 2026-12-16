@@ -1,4 +1,4 @@
-"""Read-only audit of indexed cell-therapy data coverage and metadata quality."""
+"""Read-only audit of indexed cell and gene therapy coverage and metadata quality."""
 from collections import Counter
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
