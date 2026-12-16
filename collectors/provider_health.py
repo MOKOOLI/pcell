@@ -2,7 +2,10 @@
 import math
 import re
 
-from common import conn
+try:
+    from .common import conn
+except ImportError:  # Support collectors executed as standalone scripts.
+    from common import conn
 
 
 _SECRET_ASSIGNMENT = re.compile(
