@@ -6,7 +6,14 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/admin/", "/newsletter/confirm", "/newsletter/unsubscribe"],
+        disallow: [
+          "/api/",
+          "/admin/",
+          "/fa/newsletter/confirm",
+          "/en/newsletter/confirm",
+          "/fa/newsletter/unsubscribe",
+          "/en/newsletter/unsubscribe",
+        ],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
