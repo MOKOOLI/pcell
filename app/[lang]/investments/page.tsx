@@ -180,6 +180,10 @@ export default async function Investments({ params, searchParams }: {
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/investments`}>{fa ? "English" : "فارسی"}</Link>
     </header>
 
+    <section className="intel-record" style={{marginTop:18,display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap"}}>
+      <div><h2>{fa ? "پروژه سلولی یا ژن‌درمانی برای جذب سرمایه دارید؟" : "Have a cell or gene therapy project seeking investment?"}</h2><p>{fa ? "پروپوزال پروژه، مرحله توسعه، نیاز مالی و راه ارتباطی عمومی را برای بررسی PCELL ثبت کنید." : "Submit your project, development stage, funding target and public contact route for PCELL review."}</p></div>
+      <Link className="intel-lang" href={`/${lang}/opportunities#submit-opportunity`}>{fa ? "ثبت طرح سرمایه‌پذیر ↗" : "Submit an investable project ↗"}</Link>
+    </section>
     <form className="intel-search" action={`/${lang}/investments`} method="get">
       <label>{fa ? "جست‌وجوی شرکت، سرمایه‌گذار یا رویداد" : "Search company, investor or event"}
         <input name="q" defaultValue={query} placeholder={fa ? "مثلاً CAR-T، Novartis، Series A" : "e.g. CAR-T, Novartis, Series A"} />
