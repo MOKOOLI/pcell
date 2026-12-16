@@ -50,7 +50,7 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
       WHERE e.entity_type='organization' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -82,7 +82,7 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
       WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -110,7 +110,7 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
         WHERE l.entity_key=${entityKey} AND ni.status='published' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -135,7 +135,7 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
       FROM news_items ni WHERE ni.status='published' AND lower(ni.company)=lower(${company}) AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -164,7 +164,7 @@ export async function getCompanyTrialStudies(company: string, entityKey?: string
           AND ni.source_type='clinical_trial' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -191,7 +191,7 @@ export async function getCompanyTrialStudies(company: string, entityKey?: string
         AND lower(ni.company)=lower(${company}) AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -213,7 +213,7 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
       FROM news_items ni WHERE ni.status='published' AND ni.source_type='clinical_trial' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -236,7 +236,7 @@ export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
       WHERE ni.status='published' AND ni.source_type='clinical_trial' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -285,7 +285,7 @@ export async function getCompanyTrialChanges(company: string, entityKey?: string
         AND ni.status = 'published' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -325,7 +325,7 @@ export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
         AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -350,7 +350,7 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
       WHERE ni.status='published' AND ni.tags && ARRAY['fda','licensed-product','ema','article-57'] AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -375,7 +375,7 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
         WHERE ni.status='published' AND ni.title_en=${productTitle} AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -405,7 +405,7 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
       WHERE ni.status='published' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -441,7 +441,7 @@ export async function getEvidenceCompanies(): Promise<EvidenceCompany[]> {
       WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -561,7 +561,7 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
       LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published' AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(ni.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
@@ -635,7 +635,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
           AND (
   COALESCE(p.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(p.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(p.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', p.title_en, p.summary_en,
@@ -661,7 +661,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
        AND (
   COALESCE(t.tags, ARRAY[]::text[]) && ARRAY['cell-therapy','gene-therapy','gene-editing']::text[]
   OR EXISTS (
-    SELECT 1 FROM unnest(COALESCE(t.tags, ARRAY[]::text[])) AS therapy_tag
+    SELECT 1 FROM unnest(COALESCE(t.tags, ARRAY[]::text[])) AS therapy_tags(therapy_tag)
     WHERE therapy_tag LIKE 'tech:%'
   )
   OR concat_ws(' ', t.title_en, t.summary_en,
