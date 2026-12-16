@@ -7,6 +7,7 @@ export default function robots() {
       allow: "/",
       disallow: [
         "/api/",
+        "/admin/",
         "/fa/editorial/",
         "/en/editorial/",
         "/fa/newsletter/confirm",
