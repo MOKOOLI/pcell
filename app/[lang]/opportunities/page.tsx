@@ -82,8 +82,8 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    </div>
   </section>
   <section style={{marginTop:24}}>
-   <div className="intel-section-heading"><div><p className="eyebrow">CURATED OPPORTUNITY BOARD</p><h2>{fa?"فرصت‌های ثبت‌شده در PCELL":"PCELL opportunity board"}</h2></div></div>
-   {!available?<p className="intel-record">{fa?"پایگاه فرصت‌ها هنوز در Production راه‌اندازی نشده است. پس از اجرای migration جدید، ارسال و نمایش فرصت‌ها فعال می‌شود.":"The opportunity database is not ready yet. Apply the new migration to enable reviewed submissions and listings."}</p>:items.length===0?<p className="intel-record">{fa?"هنوز فرصت منتشرشده‌ای در این دسته ثبت نشده است. از منابع رسمی زیر جست‌وجو کنید یا یک فرصت معتبر پیشنهاد دهید.":"No reviewed opportunities are published in this category yet. Search the official sources below or submit a verifiable opportunity."}</p>:<div className="intel-grid">{items.map(item=><article className="intel-record" key={item.id}>
+   <div className="intel-section-head"><div><p className="eyebrow">CURATED OPPORTUNITY BOARD</p><h2>{fa?"فرصت‌های ثبت‌شده در PCELL":"PCELL opportunity board"}</h2></div></div>
+   {!available?<p className="intel-record">{fa?"پایگاه فرصت‌ها هنوز در Production راه‌اندازی نشده است. پس از اجرای migration جدید، ارسال و نمایش فرصت‌ها فعال می‌شود.":"The opportunity database is not ready yet. Apply the new migration to enable reviewed submissions and listings."}</p>:items.length===0?<p className="intel-record">{fa?"هنوز فرصت منتشرشده‌ای در این دسته ثبت نشده است. از منابع رسمی زیر جست‌وجو کنید یا یک فرصت معتبر پیشنهاد دهید.":"No reviewed opportunities are published in this category yet. Search the official sources below or submit a verifiable opportunity."}</p>:<div className="company-grid">{items.map(item=><article className="intel-record" key={item.id}>
     <p className="eyebrow">{typeLabel(item.opportunity_type)}{item.featured?" · FEATURED":""}</p>
     <h3>{fa&&item.title_fa?item.title_fa:item.title}</h3>
     <p>{fa&&item.summary_fa?item.summary_fa:item.summary}</p>
@@ -96,7 +96,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <p className="eyebrow">OFFICIAL DISCOVERY SOURCES · EXTERNAL LINKS</p>
    <h2>{fa?"منابع رسمی برای جست‌وجوی فرصت‌های جهانی":"Official global opportunity discovery sources"}</h2>
    <p className="intel-sub">{fa?"این پیوندها منابع جست‌وجوی بیرونی هستند، نه اتصال API زنده PCELL. فرصت‌ها تا زمان تأیید منبع و ارتباط CGT در پایگاه منتشر نمی‌شوند.":"These are external discovery sources, not live API integrations. Listings are not represented as connected or verified by PCELL until an official feed is integrated and checked."}</p>
-   <div className="intel-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
+   <div className="company-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
   </section>
   <OpportunitySubmissionForm fa={fa}/>
   <p className="intel-sub" style={{marginTop:20}}>{fa?"PCELL فرصت‌ها را تأیید مالی، تضمین استخدام، ارزیابی سرمایه‌گذاری یا توصیه حقوقی/مهاجرتی تلقی نمی‌کند. پیش از هر اقدام، منبع اصلی، صلاحیت جغرافیایی، مهلت و شرایط را بررسی کنید.":"PCELL publication is not a guarantee of funding, employment, investment quality or immigration eligibility. Verify the original source, geography, deadlines and terms before acting."}</p>
