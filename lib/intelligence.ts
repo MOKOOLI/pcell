@@ -22,7 +22,7 @@ export type PipelineStudy = {
 };
 export type ProductRecord = {
   id: number; title_en: string; summary_en: string | null; original_url: string;
-  company: string | null; source_name: string | null; published_at: string | null;
+  company: string | null; source_name: string | null; published_at: string | null; tags?: string[] | null;
 };
 export type EvidenceCompany = {
   company: string; record_count: number; evidence_types: string[]; latest_at: string | null;
@@ -252,9 +252,9 @@ export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
 export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
   try {
     const rows = await sql()`
-      SELECT id, title_en, summary_en, original_url, company, source_name, published_at
+      SELECT id, title_en, summary_en, original_url, company, source_name, published_at, tags
       FROM news_items
-      WHERE status='published' AND tags && ARRAY['fda','licensed-product']
+      WHERE status='published' AND tags && ARRAY['fda','licensed-product','ema','article-57']
       ORDER BY published_at DESC NULLS LAST, title_en ASC LIMIT 250
     `;
     return rows as ProductRecord[];
@@ -263,7 +263,7 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
 
 export async function getProductEvidence(productTitle: string, manufacturer: string | null): Promise<PipelineStudy[]> {
   // Product names are matched as complete text tokens, not loose substrings.
-  const safeProduct = productTitle.trim().replace(/[^a-zA-Z0-9 -]/g, "");
+  const safeProduct = productTitle.trim().replace(/[^\p{L}\p{N} -]/gu, "");
   if (safeProduct.length < 3) return [];
   const productPattern = "(^|[^[:alnum:]])" + safeProduct + "([^[:alnum:]]|$)";
   try {
@@ -271,7 +271,7 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
       WITH product_source AS (
         SELECT id FROM news_items
         WHERE status='published' AND title_en=${productTitle}
-          AND tags && ARRAY['fda','licensed-product']
+          AND tags && ARRAY['fda','licensed-product','ema','article-57']
         ORDER BY id DESC LIMIT 1
       )
       SELECT ni.id, ni.title_en, ni.summary_en, ni.original_url, ni.company,
