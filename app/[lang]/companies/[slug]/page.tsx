@@ -39,12 +39,14 @@ export async function generateMetadata({params}:{params:Promise<{lang:string;slu
  };
 }
 
+
 export default async function CompanyDetail({params}:{params:Promise<{lang:string;slug:string}>}) {
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) notFound();
  const fa=lang==="fa";
  const companies=await getCompanyProfiles();
- const company=companies.find(c=>c.company.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
+ // Keep non-Latin company names in the slug; ASCII-only normalization made Persian names unreachable.
+ const company=companies.find(c=>c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
  const [signals, pipelineTrials, trialChanges]=await Promise.all([
   getCompanySignals(company.company, company.entity_key),
