@@ -22,7 +22,10 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 | `/api/gene-ontology?q=...` | EMBL-EBI QuickGO / Gene Ontology | Search curated biological process, molecular function and cellular component terms | Ontology annotation is not clinical efficacy evidence |
 | `POST /api/pathway-analysis` | Reactome Analysis Service | Submit a gene/protein list for pathway over-representation analysis | Computational enrichment is hypothesis-generating, not causal or clinical proof |
 
-| `/api/sec-edgar/{cik}` | U.S. SEC EDGAR Submissions API | Public-company identity, ticker/exchange metadata and recent material filings | Requires `SEC_EDGAR_USER_AGENT` with application name and monitored contact email; issuer disclosures are not independent clinical verification |\n\n## Collector and discovery sources already present in the repository
+| `/api/sec-edgar/{cik}` | U.S. SEC EDGAR Submissions API | Public-company identity, ticker/exchange metadata and recent material filings | Requires `SEC_EDGAR_USER_AGENT` with application name and monitored contact email; issuer disclosures are not independent clinical verification |
+| `/api/ema-medicines?q=...` | EMA Product Management Service (PMS) Public API, FHIR R5 | Search public human medicinal product definitions by name or XEVMPD identifier | Requires EMA OAuth2 client credentials; curated public data only, with exclusions including manufacturer information and nullified products |
+
+## Collector and discovery sources already present in the repository
 
 - ClinicalTrials.gov API v2.
 - NCBI PubMed E-utilities and Europe PMC REST.
@@ -40,6 +43,7 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 
 | Provider | Required secret | Role |
 |---|---|---|
+| EMA PMS Public API | `EMA_PMS_CLIENT_ID`, `EMA_PMS_CLIENT_SECRET`, `EMA_PMS_TOKEN_URL` | OAuth2 access to public human medicinal product data; token URL is supplied during EMA registration |
 | FundingData | `FUNDINGDATA_API_KEY` | Financing rounds, named investors and capital-event discovery |
 | USPTO ODP | `USPTO_ODP_API_KEY` | US patent application records |
 | EPO OPS | `EPO_OPS_CONSUMER_KEY`, `EPO_OPS_CONSUMER_SECRET` | International patent bibliographic records and family data |
