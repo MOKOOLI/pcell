@@ -6,7 +6,7 @@ const routes = [
   "/pipeline", "/trial-intelligence", "/alerts", "/radar", "/briefing",
   "/companies", "/products", "/grants", "/funding", "/investments",
   "/competitive-intelligence", "/iran", "/events", "/live", "/scientists",
-  "/sources", "/sponsorship", "/newsletter", "/contact",
+  "/sources", "/sponsorship", "/newsletter", "/contact", "/collaborate",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
