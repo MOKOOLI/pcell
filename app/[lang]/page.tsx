@@ -42,7 +42,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
  const labels:Record<string,string>=fa?{clinical_trial:"کارآزمایی بالینی",patent:"پتنت",journal:"مقاله علمی",company:"شرکت / محصول",news:"خبر"}:{clinical_trial:"Clinical trials",patent:"Patents",journal:"Research papers",company:"Companies & products",news:"News"};
  return <main className="home-shell" dir={fa?"rtl":"ltr"} lang={l}>
   <header className="home-topbar">
-   <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark cell-brand-mark" aria-hidden="true"><i/><b/><em/></span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
+   <Link className="brand-lockup" href={`/${l}`}><span className="brand-mark cell-brand-mark" aria-hidden="true"><img src="/pcell-mark.svg" alt="" width="30" height="30" /></span><span><b>PCELL</b><small>GLOBAL CELL THERAPY INTELLIGENCE</small></span></Link>
    <SiteNav lang={l} />
    <Link className="language-pill" href={`/${fa?"en":"fa"}`}>{fa?"EN":"فارسی"}</Link>
   </header>
