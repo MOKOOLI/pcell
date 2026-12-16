@@ -20,17 +20,17 @@ export default async function Companies({ params }: { params: Promise<{lang:stri
     <header className="intel-header">
       <div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link>
       <p className="eyebrow">PCELL / INTELLIGENCE</p>
-      <h1>{fa?"پایش شرکت‌های سلول‌درمانی":"Cell Therapy Companies"}</h1>
-      <p className="intel-sub">{fa?"ردیابی سیگنال‌های علمی، کارآزمایی‌ها و محصولات ثبت‌شده مرتبط با شرکت‌ها":"Track company-linked research, clinical-trial and regulatory signals from indexed sources."}</p></div>
+      <h1>{fa?"پایش شرکت‌های سلول‌درمانی و ژن‌درمانی":"Cell & Gene Therapy Companies"}</h1>
+      <p className="intel-sub">{fa?"ردیابی شواهد مستند شرکت‌ها در سلول‌درمانی و ژن‌درمانی؛ رکوردهای فاقد ارتباط درمانی صریح وارد این فهرست نمی‌شوند":"Track company-linked cell- and gene-therapy research, clinical-trial and regulatory signals. Records without explicit CGT relevance are excluded."}</p></div>
       <Link className="intel-lang" href={`/${fa?"en":"fa"}/companies`}>{fa?"English":"فارسی"}</Link>
     </header>
     <section className="intel-stats">
-      <div><span>{fa?"شرکت‌های دارای داده":"Organizations with indexed records"}</span><strong>{companies.length}</strong></div>
+      <div><span>{fa?"شرکت‌های دارای شواهد سلول‌درمانی یا ژن‌درمانی":"CGT organizations with indexed records"}</span><strong>{companies.length}</strong></div>
       <div><span>{fa?"سیگنال‌های گردآوری‌شده":"Indexed signals"}</span><strong>{totalSignals}</strong></div>
       <div><span>{fa?"رکوردهای کارآزمایی":"Trial records"}</span><strong>{totalTrials}</strong></div>
     </section>
     <CompanyCompare companies={companies} lang={lang as "fa" | "en"} />
-    <div className="intel-section-head"><div><p className="eyebrow">COMPANY MONITOR</p><h2>{fa?"فهرست سازمان‌ها":"Tracked organizations"}</h2></div><span>{fa?"مرتب‌شده بر اساس تعداد رکورد":"Ranked by indexed records"}</span></div>
+    <div className="intel-section-head"><div><p className="eyebrow">COMPANY MONITOR</p><h2>{fa?"فهرست سازمان‌ها":"Tracked CGT organizations"}</h2></div><span>{fa?"مرتب‌شده بر اساس تعداد رکورد":"Ranked by indexed records"}</span></div>
     <CompanyDirectory companies={companies} lang={lang as "fa" | "en"} />
   </main>;
 }
