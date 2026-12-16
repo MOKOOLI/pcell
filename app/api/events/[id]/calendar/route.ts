@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 function escapeIcs(value: string) {
@@ -16,10 +17,10 @@ export async function GET(_request: Request,{params}:{params:Promise<{id:string}
   try {
     const sql=neon(process.env.DATABASE_URL);
     const rows=await sql`
-      SELECT title,description,organizer,start_at,end_at,timezone,venue,country,event_url,registration_url
+      SELECT title,description,modalities,organizer,start_at,end_at,timezone,venue,country,event_url,registration_url
       FROM pcell_events WHERE id=${id} AND status='published' LIMIT 1
     `;
-    if(!rows.length) return NextResponse.json({error:"Event not found."},{status:404});
+    if(!rows.length || !isCgtRelevantEvent(rows[0])) return NextResponse.json({error:"Event not found."},{status:404});
     const event=rows[0] as {title:string;description:string;organizer:string;start_at:string;end_at:string|null;timezone:string;venue:string|null;country:string|null;event_url:string;registration_url:string|null};
     const start=new Date(event.start_at);
     const end=event.end_at?new Date(event.end_at):new Date(start.getTime()+60*60*1000);
