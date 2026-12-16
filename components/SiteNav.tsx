@@ -21,7 +21,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["radar", fa ? "رادار زنده جهانی CGT" : "Global CGT Live Radar"],
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
-        ["genes/CD19", fa ? "هوش ژن (نمونه CD19)" : "Gene intelligence (CD19 demo)"],
+        ["molecular", fa ? "هوشمندی مولکولی و اهداف درمانی" : "Molecular & target intelligence"],
         ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
         ["patents", fa ? "هوشمندی پتنت و فناوری" : "Patent & technology intelligence"],
         ["scientists", fa ? "شبکه پژوهشگران" : "Scientist network"],
