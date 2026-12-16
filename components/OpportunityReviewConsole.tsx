@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 
 type Opportunity = {
  id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
@@ -52,7 +53,7 @@ export default function OpportunityReviewConsole({fa}:{fa:boolean}) {
  } as Record<string,string>)[type]||type;
 
  return <section className="intel-wrap" dir={fa?"rtl":"ltr"} lang={fa?"fa":"en"}>
-  <header className="intel-header"><div><p className="eyebrow">PCELL / PRIVATE EDITORIAL WORKSPACE</p><h1>{label("CGT opportunity review queue","صف بررسی فرصت‌های سلول‌درمانی و ژن‌درمانی")}</h1><p className="intel-sub">{label("Only authorized editors can view submitter details or publish a listing. The token is held in this page's memory only and is not stored.","فقط ویراستار مجاز می‌تواند اطلاعات ارسال‌کننده را ببیند یا فرصت را منتشر کند. رمز فقط در حافظه همین صفحه نگه داشته می‌شود و ذخیره دائمی نمی‌شود.")}</p></div></header>
+  <header className="intel-header"><div><p className="eyebrow">PCELL / PRIVATE EDITORIAL WORKSPACE</p><h1>{label("CGT opportunity review queue","صف بررسی فرصت‌های سلول‌درمانی و ژن‌درمانی")}</h1><p className="intel-sub">{label("Only authorized editors can view submitter details or publish a listing. The token is held in this page's memory only and is not stored.","فقط ویراستار مجاز می‌تواند اطلاعات ارسال‌کننده را ببیند یا فرصت را منتشر کند. رمز فقط در حافظه همین صفحه نگه داشته می‌شود و ذخیره دائمی نمی‌شود.")}</p></div><Link className="intel-lang" href={fa?"/en/editorial/opportunities":"/fa/editorial/opportunities"}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-record">
    <label style={{display:"grid",gap:8}}>{label("Editorial access token","رمز دسترسی تحریریه")}<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="PCELL_OPPORTUNITY_REVIEW_TOKEN"/></label>
    <div className="event-review-actions"><button type="button" disabled={busy} onClick={loadQueue}>{busy?label("Loading…","در حال بارگذاری…"):label("Load pending opportunities","بارگذاری پیشنهادهای در انتظار")}</button></div>
