@@ -8,7 +8,7 @@ import OpportunitySubmissionForm from "@/components/OpportunitySubmissionForm";
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
-const types = ["all","job","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"] as const;
+const types = ["all","job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"] as const;
 type Opportunity = {
  id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
  modalities:string[]; organization:string|null; country:string|null; remote:boolean; project_stage:string|null;
