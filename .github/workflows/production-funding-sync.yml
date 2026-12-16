@@ -52,8 +52,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python research_funding.py
-      - name: Sync European Commission CORDIS projects (optional credential)
-        if: ${{ secrets.CORDIS_API_KEY != '' }}
+      - name: Sync European Commission CORDIS projects (skips safely without API key)
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
