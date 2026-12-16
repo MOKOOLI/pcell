@@ -9,7 +9,7 @@ type Filter = "all" | "trials" | "patents" | "regulatory";
 type Sort = "signals" | "trials" | "patents" | "recent";
 
 // Preserve Unicode letters so Persian and other non-Latin organization names get stable, distinct profile URLs.
-const companySlug = (name: string) => name.toLocaleLowerCase().trim().replace(/[^\\p{L}\\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+const companySlug = (name: string) => name.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
 export default function CompanyDirectory({ companies, lang }: Props) {
   const fa = lang === "fa";
