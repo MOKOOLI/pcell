@@ -15,6 +15,20 @@ async function getEvents():Promise<Event[]>{
  try{const sql=neon(process.env.DATABASE_URL);return await sql`SELECT id,nct_id,title,source_url,change_type,previous_data,current_data,detected_at FROM trial_change_events ORDER BY detected_at DESC LIMIT 100` as Event[]}
  catch{return []}
 }
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"پایش تغییرات کارآزمایی‌های بالینی | PCELL":"Clinical Trial Change Monitor | PCELL";
+ const description=fa?"تغییرات مشاهده‌شده در کارآزمایی‌های ثبت‌شده، از جمله وضعیت و فیلدهای کلیدی مطالعه را پایش کنید.":"Monitor observed changes in registered clinical trials, including status and key study fields.";
+ const canonical=`/${lang}/alerts`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/alerts",en:"/en/alerts"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Alerts({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const events=await getEvents();
  const names:Record<string,string>=fa?{title:"عنوان مطالعه",summary:"خلاصه/اطلاعات",phase:"فاز",sponsor:"حامی مالی"}:{title:"Study title",summary:"Summary / record details",phase:"Phase",sponsor:"Sponsor"};
