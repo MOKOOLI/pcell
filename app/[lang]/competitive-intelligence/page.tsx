@@ -43,6 +43,20 @@ function display(value: string | null | undefined, fallback: string) {
   return value?.trim() || fallback;
 }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"هوشمندی رقابتی سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Competitive Intelligence | PCELL";
+ const description=fa?"فناوری‌ها، خطوط توسعه شرکت‌ها و شواهد عمومی بازار سلول‌درمانی و ژن‌درمانی را مقایسه کنید.":"Compare therapeutic modalities, company pipelines and public evidence across the cell and gene therapy market.";
+ const canonical=`/${lang}/competitive-intelligence`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/competitive-intelligence",en:"/en/competitive-intelligence"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function CompetitivePipeline({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();

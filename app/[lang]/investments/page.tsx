@@ -111,6 +111,20 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
   }
 }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"رادار سرمایه‌گذاری و معاملات سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Investment & Deal Radar | PCELL";
+ const description=fa?"سیگنال‌های تأمین مالی، سرمایه‌گذاران، مشارکت‌ها و ادغام و تملک را همراه با پیوند شواهد عمومی دنبال کنید.":"Track financing, investors, partnerships and M&A signals with links to public evidence.";
+ const canonical=`/${lang}/investments`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/investments",en:"/en/investments"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Investments({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ q?: string }>;

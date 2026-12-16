@@ -6,6 +6,22 @@ import { searchTrialIntelligence } from "@/lib/trial-intelligence";
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map(lang => ({ lang })); }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+  const {lang}=await params;
+  if(!langs.includes(lang as Lang)) return {};
+  const fa=lang==="fa";
+  const title=fa?"هوشمندی کارآزمایی‌های بالینی | PCELL":"Clinical Trial Intelligence | PCELL";
+  const description=fa
+    ?"جست‌وجو و بررسی کارآزمایی‌های بالینی سلول‌درمانی و ژن‌درمانی، پیامدهای مطالعه، حامیان و تاریخچه تغییرات با پیوند به ClinicalTrials.gov."
+    :"Search cell and gene therapy clinical trials, study outcomes, sponsors and observed registry changes with links to ClinicalTrials.gov.";
+  const canonical=`/${lang}/trial-intelligence`;
+  return {
+    title,description,
+    alternates:{canonical,languages:{fa:"/fa/trial-intelligence",en:"/en/trial-intelligence"}},
+    openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+  };
+}
+
 export default async function TrialIntelligence({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ q?: string; nct?: string }>;
@@ -32,6 +48,6 @@ export default async function TrialIntelligence({ params, searchParams }: {
       <section className="trial-intel-panel"><h2>{labels.collaborators}</h2>{trial.collaborators?.length ? <ul>{trial.collaborators.map((c,i)=><li key={i}><b>{c.name}</b>{c.class&&<small> · {c.class}</small>}</li>)}</ul> : <p>—</p>}</section>
       <section className="trial-intel-panel"><h2>{labels.history}</h2>{result.changes.length ? <ul>{result.changes.map((c,i)=><li key={i}><b>{c.field_name}</b> · {fmt.format(new Date(c.detected_at))}<p>{JSON.stringify(c.old_value)} → {JSON.stringify(c.new_value)}</p></li>)}</ul> : <p>—</p>}</section>
       <Link className="back-link" href={`/${lang}/trial-intelligence`}>← {labels.all}</Link>
-    </> : result.trials.length ? result.trials.map(t=><article className="intel-record" key={t.id}><div className="intel-record-meta"><span>{t.external_id}</span><span>{t.trial_status || "—"}</span></div><h2><Link href={`/${lang}/trial-intelligence?nct=${encodeURIComponent(t.external_id)}`}>{t.title_en}</Link></h2><p>{t.company || "—"} · {t.trial_phase || "—"} · {t.study_type || "—"}</p><p>{(t.primary_outcomes || []).length} {fa ? "پیامد اولیه" : "primary outcomes"} · {(t.collaborators || []).length} {fa ? "همکار" : "collaborators"}</p></article>) : <div className="intel-empty">{labels.empty}</div>}
+    </> : result.trials.length ? result.trials.map(t=><article className="intel-record" key={t.id}><div className="intel-record-meta"><span>{t.external_id}</span><span>{t.trial_status || "—"}</span></div><h2><Link href={`/${lang}/trial-intelligence/${encodeURIComponent(t.external_id.toUpperCase())}`}>{t.title_en}</Link></h2><p>{t.company || "—"} · {t.trial_phase || "—"} · {t.study_type || "—"}</p><p>{(t.primary_outcomes || []).length} {fa ? "پیامد اولیه" : "primary outcomes"} · {(t.collaborators || []).length} {fa ? "همکار" : "collaborators"}</p></article>) : <div className="intel-empty">{labels.empty}</div>}
   </main>;
 }

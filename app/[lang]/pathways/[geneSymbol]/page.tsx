@@ -19,9 +19,21 @@ type Pathway = {
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
+  const title = `Pathway Intelligence — ${geneSymbol.toUpperCase()} | PCELL`;
+  const description = lang === "fa" ? "مسیرهای زیستی مرتبط با پروتئین از پایگاه Reactome." : "Curated biological pathway associations from Reactome.";
+  const canonical = `/${lang}/pathways/${encodeURIComponent(geneSymbol)}`;
   return {
-    title: `Pathway Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa" ? "مسیرهای زیستی مرتبط با پروتئین از پایگاه Reactome." : "Curated biological pathway associations from Reactome.",
+    title,
+    description,
+    alternates: { canonical, languages: { fa: canonical.replace("/" + lang + "/", "/fa/"), en: canonical.replace("/" + lang + "/", "/en/") } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: lang === "fa" ? "fa_IR" : "en_US",
+    },
   };
 }
 

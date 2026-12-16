@@ -3,6 +3,28 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getRegulatoryProducts, productSlug } from "@/lib/intelligence";
 
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  const title = fa ? "فهرست محصولات سلولی و ژن‌درمانی | PCELL" : "Cell & Gene Therapy Product Registry | PCELL";
+  const description = fa ? "محصولات سلولی و ژن‌درمانی درج‌شده در فهرست FDA CBER را همراه با سازنده و شواهد منبع‌دار بررسی کنید." : "Explore cell and gene therapy products listed by FDA CBER, with manufacturer details and source-linked evidence.";
+  const canonical = `/${lang}/products`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { fa: "/fa/products", en: "/en/products" } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: fa ? "fa_IR" : "en_US",
+    },
+  };
+}
+
 export const revalidate=600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 export default async function Products({params}:{params:Promise<{lang:string}>}){

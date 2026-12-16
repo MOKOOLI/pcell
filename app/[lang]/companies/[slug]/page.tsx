@@ -23,6 +23,23 @@ const sourceLabel = (value: string, fa: boolean) => {
  return labels[value]?.[fa ? 0 : 1] ?? value.replaceAll("_", " ");
 };
 
+export async function generateMetadata({params}:{params:Promise<{lang:string;slug:string}>}) {
+ const {lang,slug}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const company=(await getCompanyProfiles()).find(c=>c.company.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
+ if(!company) return {};
+ const title=lang==="fa"?`${company.company} | پرونده هوشمندی شرکت در PCELL`:`${company.company} | Company Intelligence`;
+ const description=lang==="fa"
+  ? `نمایه منابع عمومی، کارآزمایی‌های بالینی، سیگنال‌های نظارتی و سوابق مرتبط با ${company.company} در PCELL.`
+  : `Explore public-source research, clinical trials, regulatory signals and company-linked records for ${company.company} in PCELL.`;
+ return {
+  title, description,
+  alternates:{canonical:`/${lang}/companies/${slug}`,languages:{fa:`/fa/companies/${slug}`,en:`/en/companies/${slug}`}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/companies/${slug}`,locale:lang==="fa"?"fa_IR":"en_US"},
+ };
+}
+
+
 export default async function CompanyDetail({params}:{params:Promise<{lang:string;slug:string}>}) {
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) notFound();

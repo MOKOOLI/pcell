@@ -4,6 +4,22 @@ import { langs, Lang } from "@/lib/i18n";
 import { getRegulatoryProducts, getProductEvidence, productSlug } from "@/lib/intelligence";
 
 export const revalidate=600;
+export async function generateMetadata({params}:{params:Promise<{lang:string;slug:string}>}) {
+ const {lang,slug}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const product=(await getRegulatoryProducts()).find(p=>productSlug(p.title_en)===slug);
+ if(!product) return {};
+ const title=lang==="fa"?`${product.title_en} | رکورد محصول در PCELL`:`${product.title_en} | Cell & Gene Therapy Product`;
+ const description=lang==="fa"
+  ? `اطلاعات فهرست نظارتی FDA CBER برای ${product.title_en}، سازنده درج‌شده و شواهد مرتبط در PCELL.`
+  : `FDA CBER listing, named manufacturer and related public-source evidence for ${product.title_en} in PCELL.`;
+ return {
+  title, description,
+  alternates:{canonical:`/${lang}/products/${slug}`,languages:{fa:`/fa/products/${slug}`,en:`/en/products/${slug}`}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/products/${slug}`,locale:lang==="fa"?"fa_IR":"en_US"},
+ };
+}
+
 export default async function ProductDetail({params}:{params:Promise<{lang:string;slug:string}>}){
  const {lang,slug}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
  const products=await getRegulatoryProducts();const product=products.find(p=>productSlug(p.title_en)===slug);if(!product)notFound();

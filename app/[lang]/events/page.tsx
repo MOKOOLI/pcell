@@ -10,6 +10,28 @@ import "@/app/events.css";
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  const title = fa ? "رویدادهای سلول‌درمانی و ژن‌درمانی | PCELL" : "Cell & Gene Therapy Events | PCELL";
+  const description = fa ? "کنگره‌ها، وبینارها، کارگاه‌ها و نشست‌های تخصصی اکوسیستم جهانی سلول‌درمانی و ژن‌درمانی را دنبال کنید." : "Track conferences, webinars, workshops and expert sessions across the global cell and gene therapy ecosystem.";
+  const canonical = `/${lang}/events`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { fa: "/fa/events", en: "/en/events" } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: fa ? "fa_IR" : "en_US",
+    },
+  };
+}
+
 type CommunityEvent = { id:number; title:string; description:string; organizer:string; start_at:string; end_at:string|null; timezone:string; event_format:string; venue:string|null; country:string|null; modalities:string[]; event_url:string; registration_url:string|null; meeting_url:string|null; recording_url:string|null; };
 
 type EventRecord = {

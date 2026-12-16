@@ -15,6 +15,20 @@ function formatAmount(amount: number | null, currency: string | null, locale: st
   }
 }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"هوشمندی جهانی تأمین مالی سلول‌درمانی و ژن‌درمانی | PCELL":"Global Cell & Gene Therapy Funding Intelligence | PCELL";
+ const description=fa?"فرصت‌های تأمین مالی و سوابق گرنت‌های اعطاشده در اکوسیستم سلول‌درمانی و ژن‌درمانی را بررسی کنید.":"Explore funding opportunities and historical awarded-grant signals across the cell and gene therapy ecosystem.";
+ const canonical=`/${lang}/funding`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/funding",en:"/en/funding"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Funding({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ q?: string }>;

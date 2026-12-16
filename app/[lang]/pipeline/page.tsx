@@ -24,6 +24,20 @@ function extractMeta(summary: string | null, label: string): string | null {
   return match?.[1]?.trim() || null;
 }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"خط توسعه بالینی سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Clinical Pipeline | PCELL";
+ const description=fa?"مطالعات بالینی سلول‌درمانی و ژن‌درمانی را بر اساس فاز، مداخله، حامی، وضعیت و شواهد منبع‌دار دنبال کنید.":"Track cell and gene therapy clinical studies by phase, intervention, sponsor, status and source evidence.";
+ const canonical=`/${lang}/pipeline`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/pipeline",en:"/en/pipeline"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Pipeline({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){
  const {lang}=await params;
  if(!langs.includes(lang as Lang))notFound();

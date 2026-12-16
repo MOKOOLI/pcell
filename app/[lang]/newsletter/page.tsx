@@ -4,10 +4,19 @@ import { langs, Lang } from "@/lib/i18n";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
-export const metadata = {
-  title: "PCELL Newsletter | Global Cell Therapy Intelligence",
-  description: "Opt in to a focused briefing on global cell therapy research, clinical trials, companies and regulatory developments.",
-};
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"خبرنامه هوشمندی سلول‌درمانی و ژن‌درمانی | PCELL":"PCELL Cell & Gene Therapy Intelligence Newsletter | PCELL";
+ const description=fa?"برای دریافت گزیده‌ای تخصصی از پژوهش‌ها، کارآزمایی‌ها، شرکت‌ها و تحولات نظارتی سلول‌درمانی و ژن‌درمانی عضو شوید.":"Subscribe to a focused briefing on cell and gene therapy research, clinical trials, companies and regulatory developments.";
+ const canonical=`/${lang}/newsletter`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/newsletter",en:"/en/newsletter"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
 
 export default async function NewsletterPage({ params, searchParams }: {
   params: Promise<{ lang: string }>;

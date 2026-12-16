@@ -9,6 +9,20 @@ import PatentTrialEvidencePanel from "@/components/PatentTrialEvidencePanel";
 export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 const types=["all","clinical_trial","journal","research","preprint","patent","company","news","industry_news"];
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"جست‌وجوی هوشمندی جهانی سلول‌درمانی و ژن‌درمانی | PCELL":"Global Cell & Gene Therapy Intelligence Search | PCELL";
+ const description=fa?"جست‌وجو در شواهد بالینی، علمی، نظارتی، پتنت و صنعت در اکوسیستم جهانی سلول‌درمانی و ژن‌درمانی.":"Search indexed clinical, scientific, regulatory, patent and industry evidence across the global cell and gene therapy landscape.";
+ const canonical=`/${lang}/intelligence`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/intelligence",en:"/en/intelligence"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Intelligence({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{q?:string;type?:string;phase?:string;signal?:string}>}){
  const {lang}=await params;const sp=await searchParams;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const q=(sp.q||"").slice(0,160);const signalKeys=["financing","investors","partnership","merger_acquisition","regulatory","clinical_milestone","manufacturing","patent","conference"];const signal=signalKeys.includes(sp.signal||"")?sp.signal!:"";const type=types.includes(sp.type||"")?sp.type!:"all";const phase=(sp.phase||"all").slice(0,40);
