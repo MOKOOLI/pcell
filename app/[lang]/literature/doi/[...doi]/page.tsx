@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { langs, Lang } from "@/lib/i18n";
+import TrialPublicationLinks from "@/components/TrialPublicationLinks";
 
 export const revalidate = 3600;
 
