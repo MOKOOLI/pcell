@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
       && typeof author.display_name === "string" && author.display_name.trim()
     ).slice(0, 10);
     const authors = (await Promise.all(candidates.map(async (author) => {
+      try {
       const workUrl = new URL("https://api.openalex.org/works");
       workUrl.searchParams.set("filter", "authorships.author.id:" + author.id);
       workUrl.searchParams.set("per-page", "12");
@@ -69,7 +70,8 @@ export async function GET(req: NextRequest) {
         cgtEvidenceTitle: evidence[0].title || "CGT-related indexed work",
         cgtEvidenceYear: evidence[0].publication_year || null,
       };
-    }))).filter((author): author is NonNullable<typeof author> => Boolean(author));
+      } catch { return null; }
+    }))).filter(Boolean);
     return NextResponse.json({ authors }, {
       headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
     });
