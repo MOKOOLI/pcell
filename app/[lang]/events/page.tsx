@@ -63,11 +63,25 @@ async function getCommunityEvents(): Promise<CommunityEvent[]> {
   }
 }
 
-export default async function Events({ params }: { params: Promise<{ lang: string }> }) {
+export default async function Events({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: string; format?: string }> }) {
   const { lang } = await params;
+  const filters = await searchParams;
+  const query = (filters.q || "").trim().toLocaleLowerCase();
+  const format = ["online", "hybrid", "in-person"].includes(filters.format || "") ? filters.format : "all";
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
-  const [events, communityEvents] = await Promise.all([getEvents(), getCommunityEvents()]);
+  const [allEvents, allCommunityEvents] = await Promise.all([getEvents(), getCommunityEvents()]);
+  const matchesQuery = (value: string) => !query || value.toLocaleLowerCase().includes(query);
+  const events = allEvents.filter((event) => {
+    const online = event.tags.some((tag) => /webinar|online|virtual|live/i.test(tag));
+    const inPerson = event.tags.some((tag) => /in-person|onsite|physical/i.test(tag));
+    const matchesFormat = format === "all" || (format === "online" && online) || (format === "in-person" && inPerson) || (format === "hybrid" && online && inPerson);
+    return matchesFormat && matchesQuery([event.title_en, event.summary_en || "", event.source_name || "", ...event.tags].join(" "));
+  });
+  const communityEvents = allCommunityEvents.filter((event) => {
+    const matchesFormat = format === "all" || event.event_format === format;
+    return matchesFormat && matchesQuery([event.title, event.description, event.organizer, event.country || "", ...event.modalities].join(" "));
+  });
   const now = new Date().toISOString().slice(0, 10);
   const eventDate = (event: EventRecord) => (event.tags || []).find((tag) => tag.startsWith("event-date:"))?.slice("event-date:".length) || null;
   const upcoming = events.filter((event) => eventDate(event) && eventDate(event)! >= now);
@@ -112,6 +126,23 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/events`}>{fa ? "English" : "فارسی"}</Link>
     </header>
 
+    <form method="get" action={`/${lang}/events`} className="intel-record" style={{ marginTop: 18, marginBottom: 22, display: "flex", flexWrap: "wrap", alignItems: "end", gap: 12 }}>
+      <label style={{ flex: "1 1 260px", display: "grid", gap: 6 }}>
+        <span>{fa ? "جست‌وجوی عنوان، برگزارکننده یا فناوری" : "Search title, organizer or modality"}</span>
+        <input name="q" type="search" defaultValue={filters.q || ""} placeholder={fa ? "مثلاً CAR-T، ژن‌درمانی، ژورنال کلاب..." : "e.g. CAR-T, gene therapy, journal club..."} style={{ width: "100%", minHeight: 42, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--border, #64748b)", background: "transparent", color: "inherit" }} />
+      </label>
+      <label style={{ flex: "0 1 220px", display: "grid", gap: 6 }}>
+        <span>{fa ? "نوع برگزاری" : "Event format"}</span>
+        <select name="format" defaultValue={format} style={{ width: "100%", minHeight: 42, padding: "8px 12px", borderRadius: 10, border: "1px solid var(--border, #64748b)", background: "transparent", color: "inherit" }}>
+          <option value="all">{fa ? "همه انواع" : "All formats"}</option>
+          <option value="online">{fa ? "آنلاین" : "Online"}</option>
+          <option value="hybrid">{fa ? "ترکیبی" : "Hybrid"}</option>
+          <option value="in-person">{fa ? "حضوری" : "In person"}</option>
+        </select>
+      </label>
+      <button type="submit" className="primary-cta" style={{ minHeight: 42, cursor: "pointer" }}>{fa ? "اعمال فیلتر" : "Apply filters"}</button>
+      <a href={`/${lang}/events`} className="secondary-cta" style={{ minHeight: 42, display: "inline-flex", alignItems: "center" }}>{fa ? "پاک‌کردن" : "Clear"}</a>
+    </form>
     <section className="intel-stats">
       <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{upcoming.length + communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length}</strong></div>
       <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{archive.length + communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length}</strong></div>
