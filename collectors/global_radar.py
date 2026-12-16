@@ -9,7 +9,7 @@ from urllib.parse import quote_plus, urlsplit
 import feedparser
 
 from common import save, clean, story_candidate_tag, source_evidence_tier, source_host_tag, canonicalize_url
-from taxonomy import classify, classify_events
+from taxonomy import classify, classify_events, therapy_class_tags
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
 WINDOW = "when:14d"
@@ -30,6 +30,9 @@ QUERIES = [
     ("NK industry", '"NK cell therapy" clinical trial company', "industry"),
     ("MSC industry", '"mesenchymal stromal cell" clinical trial company', "industry"),
     ("iPSC industry", '"iPSC-derived" cell therapy clinical trial company', "industry"),
+    ("Gene therapy platforms", '"gene therapy" OR AAV OR CRISPR OR "genome editing" clinical trial', "industry"),
+    ("Gene editing industry", 'base editing OR prime editing OR CRISPR clinical development company', "industry"),
+    ("Gene therapy investment", '"gene therapy" OR AAV OR CRISPR (funding OR financing OR investment OR acquisition OR partnership)', "investment"),
     ("Cell therapy manufacturing", 'cell therapy GMP manufacturing scale up supply chain', "manufacturing"),
     ("Regulatory decisions", 'cell therapy approval rejection clinical hold safety alert regulator', "regulatory"),
     ("Investment and M&A leads", '("cell therapy" OR CAR-T OR "stem cell") (funding OR financing OR investment OR acquisition OR merger OR partnership)', "investment"),
@@ -96,6 +99,7 @@ def collect_feed(source, query, domain, session=feedparser):
             tags.append("breaking-candidate")
         if domain == "investment":
             tags.append("investment-lead")
+        tags += therapy_class_tags(signal["technologies"])
         tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
         batch.append({
             "title_en": title,

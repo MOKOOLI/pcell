@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 import requests
 from common import save, clean, source_evidence_tier, source_host_tag
-from taxonomy import classify
+from taxonomy import classify, therapy_class_tags
 from provider_health import record_provider_run
 
 API = "https://clinicaltrials.gov/api/v2/studies"
@@ -102,7 +102,7 @@ def fetch_studies(location=None):
     token = None
     for _ in range(MAX_PAGES):
         params = {
-            "query.term": '"cell therapy" OR "cellular therapy" OR "cell-based therapy" OR "CAR-T" OR "CAR T" OR "chimeric antigen receptor" OR "TCR-T" OR "T cell receptor-engineered" OR "tumor infiltrating lymphocyte" OR "tumour infiltrating lymphocyte" OR "natural killer cell" OR "NK cell" OR "mesenchymal stromal cell" OR "mesenchymal stem cell" OR "hematopoietic stem cell" OR "haematopoietic stem cell" OR "induced pluripotent stem cell" OR "stem cell therapy" OR "regulatory T cell" OR "Treg therapy" OR "gamma delta T cell" OR "γδ T cell" OR "dendritic cell vaccine" OR "extracellular vesicle" OR exosome',
+            "query.term": '"cell therapy" OR "cellular therapy" OR "cell-based therapy" OR "CAR-T" OR "CAR T" OR "chimeric antigen receptor" OR "TCR-T" OR "T cell receptor-engineered" OR "tumor infiltrating lymphocyte" OR "tumour infiltrating lymphocyte" OR "natural killer cell" OR "NK cell" OR "mesenchymal stromal cell" OR "mesenchymal stem cell" OR "hematopoietic stem cell" OR "haematopoietic stem cell" OR "induced pluripotent stem cell" OR "stem cell therapy" OR "regulatory T cell" OR "Treg therapy" OR "gamma delta T cell" OR "γδ T cell" OR "dendritic cell vaccine" OR "extracellular vesicle" OR exosome OR "gene therapy" OR "genome editing" OR "gene editing" OR "AAV" OR "adeno-associated virus" OR "lentiviral vector" OR "retroviral vector" OR "adenoviral vector" OR CRISPR OR "base editing" OR "prime editing" OR "gene replacement" OR "gene augmentation" OR "non-viral gene delivery"',
             "sort": "LastUpdatePostDate:desc", "pageSize": 100, "countTotal": "true",
         }
         if location:
@@ -212,14 +212,15 @@ def run():
         signal = classify(title + " " + summary)
         # Search terms intentionally favor recall. Keep the published dataset
         # precision-oriented by requiring the taxonomy classifier to confirm
-        # a cell-therapy-related concept before indexing the record.
+        # a cell- or gene-therapy-related concept before indexing the record.
         if not signal["relevant"]:
             continue
         trial_url = f"https://clinicaltrials.gov/study/{nct}"
-        tags = ["clinical-trial", "cell-therapy"] + conditions[:8]
+        technologies = signal["technologies"]
+        tags = ["clinical-trial"] + conditions[:8] + therapy_class_tags(technologies)
         tags += ["evidence-tier:" + source_evidence_tier(trial_url, "clinical_trial", "ClinicalTrials.gov")]
         tags.append(source_host_tag(trial_url))
-        tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in signal["technologies"]]
+        tags += ["tech:" + x.lower().replace(" ", "-").replace("/", "-") for x in technologies]
         tags += [signal["importance"]]
         items.append({
             "title_en": title, "summary_en": summary,

@@ -14,6 +14,7 @@ from urllib.parse import quote, urlencode, urljoin
 import requests
 
 from common import clean, save, source_host_tag
+from taxonomy import classify, therapy_class_tags
 
 BASE_URL = "https://cordis.europa.eu"
 SUBMIT_URL = BASE_URL + "/api/dataextractions/getExtraction"
@@ -21,7 +22,9 @@ STATUS_URL = BASE_URL + "/api/dataextractions/getExtractionStatus"
 SEARCH_QUERY = (
     "contenttype='project' AND (cell AND therapy OR gene AND therapy "
     "OR 'CAR-T' OR 'stem cell' OR 'regenerative medicine' "
-    "OR 'advanced therapy' OR 'hematopoietic') "
+    "OR 'advanced therapy' OR 'hematopoietic' OR 'AAV' OR 'CRISPR' "
+    "OR 'genome editing' OR 'base editing' OR 'prime editing' "
+    "OR 'lentiviral vector' OR 'gene replacement') "
     "AND contentUpdateDate>=2020-01-01"
 )
 POLL_SECONDS = 5
@@ -164,7 +167,9 @@ def _project_record(project):
         "cell therap", "gene therap", "car-t", "tcr-t", "nk cell",
         "stem cell", "hematopoietic", "haematopoietic", "mesenchymal",
         "induced pluripotent", "ipsc", "regenerative medicine",
-        "advanced therapy", "atmp", "cellular therapy",
+        "advanced therapy", "atmp", "cellular therapy", "aav", "crispr",
+        "genome editing", "gene editing", "base editing", "prime editing",
+        "lentiviral vector", "adeno-associated virus", "gene replacement",
     )
     if not any(term in normalized for term in terms):
         return None
@@ -189,12 +194,16 @@ def _project_record(project):
         objective or None,
         "Source: European Commission CORDIS project record.",
     ]
+    signal = classify(context)
     tags = [
         "funding-radar", "eu-funded-research", "cell-gene-therapy",
         "source:cordis", "evidence-tier:primary", source_host_tag(
             f"https://cordis.europa.eu/project/id/{project_id}"
         ),
     ]
+    if signal["relevant"]:
+        tags += therapy_class_tags(signal["technologies"])
+        tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
     if status:
         tags.append("cordis-status:" + status[:80].casefold().replace(" ", "-"))
     return {

@@ -5,13 +5,33 @@ from urllib.parse import quote
 import requests
 from common import clean, relevant, save, source_host_tag
 from provider_health import record_provider_run
+from taxonomy import classify, therapy_class_tags
 
 NIH_URL = "https://api.reporter.nih.gov/v2/projects/search"
 GRIST_URL = "https://www.ebi.ac.uk/europepmc/GristAPI/rest/get"
 HEADERS = {"User-Agent": "PCELL-Global-Intelligence/1.0 (research funding discovery)"}
-TERMS = ('"cell therapy"', '"gene therapy"', '"CAR-T" OR "TCR-T"',
-         '"stem cell" OR "regenerative medicine"',
-         '"mesenchymal stromal cell" OR "natural killer cell"')
+TERMS = (
+    '"cell therapy"', '"gene therapy"', '"CAR-T" OR "TCR-T"',
+    '"stem cell" OR "regenerative medicine"',
+    '"mesenchymal stromal cell" OR "natural killer cell"',
+    'AAV OR "adeno-associated virus" OR "lentiviral vector"',
+    'CRISPR OR "genome editing" OR "base editing" OR "prime editing"',
+)
+
+
+def _is_therapy_relevant(text):
+    """Use the shared precision taxonomy as a second gate for emerging platforms."""
+    return relevant(text) or classify(text)["relevant"]
+
+
+def _therapy_tags(text):
+    signal = classify(text)
+    if not signal["relevant"]:
+        return []
+    return therapy_class_tags(signal["technologies"]) + [
+        "tech:" + name.lower().replace(" ", "-").replace("/", "-")
+        for name in signal["technologies"]
+    ]
 
 
 def _first(row, *keys):
@@ -43,7 +63,7 @@ def _nih_record(p):
     title = clean(str(_first(p, "ProjectTitle", "project_title", "title") or ""))
     abstract = clean(str(_first(p, "AbstractText", "abstract_text", "abstract") or ""))
     terms = _text(_first(p, "PrefTerms", "pref_terms", "terms"))
-    if not title or not relevant(" ".join((title, abstract, terms))):
+    if not title or not _is_therapy_relevant(" ".join((title, abstract, terms))):
         return None
     appl = _first(p, "ApplId", "appl_id", "application_id")
     project = _first(p, "ProjectNum", "project_num", "core_project_num")
@@ -79,8 +99,9 @@ def _nih_record(p):
         abstract[:900] if abstract else None,
         "Awarded research project; this is not an open funding call."
     ]
+    searchable = " ".join((title, abstract, terms))
     tags = ["funding-radar", "awarded-research-funding", "source:nih-reporter",
-            "evidence-tier:primary", source_host_tag(url)]
+            "evidence-tier:primary", source_host_tag(url)] + _therapy_tags(searchable)
     if country:
         tags.append("organization-country:" + clean(str(country))[:80])
     if fy:
@@ -127,7 +148,7 @@ def _grist_rows(data):
 def _grist_record(g, query):
     title = _text(_first(g, "Title", "title", "GrantTitle"))
     abstract = _text(_first(g, "Abstract", "abstract", "Description", "description"))
-    if not title or not relevant(title + " " + abstract):
+    if not title or not _is_therapy_relevant(title + " " + abstract):
         return None
     gid = _text(_first(g, "Id", "id", "GrantId", "grant_id"))
     funder = _text(_first(g, "Funder", "funder", "GrantAgency", "grant_agency"))
@@ -149,13 +170,16 @@ def _grist_record(g, query):
         "company": institution or None, "published_at": start,
         "external_id": "EUROPEPMC-GRIST:" + gid if gid else None,
         "tags": ["funding-radar", "awarded-research-funding", "source:europe-pmc-grist",
-                 "evidence-tier:primary", source_host_tag(link)],
+                 "evidence-tier:primary", source_host_tag(link)] + _therapy_tags(title + " " + abstract),
         "source_confidence": "primary_registry_record"}
 
 
 def fetch_grist(session=requests):
-    queries = ('kw:"cell therapy"', 'kw:"gene therapy"', 'kw:"CAR-T"',
-               'kw:"stem cell" regenerative medicine', 'kw:"mesenchymal stromal cell"')
+    queries = (
+        'kw:"cell therapy"', 'kw:"gene therapy"', 'kw:"CAR-T"',
+        'kw:"stem cell" regenerative medicine', 'kw:"mesenchymal stromal cell"',
+        'kw:AAV', 'kw:CRISPR "genome editing"',
+    )
     records = {}
     for query in queries:
         response = session.get(GRIST_URL + "/query=" + quote(query),
