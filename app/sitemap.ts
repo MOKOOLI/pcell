@@ -27,7 +27,6 @@ const routes = [
   "/briefing",
   "/iran",
   "/competitive-intelligence",
-  "/scientists",
   "/sources",
   "/sponsorship",
   "/newsletter",
