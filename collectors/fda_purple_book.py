@@ -144,12 +144,13 @@ def parse_purple_book_csv(csv_text, csv_url):
             f"Marketing status: {status}" if status else None,
             f"First licensure/approval date: {approval}" if approval else None,
             "The FDA Purple Book is the primary source; product-class matching is automated and should be reviewed before clinical or commercial conclusions.",
+            f"Monthly source dataset: {csv_url}",
         ]
         anchor = re.sub(r"[^a-z0-9]+", "-", identity).strip("-")[:140]
         items.append({
             "title_en": title[:500],
             "summary_en": " · ".join(x for x in summary_parts if x)[:1800],
-            "original_url": csv_url + "#" + anchor,
+            "original_url": BASE_URL + "#" + anchor,
             "source_name": "US FDA — Purple Book",
             "source_type": "company",
             "company": applicant or None,
@@ -174,7 +175,7 @@ def run(session=requests):
         response = session.get(csv_url, headers=HEADERS, timeout=TIMEOUT)
         response.raise_for_status()
         records = parse_purple_book_csv(response.text, csv_url)
-        inserted = save(records)
+        inserted = save(records, update_existing=True)
         record_provider_run("FDA Purple Book", "success", time.monotonic() - started, len(records), inserted)
         print(f"fda_purple_book: {inserted} inserted from {len(records)} matched product records; source={csv_url}")
     except Exception as exc:
