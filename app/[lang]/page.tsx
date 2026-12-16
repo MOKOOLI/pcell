@@ -10,6 +10,7 @@ export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
 const modules = [
  {href:"api",en:"Developer hub & public API",fa:"مرکز توسعه‌دهندگان و API عمومی",descEn:"Explore documented read-only endpoints for PCELL intelligence",descFa:"استفاده از مسیرهای مستندشده و فقط‌خواندنی API هوشمندی PCELL",icon:"⌘"},
+ {href:"api",en:"Developer hub & public API",fa:"مرکز توسعه‌دهندگان و API عمومی",descEn:"Explore documented read-only endpoints for PCELL intelligence",descFa:"استفاده از مسیرهای مستندشده و فقط‌خواندنی API هوشمندی PCELL",icon:"⌘"},
  {href:"diseases",en:"Disease intelligence",fa:"هوشمندی بیماری‌ها",descEn:"Explore disease-led links between molecular targets, evidence and clinical development",descFa:"کاوش ارتباط بیماری‌ها با اهداف مولکولی، شواهد و توسعه بالینی",icon:"✚"},
  {href:"atlas",en:"Global cell therapy atlas",fa:"اطلس جهانی سلول‌درمانی",descEn:"Explore trial sites across countries and phases",descFa:"کاوش مراکز مطالعات در کشورها و فازهای مختلف",icon:"◎"},
  {href:"intelligence",en:"Global intelligence",fa:"هوش جهانی",descEn:"Search the indexed cell-therapy landscape",descFa:"جست‌وجوی یکپارچه اخبار، مقالات و مطالعات",icon:"⌕"},
