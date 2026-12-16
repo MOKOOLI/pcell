@@ -1,4 +1,4 @@
-const base = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
+const base = "https://gcelltherapy.ir";
 
 export default function robots() {
   return {
