@@ -37,6 +37,9 @@ const sources = [
  {name:"NIH RePORTER",url:"https://reporter.nih.gov/",descEn:"Search funded biomedical research projects and investigators.",descFa:"جست‌وجوی پروژه‌های پژوهشی زیست‌پزشکی تأمین‌مالی‌شده."},
  {name:"Grants.gov",url:"https://www.grants.gov/",descEn:"US federal grant opportunities; check eligibility and geography.",descFa:"فراخوان‌های گرنت فدرال آمریکا؛ شرایط و محدودیت جغرافیایی را بررسی کنید."},
  {name:"EIC Accelerator",url:"https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en",descEn:"European innovation funding for eligible high-risk projects and SMEs.",descFa:"حمایت نوآوری اروپا برای طرح‌ها و شرکت‌های واجد شرایط."},
+ {name:"EU Funding & Tenders REST API",url:"https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/support/apis",descEn:"Official public REST APIs for EU calls, topics, organisations, partner searches and project results.",descFa:"APIهای REST عمومی کمیسیون اروپا برای فراخوان‌ها، موضوعات، سازمان‌ها، جست‌وجوی شریک و نتایج پروژه‌ها."},
+ {name:"Grants.gov API Guide",url:"https://www.grants.gov/api/api-guide",descEn:"Official API documentation; public search2 and fetchOpportunity endpoints do not require authentication.",descFa:"مستندات رسمی API؛ مسیرهای عمومی search2 و fetchOpportunity به احراز هویت نیاز ندارند."},
+ {name:"NIH RePORTER API",url:"https://api.reporter.nih.gov/",descEn:"Official APIs for funded research projects and publication search.",descFa:"APIهای رسمی برای پروژه‌های تأمین‌مالی‌شده و جست‌وجوی مقالات."},
 ];
 
 async function loadOpportunities(type:string):Promise<{items:Opportunity[];available:boolean}> {
