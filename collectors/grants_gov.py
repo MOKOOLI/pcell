@@ -224,7 +224,7 @@ def _opportunity_payload(record, now=None):
         return None
     title = str(record.get("title_en") or "").strip()
     summary = str(record.get("summary_en") or "").strip()
-    modalities = record.get("modalities") or classify(title + " " + summary).get("technologies", [])
+    modalities = [name for name in (record.get("modalities") or classify(title + " " + summary).get("technologies", [])) if name != "Organoid"]
     evidence = " ".join((title, summary, " ".join(map(str, modalities))))
     if not is_cgt_direct_evidence(evidence):
         return None
