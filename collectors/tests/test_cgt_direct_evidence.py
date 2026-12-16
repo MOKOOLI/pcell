@@ -6,6 +6,8 @@ def test_direct_cell_and_gene_therapy_terms_are_accepted():
         "CAR-T cell therapy clinical trial",
         "AAV vector gene therapy",
         "TCR-T engineered T cells",
+        "TIL therapy clinical trial",
+        "CAR-NK cell therapy",
         "mesenchymal stromal cell therapy",
         "lentiviral vector gene modification",
         "CRISPR genome editing",
