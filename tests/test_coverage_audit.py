@@ -45,6 +45,17 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertEqual(expected["Exosome / EV"], 1)
         self.assertEqual(expected["CAR-T"], 0)
 
+    def test_expected_modalities_include_gene_therapy_and_gene_editing(self):
+        report = build_coverage_report([
+            {"source_type": "journal", "title_en": "AAV and CRISPR paper",
+             "original_url": "https://example.org/paper", "source_name": "Example",
+             "tags": ["tech:aav-vector", "tech:crispr", "gene-therapy", "gene-editing"]},
+        ], [])
+        expected = {item["modality"]: item["records"] for item in report["modalities"]["expected"]}
+        self.assertEqual(expected["AAV vector"], 1)
+        self.assertEqual(expected["CRISPR"], 1)
+        self.assertEqual(expected["Gene therapy"], 0)
+
     def test_reports_duplicate_url_candidates_and_source_freshness(self):
         report = build_coverage_report([
             {"source_type": "news", "original_url": "HTTPS://Example.org/story#top", "tags": []},
@@ -64,6 +75,15 @@ class CoverageAuditTests(unittest.TestCase):
             "aging": 1, "fresh": 1, "never_checked": 1, "stale": 1
         })
 
+    def test_redacts_sensitive_query_parameters_from_duplicate_url_candidates(self):
+        report = build_coverage_report([
+            {"source_type": "news", "original_url": "https://example.org/story?api_key=secret123&lang=en", "tags": []},
+            {"source_type": "journal", "original_url": "https://example.org/story?lang=en", "tags": []},
+        ], [])
+        candidates = report["metadata_quality"]["duplicate_url_candidates"]
+        self.assertEqual(candidates, {"https://example.org/story?lang=en": 2})
+        self.assertNotIn("secret123", str(report))
+
     def test_whitespace_only_trial_fields_are_missing(self):
         report = build_coverage_report([{
             "source_type": "clinical_trial", "external_id": "  ",
@@ -81,6 +101,10 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertEqual(report["records"]["total"], 0)
         self.assertIn("not a census", report["scope"])
         self.assertEqual(report["modalities"]["untagged_records"], 0)
+
+    def test_report_contains_generation_timestamp(self):
+        report = build_coverage_report([], [], now="2026-12-09T09:00:00Z")
+        self.assertEqual(report["generated_at"], "2026-12-09T09:00:00+00:00")
 
 
 if __name__ == "__main__":
