@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS pcell_opportunities (
   id BIGSERIAL PRIMARY KEY,
   opportunity_type TEXT NOT NULL CHECK (opportunity_type IN (
-    'job','phd','postdoc','scholarship','grant','investment_project','partnership','collaboration','training'
+    'job','internship','phd','postdoc','scholarship','grant','investment_project','partnership','collaboration','training'
   )),
   title TEXT NOT NULL CHECK (char_length(title) BETWEEN 8 AND 240),
   title_fa TEXT,
