@@ -18,6 +18,10 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 | `/api/investors` | PCELL indexed financing records and `investor-mention:` evidence tags | Searchable investor directory with mention counts, linked companies and cited evidence | Mention counts are not confirmed deal counts or current investment mandates |
 | `/api/sources` | PCELL source registry and health history | Provider status, access mode, last check and observed entries | "Catalogued", "reachable" and "connected" are distinct states |
 
+| `/api/organizations?q=...` | Research Organization Registry (ROR) v2 | Global research organization search, identifiers, country, types and websites | Organization identity only; not product or approval verification |
+| `/api/gene-ontology?q=...` | EMBL-EBI QuickGO / Gene Ontology | Search curated biological process, molecular function and cellular component terms | Ontology annotation is not clinical efficacy evidence |
+| `POST /api/pathway-analysis` | Reactome Analysis Service | Submit a gene/protein list for pathway over-representation analysis | Computational enrichment is hypothesis-generating, not causal or clinical proof |
+
 ## Collector and discovery sources already present in the repository
 
 - ClinicalTrials.gov API v2.
