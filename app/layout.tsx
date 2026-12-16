@@ -6,6 +6,7 @@ import "./cell-hero.css";
 import "./pcell-navigation.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://gcelltherapy.ir"),
   title: {
     default: "PCELL — Global Cell Therapy Intelligence",
     template: "%s | PCELL",
