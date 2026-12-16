@@ -6,6 +6,22 @@ import { langs, Lang } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  const title = fa ? "هوشمندی سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL" : "Cell & Gene Therapy Investment Intelligence | PCELL";
+  const description = fa
+    ? "رصد دورهای تأمین مالی، سرمایه‌گذاران نام‌برده‌شده، شرکت‌ها و معاملات صنعت سلول‌درمانی و ژن‌درمانی با پیوند به شواهد عمومی."
+    : "Explore cited financing rounds, named investors, company activity and market transactions across cell and gene therapy.";
+  return {
+    title,
+    description,
+    alternates: { canonical: `/${lang}/investments`, languages: { fa: "/fa/investments", en: "/en/investments" } },
+    openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir/${lang}/investments`, locale: fa ? "fa_IR" : "en_US" },
+  };
+}
+
 type Signal = {
   id: number;
   title_en: string;
@@ -53,7 +69,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%'))
           AND (${query}='' OR title_en ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle}
             OR COALESCE(summary_en,'') ILIKE ${needle}
-            OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%' AND substring(tag FROM length('investor-mention:')+1) ILIKE ${needle}))
+            OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag ILIKE ${needle}))
         ORDER BY published_at DESC NULLS LAST LIMIT 100
       `,
       sql`
@@ -153,6 +169,11 @@ export default async function Investments({ params, searchParams }: {
       <button type="submit">{fa ? "جست‌وجو" : "Search"}</button>
     </form>
 
+    <div className="feed-filters" aria-label={fa ? "جست‌وجوی سریع حوزه‌ها" : "Quick focus filters"}>
+      {[["CAR-T","CAR-T"],["gene therapy",fa ? "ژن‌درمانی" : "Gene therapy"],["stem cell",fa ? "سلول بنیادی" : "Stem cell"],["Series A","Series A"],["grant",fa ? "گرنت" : "Grants"],["acquisition",fa ? "ادغام و تملک" : "M&A"]].map(([value,label]) => <Link key={value} className={query.toLowerCase()===value.toLowerCase()?"filter-active":""} href={`/${lang}/investments?q=${encodeURIComponent(value)}`}>{label}</Link>)}
+      <Link href={`/${lang}/investments`}>{fa ? "پاک‌کردن فیلتر" : "Clear filter"}</Link>
+    </div>
+
     <section className="intel-stats">
       <div><span>{fa ? "سرنخ‌های مالی و معاملاتی" : "Financing & deal signals"}</span><strong>{signals.length}</strong></div>
       <div><span>{fa ? "سرمایه‌گذاران شناسایی‌شده" : "Named investors"}</span><strong>{investors.length}</strong></div>
@@ -222,7 +243,7 @@ export default async function Investments({ params, searchParams }: {
           <h3><a href={r.original_url} target="_blank" rel="noopener noreferrer">{r.title_en}</a></h3>
           {r.company && <p><b>{fa ? "شرکت:" : "Company:"}</b> {r.company}</p>}
           {r.summary_en && <p>{r.summary_en.slice(0, 650)}{r.summary_en.length > 650 ? "…" : ""}</p>}
-          <div className="feed-source">{(r.tags || []).filter((tag) => tag.startsWith("event-type:") || tag.startsWith("event-class:") || tag.startsWith("investor-mention:")).join(" · ")}</div>
+          <div className="pipeline-meta">{(r.tags || []).filter((tag) => /^(event-type:|event-class:|financing-stage:|financing-instrument:|financing-sector:|company-geo:|tech:|investor-mention:)/.test(tag)).slice(0, 10).map((tag) => { const [key, ...rest] = tag.split(":"); const value = rest.join(":"); const labels: Record<string,string> = { "event-type": fa ? "نوع رویداد" : "Event", "event-class": fa ? "طبقه رویداد" : "Class", "financing-stage": fa ? "مرحله" : "Stage", "financing-instrument": fa ? "ابزار" : "Instrument", "financing-sector": fa ? "بخش" : "Sector", "company-geo": fa ? "جغرافیا" : "Geography", "tech": fa ? "فناوری" : "Technology", "investor-mention": fa ? "سرمایه‌گذار نام‌برده" : "Named investor" }; return <span key={tag}><b>{labels[key] || key}:</b> {value}</span>; })}</div>
         </article>)}
 
     <p className="intel-disclaimer">{fa
