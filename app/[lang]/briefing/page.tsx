@@ -6,7 +6,7 @@ export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 type BriefItem={id:number;title:string;summary:string;url:string;source:string;category:string;published_at:string|null;phase:string|null;company:string|null;tags:string[];importance:string;score:number};
 type Filters={tech?:string;category?:string;importance?:string};
-const technologies=["car-t","tcr-t","til","nk","nkt","msc","ipsc","hsc-hspc","treg","gamma-delta-t","cell-manufacturing","gene-therapy","aav-vector","lentiviral-vector","genome-editing","crispr","base-editing","prime-editing","gene-replacement","gene-silencing","gene-modified-cell"];
+const technologies=["car-t","tcr-t","til","nk","nkt","msc","ipsc","hsc","hspc","treg","gamma-delta-t","cell-manufacturing","gene-therapy","aav-vector","lentiviral-vector","retroviral-vector","adenoviral-vector","non-viral-delivery","genome-editing","crispr","base-editing","prime-editing","gene-replacement","gene-silencing","gene-modified-cell"];
 const categories=["clinical_trial","journal","company","news","patent"];
 async function getBriefing():Promise<{generated_at:string;item_count:number;items:BriefItem[]}|null>{
  if(!process.env.DATABASE_URL)return null;
