@@ -9,6 +9,7 @@ import CellTherapyHero from "@/components/CellTherapyHero";
 export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
 const modules = [
+ {href:"breakthroughs",en:"Latest CGT breakthroughs",fa:"آخرین دستاوردها و تحولات سلول‌درمانی و ژن‌درمانی",descEn:"Recent research, clinical progress, regulatory products and patents",descFa:"تازه‌ترین پژوهش‌ها، پیشرفت‌های بالینی، محصولات نظارتی و پتنت‌ها",icon:"✦"},
  {href:"opportunities",en:"Careers, academic & investment opportunities",fa:"فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری",descEn:"CGT jobs, PhD and postdoc roles, grants, partnerships and investable projects",descFa:"فرصت‌های شغلی، دکتری و پسادکتری، گرنت، همکاری و طرح‌های جذب سرمایه CGT",icon:"↗"},
  {href:"api",en:"Developer hub & public API",fa:"مرکز توسعه‌دهندگان و API عمومی",descEn:"Explore documented read-only endpoints for PCELL intelligence",descFa:"استفاده از مسیرهای مستندشده و فقط‌خواندنی API هوشمندی PCELL",icon:"⌘"},
  {href:"diseases",en:"Disease intelligence",fa:"هوشمندی بیماری‌ها",descEn:"Explore disease-led links between molecular targets, evidence and clinical development",descFa:"کاوش ارتباط بیماری‌ها با اهداف مولکولی، شواهد و توسعه بالینی",icon:"✚"},
