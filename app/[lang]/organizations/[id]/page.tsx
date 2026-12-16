@@ -92,7 +92,7 @@ export default async function OrganizationProfile({ params }: Props) {
       <p className="event-profile-links"><a href={org.rorId} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده رکورد اصلی در ROR" : "Open canonical ROR record"} ↗</a></p>
     </article>
     <p className="intel-disclaimer">{fa
-      ? "این صفحه فقط هویت ثبتی سازمان را از ROR نمایش می‌دهد. نوع سازمان، نام یا دامنه به‌تنهایی اثبات‌کننده فعالیت در سلول‌درمانی، کیفیت علمی، مجوز درمانی، محصول تأییدشده یا همکاری با PCELL نیست."
-      : "This page presents organization identity from ROR only. Organization type, name or domain alone does not establish cell-therapy activity, scientific quality, clinical approval, validated products or affiliation with PCELL."}</p>
+      ? "این صفحه فقط هویت ثبتی سازمان را از ROR نمایش می‌دهد و به‌خودی‌خود نمایه تخصصی PCELL نیست. نوع سازمان، نام یا دامنه به‌تنهایی ارتباط با سلول‌درمانی یا ژن‌درمانی، مجوز درمانی، محصول تأییدشده یا همکاری با PCELL را اثبات نمی‌کند."
+      : "This page presents registry identity from ROR only and is not a qualified PCELL profile. Organization type, name or domain alone does not establish cell- or gene-therapy activity, clinical authorization, a validated product or affiliation with PCELL."}</p>
   </main>;
 }
