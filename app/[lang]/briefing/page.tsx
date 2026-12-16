@@ -12,6 +12,20 @@ async function getBriefing():Promise<{generated_at:string;item_count:number;item
  if(!process.env.DATABASE_URL)return null;
  try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT generated_at,item_count,items FROM daily_briefings ORDER BY briefing_date DESC LIMIT 1`;return (rows[0] as any)||null}catch{return null}
 }
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"گزارش روزانه هوشمندی سلول‌درمانی و ژن‌درمانی | PCELL":"Daily Cell & Gene Therapy Intelligence Briefing | PCELL";
+ const description=fa?"تحولات اولویت‌بندی‌شده پژوهش بالینی، شرکت‌ها، تأمین مالی و مقررات را مرور کنید.":"Review prioritized developments across clinical research, companies, funding and regulation.";
+ const canonical=`/${lang}/briefing`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/briefing",en:"/en/briefing"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Briefing({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const data=await getBriefing();const query=await searchParams;
  const tech=technologies.includes((query.tech||"").toLowerCase())?(query.tech||"").toLowerCase():"";
