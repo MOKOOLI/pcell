@@ -71,6 +71,20 @@ function label(lang: Lang, type: string) {
   return type === "news" ? "News & events" : type === "latest" ? "Latest science & clinical" : "Capital & deals";
 }
 
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"رادار جهانی اخبار سلول‌درمانی و ژن‌درمانی | PCELL":"Global Cell & Gene Therapy News Radar | PCELL";
+ const description=fa?"سیگنال‌های تازه بالینی، نظارتی، پژوهشی و صنعتی حوزه سلول‌درمانی و ژن‌درمانی را پایش کنید.":"Monitor recent clinical, regulatory, research and industry signals across cell and gene therapy.";
+ const canonical=`/${lang}/radar`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/radar",en:"/en/radar"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function LiveRadar({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
