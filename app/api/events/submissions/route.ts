@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     const format = typeof v.format === "string" ? v.format : "";
     const eventUrl = safeUrl(v.eventUrl, true);
     const registrationUrl = v.registrationUrl ? safeUrl(v.registrationUrl) : null;
-    const meetingUrl = v.meetingUrl ? safeUrl(v.meetingUrl) : null;
+    let meetingUrl = v.meetingUrl ? safeUrl(v.meetingUrl) : null;
     const venue = typeof v.venue === "string" ? v.venue.trim().slice(0, 240) : "";
     const country = typeof v.country === "string" ? v.country.trim().slice(0, 120) : "";
     const modalities = Array.isArray(v.modalities) ? v.modalities.filter((x): x is string => typeof x === "string" && allowedModalities.includes(x)).slice(0, 8) : [];
@@ -67,6 +67,8 @@ export async function POST(req: NextRequest) {
     if (typeof v.endAt === "string" && v.endAt && !endAt) return NextResponse.json({ error: "Please provide a valid end time in the selected time zone." }, { status: 400 });
     if (endAt && (Number.isNaN(endAt.getTime()) || endAt <= startAt)) return NextResponse.json({ error: "End time must be after start time." }, { status: 400 });
     if (!allowedFormats.includes(format as typeof allowedFormats[number])) return NextResponse.json({ error: "Choose a valid event format." }, { status: 400 });
+    // Provide a free Jitsi room for online/hybrid community events when no organizer link is supplied.
+    if (!meetingUrl && (format === "online" || format === "hybrid")) meetingUrl = `https://meet.jit.si/PCELL-${randomUUID()}`;
     if (!eventUrl) return NextResponse.json({ error: "A secure official event page URL (https) is required." }, { status: 400 });
     if (v.registrationUrl && !registrationUrl) return NextResponse.json({ error: "Registration URL must use https." }, { status: 400 });
     if (v.meetingUrl && !meetingUrl) return NextResponse.json({ error: "Meeting URL must use https." }, { status: 400 });
