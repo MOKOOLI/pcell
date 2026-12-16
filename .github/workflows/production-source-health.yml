@@ -1,0 +1,39 @@
+name: Production Source Health Probe
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: pcell-production-source-health
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install collector dependencies
+        run: pip install -r requirements.txt
+        working-directory: collectors
+      - name: Validate Production database secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL is missing; Production health probe is blocked."
+            exit 2
+          fi
+      - name: Probe registered source endpoints (health metadata only)
+        run: python source_registry.py
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

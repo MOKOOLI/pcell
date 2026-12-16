@@ -4,6 +4,7 @@ import requests
 import xml.etree.ElementTree as ET
 from common import save, clean
 from provider_health import record_provider_run
+from taxonomy import classify, therapy_class_tags
 
 B = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 HEADERS = {"User-Agent": "PCELL-Research-Index/1.0 (contact: admin@pcell.app)"}
@@ -100,7 +101,7 @@ def _publication_date(article):
 
 def run():
     started = time.monotonic()
-    query = '("cell therapy"[Title/Abstract] OR "CAR-T"[Title/Abstract] OR "CAR T"[Title/Abstract] OR "stem cell therapy"[Title/Abstract] OR "mesenchymal stem cell"[Title/Abstract] OR "natural killer cell"[Title/Abstract])'
+    query = '("cell therapy"[Title/Abstract] OR "CAR-T"[Title/Abstract] OR "CAR T"[Title/Abstract] OR "stem cell therapy"[Title/Abstract] OR "mesenchymal stem cell"[Title/Abstract] OR "natural killer cell"[Title/Abstract] OR "gene therapy"[Title/Abstract] OR "AAV vector"[Title/Abstract] OR "adeno-associated virus"[Title/Abstract] OR "lentiviral vector"[Title/Abstract] OR "retroviral vector"[Title/Abstract] OR "adenoviral vector"[Title/Abstract] OR "non-viral gene delivery"[Title/Abstract] OR CRISPR[Title/Abstract] OR "base editing"[Title/Abstract] OR "prime editing"[Title/Abstract] OR "genome editing"[Title/Abstract] OR "gene replacement"[Title/Abstract] OR "gene silencing"[Title/Abstract])'
     ids = []
     try:
         step_started = time.monotonic()
@@ -156,11 +157,16 @@ def run():
                 continue
             date_value = _publication_date(article)
             journal = text(article.find(".//Journal/Title")) or "PubMed"
+            signal = classify(title + " " + abstract)
+            tags = ["pubmed", "research", "evidence-tier:research", "index-host:pubmed.ncbi.nlm.nih.gov"]
+            if signal["relevant"]:
+                tags += therapy_class_tags(signal["technologies"])
+                tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
             items.append({
                 "title_en": title, "summary_en": abstract[:1500],
                 "original_url": article_url(article, pmid),
                 "source_name": journal, "source_type": article_source_type(article),
-                "published_at": date_value, "tags": ["pubmed", "research", "evidence-tier:research", "index-host:pubmed.ncbi.nlm.nih.gov"],
+                "published_at": date_value, "tags": tags,
             })
 
         inserted = save(items)

@@ -1,4 +1,4 @@
-"""Precision-oriented cell-therapy topic classification for PCELL.
+"""Precision-oriented cell and gene therapy topic classification for PCELL.
 
 Classification is a discovery aid, not a clinical or regulatory assessment.
 A record may carry multiple technology tags; ambiguous generic immunotherapy
@@ -7,6 +7,7 @@ mentions are deliberately not enough to qualify a record on their own.
 import re
 
 TAXONOMY = {
+    # Cell therapy modalities
     "CAR-T": (r"\bcar[ -]?t\b", r"chimeric antigen receptor t"),
     "TCR-T": (r"\btcr[ -]?t\b", r"t cell receptor[- ]engineered", r"tcr[- ]engineered t"),
     "TIL": (r"\btils?\b", r"tumou?r infiltrating lymphocyte"),
@@ -20,13 +21,65 @@ TAXONOMY = {
     "Gamma-delta T": (r"gamma[- ]delta t cells?", r"\bγδ t cells?"),
     "Dendritic cell": (r"dendritic cell vaccines?", r"\bdc vaccines?\b"),
     "Stem cell": (r"stem cell therap", r"stem cell transplant"),
-    "Gene-modified cell": (r"gene[- ]modified (cell|t cell)", r"engineered immune cells?"),
+    "Gene-modified cell": (r"gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?", r"engineered immune cells?"),
     "Exosome / EV": (r"exosomes?", r"extracellular vesicles?"),
     "Organoid": (r"organoids?",),
     "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
+    # Gene therapy modalities and delivery technologies
+    "Gene therapy": (r"gene[- ]therap(y|ies)", r"genetic medicine"),
+    "AAV vector": (r"\baav\b", r"adeno[- ]associated virus"),
+    "Lentiviral vector": (r"lentiviral vector", r"lentivirus"),
+    "Retroviral vector": (r"retroviral vector", r"retrovirus vector"),
+    "Adenoviral vector": (r"adenoviral vector", r"adenovirus vector"),
+    "Non-viral delivery": (r"non[- ]viral (gene )?(delivery|transfection)", r"nonviral (gene )?(delivery|transfection)"),
+    "CRISPR": (r"\bcrispr(?:[- ]cas\d+)?\b",),
+    "Base editing": (r"base editing", r"base editor"),
+    "Prime editing": (r"prime editing", r"prime editor"),
+    "Genome editing": (r"genome editing", r"gene editing", r"zinc finger nucleases?", r"\btalens?\b"),
+    "Gene replacement": (r"gene replacement", r"gene augmentation", r"gene addition"),
+    "Gene silencing": (r"gene silencing", r"rna interference", r"\brnai\b"),
 }
-CORE = re.compile(r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|\bdc vaccines?\b|extracellular vesicles?|exosomes?", re.I)
+CELL_MODALITIES = {
+    "CAR-T", "TCR-T", "TIL", "NK", "NKT", "MSC", "iPSC", "HSC", "HSPC",
+    "Treg", "Gamma-delta T", "Dendritic cell", "Stem cell",
+    "Gene-modified cell", "Exosome / EV", "Organoid", "Cell manufacturing",
+}
+GENE_THERAPY_MODALITIES = {
+    "Gene therapy", "AAV vector", "Lentiviral vector", "Retroviral vector",
+    "Adenoviral vector", "Non-viral delivery", "Gene replacement", "Gene silencing",
+}
+GENE_EDITING_MODALITIES = {"CRISPR", "Base editing", "Prime editing", "Genome editing"}
+GENE_MODALITIES = GENE_THERAPY_MODALITIES | GENE_EDITING_MODALITIES
+
+
+def therapy_class_tags(technologies):
+    """Return distinct cell-therapy, gene-therapy and gene-editing discovery tags."""
+    matched = set(technologies or [])
+    tags = []
+    if matched & CELL_MODALITIES:
+        tags.append("cell-therapy")
+    if matched & GENE_THERAPY_MODALITIES:
+        tags.append("gene-therapy")
+    if matched & GENE_EDITING_MODALITIES:
+        tags.append("gene-editing")
+    return tags
+
+CORE = re.compile(
+    r"cell therap|cell[- ]based therap|adoptive cell|stem cell|cellular therap|"
+    r"\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|"
+    r"tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|"
+    r"gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|"
+    r"\bdc vaccines?\b|extracellular vesicles?|exosomes?|gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?|engineered immune cells?|"
+    r"gene[- ]therap(y|ies)|genetic medicine|genome editing|gene editing|"
+    r"gene transfer|gene replacement|gene augmentation|gene silencing|"
+    r"\bcrispr(?:[- ]cas\d+)?\b|\baav\b|adeno[- ]associated virus|"
+    r"lentiviral vector|lentivirus|retroviral vector|retrovirus vector|"
+    r"adenoviral vector|adenovirus vector|non[- ]?viral (gene )?(delivery|transfection)|"
+    r"base editing|prime editing|zinc finger nucleases?|\btalens?\b",
+    re.I,
+)
 NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell biology textbook|cell line authentication", re.I)
+
 
 def classify(text):
     value = re.sub(r"\s+", " ", text or "").strip()
@@ -52,6 +105,7 @@ EVENT_RULES = {
     "financing-or-ma": re.compile(r"\b(funding|financing|raises? \$|series [abc]|acqui(sition|res)|merger|takeover|strategic partnership|licensing deal)\b", re.I),
     "manufacturing": re.compile(r"manufacturing (facility|site|capacity)|gmp facility|commercial manufacturing|scale[- ]up|technology transfer", re.I),
 }
+
 
 def classify_events(text):
     """Conservative event tagging; tags indicate text matches, not verified facts."""

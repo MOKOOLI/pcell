@@ -1,8 +1,10 @@
-"""Read-only audit of indexed cell-therapy data coverage and metadata quality."""
+"""Read-only audit of indexed cell and gene therapy coverage and metadata quality."""
 from collections import Counter
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+import argparse
 import json
+from pathlib import Path
 
 try:
     from .common import conn
@@ -16,6 +18,12 @@ EXPECTED_MODALITIES = (
     ("Dendritic cell", "dendritic-cell"), ("Stem cell", "stem-cell"),
     ("Gene-modified cell", "gene-modified-cell"), ("Exosome / EV", "exosome---ev"),
     ("Organoid", "organoid"), ("Cell manufacturing", "cell-manufacturing"),
+    ("Gene therapy", "gene-therapy"), ("AAV vector", "aav-vector"),
+    ("Lentiviral vector", "lentiviral-vector"), ("Retroviral vector", "retroviral-vector"),
+    ("Adenoviral vector", "adenoviral-vector"), ("Non-viral delivery", "non-viral-delivery"),
+    ("CRISPR", "crispr"), ("Base editing", "base-editing"), ("Prime editing", "prime-editing"),
+    ("Genome editing", "genome-editing"), ("Gene replacement", "gene-replacement"),
+    ("Gene silencing", "gene-silencing"),
 )
 
 
@@ -39,7 +47,17 @@ def _normalized_url(value):
         parts = urlsplit(str(value).strip())
         if not parts.scheme or not parts.netloc:
             return None
-        return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, ''))
+        # Coverage artifacts must never echo credentials embedded in source URLs.
+        sensitive = {"token", "access_token", "refresh_token", "api_key", "apikey",
+                     "key", "secret", "client_secret", "password", "signature", "auth"}
+        safe_query = [
+            (key, item) for key, item in parse_qsl(parts.query, keep_blank_values=True)
+            if key.lower() not in sensitive
+        ]
+        return urlunsplit((
+            parts.scheme.lower(), parts.netloc.lower(), parts.path,
+            urlencode(safe_query, doseq=True), '',
+        ))
     except (TypeError, ValueError):
         return None
 
@@ -108,12 +126,13 @@ def build_coverage_report(records, sources, now=None):
         {"modality": label, "tag": tag, "records": modality_counts.get(tag, 0)}
         for label, tag in EXPECTED_MODALITIES
     ]
-    # Also expose observed tags verbatim so unanticipated taxonomy labels are not hidden.
     observed_modalities = [{"tag": key, "records": count} for key, count in sorted(modality_counts.items(), key=lambda item: (-item[1], item[0]))]
 
     status_counts = Counter(str(source.get("connection_status") or "unknown") for source in source_rows)
     source_kinds = Counter(str(source.get("source_kind") or "unknown") for source in source_rows)
     now_utc = _as_utc_datetime(now) if now is not None else datetime.now(timezone.utc)
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
     freshness_counts = Counter()
     source_details = []
     for source in source_rows:
@@ -142,6 +161,7 @@ def build_coverage_report(records, sources, now=None):
         })
     duplicate_urls = {key: count for key, count in normalized_urls.items() if count > 1}
     return {
+        "generated_at": now_utc.isoformat(),
         "scope": "currently indexed database records only; not a census of global activity",
         "records": {
             "total": total,
@@ -181,7 +201,7 @@ def build_coverage_report(records, sources, now=None):
     }
 
 
-def run():
+def run(output_path=None):
     """Read-only database report. Requires DATABASE_URL; transaction is explicitly read-only."""
     with conn() as db, db.cursor() as cur:
         cur.execute("SET TRANSACTION READ ONLY")
@@ -200,8 +220,18 @@ def run():
         source_columns = [item[0] for item in cur.description]
         sources = [dict(zip(source_columns, row)) for row in cur.fetchall()]
     report = build_coverage_report(records, sources)
-    print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+    rendered = json.dumps(report, ensure_ascii=False, indent=2, default=str)
+    if output_path:
+        destination = Path(output_path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(rendered + "\n", encoding="utf-8")
+        print(f"Coverage report written to {destination}")
+    print(rendered)
+    return report
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description="Generate a read-only PCELL coverage audit.")
+    parser.add_argument("--output", help="Optional path for a machine-readable JSON report.")
+    args = parser.parse_args()
+    run(output_path=args.output)

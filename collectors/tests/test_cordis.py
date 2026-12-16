@@ -43,6 +43,17 @@ class CordisCollectorTests(unittest.TestCase):
         self.assertIn("Research Institute", record["summary_en"])
         self.assertIn("source:cordis", record["tags"])
 
+    def test_discovers_gene_therapy_and_genome_editing_projects(self):
+        project = dict(self.project)
+        project["title"] = "AAV gene therapy and CRISPR genome editing"
+        project["objective"] = "Developing an AAV vector platform for gene replacement."
+        record = _project_record(project)
+        self.assertIsNotNone(record)
+        self.assertIn("gene-therapy", record["tags"])
+        self.assertIn("tech:aav-vector", record["tags"])
+        self.assertIn("tech:crispr", record["tags"])
+        self.assertIn("gene-editing", record["tags"])
+
     def test_rejects_unrelated_project(self):
         project = dict(self.project)
         project["title"] = "Quantum computing architecture"
