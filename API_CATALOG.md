@@ -22,7 +22,10 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 | `/api/gene-ontology?q=...` | EMBL-EBI QuickGO / Gene Ontology | Search curated biological process, molecular function and cellular component terms | Ontology annotation is not clinical efficacy evidence |
 | `POST /api/pathway-analysis` | Reactome Analysis Service | Submit a gene/protein list for pathway over-representation analysis | Computational enrichment is hypothesis-generating, not causal or clinical proof |
 
-| `/api/sec-edgar/{cik}` | U.S. SEC EDGAR Submissions API | Public-company identity, ticker/exchange metadata and recent material filings | Requires `SEC_EDGAR_USER_AGENT` with application name and monitored contact email; issuer disclosures are not independent clinical verification |\n\n## Collector and discovery sources already present in the repository
+| `/api/sec-edgar/{cik}` | U.S. SEC EDGAR Submissions API | Public-company identity, ticker/exchange metadata and recent material filings | Requires `SEC_EDGAR_USER_AGENT` with application name and monitored contact email; issuer disclosures are not independent clinical verification |
+| `/api/ema-medicines?q=...` | EMA Product Management Service (PMS) Public API, FHIR R5 | Search public human medicinal product definitions by name or XEVMPD identifier | Requires EMA OAuth2 client credentials; curated public data only, with exclusions including manufacturer information and nullified products |
+
+## Collector and discovery sources already present in the repository
 
 - ClinicalTrials.gov API v2.
 - NCBI PubMed E-utilities and Europe PMC REST.
@@ -40,6 +43,7 @@ This catalog distinguishes live request-time APIs, indexed collector feeds, cred
 
 | Provider | Required secret | Role |
 |---|---|---|
+| EMA PMS Public API | `EMA_PMS_CLIENT_ID`, `EMA_PMS_CLIENT_SECRET`, `EMA_PMS_TOKEN_URL` | OAuth2 access to public human medicinal product data; token URL is supplied during EMA registration |
 | FundingData | `FUNDINGDATA_API_KEY` | Financing rounds, named investors and capital-event discovery |
 | USPTO ODP | `USPTO_ODP_API_KEY` | US patent application records |
 | EPO OPS | `EPO_OPS_CONSUMER_KEY`, `EPO_OPS_CONSUMER_SECRET` | International patent bibliographic records and family data |
@@ -49,7 +53,7 @@ Secrets must be configured in the GitHub/Vercel environment by the repository ow
 ## Catalogued but not represented as automated API integrations
 
 - WHO ICTRP and the Iranian IRCT registry: registry portals are catalogued; a stable supported automated data interface still needs separate validation and permission review.
-- EMA and PMDA: official regulatory portals are catalogued; product-specific structured API coverage is not yet asserted.
+- EMA PMS Public API: a request-time FHIR R5 route is implemented; live access remains credential-gated until EMA registration credentials are configured. CTIS trial data remains portal-based and is not represented as API-connected.\n- PMDA: official regulatory portal is catalogued; product-specific structured API coverage is not yet asserted.
 - WIPO PATENTSCOPE: manual research only in the current implementation.
 - A catalogue entry is not a successful data connection.
 
@@ -60,7 +64,7 @@ The GitHub collection workflows are deliberately restricted to the explicitly is
 ## Next high-value integrations
 
 1. Gene Ontology and Reactome Analysis Service: richer functional annotations and gene-set pathway enrichment.
-2. FDA openFDA and EMA structured medicine data: regulatory and safety context, with region and product-type limitations clearly labelled.
+2. FDA openFDA and EMA PMS: regulatory and safety context, with region, access and product-type limitations clearly labelled.
 3. EU Clinical Trials Information System (CTIS) and validated national registries: expand beyond ClinicalTrials.gov.
 4. Company primary disclosures and regulatory filings (SEC EDGAR for public issuers); private-company and venture-round coverage still requires a licensed or carefully cited provider.
 5. ROR and OpenAlex institution/funder graph: normalize organizations and connect grants, publications and clinical research.
