@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
@@ -26,6 +27,8 @@ export async function POST(req: NextRequest, { params }: Context) {
     const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
     const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
+    const eventRows = await sql`SELECT title,description,modalities FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
+    if (!eventRows.length || !isCgtRelevantEvent(eventRows[0])) return NextResponse.json({ error: "Event not found." }, { status: 404 });
     const rows = await sql`SELECT pcell_register_event(${Number(id)},${fullName},${email},${institution || null},${country || null},TRUE,${ipHash}) AS result`;
     const result = String(rows[0]?.result || "");
     if (result === "already_registered") return NextResponse.json({ error: "This email is already registered for this event." }, { status: 409 });
