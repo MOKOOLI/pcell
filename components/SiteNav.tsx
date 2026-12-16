@@ -19,6 +19,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       items: [
         ["cgt", fa ? "مرکز هوشمندی سلول و ژن‌درمانی" : "Cell & Gene Therapy Hub"],
         ["radar", fa ? "رادار زنده جهانی CGT" : "Global CGT Live Radar"],
+        ["breakthroughs", fa ? "آخرین دستاوردها و تحولات CGT" : "Latest CGT breakthroughs"],
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
         ["molecular", fa ? "هوشمندی مولکولی و اهداف درمانی" : "Molecular & target intelligence"],
@@ -53,6 +54,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["competitive-intelligence", fa ? "هوشمندی رقابتی خط توسعه" : "Competitive pipeline intelligence"],
         ["products", fa ? "محصولات" : "Products"],
         ["investments", fa ? "سرمایه‌گذاری و معاملات" : "Investment & deal radar"],
+        ["opportunities", fa ? "فرصت‌های شغلی، تحصیلی و جذب سرمایه" : "Careers, academic & investment opportunities"],
         ["grants", fa ? "رادار فرصت‌های گرنت" : "Grant opportunities"],
         ["funding", fa ? "رادار جهانی تأمین مالی" : "Global funding intelligence"],
         ["manufacturing", fa ? "تولید، GMP و CMC" : "Manufacturing, GMP & CMC"],
