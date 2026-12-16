@@ -8,6 +8,7 @@ Only cell/gene-therapy-relevant opportunities are stored. Grants.gov remains the
 primary source of record; this collector does not submit applications.
 """
 from datetime import datetime
+import re
 import time
 
 import requests
