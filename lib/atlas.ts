@@ -26,6 +26,7 @@ export type AtlasTrial = {
 type ApiStudy = {
   protocolSection?: {
     identificationModule?: { nctId?: string; briefTitle?: string };
+    descriptionModule?: { briefSummary?: string };
     statusModule?: { overallStatus?: string; studyFirstPostDateStruct?: { date?: string }; lastUpdatePostDateStruct?: { date?: string } };
     sponsorCollaboratorsModule?: { leadSponsor?: { name?: string } };
     designModule?: { phases?: string[] };
@@ -44,7 +45,7 @@ export type AtlasSnapshot = { trials: AtlasTrial[]; checkedAt: string; successfu
 
 export async function getGlobalAtlasSnapshot(options: { fresh?: boolean } = {}): Promise<AtlasSnapshot> {
   const fields = [
-    "NCTId", "BriefTitle", "Phase", "OverallStatus", "LeadSponsorName",
+    "NCTId", "BriefTitle", "BriefSummary", "Phase", "OverallStatus", "LeadSponsorName",
     "StudyFirstPostDate", "LastUpdatePostDate", "Condition", "LocationFacility",
     "LocationCity", "LocationState", "LocationCountry", "LocationStatus", "LocationGeoPoint",
     "InterventionName", "InterventionDescription",
@@ -77,7 +78,7 @@ export async function getGlobalAtlasSnapshot(options: { fresh?: boolean } = {}):
     const id = protocol?.identificationModule?.nctId;
     if (!id || unique.has(id)) continue;
     const interventions = protocol?.armsInterventionsModule?.interventions ?? [];
-    const relevantText = [protocol?.identificationModule?.briefTitle, ...(protocol?.conditionsModule?.conditions ?? []), ...interventions.flatMap((item) => [item.name, item.description])].filter(Boolean).join(" ");
+    const relevantText = [protocol?.identificationModule?.briefTitle, protocol?.descriptionModule?.briefSummary, ...(protocol?.conditionsModule?.conditions ?? []), ...interventions.flatMap((item) => [item.name, item.description])].filter(Boolean).join(" ");
     if (!isCgtRelevantText(relevantText)) continue;
     const locations = (protocol?.contactsLocationsModule?.locations ?? [])
       .filter((loc) => Number.isFinite(loc.geoPoint?.lat) && Number.isFinite(loc.geoPoint?.lon))
