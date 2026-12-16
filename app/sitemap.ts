@@ -5,8 +5,8 @@ export const revalidate = 3600;
 
 const SITE_URL = "https://gcelltherapy.ir";
 
-// Public landing pages only. Parameterized scientific records are added later
-// through a data-backed sitemap once their canonical detail URLs are verified.
+// Public landing pages plus data-backed company and product detail records.
+// Other parameterized scientific records are excluded until their identifiers are curated.
 const routes = [
   "",
   "/atlas",
