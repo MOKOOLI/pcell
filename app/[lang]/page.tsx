@@ -18,6 +18,7 @@ const modules = [
  {href:"products",en:"Product registry",fa:"ثبت محصولات",descEn:"Review cell and gene therapy products",descFa:"مرور محصولات سلولی و ژنی",icon:"◇"},
  {href:"evidence",en:"Evidence map",fa:"نقشه شواهد",descEn:"Navigate the indexed evidence base",descFa:"کاوش در مجموعه شواهد گردآوری‌شده",icon:"⌘"},
  {href:"patents",en:"Patent & technology intelligence",fa:"هوشمندی پتنت و فناوری",descEn:"Explore indexed patent records and explicit trial references",descFa:"کاوش رکوردهای پتنت و ارجاع‌های صریح به کارآزمایی‌ها",icon:"⌑"},
+ {href:"molecular",en:"Molecular & target intelligence",fa:"هوشمندی مولکولی و اهداف درمانی",descEn:"Explore genes, proteins, pathways and molecular structures",descFa:"کاوش ژن‌ها، پروتئین‌ها، مسیرهای زیستی و ساختارهای مولکولی",icon:"⌬"},
  {href:"alerts",en:"Trial change monitor",fa:"پایش تغییرات",descEn:"Follow changes in registered studies",descFa:"پیگیری تغییرات مطالعات ثبت‌شده",icon:"◉"},
  {href:"radar",en:"Global live radar",fa:"رادار زنده جهانی",descEn:"Monitor fresh clinical, regulatory and industry signals",descFa:"پایش سیگنال‌های تازه بالینی، رگولاتوری و صنعتی",icon:"◌"},
  {href:"funding",en:"Global funding intelligence",fa:"هوشمندی جهانی تأمین مالی",descEn:"Separate open funding calls from awarded-grant history",descFa:"تفکیک فراخوان‌های باز از سوابق گرنت‌های اعطاشده",icon:"＄"},
