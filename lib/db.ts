@@ -19,7 +19,7 @@ export async function getItems(type?: string, limit = 60): Promise<Item[]> {
     const q = neon(databaseUrl);
     const rows = type
       ? await q`SELECT * FROM news_items WHERE status='published' AND source_type=${type} AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${Math.min(500, limit * 4)}`
-      : await q`SELECT * FROM news_items WHERE status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
+      : await q`SELECT * FROM news_items WHERE status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${Math.min(500, limit * 4)}`;
     return (rows as Item[]).filter(isCgtRelevantEvent).slice(0, limit);
   } catch (error) {
     console.error("[PCELL] Failed to load indexed records; continuing with an empty feed.", error instanceof Error ? error.name : "UnknownError");
