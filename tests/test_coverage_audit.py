@@ -82,6 +82,10 @@ class CoverageAuditTests(unittest.TestCase):
         self.assertIn("not a census", report["scope"])
         self.assertEqual(report["modalities"]["untagged_records"], 0)
 
+    def test_report_contains_generation_timestamp(self):
+        report = build_coverage_report([], [], now="2026-12-09T09:00:00Z")
+        self.assertEqual(report["generated_at"], "2026-12-09T09:00:00+00:00")
+
 
 if __name__ == "__main__":
     unittest.main()
