@@ -7,7 +7,7 @@ type Module = { title:string; description:string; status:"live"|"partial"|"plann
 const modules:Record<Lang,Module[]> = {
  en:[
  {title:"Clinical & trial intelligence",description:"Trial records, phase, recruitment, endpoints, outcomes, sponsors and observed changes.",status:"live",href:"/atlas",evidence:"ClinicalTrials.gov-backed; registry coverage is not universal."},
- {title:"Gene, target & protein intelligence",description:"Gene identity, target–disease evidence, reviewed proteins, pathways and structural context.",status:"live",href:"/genes/CD19",evidence:"NCBI Gene, Open Targets, UniProt, Reactome; association is not clinical validation."},
+ {title:"Gene, target & protein intelligence",description:"Gene identity, target–disease evidence, reviewed proteins, pathways and structural context.",status:"live",href:"/molecular",evidence:"NCBI Gene, Open Targets, UniProt, Reactome; association is not clinical validation."},
  {title:"Scientific literature",description:"Federated publication discovery with source links and identifier-aware deduplication.",status:"live",href:"/literature",evidence:"Europe PMC, OpenAlex and Crossref; discovery is not critical appraisal."},
  {title:"Patents & technology landscape",description:"Patent-linked research and trial intelligence with application and family provenance.",status:"partial",href:"/patents",evidence:"USPTO/EPO coverage depends on credentials and successful collection."},
  {title:"Products & regulatory signals",description:"Cell and gene therapy products and regulator-originated developments.",status:"partial",href:"/products",evidence:"FDA CBER sources and curated feeds; jurisdiction coverage differs."},
