@@ -52,14 +52,14 @@ export default async function Funding({ params, searchParams }: {
     <section className="intel-stats">
       <div><span>{fa ? "فرصت‌های باز ایندکس‌شده" : "Indexed open opportunities"}</span><strong>{data.openOpportunities.length}</strong></div>
       <div><span>{fa ? "سوابق گرنت اعطاشده" : "Awarded-grant records"}</span><strong>{data.awardedGrants.length}</strong></div>
-      <div><span>{fa ? "منابع قابل استفاده" : "Available providers"}</span><strong>{Object.values(data.providers).filter((provider) => provider.status === "available").length}/3</strong></div>
+      <div><span>{fa ? "منابع قابل استفاده" : "Available providers"}</span><strong>{Object.values(data.providers).filter((provider) => provider.status === "available").length}/{Object.keys(data.providers).length}</strong></div>
     </section>
 
     <section className="intel-record" style={{ marginTop: 18 }}>
       <div className="intel-record-meta"><b>{fa ? "وضعیت اتصال منابع" : "Provider connectivity"}</b><time>{date(data.retrievedAt)}</time></div>
       <div className="pipeline-meta">
         {Object.entries(data.providers).map(([key, provider]) => <span key={key}>
-          <b>{key === "grantsGov" ? "Grants.gov" : key === "nihReporter" ? "NIH RePORTER" : "Europe PMC GRIST"}:</b> {statusLabel(provider.status)}
+          <b>{key === "grantsGov" ? "Grants.gov" : key === "nihReporter" ? "NIH RePORTER" : key === "europePmcGrist" ? "Europe PMC GRIST" : "CORDIS / INSF / indexed global awards"}:</b> {statusLabel(provider.status)}
           {"returned" in provider ? ` · ${provider.returned} ${fa ? "رکورد" : "records"}` : ""}
         </span>)}
       </div>
