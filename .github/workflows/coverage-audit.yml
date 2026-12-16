@@ -20,22 +20,23 @@ jobs:
         env:
           PCELL_PREVIEW_DB_ISOLATED: ${{ vars.PCELL_PREVIEW_DB_ISOLATED }}
           PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          PCELL_PREVIEW_ENDPOINT_HOST: ${{ secrets.PCELL_PREVIEW_ENDPOINT_HOST }}
         run: |
           if [ "$PCELL_PREVIEW_DB_ISOLATED" != "true" ]; then
             echo "Preview database isolation is not explicitly confirmed; refusing to run."
             exit 1
           fi
-          if [ -z "$PCELL_PREVIEW_DATABASE_URL" ]; then
-            echo "PCELL_PREVIEW_DATABASE_URL is required; refusing to run against any fallback database."
+          if [ -z "$PCELL_PREVIEW_DATABASE_URL" ] || [ -z "$PCELL_PREVIEW_ENDPOINT_HOST" ]; then
+            echo "Both Preview database secrets are required; refusing to run against any fallback database."
             exit 1
           fi
           python - <<'PY'
           import os
           from urllib.parse import urlparse
 
-          expected_host = "ep-withered-frog-bdt61ubq.c-8.us-east-2.aws.neon.tech"
-          actual_host = urlparse(os.environ["PCELL_PREVIEW_DATABASE_URL"]).hostname
-          if actual_host != expected_host:
+          expected_host = os.environ["PCELL_PREVIEW_ENDPOINT_HOST"].strip().lower()
+          actual_host = (urlparse(os.environ["PCELL_PREVIEW_DATABASE_URL"]).hostname or "").lower()
+          if not expected_host or actual_host != expected_host:
               raise SystemExit(
                   "Preview database URL does not match the approved Preview endpoint; refusing to run."
               )
@@ -44,4 +45,11 @@ jobs:
       - name: Run read-only coverage audit
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
-        run: python -m collectors.coverage_audit
+        run: python -m collectors.coverage_audit --output artifacts/pcell-coverage-audit.json
+      - name: Upload machine-readable coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcell-coverage-audit
+          path: artifacts/pcell-coverage-audit.json
+          if-no-files-found: error
+          retention-days: 14
