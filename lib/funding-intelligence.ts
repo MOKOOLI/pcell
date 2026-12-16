@@ -225,6 +225,7 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
         id: `stored:${externalId || row.id}`,
         title: clean(row.title_en) || "Untitled awarded funding record",
         summary: clean(row.summary_en),
+        source,
         sourceUrl,
         recordType: "awarded_grant",
         funder: source,
