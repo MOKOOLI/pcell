@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
 export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null;application_country?:string|null;publication_country?:string|null;patent_country?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
@@ -33,8 +34,8 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
    AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_application_number','') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_publication_number','') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
    AND (${phase}='all' OR COALESCE(trial_phase,'Not specified')=${phase})
-   ORDER BY published_at DESC NULLS LAST LIMIT ${limit}
-  `;return rows as IntelResult[];
+   ORDER BY published_at DESC NULLS LAST LIMIT ${Math.min(500, limit * 4)}
+  `;return (rows as IntelResult[]).filter(isCgtRelevantEvent).slice(0,limit);
  }catch{return []}
 }
 export async function getCompetitorLandscape():Promise<Competitor[]>{
@@ -45,7 +46,12 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
     COUNT(*) FILTER(WHERE source_type='patent')::int patents,
     COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
     MAX(published_at) latest
-   FROM news_items WHERE status='published' AND company IS NOT NULL AND btrim(company)<>''
+   FROM news_items WHERE status='published' AND company IS NOT NULL AND btrim(company)<>'' AND (
+    COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+    OR concat_ws(' ', news_items.title_en, news_items.summary_en,
+      array_to_string(news_items.conditions, ' '), array_to_string(news_items.interventions, ' ')) ~*
+      '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+  )
    GROUP BY company ORDER BY COUNT(*) DESC,MAX(published_at) DESC NULLS LAST LIMIT 30
   `;return rows as Competitor[];
  }catch{return []}
@@ -58,7 +64,12 @@ export async function getIntelOverview(){
  COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
  COUNT(*) FILTER(WHERE source_type='company')::int companies,
  COUNT(*) FILTER(WHERE published_at >= now()-interval '30 days')::int recent
- FROM news_items WHERE status='published'`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
+ FROM news_items WHERE status='published' AND (
+    COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+    OR concat_ws(' ', news_items.title_en, news_items.summary_en,
+      array_to_string(news_items.conditions, ' '), array_to_string(news_items.interventions, ' ')) ~*
+      '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+  )`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
  }catch{return {total:0,trials:0,patents:0,research:0,companies:0,recent:0}}
 }
 
@@ -127,9 +138,19 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
     VALUES
      ('CAR-T','tech:car-t'),
      ('TCR-T','tech:tcr-t'),
+     ('TIL','tech:til'),
      ('NK','tech:nk'),
      ('MSC','tech:msc'),
-     ('iPSC','tech:ipsc')
+     ('HSC / HSCT','tech:hsc'),
+     ('iPSC','tech:ipsc'),
+     ('Treg','tech:treg'),
+     ('Gene therapy','tech:gene-therapy'),
+     ('AAV vectors','tech:aav-vector'),
+     ('Lentiviral vectors','tech:lentiviral-vector'),
+     ('Genome editing','tech:genome-editing'),
+     ('CRISPR','tech:crispr'),
+     ('Base editing','tech:base-editing'),
+     ('Prime editing','tech:prime-editing')
    )
    SELECT t.technology,
     COUNT(DISTINCT n.id)::int AS records,
@@ -201,7 +222,12 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
     FROM news_items n
     CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
     JOIN categories c ON tag = 'event-type:' || c.event_key
-    WHERE n.status='published'
+    WHERE n.status='published' AND (
+    COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+    OR concat_ws(' ', n.title_en, n.summary_en,
+      array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+      '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+  )
     UNION
     SELECT n.id, n.published_at, c.category
     FROM news_items n
@@ -215,12 +241,22 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
       WHEN 'manufacturing' THEN 'manufacturing'
       WHEN 'patent' THEN 'patent'
     END
-    WHERE n.status='published'
+    WHERE n.status='published' AND (
+    COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+    OR concat_ws(' ', n.title_en, n.summary_en,
+      array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+      '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+  )
     UNION
     SELECT n.id, n.published_at, 'Investors named in rounds' AS category
     FROM news_items n
     CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
-    WHERE n.status='published' AND tag LIKE 'investor-mention:%'
+    WHERE n.status='published' AND (
+    COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+    OR concat_ws(' ', n.title_en, n.summary_en,
+      array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+      '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+  ) AND tag LIKE 'investor-mention:%'
    )
    SELECT c.category, COUNT(DISTINCT t.id)::int AS records,
     COUNT(DISTINCT t.id) FILTER (
@@ -261,7 +297,12 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
   const rows = await sql()`
    SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,source_confidence
    FROM news_items n
-   WHERE n.status='published'
+   WHERE n.status='published' AND (
+    COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:stem-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+    OR concat_ws(' ', n.title_en, n.summary_en,
+      array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+      '(cell[- ]based therap|cell therap|adoptive cell|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
+  )
     AND (
      (${eventKey}='investors' AND EXISTS (
        SELECT 1 FROM unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
@@ -273,7 +314,7 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
    ORDER BY n.published_at DESC NULLS LAST
    LIMIT 50
   `;
-  return rows as IntelResult[];
+  return (rows as IntelResult[]).filter(isCgtRelevantEvent);
  } catch {
   return [];
  }
