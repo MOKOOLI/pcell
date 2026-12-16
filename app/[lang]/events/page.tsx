@@ -181,7 +181,7 @@ export default async function Events({ params, searchParams }: { params: Promise
       const online = event.event_format === "online";
       return <article className="intel-record" key={"community-" + event.id}>
         <div className="intel-record-meta"><span>{online ? (fa ? "نشست آنلاین" : "Online session") : event.event_format === "hybrid" ? (fa ? "حضوری و آنلاین" : "Hybrid event") : (fa ? "رویداد حضوری" : "In-person event")}</span><time>{eventDateLabel}</time></div>
-        <h3>{event.title}</h3><p>{event.description.slice(0,520)}</p>
+        <h3><Link href={`/${lang}/events/${event.id}`}>{event.title}</Link></h3><p>{event.description.slice(0,520)}</p>
         <div className="feed-source">{event.organizer}{event.country ? " · " + event.country : ""}{event.modalities?.length ? " · " + event.modalities.join(" / ") : ""}</div>
         <p style={{marginTop:14,display:"flex",gap:14,flexWrap:"wrap"}}>
           <a href={event.event_url} target="_blank" rel="noopener noreferrer">{fa ? "اطلاعات رسمی" : "Official details"} ↗</a>
