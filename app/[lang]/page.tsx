@@ -26,6 +26,7 @@ const modules = [
  {href:"funding",en:"Global funding intelligence",fa:"هوشمندی جهانی تأمین مالی",descEn:"Separate open funding calls from awarded-grant history",descFa:"تفکیک فراخوان‌های باز از سوابق گرنت‌های اعطاشده",icon:"＄"},
  {href:"investments",en:"Investment & deal radar",fa:"رادار سرمایه‌گذاری و معاملات",descEn:"Track financing, investors, M&A and partnerships",descFa:"رصد تأمین مالی، سرمایه‌گذاران، ادغام و مشارکت‌ها",icon:"↗"},
  {href:"events",en:"Events & live sessions",fa:"رویدادها و نشست‌های زنده",descEn:"Discover congresses, webinars and expert video sessions",descFa:"کشف کنگره‌ها، وبینارها و نشست‌های تصویری تخصصی",icon:"◉"},
+ {href:"live",en:"Video conference center",fa:"مرکز کنفرانس ویدئویی",descEn:"Join approved live webinars, scientific sessions and conference replays",descFa:"ورود به وبینارها، نشست‌های علمی و آرشیو کنفرانس‌های تأییدشده",icon:"▣"},
  {href:"scientists",en:"Scientist network",fa:"شبکه پژوهشگران",descEn:"Discover verified experts and build scientific connections",descFa:"یافتن متخصصان تأییدشده و توسعه ارتباطات علمی",icon:"♙"},
  {href:"sources",en:"Source health monitor",fa:"پایش سلامت منابع",descEn:"Inspect provider availability, collector runs and freshness",descFa:"بررسی اتصال منابع، اجرای گردآورها و تازگی داده‌ها",icon:"⌘"},
  {href:"briefing",en:"Daily intelligence briefing",fa:"گزارش روزانه هوشمندی",descEn:"Review prioritized developments across the ecosystem",descFa:"مرور تحولات اولویت‌بندی‌شده اکوسیستم",icon:"▤"},

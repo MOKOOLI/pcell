@@ -5,7 +5,7 @@ const routes = [
   "", "/cgt", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/manufacturing", "/safety",
   "/pipeline", "/trial-intelligence", "/alerts", "/radar", "/briefing",
   "/companies", "/products", "/grants", "/funding", "/investments",
-  "/competitive-intelligence", "/iran", "/events", "/scientists",
+  "/competitive-intelligence", "/iran", "/events", "/live", "/scientists",
   "/sources", "/sponsorship", "/newsletter",
 ];
 
