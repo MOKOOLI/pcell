@@ -251,8 +251,9 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
   const grantsPromise = getGrantOpportunities(q, status, 30);
   const nihPromise = fetchNihAwards(q);
   const epmcPromise = fetchEuropePmcAwards(q);
-  const [grantsResult, nihResult, epmcResult] = await Promise.allSettled([
-    grantsPromise, nihPromise, epmcPromise,
+  const storedPromise = fetchStoredAwardRecords(q);
+  const [grantsResult, nihResult, epmcResult, storedResult] = await Promise.allSettled([
+    grantsPromise, nihPromise, epmcPromise, storedPromise,
   ]);
 
   const openOpportunities: FundingItem[] =
@@ -277,7 +278,13 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
       : [];
 
   const nih = nihResult.status === "fulfilled" ? nihResult.value : { items: [], total: 0 };
-  const epmc = epmcResult.status === "fulfilled" ? epmcResult.value : { items: [], total: 0 };\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();\n  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {\n    const key = item.sourceUrl || item.id;\n    if (!awardedById.has(key)) awardedById.set(key, item);\n  }
+  const epmc = epmcResult.status === "fulfilled" ? epmcResult.value : { items: [], total: 0 };
+  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };
+  const awardedById = new Map<string, FundingItem>();
+  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
+    const key = item.sourceUrl || item.id;
+    if (!awardedById.has(key)) awardedById.set(key, item);
+  }\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();\n  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {\n    const key = item.sourceUrl || item.id;\n    if (!awardedById.has(key)) awardedById.set(key, item);\n  }
 
   return {
     query: q,
@@ -296,6 +303,9 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
       europePmcGrist: epmcResult.status === "fulfilled"
         ? { status: "available", returned: epmc.items.length, total: epmc.total }
         : { status: "error", returned: 0, message: epmcResult.reason instanceof Error ? epmcResult.reason.message : "Request failed" },
+      indexedGlobalAndIranianAwards: stored.available
+        ? { status: "available", returned: stored.items.length }
+        : { status: "unavailable", returned: 0 },
     },
     retrievedAt: new Date().toISOString(),
   };
