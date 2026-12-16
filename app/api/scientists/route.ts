@@ -1,0 +1,58 @@
+import { NextRequest, NextResponse } from "next/server";
+import { neon } from "@neondatabase/serverless";
+
+export const dynamic = "force-dynamic";
+
+function secureUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try { const u=new URL(value.trim()); return u.protocol==="https:" && !u.username && !u.password ? u.toString() : null; }
+  catch { return null; }
+}
+
+export async function GET() {
+  if (!process.env.DATABASE_URL) return NextResponse.json({ profiles: [] });
+  try {
+    const sql=neon(process.env.DATABASE_URL);
+    const profiles=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug
+      FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified'
+      ORDER BY display_name ASC LIMIT 200`;
+    return NextResponse.json({profiles},{headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=600"}});
+  } catch { return NextResponse.json({error:"Scientist directory is temporarily unavailable."},{status:503}); }
+}
+
+export async function POST(req: NextRequest) {
+  if (!req.headers.get("origin") || req.headers.get("origin")!==req.nextUrl.origin)
+    return NextResponse.json({error:"Invalid request origin."},{status:403});
+  try {
+    const body: unknown=await req.json();
+    if (!body || typeof body!=="object" || Array.isArray(body)) return NextResponse.json({error:"Invalid profile."},{status:400});
+    const v=body as Record<string,unknown>;
+    if (v.websiteTrap) return NextResponse.json({accepted:true},{status:202});
+    const name=typeof v.name==="string"?v.name.trim().slice(0,160):"";
+    const email=typeof v.email==="string"?v.email.trim().slice(0,254):"";
+    const headline=typeof v.headline==="string"?v.headline.trim().slice(0,200):"";
+    const institution=typeof v.institution==="string"?v.institution.trim().slice(0,200):"";
+    const country=typeof v.country==="string"?v.country.trim().slice(0,120):"";
+    const bio=typeof v.bio==="string"?v.bio.trim().slice(0,3000):"";
+    const expertise=Array.isArray(v.expertise)?v.expertise.filter((x):x is string=>typeof x==="string").map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,12):[];
+    const orcid=typeof v.orcid==="string"?v.orcid.trim().slice(0,30):"";
+    const websiteUrl=v.websiteUrl?secureUrl(v.websiteUrl):null;
+    const scholarUrl=v.scholarUrl?secureUrl(v.scholarUrl):null;
+    const linkedinUrl=v.linkedinUrl?secureUrl(v.linkedinUrl):null;
+    if(name.length<2 || bio.length<30 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || v.consent!==true)
+      return NextResponse.json({error:"Name, valid email, a short biography and consent are required."},{status:400});
+    if(v.websiteUrl && !websiteUrl || v.scholarUrl && !scholarUrl || v.linkedinUrl && !linkedinUrl)
+      return NextResponse.json({error:"Profile links must use https."},{status:400});
+    if(orcid && !/^\d{4}-\d{4}-\d{4}-[\dX]{4}$/i.test(orcid))
+      return NextResponse.json({error:"Enter ORCID in 0000-0000-0000-0000 format."},{status:400});
+    if(!process.env.DATABASE_URL) return NextResponse.json({error:"Profile submissions are temporarily unavailable."},{status:503});
+    const sql=neon(process.env.DATABASE_URL);
+    const result=await sql`INSERT INTO pcell_scientist_profiles(display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,contact_email,visibility,verification_status,consent_at)
+      VALUES(${name},${headline||null},${institution||null},${country||null},${bio},${expertise},${orcid||null},${websiteUrl},${scholarUrl},${linkedinUrl},${email},'private','pending',now())
+      RETURNING id`;
+    return NextResponse.json({accepted:true,id:result[0].id,status:"pending_review"},{status:201,headers:{"Cache-Control":"no-store"}});
+  } catch(error) {
+    console.error("[PCELL] Scientist profile submission failed",error instanceof Error?error.name:"UnknownError");
+    return NextResponse.json({error:"Profile submission failed. Please try again later."},{status:503});
+  }
+}
