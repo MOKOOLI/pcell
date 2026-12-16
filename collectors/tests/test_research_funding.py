@@ -62,6 +62,7 @@ def test_grist_crispr_award_is_discovered_and_tagged():
         "Id": "GRANT-CRISPR-1",
     }, 'kw:CRISPR "genome editing"')
     assert item is not None
-    assert "gene-therapy" in item["tags"]
+    assert "gene-editing" in item["tags"]
+    assert "gene-therapy" not in item["tags"]
     assert "tech:crispr" in item["tags"]
     assert "tech:genome-editing" in item["tags"]
