@@ -3,10 +3,9 @@ import { createTrustedEditorialHeaders, resolveEditorialAccount } from "@/lib/ed
 
 export function middleware(req: NextRequest) {
   const p = req.nextUrl.pathname;
+  // Persian is the canonical default. The language switch remains available for English.
   if (p === "/") {
-    const al = req.headers.get("accept-language") || "";
-    const lang = al.toLowerCase().startsWith("en") ? "en" : "fa";
-    return NextResponse.redirect(new URL(`/${lang}`, req.url));
+    return NextResponse.redirect(new URL("/fa", req.url));
   }
   let editorialActor: string | null = null;
   let editorialRole: string | null = null;
@@ -32,6 +31,8 @@ export function middleware(req: NextRequest) {
     editorialRole = result.account.role;
   }
   const requestHeaders = createTrustedEditorialHeaders(req.headers, editorialActor && editorialRole ? { username: editorialActor, role: editorialRole as "editor" | "admin" } : null);
+  const locale = p === "/en" || p.startsWith("/en/") ? "en" : "fa";
+  requestHeaders.set("x-pcell-locale", locale);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   if (/^\/(fa|en)\/newsletter\/(confirm|unsubscribe)(?:\/|$)/.test(p)) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
@@ -40,4 +41,4 @@ export function middleware(req: NextRequest) {
   }
   return response;
 }
-export const config = { matcher: ["/", "/fa/editorial/:path*", "/en/editorial/:path*", "/api/editorial/:path*", "/api/entity-aliases", "/api/newsletter/campaigns", "/fa/newsletter/:path*", "/en/newsletter/:path*"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
