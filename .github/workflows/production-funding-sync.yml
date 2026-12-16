@@ -1,0 +1,66 @@
+name: Production Funding Sync (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_write:
+        description: "Confirm that this workflow may write funding records to the Production database"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pcell-production-funding-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: ${{ inputs.confirm_production_write == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install collector dependencies
+        run: pip install -r requirements.txt
+        working-directory: collectors
+      - name: Validate Production database secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL is missing; Production funding sync is blocked."
+            exit 2
+          fi
+      - name: Sync official Grants.gov open opportunities
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python grants_gov.py
+      - name: Sync awarded research funding (NIH RePORTER and Europe PMC)
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python research_funding.py
+      - name: Sync European Commission CORDIS projects (skips safely without API key)
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
+        run: python cordis.py
+      - name: Sync cited funding rounds and capital events (bounded weekly quota)
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FUNDINGDATA_API_KEY: ${{ secrets.FUNDINGDATA_API_KEY }}
+        run: python funding_radar.py
