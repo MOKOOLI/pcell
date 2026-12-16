@@ -39,7 +39,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const sourceTypes=[...new Set(signals.map(s=>s.source_type).filter((v):v is string=>Boolean(v)))];
  const verifiedSourceCount=signals.filter(s=>Boolean(s.source_name)).length;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
-  <header className="intel-header"><div><Link className="back-link" href={`/${lang}/companies`}>← {fa?"همه شرکت‌ها":"All companies"}</Link><p className="eyebrow">COMPANY INTELLIGENCE</p><h1>{company.company}</h1><p className="intel-sub">{fa?"نمای یکپارچه سیگنال‌های موجود در منابع عمومی، همراه با منشأ و نوع هر رکورد":"Unified public-source intelligence with visible provenance and record classification."}</p></div></header>
+  <header className="intel-header"><div><Link className="back-link" href={`/${lang}/companies`}>← {fa?"همه شرکت‌ها":"All companies"}</Link><p className="eyebrow">CELL & GENE THERAPY COMPANY INTELLIGENCE</p><h1>{company.company}</h1><p className="intel-sub">{fa?"نمای یکپارچه شواهد سلول‌درمانی و ژن‌درمانی از منابع عمومی، همراه با منشأ و نوع هر رکورد":"Cell- and gene-therapy evidence with visible provenance and record classification."}</p></div></header>
   <section className="intel-stats"><div><span>{fa?"کل رکوردها":"Total records"}</span><strong>{company.total_signals}</strong></div><div><span>{fa?"کارآزمایی‌ها":"Clinical trials"}</span><strong>{company.trials}</strong></div><div><span>{fa?"سیگنال‌های نظارتی":"Regulatory signals"}</span><strong>{company.regulatory}</strong></div><div><span>{fa?"رکوردهای پتنت":"Patent records"}</span><strong>{company.patents}</strong></div></section>
 
   <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,margin:"18px 0 28px"}}>
