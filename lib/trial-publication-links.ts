@@ -47,7 +47,7 @@ export async function findTrialsReferencingPublication(input: {
   pmid?: string | null;
   doi?: string | null;
 }): Promise<PublicationTrial[]> {
-  const pmid = input.pmid && /^\\d+$/.test(input.pmid) ? input.pmid : null;
+  const pmid = input.pmid && /^\d+$/.test(input.pmid) ? input.pmid : null;
   const doi = input.doi ? normalizeDoi(input.doi) : null;
   if (!pmid && !doi) return [];
 
@@ -62,7 +62,7 @@ export async function findTrialsReferencingPublication(input: {
     for (const study of result.value) {
       const protocol = study.protocolSection ?? {};
       const id = protocol.identificationModule?.nctId;
-      if (typeof id !== "string" || !/^NCT\\d{8}$/.test(id)) continue;
+      if (typeof id !== "string" || !/^NCT\d{8}$/.test(id)) continue;
       const references = protocol.referencesModule?.references ?? [];
       const exact = references.some((reference) => {
         if (matchedBy === "PMID") return typeof reference.pmid === "string" && reference.pmid === pmid;
