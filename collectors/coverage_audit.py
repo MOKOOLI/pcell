@@ -16,6 +16,12 @@ EXPECTED_MODALITIES = (
     ("Dendritic cell", "dendritic-cell"), ("Stem cell", "stem-cell"),
     ("Gene-modified cell", "gene-modified-cell"), ("Exosome / EV", "exosome---ev"),
     ("Organoid", "organoid"), ("Cell manufacturing", "cell-manufacturing"),
+    ("Gene therapy", "gene-therapy"), ("AAV vector", "aav-vector"),
+    ("Lentiviral vector", "lentiviral-vector"), ("Retroviral vector", "retroviral-vector"),
+    ("Adenoviral vector", "adenoviral-vector"), ("Non-viral delivery", "non-viral-delivery"),
+    ("CRISPR", "crispr"), ("Base editing", "base-editing"), ("Prime editing", "prime-editing"),
+    ("Genome editing", "genome-editing"), ("Gene replacement", "gene-replacement"),
+    ("Gene silencing", "gene-silencing"),
 )
 
 
