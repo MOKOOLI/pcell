@@ -8,3 +8,44 @@ def test_grants_gov_relevance_includes_aav_and_genome_editing():
 
 def test_grants_gov_keeps_unrelated_research_out():
     assert not grants_gov._relevant("Quantum computing research")
+
+
+
+def test_grants_opportunity_bridge_requires_direct_cgt_evidence():
+    record = {
+        "title_en": "CAR-T cell therapy research grant",
+        "summary_en": "Funding for clinical development of engineered CAR-T cells.",
+        "original_url": "https://www.grants.gov/search-results-detail/123",
+        "external_id": "GRANTSGOV:123",
+        "tags": ["grant-opportunity", "opportunity-status:posted", "tech:car-t"],
+        "modalities": ["CAR-T"],
+        "deadline": "2099-12-31",
+        "funding_amount": 1000000,
+        "funding_currency": "USD",
+        "organization": "National Institutes of Health",
+    }
+    payload = grants_gov._opportunity_payload(record)
+    assert payload is not None
+    assert payload["source_key"] == "grants_gov"
+    assert payload["opportunity_type"] == "grant"
+
+
+def test_grants_opportunity_bridge_rejects_unrelated_or_expired_records():
+    generic = {
+        "title_en": "Organoid imaging platform",
+        "summary_en": "A general biotechnology grant for organoid imaging.",
+        "original_url": "https://www.grants.gov/search-results-detail/456",
+        "external_id": "GRANTSGOV:456",
+        "tags": ["grant-opportunity", "opportunity-status:posted"],
+        "modalities": ["Organoid"],
+        "deadline": "2099-12-31",
+    }
+    assert grants_gov._opportunity_payload(generic) is None
+    expired = {
+        **generic,
+        "title_en": "CAR-T cell therapy grant",
+        "summary_en": "Funding for CAR-T cell therapy clinical development.",
+        "modalities": ["CAR-T"],
+        "deadline": "2020-01-01",
+    }
+    assert grants_gov._opportunity_payload(expired) is None
