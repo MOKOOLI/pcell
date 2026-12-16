@@ -44,4 +44,11 @@ jobs:
       - name: Run read-only coverage audit
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
-        run: python -m collectors.coverage_audit
+        run: python -m collectors.coverage_audit --output artifacts/pcell-coverage-audit.json
+      - name: Upload machine-readable coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcell-coverage-audit
+          path: artifacts/pcell-coverage-audit.json
+          if-no-files-found: error
+          retention-days: 14
