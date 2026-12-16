@@ -27,7 +27,7 @@ def test_grants_opportunity_bridge_requires_direct_cgt_evidence():
     payload = grants_gov._opportunity_payload(record)
     assert payload is not None
     assert payload["source_key"] == "grants_gov"
-    assert payload["status"] if "status" in payload else payload["opportunity_type"] == "grant"
+    assert payload["opportunity_type"] == "grant"
 
 
 def test_grants_opportunity_bridge_rejects_unrelated_or_expired_records():
