@@ -58,7 +58,7 @@ export default function OrganizationDiscoverySearch({ fa }: { fa: boolean }) {
     {items.length > 0 && <div className="trial-intel-grid scientist-discovery-results">
       {items.map(item => <article className="intel-record" key={item.rorId}>
         <div className="intel-record-meta"><span>{fa ? "شناسه معتبر ROR" : "ROR registry record"}</span><span>{item.status}</span></div>
-        <h3><Link href={`/organizations/${(item.rorId || "").split("/").filter(Boolean).pop() || ""}`}>{item.name}</Link></h3>
+        <h3><Link href={`/${fa ? "fa" : "en"}/organizations/${(item.rorId || "").split("/").filter(Boolean).pop() || ""}`}>{item.name}</Link></h3>
         <p className="feed-source">{[item.city, item.country].filter(Boolean).join(" · ") || (fa ? "مکان ثبت نشده" : "Location not listed")}</p>
         <div className="pipeline-meta">
           {item.types.slice(0, 3).map(type => <span key={type}>{type}</span>)}
