@@ -6,7 +6,7 @@ export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 type BriefItem={id:number;title:string;summary:string;url:string;source:string;category:string;published_at:string|null;phase:string|null;company:string|null;tags:string[];importance:string;score:number};
 type Filters={tech?:string;category?:string;importance?:string};
-const technologies=["car-t","tcr-t","til","nk","nkt","msc","ipsc","hsc-hspc","treg","gamma-delta-t","exosome-ev","organoid","cell-manufacturing"];
+const technologies=["car-t","tcr-t","til","nk","nkt","msc","ipsc","hsc-hspc","treg","gamma-delta-t","cell-manufacturing","gene-therapy","aav-vector","lentiviral-vector","genome-editing","crispr","base-editing","prime-editing","gene-replacement","gene-silencing","gene-modified-cell"];
 const categories=["clinical_trial","journal","company","news","patent"];
 async function getBriefing():Promise<{generated_at:string;item_count:number;items:BriefItem[]}|null>{
  if(!process.env.DATABASE_URL)return null;
@@ -17,7 +17,7 @@ export default async function Briefing({params,searchParams}:{params:Promise<{la
  const tech=technologies.includes((query.tech||"").toLowerCase())?(query.tech||"").toLowerCase():"";
  const category=categories.includes(query.category||"")?query.category||"":"";
  const importance=["high","medium","standard"].includes(query.importance||"")?query.importance||"":"";
- const allItems=data?.items||[];
+ const allItems=(data?.items||[]).filter(item=>isCgtRelevantText([item.title,item.summary||"",...(item.tags||[])].join(" ")));
  const items=allItems.filter(item=>(!tech||(item.tags||[]).includes("tech:"+tech))&&(!category||item.category===category)&&(!importance||item.importance===importance));
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium",timeStyle:"short"});
  const label=(v:string)=>v==="high"?(fa?"اهمیت بالا":"High importance"):v==="medium"?(fa?"اهمیت متوسط":"Medium importance"):(fa?"استاندارد":"Standard");
@@ -25,7 +25,7 @@ export default async function Briefing({params,searchParams}:{params:Promise<{la
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
  <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / DAILY INTELLIGENCE</p><h1>{fa?"گزارش روزانه هوشمندی جهانی":"Daily Global Cell Therapy Briefing"}</h1><p className="intel-sub">{fa?"گزارش را بر اساس فناوری، نوع منبع و سطح اهمیت شخصی‌سازی کن.":"Tailor the briefing by technology, source category and importance."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/briefing`}>{fa?"English":"فارسی"}</Link></header>
  {!data?<div className="intel-empty">{fa?"هنوز گزارشی تولید نشده است. پس از اجرای جمع‌آوری‌کننده‌ها، گزارش روزانه ساخته می‌شود.":"No briefing has been generated yet. The daily snapshot is created after the collector workflow runs."}</div>:<>
- <section className="intel-stats"><div><span>{fa?"موارد منتخب":"Matching items"}</span><strong>{items.length}</strong></div><div><span>{fa?"کل موارد گزارش":"Total briefing items"}</span><strong>{data.item_count}</strong></div><div><span>{fa?"زمان تولید":"Generated"}</span><strong>{fmt.format(new Date(data.generated_at))}</strong></div></section>
+ <section className="intel-stats"><div><span>{fa?"موارد منتخب":"Matching items"}</span><strong>{items.length}</strong></div><div><span>{fa?"کل موارد گزارش":"Total briefing items"}</span><strong>{allItems.length}</strong></div><div><span>{fa?"زمان تولید":"Generated"}</span><strong>{fmt.format(new Date(data.generated_at))}</strong></div></section>
  <form method="get" className="briefing-filters">
   <label>{fa?"فناوری":"Technology"}<select name="tech" defaultValue={tech}><option value="">{fa?"همه فناوری‌ها":"All technologies"}</option>{technologies.map(t=><option key={t} value={t}>{t.toUpperCase()}</option>)}</select></label>
   <label>{fa?"نوع منبع":"Source category"}<select name="category" defaultValue={category}><option value="">{fa?"همه منابع":"All categories"}</option>{categories.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}</select></label>
