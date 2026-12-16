@@ -20,6 +20,8 @@ A record may receive multiple technology tags. Cell and gene therapy class tags 
 - ClinicalTrials.gov: broadens trial discovery across gene therapy, vectors and genome-editing terms, while the precision classifier remains the indexing gate.
 - PubMed and Europe PMC: expands recent literature queries and tags papers with explicit technology and cell/gene class matches found in title or abstract.
 - Global Radar: adds gene-therapy platform, gene-editing and financing discovery queries. Google News remains a discovery aggregator; its records are not treated as primary evidence.
+- Grants.gov, NIH RePORTER and Europe PMC GRIST: expands public grant-opportunity and awarded-research searches to AAV, CRISPR and genome editing. Open calls remain distinct from already-awarded grants.
+- CORDIS and FundingData: expands European project and cited investment discovery to gene therapy, vectors and genome editing. FundingData remains an aggregator and cited publisher links are preserved.
 
 ## ClinicalTrials.gov discovery
 
