@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./cell-hero.css";
@@ -13,10 +14,12 @@ export const metadata: Metadata = {
     "A bilingual intelligence workspace for cell and gene therapy research, clinical trials, companies, products, regulatory developments and market signals.",
 };
 
-export default function Root({ children }: { children: ReactNode }) {
+export default async function Root({ children }: { children: ReactNode }) {
+  const requestHeaders = await headers();
+  const locale = requestHeaders.get("x-pcell-locale") === "en" ? "en" : "fa";
   return (
-    <html lang="en">
-      <body style={{ fontFamily: "Vazirmatn, system-ui, Tahoma, sans-serif" }}>{children}</body>
+    <html lang={locale} dir={locale === "fa" ? "rtl" : "ltr"}>
+      <body>{children}</body>
     </html>
   );
 }

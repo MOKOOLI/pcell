@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 :root{--bg:#f7f9fb;--fg:#14202b;--mut:#5d6b78;--card:#fff;--bd:#e1e7ed;--ac:#0b7a75}
 @media(prefers-color-scheme:dark){:root{--bg:#0e151b;--fg:#e8eef3;--mut:#93a1ad;--card:#16202a;--bd:#25323e;--ac:#3cc4bb}}
 *{box-sizing:border-box}
