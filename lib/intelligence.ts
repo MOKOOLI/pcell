@@ -84,8 +84,8 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
         COUNT(*) FILTER (WHERE NULLIF(BTRIM(source_name), '') IS NOT NULL)::int AS source_attributed_signals,
         COUNT(*) FILTER (WHERE published_at IS NOT NULL)::int AS dated_signals,
         COUNT(DISTINCT source_type) FILTER (WHERE source_type IS NOT NULL)::int AS source_category_count
-      FROM news_items
-      WHERE status='published' AND company IS NOT NULL AND btrim(company) <> '' AND ${CGT_SQL_FILTER}
+      FROM news_items ni
+      WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND ${CGT_SQL_FILTER}
       GROUP BY company ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST LIMIT 100
     `;
     return rows as CompanyProfile[];
@@ -268,8 +268,8 @@ export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
   try {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, source_name, published_at, tags
-      FROM news_items
-      WHERE status='published' AND tags && ARRAY['fda','licensed-product','ema','article-57'] AND ${CGT_SQL_FILTER}
+      FROM news_items ni
+      WHERE ni.status='published' AND ni.tags && ARRAY['fda','licensed-product','ema','article-57'] AND ${CGT_SQL_FILTER}
       ORDER BY published_at DESC NULLS LAST, title_en ASC LIMIT 250
     `;
     return rows as ProductRecord[];
@@ -284,8 +284,8 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
   try {
     const rows = await sql()`
       WITH product_source AS (
-        SELECT id FROM news_items
-        WHERE status='published' AND title_en=${productTitle}
+        SELECT ni.id FROM news_items ni
+        WHERE ni.status='published' AND ni.title_en=${productTitle} AND ${CGT_SQL_FILTER}
           AND tags && ARRAY['fda','licensed-product','ema','article-57']
           AND (${productId ?? null}::bigint IS NULL OR id=${productId ?? null})
         ORDER BY id DESC LIMIT 1
@@ -306,7 +306,7 @@ export async function getProductEvidence(productTitle: string, manufacturer: str
           OR array_to_string(coalesce(ni.interventions, '{}'::text[]), ' ') ~* ${productPattern}
           THEN 'exact-product-name-text-match' ELSE 'manufacturer-name-only' END AS link_confidence
       FROM news_items ni
-      WHERE ni.status='published'
+      WHERE ni.status='published' AND ${CGT_SQL_FILTER}
         AND ni.id <> coalesce((SELECT id FROM product_source), -1)
         AND (
           coalesce(ni.title_en, '') ~* ${productPattern}
@@ -332,9 +332,9 @@ export async function getEvidenceCompanies(): Promise<EvidenceCompany[]> {
       SELECT company, COUNT(*)::int AS record_count,
         ARRAY_AGG(DISTINCT source_type ORDER BY source_type) AS evidence_types,
         MAX(published_at) AS latest_at
-      FROM news_items
-      WHERE status='published' AND company IS NOT NULL AND btrim(company) <> '' AND ${CGT_SQL_FILTER}
-      GROUP BY company HAVING COUNT(DISTINCT source_type) > 1
+      FROM news_items ni
+      WHERE ni.status='published' AND ni.company IS NOT NULL AND btrim(ni.company) <> '' AND ${CGT_SQL_FILTER}
+      GROUP BY ni.company HAVING COUNT(DISTINCT source_type) > 1
       ORDER BY COUNT(DISTINCT source_type) DESC, COUNT(*) DESC LIMIT 100
     `;
     return rows as EvidenceCompany[];
@@ -444,8 +444,9 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
         ) AS records
       FROM intelligence_entities e
       LEFT JOIN story_entity_links l ON l.entity_key=e.entity_key
-      LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published'
+      LEFT JOIN news_items ni ON ni.id=l.news_item_id AND ni.status='published' AND ${CGT_SQL_FILTER}
       GROUP BY e.entity_key, e.entity_type, e.canonical_name
+      HAVING COUNT(DISTINCT ni.id) > 0
       ORDER BY e.entity_type ASC, COUNT(DISTINCT ni.id) DESC, e.canonical_name ASC
       LIMIT 60
     `;
