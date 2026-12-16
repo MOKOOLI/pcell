@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { neon } from "@neondatabase/serverless";
+import { langs, Lang } from "@/lib/i18n";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
+import OpportunitySubmissionForm from "@/components/OpportunitySubmissionForm";
+
+export const dynamic = "force-dynamic";
+export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+const types = ["all","job","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"] as const;
+type Opportunity = {
+ id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
+ modalities:string[]; organization:string|null; country:string|null; remote:boolean; project_stage:string|null;
+ funding_amount:string|null; funding_currency:string|null; deadline:string|null; source_url:string|null;
+ application_url:string|null; contact_email:string|null; featured:boolean; created_at:string;
+};
+const labels:Record<string,{en:string;fa:string}> = {
+ job:{en:"Jobs & industry roles",fa:"فرصت‌های شغلی و صنعتی"},
+ phd:{en:"PhD positions",fa:"موقعیت‌های دکتری"},
+ postdoc:{en:"Postdoctoral positions",fa:"موقعیت‌های پسادکتری"},
+ scholarship:{en:"Scholarships & fellowships",fa:"بورسیه و فلوشیپ"},
+ grant:{en:"Research grants",fa:"گرنت‌های پژوهشی"},
+ investment_project:{en:"Investment-ready projects",fa:"طرح‌های آماده جذب سرمایه"},
+ partnership:{en:"Industry partnerships",fa:"همکاری‌های صنعتی"},
+ collaboration:{en:"Research collaborations",fa:"همکاری‌های پژوهشی"},
+ training:{en:"Training & workshops",fa:"آموزش و کارگاه"},
+};
+const sources = [
+ {name:"EURAXESS Jobs",url:"https://euraxess.ec.europa.eu/jobs/search",descEn:"Research vacancies and academic roles across Europe.",descFa:"موقعیت‌های پژوهشی و دانشگاهی در کشورهای اروپایی."},
+ {name:"Nature Careers",url:"https://www.nature.com/naturecareers/jobs",descEn:"Research, biotech and life-science career listings.",descFa:"فرصت‌های شغلی پژوهش، زیست‌فناوری و علوم زیستی."},
+ {name:"Science Careers",url:"https://jobs.sciencecareers.org/",descEn:"Scientific jobs across academia and industry.",descFa:"موقعیت‌های علمی در دانشگاه و صنعت."},
+ {name:"jobs.ac.uk",url:"https://www.jobs.ac.uk/",descEn:"University, PhD and postdoctoral opportunities.",descFa:"فرصت‌های دانشگاهی، دکتری و پسادکتری."},
+ {name:"NIH Training & Careers",url:"https://www.training.nih.gov/",descEn:"Biomedical research training and career development.",descFa:"آموزش و توسعه مسیر شغلی در پژوهش زیست‌پزشکی."},
+ {name:"EURAXESS Funding",url:"https://euraxess.ec.europa.eu/funding",descEn:"Research funding, fellowships and mobility opportunities.",descFa:"حمایت پژوهشی، فلوشیپ و فرصت‌های جابه‌جایی علمی."},
+ {name:"EU Funding & Tenders",url:"https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/home",descEn:"Official European calls and collaborative project funding.",descFa:"فراخوان‌های رسمی و تأمین مالی پروژه‌های مشارکتی اروپا."},
+ {name:"NIH RePORTER",url:"https://reporter.nih.gov/",descEn:"Search funded biomedical research projects and investigators.",descFa:"جست‌وجوی پروژه‌های پژوهشی زیست‌پزشکی تأمین‌مالی‌شده."},
+ {name:"Grants.gov",url:"https://www.grants.gov/",descEn:"US federal grant opportunities; check eligibility and geography.",descFa:"فراخوان‌های گرنت فدرال آمریکا؛ شرایط و محدودیت جغرافیایی را بررسی کنید."},
+ {name:"EIC Accelerator",url:"https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en",descEn:"European innovation funding for eligible high-risk projects and SMEs.",descFa:"حمایت نوآوری اروپا برای طرح‌ها و شرکت‌های واجد شرایط."},
+];
+
+async function loadOpportunities(type:string):Promise<{items:Opportunity[];available:boolean}> {
+ if(!process.env.DATABASE_URL) return {items:[],available:false};
+ try {
+  const sql=neon(process.env.DATABASE_URL);
+  const rows=type==="all" ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at FROM pcell_opportunities WHERE status='published' AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100` : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,featured,created_at FROM pcell_opportunities WHERE status='published' AND opportunity_type=${type} AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100`;
+  return {items:rows.filter((row)=>isCgtRelevantText([row.title,row.title_fa,row.summary,row.summary_fa,(row.modalities||[]).join(" ")].filter(Boolean).join(" "))) as Opportunity[],available:true};
+ } catch { return {items:[],available:false}; }
+}
+
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;if(!langs.includes(lang as Lang))return{};
+ const fa=lang==="fa";const title=fa?"فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Careers, Academic & Investment Opportunities | PCELL";
+ const description=fa?"فرصت‌های شغلی، دکتری، پسادکتری، بورسیه، گرنت، همکاری صنعتی و طرح‌های آماده جذب سرمایه در حوزه سلول‌درمانی و ژن‌درمانی.":"Discover cell and gene therapy jobs, PhD and postdoc roles, scholarships, grants, partnerships and investment-ready projects.";
+ return {title,description,alternates:{canonical:`/${lang}/opportunities`,languages:{fa:"/fa/opportunities",en:"/en/opportunities"}}};
+}
+
+export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string}>}) {
+ const {lang}=await params;if(!langs.includes(lang as Lang))notFound();
+ const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
+ const {items,available}=await loadOpportunities(selected);
+ const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
+ const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):​null;
+ const typeLabel=(type:string)=>labels[type]?.[fa?"fa":"en"]||type;
+ return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
+  <header className="intel-header">
+   <div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link>
+    <p className="eyebrow">PCELL / CAREERS · ACADEMIA · CAPITAL · PARTNERSHIPS</p>
+    <h1>{fa?"مرکز فرصت‌های سلول‌درمانی و ژن‌درمانی":"Cell & Gene Therapy Opportunity Exchange"}</h1>
+    <p className="intel-sub">{fa?"یک نقطه ورود برای متخصصان، دانشجویان، پژوهشگران، شرکت‌ها و سرمایه‌گذاران: شغل، اپلای، گرنت، همکاری و طرح‌های آماده سرمایه‌گذاری.":"One entry point for scientists, students, clinicians, companies and investors: jobs, academic applications, grants, partnerships and investment-ready projects."}</p>
+   </div><Link className="intel-lang" href={`/${fa?"en":"fa"}/opportunities`}>{fa?"English":"فارسی"}</Link>
+  </header>
+  <section className="intel-stats">
+   <div><span>{fa?"فرصت‌های منتشرشده":"Published opportunities"}</span><strong>{items.length}</strong></div>
+   <div><span>{fa?"حوزه تخصصی":"Scope"}</span><strong>CGT only</strong></div>
+   <div><span>{fa?"ثبت پیشنهاد":"Submissions"}</span><strong>{fa?"با بررسی علمی":"Editorial review"}</strong></div>
+  </section>
+  <section className="intel-record" style={{marginTop:24}}>
+   <h2>{fa?"دسته‌بندی فرصت‌ها":"Explore by opportunity type"}</h2>
+   <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:12}}>
+    {types.map(type=><Link key={type} className="intel-lang" href={type==="all"?`/${lang}/opportunities`:`/${lang}/opportunities?type=${type}`} aria-current={selected===type?"page":undefined}>{type==="all"?(fa?"همه فرصت‌ها":"All opportunities"):typeLabel(type)}</Link>)}
+   </div>
+  </section>
+  <section style={{marginTop:24}}>
+   <div className="intel-section-heading"><div><p className="eyebrow">CURATED OPPORTUNITY BOARD</p><h2>{fa?"فرصت‌های ثبت‌شده در PCELL":"PCELL opportunity board"}</h2></div></div>
+   {!available?<p className="intel-record">{fa?"پایگاه فرصت‌ها هنوز در Production راه‌اندازی نشده است. پس از اجرای migration جدید، ارسال و نمایش فرصت‌ها فعال می‌شود.":"The opportunity database is not ready yet. Apply the new migration to enable reviewed submissions and listings."}</p>:items.length===0?<p className="intel-record">{fa?"هنوز فرصت منتشرشده‌ای در این دسته ثبت نشده است. از منابع رسمی زیر جست‌وجو کنید یا یک فرصت معتبر پیشنهاد دهید.":"No reviewed opportunities are published in this category yet. Search the official sources below or submit a verifiable opportunity."}</p>:<div className="intel-grid">{items.map(item=><article className="intel-record" key={item.id}>
+    <p className="eyebrow">{typeLabel(item.opportunity_type)}{item.featured?" · FEATURED":""}</p>
+    <h3>{fa&&item.title_fa?item.title_fa:item.title}</h3>
+    <p>{fa&&item.summary_fa?item.summary_fa:item.summary}</p>
+    <p className="intel-sub">{[item.organization,item.country,item.remote?(fa?"دورکار / بین‌المللی":"Remote / international"):null,item.project_stage].filter(Boolean).join(" · ")}</p>
+    <p className="intel-sub">{(item.modalities||[]).join(" · ")}{item.funding_amount? " · "+money(item.funding_amount,item.funding_currency):""}{item.deadline?" · "+(fa?"مهلت: ":"Deadline: ")+fmt.format(new Date(item.deadline)):""}</p>
+    <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>{item.application_url&&<a href={item.application_url} target="_blank" rel="noopener noreferrer">{fa?"درخواست / جزئیات":"Apply / details"} ↗</a>}{item.source_url&&<a href={item.source_url} target="_blank" rel="noopener noreferrer">{fa?"منبع":"Source"} ↗</a>}{item.contact_email&&<a href={`mailto:${item.contact_email}`}>{fa?"تماس":"Contact"}</a>}</div>
+   </article>)}</div>}
+  </section>
+  <section style={{marginTop:30}}>
+   <p className="eyebrow">OFFICIAL DISCOVERY SOURCES · EXTERNAL LINKS</p>
+   <h2>{fa?"منابع رسمی برای جست‌وجوی فرصت‌های جهانی":"Official global opportunity discovery sources"}</h2>
+   <p className="intel-sub">{fa?"این پیوندها منابع جست‌وجوی بیرونی هستند، نه اتصال API زنده PCELL. فرصت‌ها تا زمان تأیید منبع و ارتباط CGT در پایگاه منتشر نمی‌شوند.":"These are external discovery sources, not live API integrations. Listings are not represented as connected or verified by PCELL until an official feed is integrated and checked."}</p>
+   <div className="intel-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
+  </section>
+  <OpportunitySubmissionForm fa={fa}/>
+  <p className="intel-sub" style={{marginTop:20}}>{fa?"PCELL فرصت‌ها را تأیید مالی، تضمین استخدام، ارزیابی سرمایه‌گذاری یا توصیه حقوقی/مهاجرتی تلقی نمی‌کند. پیش از هر اقدام، منبع اصلی، صلاحیت جغرافیایی، مهلت و شرایط را بررسی کنید.":"PCELL publication is not a guarantee of funding, employment, investment quality or immigration eligibility. Verify the original source, geography, deadlines and terms before acting."}</p>
+ </main>;
+}
