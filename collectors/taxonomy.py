@@ -44,20 +44,24 @@ CELL_MODALITIES = {
     "Treg", "Gamma-delta T", "Dendritic cell", "Stem cell",
     "Gene-modified cell", "Exosome / EV", "Organoid", "Cell manufacturing",
 }
-GENE_MODALITIES = {
+GENE_THERAPY_MODALITIES = {
     "Gene therapy", "AAV vector", "Lentiviral vector", "Retroviral vector",
-    "Adenoviral vector", "Non-viral delivery", "CRISPR", "Base editing",
-    "Prime editing", "Genome editing", "Gene replacement", "Gene silencing",
+    "Adenoviral vector", "Non-viral delivery", "Gene replacement", "Gene silencing",
 }
+GENE_EDITING_MODALITIES = {"CRISPR", "Base editing", "Prime editing", "Genome editing"}
+GENE_MODALITIES = GENE_THERAPY_MODALITIES | GENE_EDITING_MODALITIES
+
 
 def therapy_class_tags(technologies):
-    """Return explicit cell/gene class tags from matched modality labels."""
+    """Return distinct cell-therapy, gene-therapy and gene-editing discovery tags."""
     matched = set(technologies or [])
     tags = []
     if matched & CELL_MODALITIES:
         tags.append("cell-therapy")
-    if matched & GENE_MODALITIES:
+    if matched & GENE_THERAPY_MODALITIES:
         tags.append("gene-therapy")
+    if matched & GENE_EDITING_MODALITIES:
+        tags.append("gene-editing")
     return tags
 
 CORE = re.compile(
