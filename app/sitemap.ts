@@ -31,18 +31,13 @@ const routes = [
   "/scientists",
   "/sources",
   "/sponsorship",
-  "/editorial",
-  "/editorial/events",
-  "/editorial/newsletter",
   "/newsletter",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
   return ["fa", "en"].flatMap((lang) =>
     routes.map((route) => ({
       url: `${SITE_URL}/${lang}${route}`,
-      lastModified: now,
       changeFrequency: route === "" || route === "/radar" || route === "/briefing" ? "daily" : "weekly",
       priority: route === "" ? 1 : route === "/pipeline" || route === "/companies" || route === "/literature" ? 0.9 : 0.7,
     })),
