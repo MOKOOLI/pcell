@@ -5,6 +5,7 @@ return parseable RSS/Atom entries are marked connected.
 """
 import feedparser
 import requests
+import json
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 from common import conn
@@ -64,6 +65,7 @@ SOURCES = [
     {"key":"reactome-content-service","name":"Reactome Content Service","country":"Global","language":"en","kind":"pathway-knowledgebase","url":"https://reactome.org/ContentService/data/mapping/UniProt/P15391/pathways?species=9606","mode":"http"},
     {"key":"rcsb-pdb-data-api","name":"RCSB PDB Search and Data APIs","country":"Global","language":"en","kind":"protein-structure-knowledgebase","url":"https://data.rcsb.org/rest/v1/core/entry/6AL5","mode":"http"},
     {"key":"open-targets-platform","name":"Open Targets Platform GraphQL API","country":"Global","language":"en","kind":"target-disease-knowledgebase","url":"https://api.platform.opentargets.org/api/v4/graphql","mode":"post_json_opentargets"},
+    {"key":"eu-funding-tenders-api","name":"European Commission Funding & Tenders public Search API","country":"European Union","language":"en","kind":"public-grant-opportunities","url":"https://api.tech.ec.europa.eu/search-api/prod/rest/search","mode":"post_multipart_eu"},
 ]
 
 def run():
@@ -138,6 +140,22 @@ def run():
                     json={"query": '{ search(queryString: "CD19") { hits { id } } }'},
                     timeout=18, headers={**headers, "Content-Type":"application/json"},
                 )
+            elif s["mode"] == "post_multipart_eu":
+                query = {"bool": {"must": [
+                    {"terms": {"type": ["1", "2", "8"]}},
+                    {"terms": {"status": ["31094501", "31094502", "31094503"]}},
+                ]}}
+                response = requests.post(
+                    s["url"],
+                    params={"apiKey":"SEDIA","text":"cell therapy","pageSize":"1","pageNumber":"1"},
+                    files={
+                        "query": ("query.json", json.dumps(query), "application/json"),
+                        "languages": ("languages.json", json.dumps(["en"]), "application/json"),
+                        "displayLanguage": (None, "en"),
+                    },
+                    timeout=18,
+                    headers={**headers,"Referer":"https://ec.europa.eu/info/funding-tenders/opportunities/portal/","Origin":"https://ec.europa.eu"},
+                )
             else:
                 response = requests.get(s["url"], timeout=18, headers=headers)
             status = response.status_code
@@ -176,6 +194,12 @@ def run():
                 if payload.get("errors"):
                     raise ValueError("Open Targets GraphQL returned errors")
                 entries = len(((payload.get("data") or {}).get("search") or {}).get("hits") or [])
+                state = "reachable" if entries else "reachable_empty"
+            elif s["mode"] == "post_multipart_eu":
+                payload = response.json()
+                if not isinstance(payload, dict) or "results" not in payload:
+                    raise ValueError("EU Funding & Tenders returned an unexpected response")
+                entries = len(payload.get("results") or [])
                 state = "reachable" if entries else "reachable_empty"
             else:
                 state = "reachable"
