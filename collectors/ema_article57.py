@@ -1,4 +1,9 @@
-"""EMA Article 57 public dataset: discover cell/gene-therapy-related medicines."""
+"""EMA Article 57 public dataset: discover cell/gene-therapy-related medicines.
+
+Each indexed item links to the official workbook. The sheet and row locator are
+included as provenance metadata; they are not represented as a dedicated EMA
+record URL because the workbook does not expose stable row-level web links.
+"""
 from hashlib import sha256
 from io import BytesIO
 import re
@@ -43,50 +48,74 @@ def run():
     if not response.content.startswith(b"PK"):
         print("EMA Article 57: skipped; response was not an XLSX workbook.")
         return
+
     workbook = load_workbook(BytesIO(response.content), read_only=True, data_only=True)
-    items, scanned = [], 0
+    items, scanned, matched_rows = [], 0, 0
     try:
-        for sheet in workbook.worksheets:
+        for sheet_index, sheet in enumerate(workbook.worksheets, start=1):
             iterator = sheet.iter_rows(values_only=True)
             columns = None
+            header_row = None
             for row_number, row in enumerate(iterator, start=1):
                 values = list(row)
                 if columns is None:
+                    # EMA workbooks may include title/metadata rows before the actual header.
+                    if row_number > 30:
+                        break
                     mapped = {key: find_column(values, candidates) for key, candidates in HEADERS.items()}
-                    if mapped["product"] is not None and mapped["substance"] is not None:
-                        columns = mapped
+                    if mapped["product"] is not None:
+                        columns, header_row = mapped, row_number
                     continue
+
                 scanned += 1
                 def cell(key):
                     index = columns[key]
                     return clean(str(values[index])) if index is not None and index < len(values) and values[index] is not None else ""
+
                 product, substance = cell("product"), cell("substance")
                 route, country, holder = cell("route"), cell("country"), cell("holder")
                 if not product:
                     continue
+
                 matched = [term for term in TERMS if term in " ".join((product, substance, route)).lower()]
                 if not matched:
                     continue
-                fingerprint = sha256("|".join((product, substance, route, country, holder)).encode("utf-8")).hexdigest()[:20]
+
+                matched_rows += 1
+                fingerprint_input = "|".join((
+                    sheet.title, str(row_number), product, substance, route, country, holder
+                ))
+                fingerprint = sha256(fingerprint_input.encode("utf-8")).hexdigest()[:20]
                 summary = (
                     "EMA Article 57 public dataset row. EMA states this dataset contains products with valid "
                     "marketing authorisations in the EEA. Explicit CGT keyword match: " + ", ".join(matched) +
-                    f". Active substance: {substance or 'not specified'}. Route: {route or 'not specified'}. "
-                    f"Country: {country or 'not specified'}. This is a discovery signal, not independent "
-                    "confirmation of cell/gene-therapy classification or indication."
+                    f". Workbook location: sheet {sheet.title!r}, row {row_number} (header row {header_row}). "
+                    f"Active substance: {substance or 'not specified'}. Route: {route or 'not specified'}. "
+                    f"Country: {country or 'not specified'}. Marketing authorisation holder: "
+                    f"{holder or 'not specified'}. This is a discovery signal, not independent confirmation "
+                    "of cell/gene-therapy classification or indication."
                 )
                 items.append({
-                    "title_en": product, "summary_en": summary,
-                    "original_url": DATA_URL + "?pcell_record=" + fingerprint,
+                    "title_en": product,
+                    "summary_en": summary,
+                    # Fragment keeps a stable per-row identifier without inventing a server-side query endpoint.
+                    "original_url": f"{DATA_URL}#pcell-sheet-{sheet_index}-row-{row_number}",
+                    "external_id": f"EMA57:{fingerprint}",
                     "source_name": "European Medicines Agency – Article 57",
-                    "source_type": "company", "company": holder or None,
+                    "source_type": "company",
+                    "company": holder or None,
                     "tags": ["regulatory", "ema", "article-57", "eea-marketing-authorisation",
                              "cell-gene-therapy-candidate", "evidence-tier:primary", "index-host:ema.europa.eu"],
                 })
     finally:
         workbook.close()
+
     if not items:
-        print(f"EMA Article 57: scanned {scanned} rows; no explicit CGT keyword matches. No records written.")
+        print(f"EMA Article 57: scanned {scanned} data rows; no explicit CGT keyword matches. No records written.")
         return
+
     inserted = save(items)
-    print(f"EMA Article 57: scanned {scanned} rows; {len(items)} explicit CGT keyword matches; {inserted} inserted.")
+    print(
+        f"EMA Article 57: scanned {scanned} data rows; {matched_rows} explicit CGT keyword matches; "
+        f"{inserted} inserted/refreshed candidates."
+    )
