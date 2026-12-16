@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 import { langs,Lang } from "@/lib/i18n";
 import ScientistProfileForm from "@/components/ScientistProfileForm";
 import ScientistDiscoverySearch from "@/components/ScientistDiscoverySearch";
+import { isCgtRelevantProfile } from "@/lib/cgt-relevance.mjs";
 import "@/app/events.css";
 
 export const dynamic="force-dynamic";
@@ -13,7 +14,7 @@ type Profile={id:number;display_name:string;headline:string|null;institution:str
 
 async function getProfiles():Promise<Profile[]>{
  if(!process.env.DATABASE_URL)return [];
- try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified' ORDER BY display_name LIMIT 200`;return rows as unknown as Profile[];}
+ try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified' ORDER BY display_name LIMIT 200`;return (rows as unknown as Profile[]).filter(isCgtRelevantProfile);}
  catch(error){console.error("[PCELL] Scientist directory unavailable",error instanceof Error?error.name:"UnknownError");return [];}
 }
 
