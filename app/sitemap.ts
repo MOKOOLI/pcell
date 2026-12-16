@@ -48,6 +48,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return ["fa", "en"].flatMap((lang) =>
     publicRoutes.map((route) => ({
       url: `${SITE_URL}/${lang}${route}`,
+      alternates: {
+        languages: {
+          fa: `${SITE_URL}/fa${route}`,
+          en: `${SITE_URL}/en${route}`,
+        },
+      },
       changeFrequency: route === "" || route === "/radar" || route === "/briefing" ? "daily" : "weekly",
       priority: route === "" ? 1 : route === "/pipeline" || route === "/companies" || route === "/literature" ? 0.9 : 0.65,
     })),
