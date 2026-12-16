@@ -6,8 +6,13 @@ import { getRegulatoryProducts, getProductEvidence, productSlug } from "@/lib/in
 export const revalidate=600;
 export default async function ProductDetail({params}:{params:Promise<{lang:string;slug:string}>}){
  const {lang,slug}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
- const products=await getRegulatoryProducts();const product=products.find(p=>productSlug(p.title_en)===slug);if(!product)notFound();
- const evidence=await getProductEvidence(product.title_en,product.company);
+ const products=await getRegulatoryProducts();
+ // New links include the source-record ID so same-named FDA/EMA products stay distinct.
+ const product=products.find(p=>slug===`${productSlug(p.title_en)}-${p.id}`)
+   // Keep previously shared name-only links working as a legacy fallback.
+   ||products.find(p=>productSlug(p.title_en)===slug);
+ if(!product)notFound();
+ const evidence=await getProductEvidence(product.title_en,product.company,product.id);
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}/products`}>← {fa?"همه محصولات":"All products"}</Link><p className="eyebrow">{product.source_name||"REGULATORY SOURCE"} / PRODUCT RECORD</p><h1>{product.title_en}</h1><p className="intel-sub">{fa?"رکورد محصول در مجموعه‌داده رسمی منبع نظارتی":"Product record indexed from an official regulatory dataset."}</p></div></header>
   <section className="intel-stats"><div><span>{fa?"سازنده درج‌شده":"Listed manufacturer"}</span><strong style={{fontSize:"1.15rem"}}>{product.company||"Not specified"}</strong></div><div><span>{fa?"اشاره صریح به نام محصول":"Exact product-name matches"}</span><strong>{evidence.filter(s=>s.link_confidence==="exact-product-name-text-match").length}</strong></div><div><span>{fa?"رکوردهای صرفاً مرتبط با سازنده":"Manufacturer-only records"}</span><strong>{evidence.filter(s=>s.link_confidence==="manufacturer-name-only").length}</strong></div><div><span>{fa?"منبع مجوز":"Regulatory source"}</span><strong>{product.source_name||"—"}</strong></div></section>
