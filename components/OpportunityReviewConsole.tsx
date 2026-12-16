@@ -29,7 +29,7 @@ export default function OpportunityReviewConsole({fa}:{fa:boolean}) {
    if(!response.ok)throw new Error(data.error||"Could not load queue.");
    setItems(data.opportunities||[]);setLoaded(true);
    setMessage(label("Review queue refreshed.","صف بررسی به‌روزرسانی شد."));
-  } catch(e) {setError(e instanceof Error?e.message:label("Could not load queue.","بارگذاری صف بررسی انجام نشد."));}
+  } catch(e) {setItems([]);setLoaded(false);setError(e instanceof Error?e.message:label("Could not load queue.","بارگذاری صف بررسی انجام نشد."));}
   finally{setBusy(false);}
  }
 
@@ -55,7 +55,7 @@ export default function OpportunityReviewConsole({fa}:{fa:boolean}) {
  return <section className="intel-wrap" dir={fa?"rtl":"ltr"} lang={fa?"fa":"en"}>
   <header className="intel-header"><div><p className="eyebrow">PCELL / PRIVATE EDITORIAL WORKSPACE</p><h1>{label("CGT opportunity review queue","صف بررسی فرصت‌های سلول‌درمانی و ژن‌درمانی")}</h1><p className="intel-sub">{label("Only authorized editors can view submitter details or publish a listing. The token is held in this page's memory only and is not stored.","فقط ویراستار مجاز می‌تواند اطلاعات ارسال‌کننده را ببیند یا فرصت را منتشر کند. رمز فقط در حافظه همین صفحه نگه داشته می‌شود و ذخیره دائمی نمی‌شود.")}</p></div><Link className="intel-lang" href={fa?"/en/editorial/opportunities":"/fa/editorial/opportunities"}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-record">
-   <label style={{display:"grid",gap:8}}>{label("Editorial access token","رمز دسترسی تحریریه")}<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="PCELL_OPPORTUNITY_REVIEW_TOKEN"/></label>
+   <label style={{display:"grid",gap:8}}>{label("Editorial access token","رمز دسترسی تحریریه")}<input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setItems([]);setLoaded(false);setMessage("");setError("");}} placeholder="PCELL_OPPORTUNITY_REVIEW_TOKEN"/></label>
    <div className="event-review-actions"><button type="button" disabled={busy} onClick={loadQueue}>{busy?label("Loading…","در حال بارگذاری…"):label("Load pending opportunities","بارگذاری پیشنهادهای در انتظار")}</button></div>
    {message&&<p className="event-form-success" role="status">{message}</p>}
    {error&&<p className="event-form-error" role="alert">{error}</p>}
