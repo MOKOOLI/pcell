@@ -1,1 +1,24 @@
-export default function robots(){const base=process.env.NEXT_PUBLIC_SITE_URL||"https://pcell-app.vercel.app";return {rules:{userAgent:"*",allow:"/"},sitemap:`${base}/sitemap.xml`};}
+const SITE_URL = "https://gcelltherapy.ir";
+
+export default function robots() {
+  return {
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/api/",
+          "/admin/",
+          "/fa/editorial/",
+          "/en/editorial/",
+          "/fa/newsletter/confirm",
+          "/en/newsletter/confirm",
+          "/fa/newsletter/unsubscribe",
+          "/en/newsletter/unsubscribe",
+        ],
+      },
+    ],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
+  };
+}
