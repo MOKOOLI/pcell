@@ -91,7 +91,7 @@ export default async function LiveConferenceCenter({ params }: { params: Promise
       <p className="intel-disclaimer">{fa
         ? "Jitsi عمومی، سرویس شخص ثالث است و زیرساخت اختصاصی PCELL محسوب نمی‌شود. دوربین و میکروفون فقط پس از اقدام کاربر و اجازه مرورگر فعال می‌شوند. اطلاعات بیمار، داده شخصی حساس یا محتوای محرمانه را در اتاق عمومی مطرح نکنید."
         : "Public Jitsi is a third-party service, not PCELL-hosted infrastructure. Camera and microphone access starts only after the user chooses to join and grants browser permission. Do not share patient information, sensitive personal data or confidential content in public rooms."}</p>
-      <p><Link href={`/${lang}/events#submit-event`}>{fa ? "پیشنهاد برگزاری وبینار یا کنفرانس" : "Propose a webinar or conference"} ↗</Link></p>
+      <p style={{ display: "flex", flexWrap: "wrap", gap: 16 }}><Link href={`/${lang}/events#submit-event`}>{fa ? "پیشنهاد برگزاری وبینار یا کنفرانس" : "Propose a webinar or conference"} ↗</Link><Link href={`/${lang}/videos`}>{fa ? "ورود به کتابخانه ویدئویی علمی" : "Explore the scientific video library"} ↗</Link></p>
     </section>
 
     <div className="intel-section-head"><div><p className="eyebrow">UPCOMING · LIVE ACCESS</p><h2>{fa ? "نشست‌های پیش‌رو" : "Upcoming live sessions"}</h2></div><span>{upcoming.length}</span></div>
