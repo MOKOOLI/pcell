@@ -98,7 +98,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
   <section style={{marginTop:30}}>
    <p className="eyebrow">OFFICIAL DISCOVERY SOURCES · EXTERNAL LINKS</p>
    <h2>{fa?"منابع رسمی برای جست‌وجوی فرصت‌های جهانی":"Official global opportunity discovery sources"}</h2>
-   <p className="intel-sub">{fa?"این پیوندها منابع جست‌وجوی بیرونی هستند، نه اتصال API زنده PCELL. فرصت‌ها تا زمان تأیید منبع و ارتباط CGT در پایگاه منتشر نمی‌شوند.":"These are external discovery sources, not live API integrations. Listings are not represented as connected or verified by PCELL until an official feed is integrated and checked."}</p>
+   <p className="intel-sub">{fa?"این پیوندها شامل درگاه‌های رسمی و مستندات API هستند. برخی منابع مانند NIH RePORTER و Grants.gov در داشبوردهای جداگانه PCELL استفاده می‌شوند، اما این تابلوی فرصت هنوز آگهی‌های بیرونی را به‌صورت خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط CGT است.":"These links include official discovery portals and API documentation. Some sources, including NIH RePORTER and Grants.gov, already feed separate PCELL dashboards; this opportunity board does not yet auto-import their postings. Every submitted listing still requires source and CGT-relevance review."}</p>
    <div className="company-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
   </section>
   <OpportunitySubmissionForm fa={fa}/>
