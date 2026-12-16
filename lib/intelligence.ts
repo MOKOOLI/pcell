@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 
 const sql = () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
@@ -455,7 +456,8 @@ export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
       ORDER BY refreshed_at DESC, distinct_sources DESC
       LIMIT 30
     `);
-    return { groups: rows as StoryEvidenceGroup[], available: true };
+    const groups = (rows as StoryEvidenceGroup[]).filter((group) => isCgtRelevantText([group.headline, ...(group.evidence || []).map((item) => item.title || "")].join(" ")));
+    return { groups, available: true };
   } catch (error) {
     console.error("[PCELL] Failed to load cross-source evidence groups", error);
     return { groups: [], available: false };
