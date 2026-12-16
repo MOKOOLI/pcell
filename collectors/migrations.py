@@ -248,9 +248,12 @@ def run():
            source_url TEXT,
            application_url TEXT,
            contact_email TEXT,
-           submitter_name TEXT NOT NULL,
-           submitter_email TEXT NOT NULL,
-           consent_at TIMESTAMPTZ NOT NULL,
+           submitter_name TEXT,
+           submitter_email TEXT,
+           consent_at TIMESTAMPTZ,
+           source_key TEXT,
+           external_id TEXT,
+           source_attribution TEXT,
            status TEXT NOT NULL DEFAULT 'pending_review'
              CHECK (status IN ('pending_review','published','rejected','expired')),
            verified_at TIMESTAMPTZ,
@@ -261,7 +264,9 @@ def run():
         )""",
         "CREATE INDEX IF NOT EXISTS pcell_opportunities_public_idx ON pcell_opportunities(opportunity_type, deadline, created_at DESC) WHERE status='published'",
         "CREATE INDEX IF NOT EXISTS pcell_opportunities_review_idx ON pcell_opportunities(status, created_at DESC)",
+        "ALTER TABLE pcell_opportunities ALTER COLUMN submitter_name DROP NOT NULL, ALTER COLUMN submitter_email DROP NOT NULL, ALTER COLUMN consent_at DROP NOT NULL",
         "CREATE INDEX IF NOT EXISTS pcell_opportunities_modalities_idx ON pcell_opportunities USING GIN(modalities)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS pcell_opportunities_source_external_uidx ON pcell_opportunities(source_key, external_id) WHERE source_key IS NOT NULL AND external_id IS NOT NULL",
     ]
     with conn() as db, db.cursor() as cur:
         # trial_snapshots is created by trial_monitor on first run; create it
