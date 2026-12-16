@@ -4,12 +4,17 @@ import time
 import requests
 from common import save, clean
 from provider_health import record_provider_run
+from taxonomy import classify, therapy_class_tags
 
 API = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 TERMS = (
     '"cell therapy" OR "CAR-T" OR "CAR T" OR "stem cell therapy" OR '
     '"mesenchymal stem cell" OR "induced pluripotent stem cell" OR '
-    '"natural killer cell" OR "T cell receptor"'
+    '"natural killer cell" OR "T cell receptor" OR "gene therapy" OR '
+    '"AAV vector" OR "adeno-associated virus" OR "lentiviral vector" OR '
+    '"retroviral vector" OR "adenoviral vector" OR "non-viral gene delivery" OR '
+    'CRISPR OR "base editing" OR "prime editing" OR "genome editing" OR '
+    '"gene replacement" OR "gene silencing"'
 )
 
 
@@ -114,12 +119,16 @@ def _build_items(records):
         if isinstance(pub_types, str):
             pub_types = [pub_types]
         is_preprint = any("preprint" in str(pub_type).lower() for pub_type in pub_types)
+        signal = classify(title + " " + summary)
+        tags = ["europe-pmc", "research", "evidence-tier:research", "index-host:europepmc.org"]
+        if signal["relevant"]:
+            tags += therapy_class_tags(signal["technologies"])
+            tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
         items.append({
             "title_en": title, "summary_en": summary[:1500],
             "original_url": url, "source_name": journal or "Europe PMC",
             "source_type": "preprint" if is_preprint else "journal",
-            "published_at": _publication_date(rec),
-            "tags": ["europe-pmc", "research", "evidence-tier:research", "index-host:europepmc.org"],
+            "published_at": _publication_date(rec), "tags": tags,
         })
     return items
 
