@@ -211,7 +211,7 @@ export default async function Investments({ params, searchParams }: {
       ? <div className="intel-empty">{fa ? "نام سرمایه‌گذاری در رکوردهای فعلی پیدا نشد. پس از همگام‌سازی FundingData یا ثبت شواهد جدید، این فهرست تکمیل می‌شود." : "No investor names were found in the current indexed records. This directory grows after FundingData syncs or new cited evidence is collected."}</div>
       : <div className="trial-intel-grid">{investors.map((investor) => <article className="intel-record" key={investor.investor_name}>
           <div className="intel-record-meta"><span>{fa ? "سرمایه‌گذار نام‌برده‌شده" : "Named investor"}</span><span>{investor.mention_count} {fa ? "شاهد" : "mentions"}</span></div>
-          <h3>{investor.investor_name}</h3>
+          <h3><Link href={`/${lang}/investors/${investor.investor_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}>{investor.investor_name}</Link></h3>
           <div className="pipeline-meta">
             <span><b>{fa ? "شرکت‌ها:" : "Companies:"}</b> {investor.company_count}</span>
             {investor.latest_activity && <span><b>{fa ? "آخرین مشاهده:" : "Last observed:"}</b> {date(investor.latest_activity)}</span>}
