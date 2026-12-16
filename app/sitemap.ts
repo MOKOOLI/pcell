@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 const base = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
 const routes = [
-  "", "/cgt", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/manufacturing", "/safety",
+  "", "/cgt", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/delivery", "/manufacturing", "/safety",
   "/pipeline", "/trial-intelligence", "/alerts", "/radar", "/briefing",
   "/companies", "/products", "/grants", "/funding", "/investments",
   "/competitive-intelligence", "/iran", "/events", "/live", "/scientists",
