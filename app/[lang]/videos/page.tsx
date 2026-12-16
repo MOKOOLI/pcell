@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -23,9 +24,9 @@ async function getRecordings(): Promise<Recording[]> {
       FROM pcell_events
       WHERE status='published' AND recording_url IS NOT NULL AND recording_url <> ''
       ORDER BY start_at DESC
-      LIMIT 200
+      LIMIT 500
     `;
-    return rows as unknown as Recording[];
+    return (rows as unknown as Recording[]).filter(isCgtRelevantEvent).slice(0,200);
   } catch (error) {
     console.error("[PCELL] Video library unavailable", error instanceof Error ? error.name : "UnknownError");
     return [];
