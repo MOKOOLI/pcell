@@ -40,7 +40,7 @@ const CGT_SQL_FILTER = `(
   )
   OR concat_ws(' ', ni.title_en, ni.summary_en,
       array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
-    '(cell[- ]based therap|cell therap|adoptive cell|\\bcar[ -]?t\\b|\\btcr[ -]?t\\b|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cell therap|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\bcrispr(?:[- ]cas[0-9]+)?\\b|\\baav\\b|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\btalens?\\b)'
+    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
 )`;
 
 export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
