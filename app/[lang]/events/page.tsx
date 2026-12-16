@@ -75,11 +75,13 @@ export default async function Events({ params, searchParams }: { params: Promise
   const events = allEvents.filter((event) => {
     const online = event.tags.some((tag) => /webinar|online|virtual|live/i.test(tag));
     const inPerson = event.tags.some((tag) => /in-person|onsite|physical/i.test(tag));
-    const matchesFormat = format === "all" || (format === "online" && online) || (format === "in-person" && inPerson) || (format === "hybrid" && online && inPerson);
+    const hybrid = event.tags.some((tag) => /hybrid/i.test(tag)) || (online && inPerson);
+    const matchesFormat = format === "all" || (format === "online" && online) || (format === "in-person" && inPerson) || (format === "hybrid" && hybrid);
     return matchesFormat && matchesQuery([event.title_en, event.summary_en || "", event.source_name || "", ...event.tags].join(" "));
   });
   const communityEvents = allCommunityEvents.filter((event) => {
-    const matchesFormat = format === "all" || event.event_format === format;
+    const normalizedFormat = event.event_format.toLowerCase().replaceAll("_", "-");
+    const matchesFormat = format === "all" || normalizedFormat === format || (format === "in-person" && ["onsite", "physical"].includes(normalizedFormat));
     return matchesFormat && matchesQuery([event.title, event.description, event.organizer, event.country || "", ...event.modalities].join(" "));
   });
   const now = new Date().toISOString().slice(0, 10);
