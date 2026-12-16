@@ -1,4 +1,4 @@
-from taxonomy import is_cgt_direct_evidence
+from collectors.taxonomy import is_cgt_direct_evidence
 
 
 def test_direct_cell_and_gene_therapy_terms_are_accepted():
