@@ -52,6 +52,7 @@ class CordisCollectorTests(unittest.TestCase):
         self.assertIn("gene-therapy", record["tags"])
         self.assertIn("tech:aav-vector", record["tags"])
         self.assertIn("tech:crispr", record["tags"])
+        self.assertIn("gene-editing", record["tags"])
 
     def test_rejects_unrelated_project(self):
         project = dict(self.project)
