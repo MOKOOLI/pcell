@@ -78,11 +78,11 @@ export default async function Funding({ params, searchParams }: {
         </article>)}
 
     <div className="intel-section-head" style={{ marginTop: 34 }}>
-      <div><p className="eyebrow">NIH REPORTER · EUROPE PMC GRIST</p><h2>{fa ? "سوابق گرنت‌های اعطاشده" : "Awarded research grants"}</h2></div>
+      <div><p className="eyebrow">NIH REPORTER · EUROPE PMC · CORDIS · INSF</p><h2>{fa ? "سوابق گرنت‌ها و پروژه‌های تأمین‌مالی‌شده" : "Awarded grants & funded research projects"}</h2></div>
     </div>
     <p className="intel-sub">{fa
-      ? "این موارد پروژه‌ها و گرنت‌های ثبت‌شده/اعطاشده هستند؛ الزاماً فراخوان باز یا فرصت درخواست جدید نیستند."
-      : "These are recorded funded projects and awarded grants; they are not necessarily open calls or currently accepting applications."}</p>
+      ? "این موارد پروژه‌ها و گرنت‌های ثبت‌شده یا اعطاشده از منابع NIH، اروپا و منابع ایندکس‌شده CORDIS و INSF هستند؛ الزاماً فراخوان باز یا فرصت درخواست جدید نیستند."
+      : "These include recorded awards and funded projects from NIH and Europe PMC, plus indexed CORDIS and INSF records. They are not necessarily open calls."}</p>
     {data.awardedGrants.length === 0
       ? <div className="intel-empty">{fa ? "از منابع اعطای گرنت در این جست‌وجو رکوردی دریافت نشد." : "No awarded-grant records were returned for this search."}</div>
       : data.awardedGrants.map((item) => <article className="intel-record" key={item.id}>
