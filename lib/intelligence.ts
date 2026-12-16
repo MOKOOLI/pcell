@@ -251,10 +251,13 @@ export async function getCompanyTrialChanges(company: string, entityKey?: string
 export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
   try {
     const rows = await sql()`
-      SELECT id, external_id, original_url, company, source_name, field_name,
-        old_value, new_value, detected_at
-      FROM trial_field_change_events
-      ORDER BY detected_at DESC, id DESC
+      SELECT DISTINCT ev.id, ev.external_id, ev.original_url, ev.company, ev.source_name,
+        ev.field_name, ev.old_value, ev.new_value, ev.detected_at
+      FROM trial_field_change_events ev
+      JOIN news_items ni ON ni.original_url=ev.original_url
+        AND ni.status='published' AND ni.source_type='clinical_trial'
+        AND ${CGT_SQL_FILTER}
+      ORDER BY ev.detected_at DESC, ev.id DESC
       LIMIT 100
     `;
     return { events: rows as TrialChangeEvent[], available: true };
@@ -509,6 +512,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
           'g'
         ) AS m(parts)
         WHERE p.status='published' AND p.source_type='patent'
+          AND ${CGT_SQL_FILTER.replaceAll('ni.', 'p.')}
         GROUP BY p.id, p.title_en, p.original_url, p.source_name, p.external_id, m.parts[2]
       )
       SELECT DISTINCT ON (
@@ -525,6 +529,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
         ON t.source_type='clinical_trial'
        AND t.status='published'
        AND upper(t.external_id)=p.nct_id
+       AND ${CGT_SQL_FILTER.replaceAll('ni.', 't.')}
       ORDER BY
         COALESCE(NULLIF(p.patent_external_id, ''), NULLIF(p.patent_url, ''), p.patent_title),
         p.nct_id,
