@@ -13,6 +13,7 @@ import time
 import requests
 
 from common import clean, save, source_evidence_tier, source_host_tag
+from taxonomy import classify, therapy_class_tags
 
 API_ROOT = "https://api.grants.gov/v1/api"
 SEARCH_TERMS = (
@@ -22,6 +23,8 @@ SEARCH_TERMS = (
     "stem cell therapy",
     "regenerative medicine",
     "hematopoietic stem cell",
+    "AAV", "CRISPR", "genome editing", "base editing", "prime editing",
+    "lentiviral vector", "adeno-associated virus",
 )
 USER_AGENT = "PCELL-Global-Cell-Therapy-Intelligence/1.0 (public grant discovery)"
 MAX_DETAILS_PER_RUN = 100
@@ -101,6 +104,8 @@ def _relevant(text):
         "stem cell", "hematopoietic", "haematopoietic", "mesenchymal",
         "induced pluripotent", "ipsc", "regenerative medicine",
         "advanced therapy medicinal", "atmp", "cellular therapy",
+        "aav", "crispr", "genome editing", "gene editing", "base editing",
+        "prime editing", "lentiviral vector", "adeno-associated virus",
     )
     return any(term in normalized for term in terms)
 
@@ -163,12 +168,16 @@ def _opportunity_record(hit, detail):
         description or None,
         "Source: official Grants.gov Applicant API. Review the original notice for authoritative eligibility, dates and award terms.",
     ]
+    signal = classify(searchable)
     tags = [
         "funding-radar", "grant-opportunity", "cell-gene-therapy",
         "source:grants-gov", "opportunity-status:" + status,
         "evidence-tier:primary", "document-type:" + doc_type,
         source_host_tag(detail_url),
     ]
+    if signal["relevant"]:
+        tags += therapy_class_tags(signal["technologies"])
+        tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
     if cfda:
         tags.extend("aln:" + value.strip() for value in cfda.split(";") if value.strip())
     return {
