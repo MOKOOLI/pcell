@@ -2,18 +2,14 @@ import type { MetadataRoute } from "next";
 
 const SITE_URL = "https://gcelltherapy.ir";
 
-// Public, language-specific landing pages. Transactional newsletter endpoints
-// and parameterized records are intentionally excluded from this static sitemap.
+// Public landing pages only. Parameterized scientific records are added later
+// through a data-backed sitemap once their canonical detail URLs are verified.
 const routes = [
   "",
   "/atlas",
   "/cgt",
   "/intelligence",
   "/literature",
-  "/genes",
-  "/proteins",
-  "/structures",
-  "/pathways",
   "/evidence",
   "/pipeline",
   "/trial-intelligence",
