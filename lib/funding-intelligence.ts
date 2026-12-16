@@ -248,7 +248,22 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
   }
 }
 
-export async function getFundingIntelligence(query = "", status = "all") {
+export type FundingProviderStatus = { status: "available" | "unavailable" | "error"; returned: number; total?: number; message?: string };
+export type FundingIntelligenceResult = {
+  query: string;
+  available: boolean;
+  openOpportunities: FundingItem[];
+  awardedGrants: FundingItem[];
+  providers: {
+    grantsGov: FundingProviderStatus;
+    nihReporter: FundingProviderStatus;
+    europePmcGrist: FundingProviderStatus;
+    indexedGlobalAndIranianAwards: FundingProviderStatus;
+  };
+  retrievedAt: string;
+};
+
+export async function getFundingIntelligence(query = "", status = "all"): Promise<FundingIntelligenceResult> {
   const normalizedQuery = query.trim().slice(0, 120);
   if (!normalizedQuery) {
     const [cell, gene] = await Promise.all([
@@ -266,8 +281,8 @@ export async function getFundingIntelligence(query = "", status = "all") {
       awardedGrants,
       providers: {
         grantsGov: { status: statusOf(cell.providers.grantsGov.status, gene.providers.grantsGov.status), returned: openOpportunities.filter((item) => item.source === "Grants.gov").length },
-        nihReporter: { status: statusOf(cell.providers.nihReporter.status, gene.providers.nihReporter.status), returned: awardedGrants.filter((item) => item.source === "NIH RePORTER").length, total: cell.providers.nihReporter.total + gene.providers.nihReporter.total },
-        europePmcGrist: { status: statusOf(cell.providers.europePmcGrist.status, gene.providers.europePmcGrist.status), returned: awardedGrants.filter((item) => item.source === "Europe PMC GRIST").length, total: cell.providers.europePmcGrist.total + gene.providers.europePmcGrist.total },
+        nihReporter: { status: statusOf(cell.providers.nihReporter.status, gene.providers.nihReporter.status), returned: awardedGrants.filter((item) => item.source === "NIH RePORTER").length, total: (cell.providers.nihReporter.total ?? 0) + (gene.providers.nihReporter.total ?? 0) },
+        europePmcGrist: { status: statusOf(cell.providers.europePmcGrist.status, gene.providers.europePmcGrist.status), returned: awardedGrants.filter((item) => item.source === "Europe PMC GRIST").length, total: (cell.providers.europePmcGrist.total ?? 0) + (gene.providers.europePmcGrist.total ?? 0) },
         indexedGlobalAndIranianAwards: { status: statusOf(cell.providers.indexedGlobalAndIranianAwards.status, gene.providers.indexedGlobalAndIranianAwards.status), returned: awardedGrants.filter((item) => !["NIH RePORTER", "Europe PMC GRIST"].includes(item.source)).length },
       },
       retrievedAt: new Date().toISOString(),
