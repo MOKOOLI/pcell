@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { langs, Lang } from "@/lib/i18n";
+import EvidenceProvenance from "@/components/EvidenceProvenance";
 import { getNCBIGene } from "@/lib/ncbi-gene";
 
 export const revalidate = 21600;
@@ -127,6 +128,8 @@ export default async function GeneIntelligencePage({
             {fa ? "جست‌وجوی مقالات درباره ژن ↗" : "Search literature for this gene ↗"}
           </Link>
         </section>
+
+        <EvidenceProvenance lang={lang} discoveryTerm={gene.symbol} sources={[{ name: "NCBI Gene", identifier: gene.geneId, url: `https://www.ncbi.nlm.nih.gov/gene/${encodeURIComponent(gene.geneId)}`, role: fa ? "شناسه یکتای رکورد ژن در NCBI" : "NCBI Gene record identifier" }]} />
 
         <section style={{ ...section, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
           <div style={{ flex: "1 1 260px" }}>
