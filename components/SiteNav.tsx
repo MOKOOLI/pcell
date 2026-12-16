@@ -25,6 +25,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["evidence", fa ? "نقشه شواهد" : "Evidence map"],
         ["patents", fa ? "هوشمندی پتنت و فناوری" : "Patent & technology intelligence"],
         ["scientists", fa ? "شبکه پژوهشگران" : "Scientist network"],
+        ["collaborate", fa ? "مرکز همکاری‌های علمی" : "Scientific collaboration hub"],
       ],
     },
     {
