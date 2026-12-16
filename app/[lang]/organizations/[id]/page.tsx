@@ -12,10 +12,23 @@ type Organization = {
 async function getOrganization(id: string): Promise<Organization | null> {
   if (!/^[0-9a-z]{9}$/.test(id)) return null;
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir"}/api/organizations/${id}`, { next: { revalidate: 3600 } });
+    const response = await fetch(`https://api.ror.org/v2/organizations/${id}`, {
+      headers: { Accept: "application/json", "User-Agent": "PCELL-Global-Intelligence/1.0" },
+      signal: AbortSignal.timeout(10000),
+      next: { revalidate: 3600 },
+    });
     if (!response.ok) return null;
-    const data = await response.json();
-    return data.organization || null;
+    const item = await response.json();
+    const location = item.locations?.[0]?.geonames_details;
+    return {
+      rorId: item.id,
+      name: item.names?.find((n: any) => n.types?.includes("ror_display"))?.value || item.name,
+      names: item.names || [], types: item.types || [], status: item.status,
+      country: location?.country_name || null, city: location?.name || null,
+      websites: (item.links || []).filter((url: unknown) => typeof url === "string" && url.startsWith("https://")),
+      domains: item.domains || [], established: item.established || null,
+      relationships: (item.relationships || []).slice(0, 20),
+    };
   } catch { return null; }
 }
 
