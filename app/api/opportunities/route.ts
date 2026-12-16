@@ -42,6 +42,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!req.headers.get("origin") || req.headers.get("origin") !== req.nextUrl.origin)
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  if (Number(req.headers.get("content-length") || "0") > 14000)
+    return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
   if (!process.env.DATABASE_URL)
     return NextResponse.json({ error: "Opportunity submissions are not available until the database is configured." }, { status: 503 });
   try {
@@ -81,6 +83,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "The public contact email is invalid." }, { status: 400 });
     if (amount !== null && (!Number.isFinite(amount) || amount < 0))
       return NextResponse.json({ error: "Funding amount must be a non-negative number." }, { status: 400 });
+    if (amount !== null && (!currency || !/^[A-Z]{3}$/.test(currency)))
+      return NextResponse.json({ error: "Funding currency must be a three-letter ISO currency code." }, { status: 400 });
     if (deadline && Number.isNaN(deadline.getTime()))
       return NextResponse.json({ error: "Deadline is invalid." }, { status: 400 });
     const sql = neon(process.env.DATABASE_URL);
