@@ -70,7 +70,7 @@ CORE = re.compile(
     r"gene transfer|gene replacement|gene augmentation|gene silencing|"
     r"\bcrispr(?:[- ]cas\d+)?\b|\baav\b|adeno[- ]associated virus|"
     r"lentiviral vector|lentivirus|retroviral vector|retrovirus vector|"
-    r"adenoviral vector|adenovirus vector|non[- ]viral (gene )?(delivery|transfection)|"
+    r"adenoviral vector|adenovirus vector|non[- ]?viral (gene )?(delivery|transfection)|"
     r"base editing|prime editing|zinc finger nucleases?|\btalens?\b",
     re.I,
 )
