@@ -1,0 +1,153 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { neon } from "@neondatabase/serverless";
+import { langs, Lang } from "@/lib/i18n";
+import { getPatentTrialEvidenceLinks } from "@/lib/intelligence";
+
+export const dynamic = "force-dynamic";
+export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+type PatentRecord = {
+  id: number;
+  title_en: string;
+  summary_en: string | null;
+  original_url: string | null;
+  source_name: string | null;
+  external_id: string | null;
+  published_at: string | null;
+  company: string | null;
+  tags: string[] | null;
+};
+
+async function getPatentRecords(query: string): Promise<{ records: PatentRecord[]; available: boolean }> {
+  if (!process.env.DATABASE_URL) return { records: [], available: false };
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    const needle = `%${query}%`;
+    const rows = await sql`
+      SELECT id,title_en,summary_en,original_url,source_name,external_id,published_at,company,tags
+      FROM news_items
+      WHERE status='published' AND source_type='patent'
+        AND (${query}='' OR title_en ILIKE ${needle}
+          OR COALESCE(summary_en,'') ILIKE ${needle}
+          OR COALESCE(company,'') ILIKE ${needle}
+          OR COALESCE(external_id,'') ILIKE ${needle})
+      ORDER BY published_at DESC NULLS LAST, id DESC
+      LIMIT 200
+    `;
+    return { records: rows as unknown as PatentRecord[], available: true };
+  } catch (error) {
+    console.error("[PCELL] Patent intelligence query failed", error instanceof Error ? error.name : "UnknownError");
+    return { records: [], available: false };
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  const title = fa ? "هوشمندی پتنت و فناوری سلول‌درمانی | PCELL" : "Cell & Gene Therapy Patent Intelligence | PCELL";
+  const description = fa
+    ? "پایش پتنت‌های مرتبط با سلول‌درمانی و ژن‌درمانی، منشأ رکوردها و ارجاع‌های صریح به شناسه کارآزمایی بالینی."
+    : "Explore indexed cell and gene therapy patent records, source provenance and explicit patent-to-trial references.";
+  return {
+    title, description,
+    alternates: { canonical: `/${lang}/patents`, languages: { fa: "/fa/patents", en: "/en/patents" } },
+    openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir/${lang}/patents`, locale: fa ? "fa_IR" : "en_US" },
+  };
+}
+
+export default async function Patents({ params, searchParams }: {
+  params: Promise<{ lang: string }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) notFound();
+  const fa = lang === "fa";
+  const sp = await searchParams;
+  const query = (sp.q || "").trim().slice(0, 120);
+  const [{ records, available }, evidence] = await Promise.all([
+    getPatentRecords(query),
+    getPatentTrialEvidenceLinks(),
+  ]);
+  const linksByPatent = new Map<number, typeof evidence.links>();
+  for (const link of evidence.links) {
+    const list = linksByPatent.get(link.patent_id) ?? [];
+    list.push(link);
+    linksByPatent.set(link.patent_id, list);
+  }
+  const linkedCount = new Set(evidence.links.map((link) => link.patent_id)).size;
+  const date = (value: string | null) => {
+    if (!value) return fa ? "تاریخ ثبت نشده" : "Date not reported";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(parsed);
+  };
+  const techTags = (tags: string[] | null) => (tags ?? []).filter((tag) => tag.startsWith("tech:"));
+
+  return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
+    <header className="intel-header">
+      <div>
+        <Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
+        <p className="eyebrow">PCELL / PATENT & TECHNOLOGY INTELLIGENCE</p>
+        <h1>{fa ? "هوشمندی پتنت و فناوری" : "Patent & Technology Intelligence"}</h1>
+        <p className="intel-sub">{fa
+          ? "رکوردهای پتنت ایندکس‌شده، منشأ داده و ارتباط‌های صریح با کارآزمایی‌ها؛ بدون تبدیل شباهت متنی به ادعای مالکیت یا رابطه بالینی."
+          : "Indexed patent records, source provenance and explicit trial references—without treating text similarity as proof of ownership or clinical linkage."}</p>
+      </div>
+      <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/patents`}>{fa ? "English" : "فارسی"}</Link>
+    </header>
+
+    <form className="intel-search" action={`/${lang}/patents`} method="get">
+      <label>{fa ? "جست‌وجوی عنوان، شرکت یا شناسه" : "Search title, company or identifier"}
+        <input name="q" defaultValue={query} maxLength={120} placeholder={fa ? "مثلاً CAR-T، CD19، نام شرکت..." : "e.g. CAR-T, CD19, company name..."} />
+      </label>
+      <button type="submit">{fa ? "جست‌وجو" : "Search patents"}</button>
+    </form>
+
+    <section className="intel-stats">
+      <div><span>{fa ? "رکوردهای نمایش‌داده‌شده" : "Patent records shown"}</span><strong>{records.length}</strong></div>
+      <div><span>{fa ? "پتنت‌های دارای ارجاع صریح به مطالعه" : "Patents with explicit trial references"}</span><strong>{linkedCount}</strong></div>
+      <div><span>{fa ? "وضعیت پایگاه" : "Index status"}</span><strong>{available ? (fa ? "قابل خواندن" : "Available") : (fa ? "غیرقابل دسترس" : "Unavailable")}</strong></div>
+    </section>
+
+    <div className="intel-record" style={{ marginTop: 18 }}>
+      <p className="intel-disclaimer">{fa
+        ? "روش پیوند: فقط وقتی شناسه معتبر NCT به‌صورت صریح در عنوان، چکیده، URL یا شناسه خارجی رکورد پتنت وجود داشته باشد، پیوند به کارآزمایی ساخته می‌شود. این ارجاع به‌تنهایی اثبات نمی‌کند که پتنت در مطالعه استفاده شده یا مالکیت فناوری متعلق به حامی مطالعه است."
+        : "Linking rule: a trial link is shown only when a valid NCT identifier is explicitly present in the patent title, abstract, URL or external identifier. This reference alone does not prove that the patented technology was used in the trial or that the sponsor owns the patent."}</p>
+      <p className="intel-disclaimer">{fa
+        ? "پوشش USPTO و EPO به دسترسی API و اجرای موفق گردآورها وابسته است؛ فهرست خالی به معنی نبود پتنت در جهان نیست."
+        : "USPTO and EPO coverage depends on API access and successful collector runs. An empty index does not mean no relevant patents exist."}</p>
+    </div>
+
+    <div className="intel-section-head" style={{ marginTop: 30 }}>
+      <div><p className="eyebrow">INDEXED PATENT RECORDS</p><h2>{fa ? "رکوردهای پتنت" : "Indexed patent records"}</h2></div>
+      <span>{records.length} {fa ? "رکورد" : "records"}</span>
+    </div>
+    {!available ? <div className="intel-empty">{fa ? "اتصال پایگاه داده در دسترس نیست؛ بعداً دوباره تلاش کنید." : "The patent index is currently unavailable. Please try again later."}</div>
+      : records.length === 0 ? <div className="intel-empty">{fa ? "رکوردی برای این جست‌وجو یافت نشد. این نتیجه به معنی نبود پتنت مرتبط نیست." : "No indexed patent records matched this search. This does not establish that no relevant patents exist."}</div>
+      : records.map((record) => {
+        const links = linksByPatent.get(record.id) ?? [];
+        return <article className="intel-record" key={record.id}>
+          <div className="intel-record-meta">
+            <span>{record.source_name || (fa ? "منبع گزارش نشده" : "Source not reported")}</span>
+            <time>{date(record.published_at)}</time>
+          </div>
+          <h3>{record.original_url
+            ? <a href={record.original_url} target="_blank" rel="noopener noreferrer">{record.title_en}</a>
+            : record.title_en}</h3>
+          {record.company && <p><b>{fa ? "سازمان/شرکت:" : "Organization / company:"}</b> {record.company}</p>}
+          {record.external_id && <p className="feed-source">{fa ? "شناسه منبع:" : "Source identifier:"} {record.external_id}</p>}
+          {record.summary_en && <p>{record.summary_en.slice(0, 900)}{record.summary_en.length > 900 ? "…" : ""}</p>}
+          {techTags(record.tags).length > 0 && <div className="pipeline-meta">{techTags(record.tags).map((tag) => <span key={tag}>{tag.slice(5).replace(/-/g, " ")}</span>)}</div>}
+          {links.length > 0 && <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--bd)" }}>
+            <b>{fa ? "ارجاع صریح به کارآزمایی" : "Explicit trial references"}</b>
+            {links.map((link) => <p key={`${link.trial_id}-${link.evidence_value}`}>
+              <Link href={`/${lang}/trial-intelligence?q=${encodeURIComponent(link.evidence_value)}`}>{link.evidence_value} — {link.trial_title}</Link>
+              <span className="feed-source"> · {link.trial_phase || (fa ? "فاز گزارش نشده" : "Phase not reported")} · {link.trial_status || (fa ? "وضعیت گزارش نشده" : "Status not reported")}</span>
+            </p>)}
+            <p className="intel-disclaimer">{fa ? `شناسه از فیلد: ${links[0].evidence_field}` : `Identifier found in: ${links[0].evidence_field}`}</p>
+          </div>}
+        </article>;
+      })}
+  </main>;
+}
