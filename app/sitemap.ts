@@ -5,7 +5,7 @@ import { getVerifiedPublicScientistSlugs } from "@/lib/scientist-seo";
 
 export const revalidate = 3600;
 
-const SITE_URL = "https://gcelltherapy.ir";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
 
 // Public landing pages plus data-backed detail records.
 const routes = [
@@ -17,6 +17,7 @@ const routes = [
   "/evidence",
   "/pipeline",
   "/trial-intelligence",
+  "/scientists",
   "/alerts",
   "/companies",
   "/products",
