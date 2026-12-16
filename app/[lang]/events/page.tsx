@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import EventSubmissionForm from "@/components/EventSubmissionForm";
 import EventCommunityActions from "@/components/EventCommunityActions";
+import LiveSessionRoom from "@/components/LiveSessionRoom";
 import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
@@ -152,10 +153,11 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
         <p style={{marginTop:14,display:"flex",gap:14,flexWrap:"wrap"}}>
           <a href={event.event_url} target="_blank" rel="noopener noreferrer">{fa ? "اطلاعات رسمی" : "Official details"} ↗</a>
           {event.registration_url && <a href={event.registration_url} target="_blank" rel="noopener noreferrer">{fa ? "ثبت‌نام" : "Register"} ↗</a>}
-          {event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer">{fa ? "ورود به جلسه زنده" : "Join live session"} ↗</a>}
+          {event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer">{fa ? "بازکردن لینک جلسه" : "Open meeting link"} ↗</a>}
           {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}
           <a href={"/api/events/" + event.id + "/calendar"}>{fa ? "افزودن به تقویم" : "Add to calendar"} ↓</a>
         </p>
+        {event.meeting_url && <LiveSessionRoom meetingUrl={event.meeting_url} fa={fa} />}
         <EventCommunityActions eventId={event.id} fa={fa} />
       </article>;
     })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
