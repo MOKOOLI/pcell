@@ -185,7 +185,7 @@ def _event_record(row, event_type):
         tags += therapy_class_tags(signal["technologies"])
         tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
     tags.extend(
-        "investor-mention:" + clean(str(name))[:120
+        "investor-mention:" + clean(str(name))[:120]
         for name in investors[:20] if clean(str(name))
     )
     return {
