@@ -52,3 +52,15 @@ def test_csv_parser_ignores_unrelated_products():
     assert fda_purple_book.parse_purple_book_csv(
         csv_text, "https://example.test/purplebook.csv"
     ) == []
+
+
+def test_product_identity_is_stable_across_monthly_csv_files():
+    csv_text = (
+        "Proprietary Name,Proper Name,Applicant,BLA Number,Product Number,Center\\n"
+        "Yescarta,axicabtagene ciloleucel,Kite Pharma,125643,1,CBER\\n"
+    )
+    jan = fda_purple_book.parse_purple_book_csv(csv_text, "https://example.test/january.csv")
+    feb = fda_purple_book.parse_purple_book_csv(csv_text, "https://example.test/february.csv")
+    assert jan[0]["original_url"] == feb[0]["original_url"]
+    assert "january.csv" in jan[0]["summary_en"]
+    assert "february.csv" in feb[0]["summary_en"]
