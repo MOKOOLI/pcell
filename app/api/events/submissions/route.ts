@@ -5,7 +5,7 @@ import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 const allowedFormats = ["in_person", "online", "hybrid"] as const;
-const allowedModalities = ["CAR-T", "TCR-T", "TIL", "NK", "MSC", "HSC/HSCT", "iPSC", "Gene therapy", "Gene editing", "Exosome/EV", "Other"];
+const allowedModalities = ["CAR-T", "TCR-T", "TIL", "NK", "MSC", "HSC/HSCT", "iPSC", "Gene therapy", "Gene editing", "Exosome/EV"];
 
 function safeUrl(value: unknown, required = false): string | null {
   if (typeof value !== "string" || !value.trim()) return required ? null : null;
