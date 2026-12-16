@@ -9,6 +9,12 @@ type Organization = {
   relationships: Array<{ type?: string; label?: string; id?: string }>;
 };
 
+function relationshipSlug(id?: string) {
+  if (!id) return null;
+  const match = /^https:\/\/ror\.org\/([0-9a-z]{9})\/?$/.exec(id);
+  return match?.[1] || null;
+}
+
 async function getOrganization(id: string): Promise<Organization | null> {
   if (!/^[0-9a-z]{9}$/.test(id)) return null;
   try {
@@ -27,7 +33,7 @@ async function getOrganization(id: string): Promise<Organization | null> {
       country: location?.country_name || null, city: location?.name || null,
       websites: (item.links || []).filter((url: unknown) => typeof url === "string" && url.startsWith("https://")),
       domains: item.domains || [], established: item.established || null,
-      relationships: (item.relationships || []).slice(0, 20),
+      relationships: (item.relationships || []).slice(0, 40),
     };
   } catch { return null; }
 }
@@ -53,6 +59,13 @@ export default async function OrganizationProfile({ params }: Props) {
   const org = await getOrganization(id);
   if (!org) notFound();
   const fa = lang === "fa";
+  const relationLabels: Record<string, string> = fa
+    ? { parent: "سازمان مادر", child: "زیرمجموعه", related: "سازمان مرتبط", predecessor: "سازمان پیشین", successor: "سازمان جانشین" }
+    : { parent: "Parent organization", child: "Child organization", related: "Related organization", predecessor: "Predecessor", successor: "Successor" };
+  const relationships = org.relationships
+    .map((relation) => ({ ...relation, slug: relationshipSlug(relation.id) }))
+    .filter((relation) => relation.slug && relation.label && relation.type && relationLabels[relation.type]);
+
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header"><div>
       <Link className="back-link" href={`/${lang}/organizations`}>← {fa ? "بازگشت به اطلس سازمان‌ها" : "Back to organization atlas"}</Link>
@@ -67,6 +80,15 @@ export default async function OrganizationProfile({ params }: Props) {
       {org.names.length > 1 && <><h2>{fa ? "نام‌های ثبت‌شده" : "Recorded names"}</h2><ul>{org.names.slice(0, 12).map((name, i) => <li key={i}>{name.value} {name.types?.length ? <span className="feed-source">({name.types.join(", ")})</span> : null}</li>)}</ul></>}
       {org.websites.length > 0 && <><h2>{fa ? "وب‌سایت‌های رسمی ثبت‌شده" : "Registered websites"}</h2><div className="event-profile-links">{org.websites.map(url => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{new URL(url).hostname} ↗</a>)}</div></>}
       {org.domains.length > 0 && <><h2>{fa ? "دامنه‌ها" : "Domains"}</h2><p>{org.domains.join(" · ")}</p></>}
+      {relationships.length > 0 && <>
+        <h2>{fa ? "ارتباطات سازمانی ثبت‌شده" : "Registered organizational relationships"}</h2>
+        <p className="feed-source">{fa ? "این ارتباطات مستقیماً از رکوردهای ROR گرفته شده‌اند و به معنی تأیید همکاری علمی یا تجاری توسط PCELL نیستند." : "These relationships come directly from ROR records and do not represent PCELL verification of scientific or commercial collaboration."}</p>
+        <div className="trial-intel-grid">{relationships.map((relation) => <article className="intel-record" key={relation.slug}>
+          <div className="intel-record-meta"><span>{relationLabels[relation.type!]}</span><span>ROR</span></div>
+          <h3><Link href={`/${lang}/organizations/${relation.slug}`}>{relation.label}</Link></h3>
+          <span className="feed-source">{relation.slug}</span>
+        </article>)}</div>
+      </>}
       <p className="event-profile-links"><a href={org.rorId} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده رکورد اصلی در ROR" : "Open canonical ROR record"} ↗</a></p>
     </article>
     <p className="intel-disclaimer">{fa
