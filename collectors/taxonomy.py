@@ -93,14 +93,14 @@ DIRECT_CGT_EVIDENCE = re.compile(
     r"\\baav\\b.{0,30}vector|adeno[- ]associated virus|lentiviral vector|"
     r"retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|"
     r"base editing|prime editing|zinc finger nucleases?|\\btalens?\\b|"
-    r"سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن(?:وم)?|درمان ژنی",
+    r"سلول[\s‌-]*درمانی|ژن[\s‌-]*درمانی|ویرایش ژن(?:وم)?|درمان ژنی",
     re.I,
 )
 
 
 def is_cgt_direct_evidence(text):
     """Require explicit cell- or gene-therapy evidence; generic biotech is insufficient."""
-    value = re.sub(r"\\s+", " ", text or "").strip()
+    value = re.sub(r"\s+", " ", text or "").strip()
     return bool(value and not NEGATIVE.search(value) and DIRECT_CGT_EVIDENCE.search(value))
 
 
