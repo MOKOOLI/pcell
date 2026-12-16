@@ -120,7 +120,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
           <aside id="pcell-mobile-drawer" className="mobile-drawer-v2" dir={fa ? "rtl" : "ltr"}
             role="dialog" aria-modal="true" aria-label={fa ? "فهرست بخش‌ها" : "Section navigation"}>
             <div className="drawer-head">
-              <div><span className="drawer-brand-mark">P</span><div><b>PCELL</b><small>{fa ? "مرکز هوشمندی سلول‌درمانی" : "CELL THERAPY INTELLIGENCE"}</small></div></div>
+              <div><img className="drawer-brand-mark" src="/pcell-mark.svg" alt="" width="39" height="39" /><div><b>PCELL</b><small>{fa ? "مرکز هوشمندی سلول‌درمانی" : "CELL THERAPY INTELLIGENCE"}</small></div></div>
               <button type="button" onClick={closeMobile} aria-label={fa ? "بستن" : "Close"}>×</button>
             </div>
             <div className="drawer-intro"><small>{fa ? "فضای کاری شما" : "YOUR WORKSPACE"}</small><b>{fa ? "در یک نگاه کاوش کنید" : "Navigate the ecosystem"}</b><span>{fa ? "پژوهش، توسعه بالینی و صنعت" : "Research, clinical development & industry"}</span></div>
