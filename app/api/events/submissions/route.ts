@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 const allowedFormats = ["in_person", "online", "hybrid"] as const;
-const allowedModalities = ["CAR-T", "TCR-T", "TIL", "NK", "MSC", "HSC/HSCT", "iPSC", "Gene therapy", "Gene editing", "Exosome/EV", "Other"];
+const allowedModalities = ["CAR-T", "TCR-T", "TIL", "NK", "MSC", "HSC/HSCT", "iPSC", "Gene therapy", "Gene editing", "Exosome/EV"];
 
 function safeUrl(value: unknown, required = false): string | null {
   if (typeof value !== "string" || !value.trim()) return required ? null : null;
@@ -62,6 +63,7 @@ export async function POST(req: NextRequest) {
     const modalities = Array.isArray(v.modalities) ? v.modalities.filter((x): x is string => typeof x === "string" && allowedModalities.includes(x)).slice(0, 8) : [];
 
     if (!consent) return NextResponse.json({ error: "Consent is required to process this submission." }, { status: 400 });
+    if (!isCgtRelevantEvent({ title, description, modalities })) return NextResponse.json({ error: "Only events with explicit cell-therapy or gene-therapy relevance can be submitted to PCELL." }, { status: 400 });
     if (title.length < 8 || description.length < 30 || organizer.length < 2) return NextResponse.json({ error: "Please provide a title, organizer and a meaningful description." }, { status: 400 });
     if (!startAt || Number.isNaN(startAt.getTime()) || startAt.getTime() < Date.now() - 86400000 * 365) return NextResponse.json({ error: "Please provide a valid event date." }, { status: 400 });
     if (typeof v.endAt === "string" && v.endAt && !endAt) return NextResponse.json({ error: "Please provide a valid end time in the selected time zone." }, { status: 400 });

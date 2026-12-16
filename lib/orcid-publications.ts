@@ -1,3 +1,5 @@
+import { isCgtRelevantLiteratureWork } from "@/lib/cgt-relevance.mjs";
+
 export type OrcidPublication = {
   id: string;
   title: string;
@@ -6,6 +8,7 @@ export type OrcidPublication = {
   url: string;
   citedByCount: number | null;
   journal: string | null;
+  abstract?: string | null;
 };
 
 type OpenAlexAuthor = {
@@ -24,9 +27,17 @@ type OpenAlexWork = {
     source?: { display_name?: string | null } | null;
   } | null;
   best_oa_location?: { landing_page_url?: string | null } | null;
+  abstract_inverted_index?: Record<string, number[]> | null;
 };
 
 type OpenAlexWorksResponse = { results?: OpenAlexWork[] };
+
+function reconstructAbstract(index?: Record<string, number[]> | null): string | null {
+  if (!index) return null;
+  const words: string[] = [];
+  for (const [word, positions] of Object.entries(index)) for (const position of positions) words[position] = word;
+  return words.filter(Boolean).join(" ") || null;
+}
 
 function normalizeOrcid(value: string): string {
   return value.trim().replace(/^https?:\/\/orcid\.org\//i, "").toUpperCase();
@@ -77,11 +88,11 @@ export async function getOrcidPublications(orcidValue: string): Promise<{
 
     const worksUrl = new URL("https://api.openalex.org/works");
     worksUrl.searchParams.set("filter", `authorships.author.id:${author.id}`);
-    worksUrl.searchParams.set("per-page", "8");
+    worksUrl.searchParams.set("per-page", "30");
     worksUrl.searchParams.set("sort", "publication_date:desc");
     worksUrl.searchParams.set(
       "select",
-      "id,doi,title,publication_year,cited_by_count,primary_location,best_oa_location",
+      "id,doi,title,publication_year,cited_by_count,primary_location,best_oa_location,abstract_inverted_index",
     );
     const worksResponse = await fetch(worksUrl, {
       headers,
@@ -101,6 +112,8 @@ export async function getOrcidPublications(orcidValue: string): Promise<{
         || safeHttpsUrl(work.primary_location?.landing_page_url)
         || (doi ? `https://doi.org/${doi}` : safeHttpsUrl(work.id));
       if (!url) return [];
+      const abstract = reconstructAbstract(work.abstract_inverted_index);
+      if (!isCgtRelevantLiteratureWork({ title, abstract })) return [];
       return [{
         id: work.id || doi || title,
         title,
@@ -111,9 +124,10 @@ export async function getOrcidPublications(orcidValue: string): Promise<{
         journal: typeof work.primary_location?.source?.display_name === "string"
           ? work.primary_location.source.display_name
           : null,
+        abstract,
       }];
     });
-    return { status: "available", works };
+    return { status: "available", works: works.slice(0, 8) };
   } catch (error) {
     console.error("[PCELL] ORCID publication lookup unavailable", error instanceof Error ? error.name : "UnknownError");
     return { status: "unavailable", works: [] };

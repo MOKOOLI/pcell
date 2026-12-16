@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import { getOrcidPublications, OrcidPublication } from "@/lib/orcid-publications";
+import { isCgtRelevantProfile, isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ type Scientist = {
   linkedin_url: string | null;
   public_slug: string;
 };
-type Appearance = { event_id:number; title:string; start_at:string; timezone:string; organizer:string; speaker_role:string|null; talk_title:string|null };
+type Appearance = { event_id:number; title:string; description:string; modalities:string[]; start_at:string; timezone:string; organizer:string; speaker_role:string|null; talk_title:string|null };
 
 async function getScientist(slug: string): Promise<Scientist | null> {
   if (!process.env.DATABASE_URL) return null;
@@ -33,7 +34,8 @@ async function getScientist(slug: string): Promise<Scientist | null> {
         AND public_slug=${slug}
       LIMIT 1
     `;
-    return (rows[0] as unknown as Scientist) || null;
+    const person = (rows[0] as unknown as Scientist) || null;
+    return person && isCgtRelevantProfile(person) ? person : null;
   } catch (error) {
     console.error("[PCELL] Public scientist profile unavailable", error instanceof Error ? error.name : "UnknownError");
     return null;
@@ -82,7 +84,7 @@ export default async function ScientistProfilePage({ params }: PageProps) {
     try {
       const sql = neon(process.env.DATABASE_URL);
       const rows = await sql`
-        SELECT e.id AS event_id,e.title,e.start_at,e.timezone,e.organizer,s.speaker_role,s.talk_title
+        SELECT e.id AS event_id,e.title,e.description,e.modalities,e.start_at,e.timezone,e.organizer,s.speaker_role,s.talk_title
         FROM pcell_event_speakers s
         JOIN pcell_events e ON e.id=s.event_id
         JOIN pcell_scientist_profiles p ON p.id=s.profile_id
@@ -90,7 +92,7 @@ export default async function ScientistProfilePage({ params }: PageProps) {
           AND e.status='published'
         ORDER BY e.start_at DESC LIMIT 30
       `;
-      appearances = rows as unknown as Appearance[];
+      appearances = (rows as unknown as Appearance[]).filter(isCgtRelevantEvent);
     } catch (error) {
       console.error("[PCELL] Scientist event appearances unavailable", error instanceof Error ? error.name : "UnknownError");
     }

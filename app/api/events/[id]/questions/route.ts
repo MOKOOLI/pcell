@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
@@ -11,6 +12,8 @@ export async function GET(_req: NextRequest, { params }: Context) {
   if (!process.env.DATABASE_URL) return NextResponse.json({ questions: [] });
   try {
     const sql = neon(process.env.DATABASE_URL);
+    const event = await sql`SELECT title,description,modalities FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
+    if (!event.length || !isCgtRelevantEvent(event[0])) return NextResponse.json({ questions: [] }, { headers: { "Cache-Control": "no-store" } });
     const rows = await sql`SELECT id, display_name, question, answer, answered_at FROM pcell_event_questions WHERE event_id=${Number(id)} AND status IN ('approved','answered') ORDER BY created_at ASC LIMIT 100`;
     return NextResponse.json({ questions: rows }, { headers: { "Cache-Control": "no-store" } });
   } catch {
@@ -34,8 +37,8 @@ export async function POST(req: NextRequest, { params }: Context) {
     if (question.length < 10) return NextResponse.json({ error: "Please enter a question of at least 10 characters." }, { status: 400 });
     if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Questions are temporarily unavailable." }, { status: 503 });
     const sql = neon(process.env.DATABASE_URL);
-    const event = await sql`SELECT id FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
-    if (!event.length) return NextResponse.json({ error: "Event not found." }, { status: 404 });
+    const event = await sql`SELECT id,title,description,modalities FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
+    if (!event.length || !isCgtRelevantEvent(event[0])) return NextResponse.json({ error: "Event not found." }, { status: 404 });
     const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
     const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");

@@ -5,6 +5,7 @@ import { langs, Lang } from "@/lib/i18n";
 import EventSubmissionForm from "@/components/EventSubmissionForm";
 import EventCommunityActions from "@/components/EventCommunityActions";
 import LiveSessionRoom from "@/components/LiveSessionRoom";
+import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ async function getEvents(): Promise<EventRecord[]> {
       ORDER BY published_at DESC NULLS LAST
       LIMIT 100
     `;
-    return rows as unknown as EventRecord[];
+    return (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent);
   } catch {
     return [];
   }
@@ -56,7 +57,7 @@ async function getCommunityEvents(): Promise<CommunityEvent[]> {
       FROM pcell_events WHERE status='published'
       ORDER BY start_at ASC LIMIT 100
     `;
-    return rows as unknown as CommunityEvent[];
+    return (rows as unknown as CommunityEvent[]).filter(isCgtRelevantEvent);
   } catch (error) {
     console.error("[PCELL] Community events unavailable", error instanceof Error ? error.name : "UnknownError");
     return [];

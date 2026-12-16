@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 type Props = { fa: boolean };
-const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC/HSCT","iPSC","Gene therapy","Gene editing","Exosome/EV","Other"];
+const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC/HSCT","iPSC","Gene therapy","Gene editing","Exosome/EV"];
 export default function EventSubmissionForm({ fa }: Props) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false),[timezone,setTimezone]=useState("UTC");
  useEffect(()=>{setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");},[]);
@@ -18,7 +18,7 @@ export default function EventSubmissionForm({ fa }: Props) {
  return <section className="intel-record event-submit-panel" id="submit-event" style={{marginTop:30}}>
   <p className="eyebrow">CONTRIBUTE TO THE SCIENTIFIC COMMUNITY</p>
   <h2>{label("Submit an event or propose an expert session","ثبت رویداد یا پیشنهاد نشست تخصصی")}</h2>
-  <p className="intel-sub">{label("Societies, universities, research groups and biotech organizations can submit relevant events. Every submission is reviewed before publication.","انجمن‌ها، دانشگاه‌ها، گروه‌های پژوهشی و شرکت‌های زیست‌فناوری می‌توانند رویدادهای مرتبط را ارسال کنند. همه پیشنهادها پیش از انتشار بررسی می‌شوند.")}</p>
+  <p className="intel-sub">{label("Societies, universities, research groups and companies can submit cell- or gene-therapy events. Every submission is reviewed before publication.","انجمن‌ها، دانشگاه‌ها، گروه‌های پژوهشی و شرکت‌ها می‌توانند رویدادهای مرتبط با سلول‌درمانی یا ژن‌درمانی را ارسال کنند. همه پیشنهادها پیش از انتشار بررسی می‌شوند.")}</p>
   <form onSubmit={submit} className="event-submit-form">
    <div className="event-form-grid">
     <label>{label("Event title *","عنوان رویداد *")}<input name="title" required minLength={8} maxLength={240} placeholder={label("e.g. Advanced CAR-T Engineering Webinar","مثلاً وبینار مهندسی پیشرفته CAR-T")}/></label>

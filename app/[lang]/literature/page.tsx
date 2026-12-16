@@ -26,8 +26,8 @@ export default async function Literature({ params, searchParams }: {
         <p className="eyebrow">PCELL / SCIENTIFIC EVIDENCE</p>
         <h1>{fa ? "جست‌وجوی یکپارچه شواهد علمی" : "Federated Scientific Literature"}</h1>
         <p className="intel-sub">{fa
-          ? "جست‌وجوی هم‌زمان در Europe PMC، OpenAlex و Crossref با ادغام رکوردهای دارای DOI مشترک."
-          : "Search Europe PMC, OpenAlex and Crossref together, deduplicating records by DOI while preserving source provenance."}</p>
+          ? "جست‌وجوی هم‌زمان در Europe PMC، OpenAlex و Crossref؛ فقط مقالات دارای ارتباط صریح با سلول‌درمانی یا ژن‌درمانی نمایش داده می‌شوند."
+          : "Search Europe PMC, OpenAlex and Crossref together; only records with explicit cell- or gene-therapy relevance are shown, deduplicated by DOI."}</p>
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/literature`}>{fa ? "English" : "فارسی"}</Link>
     </header>

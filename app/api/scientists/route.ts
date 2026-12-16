@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { isCgtRelevantProfile } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +14,10 @@ export async function GET() {
   if (!process.env.DATABASE_URL) return NextResponse.json({ profiles: [] });
   try {
     const sql=neon(process.env.DATABASE_URL);
-    const profiles=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug
+    const rows=await sql`SELECT id,display_name,headline,institution,country,bio,expertise,orcid,website_url,scholar_url,linkedin_url,public_slug
       FROM pcell_scientist_profiles WHERE visibility='public' AND verification_status='verified'
       ORDER BY display_name ASC LIMIT 200`;
+    const profiles=rows.filter(isCgtRelevantProfile);
     return NextResponse.json({profiles},{headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=600"}});
   } catch { return NextResponse.json({error:"Scientist directory is temporarily unavailable."},{status:503}); }
 }
@@ -43,6 +45,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({error:"Name, valid email, a short biography and consent are required."},{status:400});
     if(v.websiteUrl && !websiteUrl || v.scholarUrl && !scholarUrl || v.linkedinUrl && !linkedinUrl)
       return NextResponse.json({error:"Profile links must use https."},{status:400});
+    if(!isCgtRelevantProfile({headline,bio,expertise}))
+      return NextResponse.json({error:"Please describe explicit cell-therapy or gene-therapy expertise in your headline, biography or expertise fields."},{status:400});
     if(orcid && !/^\d{4}-\d{4}-\d{4}-[\dX]{4}$/i.test(orcid))
       return NextResponse.json({error:"Enter ORCID in 0000-0000-0000-0000 format."},{status:400});
     if(!process.env.DATABASE_URL) return NextResponse.json({error:"Profile submissions are temporarily unavailable."},{status:503});
