@@ -1,6 +1,22 @@
 import type { MetadataRoute } from "next";
-const base = process.env.NEXT_PUBLIC_SITE_URL || "https://pcell-app.vercel.app";
+
+const base = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
+const routes = [
+  "", "/cgt", "/atlas", "/intelligence", "/literature", "/evidence",
+  "/pipeline", "/trial-intelligence", "/alerts", "/radar", "/briefing",
+  "/companies", "/products", "/grants", "/funding", "/investments",
+  "/competitive-intelligence", "/iran", "/events", "/scientists",
+  "/sources", "/sponsorship", "/newsletter",
+];
+
 export default function sitemap(): MetadataRoute.Sitemap {
- const routes=["","/intelligence","/pipeline","/companies","/products","/evidence","/alerts","/sources","/sponsorship","/events"];
- return ["fa","en"].flatMap(lang=>routes.map(route=>({url:`${base}/${lang}${route}`,changeFrequency:route===""?"daily" as const:"weekly" as const,priority:route===""?1:0.75})));
+  const now = new Date();
+  return ["fa", "en"].flatMap((lang) =>
+    routes.map((route) => ({
+      url: `${base}/${lang}${route}`,
+      lastModified: now,
+      changeFrequency: route === "" || route === "/radar" || route === "/intelligence" ? "daily" as const : "weekly" as const,
+      priority: route === "" ? 1 : ["/intelligence", "/pipeline", "/companies", "/scientists", "/events"].includes(route) ? 0.85 : 0.7,
+    }))
+  );
 }
