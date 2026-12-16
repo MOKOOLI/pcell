@@ -5,6 +5,7 @@ import EvidenceProvenance from "@/components/EvidenceProvenance";
 import { getOpenTargetsDisease } from "@/lib/open-targets-disease";
 import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
 import RelatedLiteratureDiscovery from "@/components/RelatedLiteratureDiscovery";
+import SourceUnavailable from "@/components/SourceUnavailable";
 
 export const revalidate = 21600;
 
@@ -46,8 +47,16 @@ export default async function DiseaseIntelligencePage({
   let disease;
   try {
     disease = await getOpenTargetsDisease(diseaseId);
-  } catch {
-    notFound();
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Invalid ")) notFound();
+    return (
+      <SourceUnavailable
+        lang={lang}
+        source="Open Targets"
+        backHref={`/${lang}/intelligence`}
+        retryHref={`/${lang}/diseases/${encodeURIComponent(diseaseId)}`}
+      />
+    );
   }
   if (!disease) notFound();
 
