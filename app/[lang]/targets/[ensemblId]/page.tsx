@@ -5,6 +5,7 @@ import EvidenceProvenance from "@/components/EvidenceProvenance";
 import { getOpenTargetsTarget } from "@/lib/open-targets";
 import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
 import RelatedLiteratureDiscovery from "@/components/RelatedLiteratureDiscovery";
+import SourceUnavailable from "@/components/SourceUnavailable";
 
 export const revalidate = 21600;
 
@@ -31,8 +32,16 @@ export default async function TargetIntelligencePage({
   let target;
   try {
     target = await getOpenTargetsTarget(ensemblId);
-  } catch {
-    notFound();
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Invalid ")) notFound();
+    return (
+      <SourceUnavailable
+        lang={lang}
+        source="Open Targets"
+        backHref={`/${lang}`}
+        retryHref={`/${lang}/targets/${encodeURIComponent(ensemblId)}`}
+      />
+    );
   }
   if (!target) notFound();
 
