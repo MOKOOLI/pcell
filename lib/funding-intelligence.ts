@@ -293,7 +293,7 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
       || epmcResult.status === "fulfilled"
       || stored.available,
     openOpportunities,
-    awardedGrants: [...nih.items, ...epmc.items],
+    awardedGrants: [...awardedById.values()],
     providers: {
       grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
         ? { status: "available", returned: openOpportunities.length }
