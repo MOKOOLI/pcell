@@ -14,6 +14,20 @@ function summaryValue(summary: string | null, label: string) {
   const part = summary.split(" · ").find((item) => item.toLowerCase().startsWith(`${label.toLowerCase()}: `));
   return part ? part.slice(label.length + 2).trim() : "";
 }
+export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
+ const {lang}=await params;
+ if(!langs.includes(lang as Lang)) return {};
+ const fa=lang==="fa";
+ const title=fa?"فرصت‌های گرنت سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Grant Opportunities | PCELL";
+ const description=fa?"فراخوان‌ها و فرصت‌های رسمی تأمین مالی پژوهش‌های مرتبط با سلول‌درمانی و ژن‌درمانی را کشف کنید.":"Discover official research funding opportunities and grant calls relevant to cell and gene therapy.";
+ const canonical=`/${lang}/grants`;
+ return {
+  title,description,
+  alternates:{canonical,languages:{fa:"/fa/grants",en:"/en/grants"}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir${canonical}`,locale:fa?"fa_IR":"en_US"},
+ };
+}
+
 export default async function Grants({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ q?: string; status?: string }>;
