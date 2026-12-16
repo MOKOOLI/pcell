@@ -217,7 +217,7 @@ async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingI
       LIMIT 60
     `;
     const items = rows.flatMap((row): FundingItem[] => {
-      if (!row.original_url || !/^https?:\\/\\//i.test(String(row.original_url))) return [];
+      if (!row.original_url || !/^https?:\/\//i.test(String(row.original_url))) return [];
       const source = clean(row.source_name) || "PCELL indexed funding source";
       const externalId = clean(row.external_id);
       return [{
@@ -281,10 +281,6 @@ export async function getFundingIntelligence(query = "cell therapy", status = "a
   const epmc = epmcResult.status === "fulfilled" ? epmcResult.value : { items: [], total: 0 };
   const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };
   const awardedById = new Map<string, FundingItem>();
-  for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
-    const key = item.sourceUrl || item.id;
-    if (!awardedById.has(key)) awardedById.set(key, item);
-  }\n  const stored = storedResult.status === "fulfilled" ? storedResult.value : { items: [], available: false };\n  const awardedById = new Map<string, FundingItem>();
   for (const item of [...nih.items, ...epmc.items, ...stored.items]) {
     const key = item.sourceUrl || item.id;
     if (!awardedById.has(key)) awardedById.set(key, item);
