@@ -4,6 +4,7 @@ import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import EventSubmissionForm from "@/components/EventSubmissionForm";
 import EventCommunityActions from "@/components/EventCommunityActions";
+import LiveSessionRoom from "@/components/LiveSessionRoom";
 import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
@@ -128,14 +129,14 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
       <p className="eyebrow">PCELL LIVE · EXPERT EXCHANGE</p>
       <h2>{fa ? "نشست‌های تصویری تخصصی PCELL" : "PCELL Expert Live Sessions"}</h2>
       <p className="intel-sub">{fa
-        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. در نسخه فعلی، ثبت‌نام و ورود از طریق لینک برگزارکننده انجام می‌شود؛ اتصال مستقیم به سرویس ویدئو و میزبانی داخلی در مرحله بعد توسعه می‌یابد."
-        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. In this release, registration and attendance use the organizer’s meeting link; native video hosting and in-platform registration are planned for a later phase."}</p>
+        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. برای رویدادهای آنلاین و ترکیبی جامعه PCELL، در صورت نبود لینک برگزارکننده یک اتاق Jitsi رایگان ساخته می‌شود؛ ثبت‌نام، پرسش‌وپاسخ و گفت‌وگوی زنده در دسترس است."
+        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. Online and hybrid community events receive a free Jitsi room when no organizer meeting link is supplied; registration, moderated Q&A and live chat are available."}</p>
       <div className="pipeline-meta">
         <span>Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Live stream & recordings</span>
       </div>
       <p className="intel-disclaimer">{fa
-        ? "PCELL در این مرحله میزبان تماس تصویری نیست و لینک جلسه را از برگزارکننده اصلی نمایش می‌دهد. پیش از ورود، دامنه و اعتبار لینک را بررسی کنید."
-        : "PCELL does not host video calls in this release; it links to the organizer’s official meeting page. Verify the destination before joining."}</p>
+        ? "اتاق‌های Jitsi روی سرویس عمومی و خارج از زیرساخت PCELL اجرا می‌شوند. برای اطلاعات محرمانه بیمار یا داده‌های حساس استفاده نکنید و پیش از ورود، لینک برگزارکننده را بررسی کنید."
+        : "Jitsi rooms run on a public third-party service, not on PCELL infrastructure. Do not share confidential patient information or sensitive data, and verify organizer links before joining."}</p>
     </section>
 
     <div className="intel-section-head">
@@ -152,10 +153,11 @@ export default async function Events({ params }: { params: Promise<{ lang: strin
         <p style={{marginTop:14,display:"flex",gap:14,flexWrap:"wrap"}}>
           <a href={event.event_url} target="_blank" rel="noopener noreferrer">{fa ? "اطلاعات رسمی" : "Official details"} ↗</a>
           {event.registration_url && <a href={event.registration_url} target="_blank" rel="noopener noreferrer">{fa ? "ثبت‌نام" : "Register"} ↗</a>}
-          {event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer">{fa ? "ورود به جلسه زنده" : "Join live session"} ↗</a>}
+          {event.meeting_url && <a href={event.meeting_url} target="_blank" rel="noopener noreferrer">{fa ? "بازکردن لینک جلسه" : "Open meeting link"} ↗</a>}
           {event.recording_url && <a href={event.recording_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده ضبط جلسه" : "Watch recording"} ↗</a>}
           <a href={"/api/events/" + event.id + "/calendar"}>{fa ? "افزودن به تقویم" : "Add to calendar"} ↓</a>
         </p>
+        {event.meeting_url && <LiveSessionRoom meetingUrl={event.meeting_url} fa={fa} />}
         <EventCommunityActions eventId={event.id} fa={fa} />
       </article>;
     })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
