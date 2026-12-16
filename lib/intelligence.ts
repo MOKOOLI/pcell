@@ -325,11 +325,15 @@ export async function getEvidenceCompanies(): Promise<EvidenceCompany[]> {
   } catch { return []; }
 }
 
+// Preserve Unicode letters and digits in generated detail URLs (including Persian names).
+const intelligenceSlug = (name: string) =>
+  encodeURIComponent(name.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, ""));
+
 export function companySlug(name: string) {
-  return encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+  return intelligenceSlug(name);
 }
 export function productSlug(name: string) {
-  return encodeURIComponent(name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+  return intelligenceSlug(name);
 }
 
 export type StoryEvidence = {
