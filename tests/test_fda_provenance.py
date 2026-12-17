@@ -6,6 +6,12 @@ from collectors import fda
 
 
 class FDAProvenanceTests(unittest.TestCase):
+    def test_uses_canonical_fda_cber_product_page_without_redirect_parameter(self):
+        self.assertEqual(
+            fda.URL,
+            "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products",
+        )
+
     def test_fda_product_records_are_marked_as_primary_regulatory_source(self):
         html = """
         <table>
