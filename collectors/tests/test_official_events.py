@@ -63,6 +63,43 @@ class OfficialEventCalendarTests(unittest.TestCase):
 
         self.assertEqual(parse_calendar_html(html_content, calendar), [])
 
+    def test_reads_start_date_from_event_title_when_title_contains_date_range(self):
+        calendar = {
+            "key": "ebmt-events",
+            "name": "EBMT",
+            "url": "https://www.ebmt.org/events",
+            "host": "ebmt.org",
+        }
+        html_content = (
+            '<article><a href="/events/myeloid-meeting">'
+            'Event Transplantation and Cellular Therapy in Myeloid Malignancies '
+            'Meeting Jan 21, 2027 - Jan 22, 2027 / Paris, France Discover more'
+            '</a></article>'
+        )
+
+        records = parse_calendar_html(html_content, calendar)
+
+        self.assertEqual(len(records), 1)
+        self.assertIn("event-date:2027-01-21", records[0]["tags"])
+
+    def test_reads_start_date_when_year_follows_a_date_range(self):
+        calendar = {
+            "key": "ebmt-events",
+            "name": "EBMT",
+            "url": "https://www.ebmt.org/events",
+            "host": "ebmt.org",
+        }
+        html_content = (
+            '<article><a href="/events/annual-meeting">'
+            '53rd Annual Meeting of the EBMT Apr 11 - 14, 2027 / Rotterdam'
+            '</a></article>'
+        )
+
+        records = parse_calendar_html(html_content, calendar)
+
+        self.assertEqual(len(records), 1)
+        self.assertIn("event-date:2027-04-11", records[0]["tags"])
+
     def test_reads_machine_readable_event_date_near_official_link(self):
         calendar = {
             "key": "asgct-events",
