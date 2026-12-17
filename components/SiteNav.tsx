@@ -74,6 +74,9 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["sponsorship", fa ? "اسپانسری و تبلیغات" : "Sponsorship & advertising"],
         ["newsletter", fa ? "خبرنامه تخصصی PCELL" : "PCELL newsletter"],
         ["contact", fa ? "ارتباط با مدیریت PCELL" : "Contact PCELL administration"],
+        ["collaborations", fa ? "فرصت‌های همکاری پژوهشی" : "Research collaboration opportunities"],
+        ["connect", fa ? "حساب و ارتباطات علمی" : "Member scientific workspace"],
+        ["auth", fa ? "ورود / عضویت" : "Sign in / Join"],
       ],
     },
   ] as const;
