@@ -48,5 +48,5 @@ jobs:
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
-          CORDIS_EXTRACTION_FILE: ../data/cordis/raw/cordis-extraction.zip
+          CORDIS_EXTRACTION_FILE: data/cordis/raw/cordis-extraction.zip
         run: python -c "import cordis; cordis.run()"
