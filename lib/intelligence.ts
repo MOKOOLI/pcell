@@ -614,7 +614,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
     return { links: rows as PatentTrialEvidenceLink[], available: true };
   } catch (error) {
     console.error("[PCELL] Failed to load explicit patent-trial references", error);
-    return { links: [], available: false, truncated: false };
+    return { links: [], available: false };
   }
 }
 
@@ -674,6 +674,6 @@ export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFe
     return { links: ranked.slice(0, 200), available: true, truncated };
   } catch (error) {
     console.error("[PCELL] Failed to load candidate patent-trial relationships", error instanceof Error ? error.name : "UnknownError");
-    return { links: [], available: false };
+    return { links: [], available: false, truncated: false };
   }
 }
