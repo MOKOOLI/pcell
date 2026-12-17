@@ -103,8 +103,8 @@ def _is_official_link(url, host):
 def _nearest_iso_event_date(snippet, anchor_offset):
     """Read machine-readable event dates near an official calendar link."""
     patterns = (
-        r'(?:datetime|data-start-date)\\s*=\\s*["\\'](20\\d{2}-\\d{2}-\\d{2})',
-        r'"startDate"\\s*:\\s*"?(20\\d{2}-\\d{2}-\\d{2})',
+        r'(?:datetime|data-start-date)\s*=\s*["\'](20\d{2}-\d{2}-\d{2})',
+        r'"startDate"\s*:\s*"?(20\d{2}-\d{2}-\d{2})',
     )
     matches = []
     for pattern in patterns:
