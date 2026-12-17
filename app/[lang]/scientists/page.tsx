@@ -5,6 +5,7 @@ import { neon } from "@neondatabase/serverless";
 import { langs,Lang } from "@/lib/i18n";
 import ScientistProfileForm from "@/components/ScientistProfileForm";
 import ScientistDirectory from "@/components/ScientistDirectory";
+import ScientistDiscoverySearch from "@/components/ScientistDiscoverySearch";
 import "@/app/events.css";
 
 export const dynamic="force-dynamic";
@@ -36,6 +37,7 @@ export default async function Scientists({params}:{params:Promise<{lang:string}>
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / SCIENTIFIC NETWORK</p><h1>{fa?"شبکه پژوهشگران":"Scientist Network"}</h1><p className="intel-sub">{fa?"دایرکتوری پژوهشگران، متخصصان و سخنرانان حوزه سلول‌درمانی و ژن‌درمانی؛ با نمایش پروفایل‌های تأییدشده.":"A directory of researchers, specialists and speakers in cell and gene therapy, showing verified public profiles."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/scientists`}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-stats"><div><span>{fa?"پروفایل‌های تأییدشده":"Verified public profiles"}</span><strong>{profiles.length}</strong></div><div><span>{fa?"حوزه تخصصی":"Focus"}</span><strong>{fa?"سلولی و ژنی":"Cell & gene"}</strong></div><div><span>{fa?"بررسی علمی":"Editorial review"}</span><strong>{fa?"الزامی":"Required"}</strong></div></section>
+  <ScientistDiscoverySearch fa={fa}/>
   <div className="intel-section-head"><div><p className="eyebrow">VERIFIED PROFILES</p><h2>{fa?"پژوهشگران تأییدشده":"Verified researchers"}</h2></div></div>
   <ScientistDirectory profiles={profiles} fa={fa}/>
   <ScientistProfileForm fa={fa}/>
