@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -19,10 +20,14 @@ type Pathway = {
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  return {
-    title: `Pathway Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa" ? "مسیرهای زیستی مرتبط با پروتئین از پایگاه Reactome." : "Curated biological pathway associations from Reactome.",
-  };
+  return localizedPageMetadata({
+    lang,
+    path: `/pathways/${encodeURIComponent(geneSymbol)}`,
+    titleFa: `مسیرهای زیستی ${geneSymbol.toUpperCase()} | PCELL`,
+    titleEn: `Biological Pathway Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
+    descriptionFa: "مسیرهای زیستی مرتبط با پروتئین و فرایندهای سلولی از پایگاه Reactome.",
+    descriptionEn: "Protein-associated biological pathways and cellular processes from Reactome.",
+  });
 }
 
 export default async function Pathways({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {

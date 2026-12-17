@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -5,6 +6,19 @@ import { getGrantOpportunities } from "@/lib/grants";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/grants",
+    titleFa: "رادار گرنت‌های پژوهشی سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Research Grants Radar | PCELL",
+    descriptionFa: "جست‌وجو و پایش فراخوان‌های رسمی گرنت و تأمین مالی پژوهش‌های سلول‌درمانی، ژن‌درمانی، CAR-T و پزشکی بازساختی.",
+    descriptionEn: "Discover official grant calls and research funding opportunities for cell therapy, gene therapy, CAR-T and regenerative medicine.",
+  });
+}
 
 function tagValue(tags: string[] | null, prefix: string) {
   return (tags || []).find((tag) => tag.startsWith(prefix))?.slice(prefix.length) || "";

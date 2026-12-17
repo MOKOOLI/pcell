@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -8,6 +9,19 @@ import "@/app/events.css";
 
 export const dynamic="force-dynamic";
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/scientists",
+    titleFa: "شبکه پژوهشگران و متخصصان سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Scientist Directory | PCELL",
+    descriptionFa: "دایرکتوری پژوهشگران و متخصصان تأییدشده، حوزه‌های تخصصی، شناسه ORCID و علایق همکاری علمی در درمان‌های سلولی و ژنی.",
+    descriptionEn: "Explore verified cell and gene therapy researchers, expertise, ORCID identifiers and scientific collaboration interests.",
+  });
+}
 
 type Profile={id:number;can_message:boolean;display_name:string;headline:string|null;institution:string|null;country:string|null;bio:string;expertise:string[];orcid:string|null;researcher_id:string|null;lab_skills:string[];career_history:string[];publication_links:string[];collaboration_interests:string[];website_url:string|null;scholar_url:string|null;linkedin_url:string|null;public_slug:string|null};
 

@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -6,14 +7,14 @@ export function generateStaticParams() { return langs.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  return {
-    title: fa ? "اطلس ژن، هدف، پروتئین و مسیرهای زیستی | PCELL" : "Gene, Target, Protein & Pathway Intelligence | PCELL",
-    description: fa
-      ? "ورود یکپارچه به داده‌های ژن، هدف درمانی، پروتئین، مسیرهای زیستی و ساختارهای مولکولی."
-      : "A bilingual entry point to gene, therapeutic target, protein, pathway and molecular structure intelligence.",
-    alternates: { canonical: `/${lang}/molecular`, languages: { fa: "/fa/molecular", en: "/en/molecular" } },
-  };
+  return localizedPageMetadata({
+    lang,
+    path: "/molecular",
+    titleFa: "اطلس ژن، هدف، پروتئین و مسیرهای زیستی | PCELL",
+    titleEn: "Gene, Target, Protein & Pathway Intelligence | PCELL",
+    descriptionFa: "درگاه یکپارچه برای بررسی ژن‌ها، اهداف درمانی، پروتئین‌ها، مسیرهای زیستی و ساختارهای مولکولی مرتبط با درمان‌های سلولی و ژنی.",
+    descriptionEn: "A bilingual entry point to gene identity, therapeutic targets, proteins, biological pathways and molecular structures relevant to cell and gene therapy.",
+  });
 }
 
 export default async function MolecularHub({ params }: { params: Promise<{ lang: string }> }) {
