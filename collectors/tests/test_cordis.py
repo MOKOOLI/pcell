@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cordis import _json_records, _project_record, _read_local_extraction
+from cordis import _get_json, _json_records, _project_record, _read_local_extraction
 
 
 class CordisCollectorTests(unittest.TestCase):
@@ -109,6 +109,27 @@ class CordisCollectorTests(unittest.TestCase):
             archive.writestr("json.zip", inner.getvalue())
             archive.writestr("information/readme.txt", "metadata")
         self.assertEqual(_json_records(outer.getvalue()), [self.project])
+
+    def test_api_error_is_actionable_and_redacts_api_key(self):
+        class Response:
+            status_code = 403
+            headers = {"Content-Type": "application/json"}
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"status": False, "payload": {"message": "Invalid key secret-token"}}
+
+        class Session:
+            def get(self, *args, **kwargs):
+                return Response()
+
+        with self.assertRaises(RuntimeError) as context:
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "secret-token"})
+        self.assertIn("HTTP 403", str(context.exception))
+        self.assertIn("Invalid key", str(context.exception))
+        self.assertNotIn("secret-token", str(context.exception))
 
 
 if __name__ == "__main__":
