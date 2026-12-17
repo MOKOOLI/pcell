@@ -10,7 +10,7 @@ import { getVerifiedPublicScientistSlugs } from "@/lib/scientist-seo";
 
 export const revalidate = 3600;
 
-const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir").replace(/\\/+$/, "");
+const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir").replace(/\/+$/, "");
 const routes = [
   "", "/cgt", "/breakthroughs", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/delivery", "/manufacturing", "/safety",
   "/pipeline", "/registries", "/trial-intelligence", "/alerts", "/radar", "/briefing",
