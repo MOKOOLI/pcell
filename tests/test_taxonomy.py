@@ -31,13 +31,22 @@ class TaxonomyTests(unittest.TestCase):
             "Treg": "Regulatory T cell therapy clinical study",
             "Gamma-delta T": "Gamma delta T cell clinical trial",
             "Dendritic cell": "Dendritic cell vaccine clinical trial",
-            "Exosome / EV": "Extracellular vesicle therapy clinical study",
         }
         for expected, text in examples.items():
             with self.subTest(modality=expected):
                 result = classify(text)
                 self.assertTrue(result["relevant"])
                 self.assertIn(expected, result["technologies"])
+
+    def test_excludes_cell_free_exosome_and_ev_only_records(self):
+        for text in (
+            "Extracellular vesicle therapy clinical study",
+            "Exosome therapy for solid tumors",
+        ):
+            with self.subTest(text=text):
+                result = classify(text)
+                self.assertFalse(result["relevant"])
+                self.assertNotIn("Exosome / EV", result["technologies"])
 
     def test_rejects_unrelated_cell_mentions(self):
         self.assertFalse(classify("New mobile cell phone network announced")["relevant"])
