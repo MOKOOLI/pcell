@@ -32,15 +32,16 @@ export default function CompanyTimeline({ signals, lang }: Props) {
       return counts;
     }, {}),
   ).sort((a, b) => b[1] - a[1]);
-  const sourceNamed = signals.filter((item) => Boolean(item.source_name?.trim())).length;
-  const sourceLinked = signals.filter((item) => Boolean(item.original_url?.trim())).length;
+  const hasText = (value: unknown) => typeof value === "string" && Boolean(value.trim());
+  const sourceNamed = signals.filter((item) => hasText(item.source_name)).length;
+  const sourceLinked = signals.filter((item) => hasText(item.original_url)).length;
   const latest = dated[0]?.published_at;
   const coverage = {
     publicationDate: dated.length,
     namedSource: sourceNamed,
     sourceUrl: sourceLinked,
-    sourceType: signals.filter((item) => Boolean(item.source_type?.trim())).length,
-    summary: signals.filter((item) => Boolean(item.summary_en?.trim())).length,
+    sourceType: signals.filter((item) => hasText(item.source_type)).length,
+    summary: signals.filter((item) => hasText(item.summary_en)).length,
     knownEvidenceTier: signals.filter((item) => classifyCompanyMilestone(item).evidenceTier !== "unknown").length,
     explicitEventTag: signals.filter((item) => classifyCompanyMilestone(item).explicitEventTag).length,
   };
