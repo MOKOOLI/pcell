@@ -8,7 +8,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import time
 import zipfile
 from pathlib import Path
@@ -17,7 +16,7 @@ from urllib.parse import quote, urlencode, urljoin, urlparse
 import requests
 
 from common import clean, save, source_host_tag
-from taxonomy import classify, therapy_class_tags
+from taxonomy import classify, is_direct_therapeutic_cgt_evidence, therapy_class_tags
 
 BASE_URL = "https://cordis.europa.eu"
 SUBMIT_URL = BASE_URL + "/api/dataextractions/getExtraction"
@@ -35,52 +34,6 @@ MAX_WAIT_SECONDS = 600
 REQUEST_TIMEOUT = 45
 
 USER_AGENT = "PCELL-Global-Cell-Gene-Therapy-Intelligence/1.0"
-
-# CORDIS discovery queries intentionally over-fetch. Admission is stricter:
-# generic CRISPR/genome-editing, organoid, stem-cell biology, or disease-model
-# projects are not CGT projects unless the objective describes a therapeutic
-# modality or a therapeutic gene-editing application.
-_CORDIS_CELL_THERAPY = re.compile(
-    r"cell[- ]based therap|cell therap|cellular therap|adoptive cell therap|"
-    r"\bcar[ -]?t\b|\btcr[ -]?t\b|tumou?r[- ]infiltrating lymphocyte|"
-    r"natural killer cell therap|mesenchymal (?:stem|stromal) cell therap|"
-    r"hematopoietic stem cell transplant|haematopoietic stem cell transplant|"
-    r"\bhsc transplant\b|\bhsct\b|stem cell transplantation for (?:the )?treatment|"
-    r"regulatory t cell therap|dendritic cell vaccin|gene[- ]modified (?:immune )?cells? for",
-    re.I,
-)
-_CORDIS_GENE_THERAPY = re.compile(
-    r"gene[- ]therap(?:y|ies)|genetic medicine|gene transfer therap|"
-    r"gene replacement therap|gene augmentation therap|gene silencing therap|"
-    r"aav[- ](?:vector[- ])?gene therap|lentiviral vector gene therap|"
-    r"retroviral vector gene therap|adeno[- ]associated virus[- ]mediated gene therap",
-    re.I,
-)
-_CORDIS_GENE_EDITING = re.compile(
-    r"\bcrispr(?:[- ]cas\d+)?\b|gene editing|genome editing|base editing|"
-    r"prime editing|zinc finger nucleases?|\btalens?\b",
-    re.I,
-)
-_CORDIS_THERAPEUTIC_CONTEXT = re.compile(
-    r"therapeutic|treatment|clinical trial|patients?|pathogenic variant|"
-    r"gene correction|therapeutic correction|in vivo correction|"
-    r"transplantation for (?:the )?treatment|treatment of (?:patients|disease|cancer)",
-    re.I,
-)
-
-
-def is_cordis_cgt_direct_evidence(text):
-    """Require a therapeutic CGT modality, not generic gene/cell biology."""
-    value = re.sub(r"\s+", " ", str(text or "")).strip()
-    if not value:
-        return False
-    if _CORDIS_CELL_THERAPY.search(value) or _CORDIS_GENE_THERAPY.search(value):
-        return True
-    return bool(
-        _CORDIS_GENE_EDITING.search(value)
-        and _CORDIS_THERAPEUTIC_CONTEXT.search(value)
-    )
-
 
 def _get_json(session, url, params):
     # CORDIS expects percent-encoded spaces (%20), not plus signs.
@@ -282,7 +235,7 @@ def _project_record(project):
     ]
     # Broad CORDIS search terms are discovery-only. A project is admitted only
     # when its title/objective contains direct cell- or gene-therapy evidence.
-    if not is_cordis_cgt_direct_evidence(context):
+    if not is_direct_therapeutic_cgt_evidence(context):
         return None
 
     signal = classify(context)
