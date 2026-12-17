@@ -41,11 +41,11 @@ def article_url(rec):
     return None
 
 
-def _request_page(query, cursor):
+def _request_page(query, cursor, session=requests, sleep=time.sleep):
     last = None
     for attempt in range(4):
         try:
-            response = requests.get(
+            response = session.get(
                 API,
                 params={
                     "query": query, "format": "json", "resultType": "core",
@@ -63,7 +63,7 @@ def _request_page(query, cursor):
             last = exc
             if attempt == 3:
                 break
-            time.sleep(2 ** attempt)
+            sleep(2 ** attempt)
     raise last
 
 
@@ -133,42 +133,81 @@ def _build_items(records):
     return items
 
 
-def run():
+FALLBACK_TERM_GROUPS = (
+    '"cell therapy" OR "CAR-T" OR "CAR T" OR "natural killer cell" OR "T cell receptor"',
+    '"stem cell therapy" OR "mesenchymal stem cell" OR "induced pluripotent stem cell" OR "hematopoietic stem cell"',
+    '"gene therapy" OR "AAV vector" OR "adeno-associated virus" OR "lentiviral vector" OR "retroviral vector" OR "adenoviral vector" OR "non-viral gene delivery"',
+    'CRISPR OR "base editing" OR "prime editing" OR "genome editing" OR "gene replacement" OR "gene silencing"',
+)
+
+
+def _collect_query(query, provider_prefix, session, sleep, all_records, seen, max_pages):
+    cursor = "*"
+    page_count = 0
+    for page_number in range(1, max_pages + 1):
+        page_started = time.monotonic()
+        provider = f"{provider_prefix} page {page_number}"
+        payload = _request_page(query, cursor, session=session, sleep=sleep)
+        data = payload.get("resultList", {}).get("result", [])
+        for rec in data:
+            key = rec.get("pmid") or rec.get("doi") or rec.get("id")
+            if key and key not in seen:
+                seen.add(key)
+                all_records.append(rec)
+        page_count += 1
+        _record_health(provider, "success", time.monotonic() - page_started, len(data))
+        next_cursor = payload.get("nextCursorMark")
+        if not data or not next_cursor or next_cursor == cursor or len(data) < 100:
+            break
+        cursor = next_cursor
+    return page_count
+
+
+def run(session=requests, sleep=time.sleep):
     started = time.monotonic()
     since = (date.today() - timedelta(days=45)).isoformat()
     query = f"({TERMS}) AND FIRST_PDATE:[{since} TO *]"
     all_records, seen = [], set()
-    cursor = "*"
     page_count = 0
     failed_pages = []
+    fallback_used = False
 
-    for page_number in range(1, 4):
-        page_started = time.monotonic()
-        provider = f"Europe PMC search page {page_number}"
-        try:
-            payload = _request_page(query, cursor)
-            data = payload.get("resultList", {}).get("result", [])
-            for rec in data:
-                key = rec.get("pmid") or rec.get("doi") or rec.get("id")
-                if key and key not in seen:
-                    seen.add(key)
-                    all_records.append(rec)
-            page_count += 1
-            _record_health(
-                provider, "success", time.monotonic() - page_started,
-                len(data),
-            )
-            next_cursor = payload.get("nextCursorMark")
-            if not data or not next_cursor or next_cursor == cursor or len(data) < 100:
-                break
-            cursor = next_cursor
-        except Exception as exc:
-            failed_pages.append((provider, str(exc)))
-            _record_health(
-                provider, "failed", time.monotonic() - page_started,
-                error=str(exc),
-            )
-            break
+    try:
+        page_count += _collect_query(
+            query, "Europe PMC search", session, sleep, all_records, seen, 3
+        )
+    except Exception as exc:
+        fallback_used = True
+        _record_health(
+            "Europe PMC broad search", "failed", time.monotonic() - started,
+            error=str(exc),
+        )
+        print(f"Europe PMC broad query failed; trying split queries: {type(exc).__name__}")
+        fallback_successes = 0
+        fallback_errors = []
+        for index, terms in enumerate(FALLBACK_TERM_GROUPS, start=1):
+            fallback_started = time.monotonic()
+            fallback_query = f"({terms}) AND FIRST_PDATE:[{since} TO *]"
+            try:
+                page_count += _collect_query(
+                    fallback_query, f"Europe PMC fallback {index}",
+                    session, sleep, all_records, seen, 1
+                )
+                fallback_successes += 1
+            except Exception as fallback_exc:
+                message = f"fallback {index}: {type(fallback_exc).__name__}: {fallback_exc}"
+                fallback_errors.append(message)
+                _record_health(
+                    f"Europe PMC fallback {index}", "failed",
+                    time.monotonic() - fallback_started, error=str(fallback_exc),
+                )
+        if fallback_successes == 0:
+            failed_pages.append((
+                "Europe PMC search and fallback",
+                f"Primary query failed: {exc}; " + "; ".join(fallback_errors),
+            ))
+        elif fallback_errors:
+            print("Europe PMC partial fallback: " + "; ".join(fallback_errors))
 
     inserted = 0
     save_error = None
@@ -192,4 +231,6 @@ def run():
     print(
         f"europepmc: {inserted} inserted from {len(all_records)} unique "
         f"results across {page_count} pages"
+        + (" using split-query fallback" if fallback_used else "")
     )
+    return {"seen": len(all_records), "inserted": inserted, "pages": page_count, "fallback_used": fallback_used}
