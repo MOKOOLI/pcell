@@ -5,6 +5,8 @@ import sys
 import tempfile
 import unittest
 import zipfile
+
+import requests
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -130,6 +132,40 @@ class CordisCollectorTests(unittest.TestCase):
         self.assertIn("HTTP 403", str(context.exception))
         self.assertIn("Invalid key", str(context.exception))
         self.assertNotIn("secret-token", str(context.exception))
+
+    def test_http_error_does_not_leak_api_key_from_request_url(self):
+        class Response:
+            status_code = 403
+            headers = {"Content-Type": "application/json"}
+
+            def raise_for_status(self):
+                request = requests.Request(
+                    "GET", "https://cordis.europa.eu/api/test?key=secret-token"
+                ).prepare()
+                raise requests.HTTPError("403 Client Error for url: " + request.url, response=self)
+
+            def json(self):
+                return {"status": False, "payload": {"message": "Invalid key secret-token"}}
+
+        class Session:
+            def get(self, *args, **kwargs):
+                return Response()
+
+        with self.assertRaises(RuntimeError) as context:
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "secret-token"})
+        self.assertIn("HTTP 403", str(context.exception))
+        self.assertNotIn("secret-token", str(context.exception))
+        self.assertNotIn("key=", str(context.exception))
+
+    def test_transport_error_redacts_api_key_from_url(self):
+        class Session:
+            def get(self, url, **kwargs):
+                raise requests.ConnectionError("Connection failed for " + url)
+
+        with self.assertRaises(RuntimeError) as context:
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "secret-token"})
+        self.assertNotIn("secret-token", str(context.exception))
+        self.assertIn("[REDACTED]", str(context.exception))
 
 
 if __name__ == "__main__":
