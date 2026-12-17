@@ -50,6 +50,16 @@ if migration_parts.username == runtime_parts.username:
     print("FATAL: Migration and runtime credentials must use distinct database roles; refusing to run.", flush=True)
     raise SystemExit(2)
 
+if target == "production":
+    preview_database_url = os.getenv("PCELL_PREVIEW_DATABASE_URL", "").strip()
+    preview_parts = urlsplit(preview_database_url)
+    if not preview_parts.hostname:
+        print("FATAL: Preview connection is required for Production/Preview isolation checks.", flush=True)
+        raise SystemExit(2)
+    if _normalize_neon_host(preview_parts.hostname) == _normalize_neon_host(runtime_parts.hostname):
+        print("FATAL: Production credentials resolve to the Preview Neon branch; refusing to run.", flush=True)
+        raise SystemExit(2)
+
 # Keep the elevated credential scoped to migrations only.
 os.environ["DATABASE_URL"] = migration_database_url
 import psycopg2
