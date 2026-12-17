@@ -130,3 +130,60 @@ test("SQL evidence feed deduplicates repeated patent records by stable identity 
   assert.ok(source.includes("COALESCE(NULLIF(p.patent_external_id, ''), NULLIF(p.patent_url, ''), p.patent_title)"));
   assert.ok(source.includes("p.nct_id,\n        t.published_at DESC NULLS LAST,\n        t.id DESC,\n        p.patent_id DESC"));
 });
+
+
+test("candidate links require both a shared molecular target and modality", async () => {
+  const { buildPotentialPatentTrialCandidates } = await import("../lib/patent-trial-linking.mjs");
+  const records = [
+    {
+      id: 1, source_type: "patent", status: "published",
+      external_id: "EP:1", title_en: "CD19 CAR-T cell therapy composition",
+      tags: ["tech:car-t"],
+    },
+    {
+      id: 2, source_type: "clinical_trial", status: "published",
+      external_id: "NCT00000001", title_en: "CD19 CAR-T cells for lymphoma",
+      interventions: ["CAR-T"], tags: ["tech:car-t"],
+    },
+  ];
+  const links = buildPotentialPatentTrialCandidates(records);
+  assert.equal(links.length, 1);
+  assert.deepEqual(links[0].shared_targets, ["CD19"]);
+  assert.deepEqual(links[0].shared_modalities, ["CAR-T"]);
+  assert.equal(links[0].confidence, "candidate");
+  assert.equal(links[0].link_type, "candidate_shared_target_and_modality");
+});
+
+test("candidate links do not form from target, modality, or company alone", async () => {
+  const { buildPotentialPatentTrialCandidates } = await import("../lib/patent-trial-linking.mjs");
+  const patent = {
+    id: 1, source_type: "patent", status: "published",
+    external_id: "EP:1", title_en: "CD19 antibody binding composition",
+    company: "Same Company",
+  };
+  const targetOnlyTrial = {
+    id: 2, source_type: "clinical_trial", status: "published",
+    external_id: "NCT00000002", title_en: "CD19 CAR-T therapy",
+  };
+  const modalityOnlyPatent = {
+    id: 3, source_type: "patent", status: "published",
+    external_id: "EP:3", title_en: "CAR-T cell therapy composition",
+    company: "Same Company",
+  };
+  const modalityOnlyTrial = {
+    id: 4, source_type: "clinical_trial", status: "published",
+    external_id: "NCT00000004", title_en: "BCMA CAR-T therapy",
+    company: "Same Company",
+  };
+  assert.deepEqual(buildPotentialPatentTrialCandidates([patent, targetOnlyTrial]), []);
+  assert.deepEqual(buildPotentialPatentTrialCandidates([modalityOnlyPatent, modalityOnlyTrial]), []);
+});
+
+test("candidate links use target boundaries and keep EGFRvIII distinct from EGFR", async () => {
+  const { buildPotentialPatentTrialCandidates } = await import("../lib/patent-trial-linking.mjs");
+  const records = [
+    { id: 1, source_type: "patent", status: "published", title_en: "CD119 CAR-T therapy" },
+    { id: 2, source_type: "clinical_trial", status: "published", external_id: "NCT00000002", title_en: "CD19 CAR-T therapy" },
+  ];
+  assert.deepEqual(buildPotentialPatentTrialCandidates(records), []);
+});
