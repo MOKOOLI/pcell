@@ -144,7 +144,7 @@ def _json_ld_event_dates(html_content):
                     yield from walk(child)
 
     pattern = re.compile(
-        r'<script\\b[^>]*type\\s*=\\s*["\\']application/ld\\+json["\\'][^>]*>(.*?)</script\\s*>',
+        r'<script\b[^>]*type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script\s*>',
         re.I | re.S,
     )
     for match in pattern.finditer(html_content or ""):
