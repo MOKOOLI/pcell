@@ -29,6 +29,22 @@ export default async function ClinicalTrialsDiscovery({
               <div style={{ color: "#8da9b5", fontSize: 12, marginTop: 4 }}>
                 {trial.nctId} · {[trial.status, trial.phases.join(", "), trial.studyType, trial.lastUpdate].filter(Boolean).join(" · ")}
               </div>
+              {trial.references.length > 0 && (
+                <div style={{ marginTop: 8, padding: "10px 12px", borderInlineStart: "2px solid #3b8f83", background: "#102536", borderRadius: 8 }}>
+                  <strong style={{ display: "block", color: "#8ce8d7", fontSize: 12, marginBottom: 6 }}>
+                    {fa ? "ارجاعات علمی ثبت‌شده در رجیستری" : "Registry-listed publication references"}
+                  </strong>
+                  <ul style={{ margin: 0, paddingInlineStart: 18, display: "grid", gap: 6 }}>
+                    {trial.references.map((reference, index) => (
+                      <li key={reference.pmid || reference.doi || String(index)} style={{ fontSize: 12, lineHeight: 1.6 }}>
+                        <span style={{ color: "#c5d7de" }}>{reference.citation}</span>
+                        {reference.pmid && <> · <a href={"https://pubmed.ncbi.nlm.nih.gov/" + reference.pmid + "/"} target="_blank" rel="noreferrer" style={{ color: "#8ce8d7" }}>PMID: {reference.pmid}</a></>}
+                        {reference.doi && <> · <a href={"https://doi.org/" + reference.doi} target="_blank" rel="noreferrer" style={{ color: "#8ce8d7" }}>DOI: {reference.doi}</a></>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           ))}
         </ul>
