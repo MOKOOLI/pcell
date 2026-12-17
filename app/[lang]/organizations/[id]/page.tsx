@@ -73,6 +73,7 @@ export default async function OrganizationProfile({ params }: Props) {
       <h1>{org.name}</h1>
       <p className="intel-sub">{[org.city, org.country].filter(Boolean).join(" · ")}</p>
     </div><Link className="intel-lang" href={`/${fa ? "en" : "fa"}/organizations/${id}`}>{fa ? "English" : "فارسی"}</Link></header>
+    <section className="intel-record" style={{marginBottom:16}}><h2>{fa ? "آیا این مرکز در سلول‌درمانی یا ژن‌درمانی فعالیت دارد؟" : "Does this center work in cell or gene therapy?"}</h2><p>{fa ? "اگر شواهد و پیشنهاد همکاری مشخصی دارید، می‌توانید آن را برای بررسی PCELL ارسال کنید. ثبت در ROR به‌تنهایی ارتباط تخصصی مرکز را تأیید نمی‌کند." : "If you have direct evidence and a concrete collaboration proposal, submit it for PCELL review. A ROR listing alone does not qualify this organization as a CGT center."}</p><Link href={`/${lang}/opportunities?type=partnership&organization=${encodeURIComponent(org.name)}#submit-opportunity`}>{fa ? "ارسال شواهد و پیشنهاد همکاری" : "Submit evidence and a partnership proposal"} →</Link></section>
     <article className="intel-record">
       <div className="intel-record-meta"><span>{fa ? "وضعیت رکورد" : "Registry status"}: {org.status}</span><span>ROR ID: {id}</span></div>
       <h2>{fa ? "هویت سازمانی" : "Organization identity"}</h2>

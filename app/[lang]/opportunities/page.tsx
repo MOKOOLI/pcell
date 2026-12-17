@@ -58,9 +58,9 @@ export async function generateMetadata({params}:{params:Promise<{lang:string}>})
  return {title,description,alternates:{canonical:`/${lang}/opportunities`,languages:{fa:"/fa/opportunities",en:"/en/opportunities"}}};
 }
 
-export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string}>}) {
+export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string}>}) {
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();
- const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
+ const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";const defaultOrganization=(sp.organization||"").trim().slice(0,200);
  const {items,available}=await loadOpportunities(selected);
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):null;
@@ -102,7 +102,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <p className="intel-sub">{fa?"این پیوندها شامل درگاه‌های رسمی و مستندات API هستند. برخی منابع مانند NIH RePORTER و Grants.gov در داشبوردهای جداگانه PCELL استفاده می‌شوند، اما این تابلوی فرصت هنوز آگهی‌های بیرونی را به‌صورت خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط CGT است.":"These links include official discovery portals and API documentation. Some sources, including NIH RePORTER and Grants.gov, already feed separate PCELL dashboards; this opportunity board does not yet auto-import their postings. Every submitted listing still requires source and CGT-relevance review."}</p>
    <div className="company-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
   </section>
-  <OpportunitySubmissionForm fa={fa} defaultType={selected==="all"?"job":selected}/>
+  <OpportunitySubmissionForm fa={fa} defaultType={selected==="all"?"job":selected} defaultOrganization={defaultOrganization}/>
   <p className="intel-sub" style={{marginTop:20}}>{fa?"PCELL فرصت‌ها را تأیید مالی، تضمین استخدام، ارزیابی سرمایه‌گذاری یا توصیه حقوقی/مهاجرتی تلقی نمی‌کند. پیش از هر اقدام، منبع اصلی، صلاحیت جغرافیایی، مهلت و شرایط را بررسی کنید.":"PCELL publication is not a guarantee of funding, employment, investment quality or immigration eligibility. Verify the original source, geography, deadlines and terms before acting."}</p>
  </main>;
 }
