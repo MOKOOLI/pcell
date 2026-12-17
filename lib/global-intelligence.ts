@@ -1,3 +1,5 @@
+import { getIndexMetrics } from "@/lib/db";
+import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
@@ -35,7 +37,7 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
    AND (${type}='all' OR source_type=${type})
    AND (${phase}='all' OR COALESCE(trial_phase,'Not specified')=${phase})
    ORDER BY published_at DESC NULLS LAST LIMIT ${Math.min(500, limit * 4)}
-  `;return (rows as IntelResult[]).filter(isCgtRelevantEvent).slice(0,limit);
+  `;return (rows as IntelResult[]).filter(isCgtRelevantEvent).slice(0,limit).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
  }catch{return []}
 }
 export async function getCompetitorLandscape():Promise<Competitor[]>{
@@ -57,20 +59,16 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
  }catch{return []}
 }
 export async function getIntelOverview(){
- try{const rows=await sql()`
- SELECT COUNT(*)::int total,
- COUNT(*) FILTER(WHERE source_type='clinical_trial')::int trials,
- COUNT(*) FILTER(WHERE source_type='patent')::int patents,
- COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
- COUNT(*) FILTER(WHERE source_type='company')::int companies,
- COUNT(*) FILTER(WHERE published_at >= now()-interval '30 days')::int recent
- FROM news_items WHERE status='published' AND (
-    COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
-    OR concat_ws(' ', news_items.title_en, news_items.summary_en,
-      array_to_string(news_items.conditions, ' '), array_to_string(news_items.interventions, ' ')) ~*
-      '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|exosome therap|extracellular vesicle therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
-  )`;return rows[0] as {total:number;trials:number;patents:number;research:number;companies:number;recent:number}
- }catch{return {total:0,trials:0,patents:0,research:0,companies:0,recent:0}}
+ const metrics = await getIndexMetrics();
+ if (!metrics) return { total: 0, trials: 0, patents: 0, research: 0, companies: 0, recent: 0 };
+ return {
+  total: metrics.total,
+  trials: metrics.byType.clinical_trial || 0,
+  patents: metrics.byType.patent || 0,
+  research: (metrics.byType.journal || 0) + (metrics.byType.research || 0) + (metrics.byType.preprint || 0),
+  companies: metrics.byType.company || 0,
+  recent: metrics.recent,
+ };
 }
 
 export type SourceHealthSummary = {
@@ -324,7 +322,7 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
    ORDER BY n.published_at DESC NULLS LAST
    LIMIT 50
   `;
-  return (rows as IntelResult[]).filter(isCgtRelevantEvent);
+  return (rows as IntelResult[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
  } catch {
   return [];
  }
