@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getOpenTargetsDisease } from "@/lib/open-targets-disease";
 import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
+import RelatedLiteratureDiscovery from "@/components/RelatedLiteratureDiscovery";
 
 export const revalidate = 21600;
 
@@ -67,6 +68,7 @@ export default async function DiseaseIntelligencePage({
         </section>
 
         <ClinicalTrialsDiscovery term={disease.name} field="condition" lang={lang} />
+        <RelatedLiteratureDiscovery term={disease.name} lang={lang} />
 
         <section style={{ background: "#102536", border: "1px solid #244253", borderRadius: 14, padding: 18, marginTop: 16 }}>
           <strong style={{ display: "block", color: "#69ddc6", fontSize: 18 }}>{fa ? "منبع داده" : "Data provenance"}</strong>
