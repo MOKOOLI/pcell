@@ -66,6 +66,7 @@ SOURCES = [
     {"key":"rcsb-pdb-data-api","name":"RCSB PDB Search and Data APIs","country":"Global","language":"en","kind":"protein-structure-knowledgebase","url":"https://data.rcsb.org/rest/v1/core/entry/6AL5","mode":"http"},
     {"key":"open-targets-platform","name":"Open Targets Platform GraphQL API","country":"Global","language":"en","kind":"target-disease-knowledgebase","url":"https://api.platform.opentargets.org/api/v4/graphql","mode":"post_json_opentargets"},
     {"key":"eu-funding-tenders-api","name":"European Commission Funding & Tenders public Search API","country":"European Union","language":"en","kind":"public-grant-opportunities","url":"https://api.tech.ec.europa.eu/search-api/prod/rest/search","mode":"post_multipart_eu"},
+    {"key":"cordis-project-api","name":"European Commission CORDIS Data Extraction API","country":"European Union / Global","language":"en","kind":"eu-funded-cgt-projects","url":"https://cordis.europa.eu/api/dataextractions/getExtraction","mode":"manual_only","manual_reason":"The collector uses CORDIS asynchronous data-extraction tasks and requires CORDIS_API_KEY. The source-health checker does not submit extraction jobs; catalogued until a non-invasive credentialed health probe is implemented."},
 ]
 
 def run():

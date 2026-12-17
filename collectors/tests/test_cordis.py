@@ -54,6 +54,17 @@ class CordisCollectorTests(unittest.TestCase):
         self.assertIn("tech:crispr", record["tags"])
         self.assertIn("gene-editing", record["tags"])
 
+    def test_rejects_broad_regenerative_or_advanced_therapy_without_direct_cgt_evidence(self):
+        for title, objective in (
+            ("Regenerative medicine platform", "General tissue regeneration research"),
+            ("Advanced therapy medicinal product", "Broad advanced therapy manufacturing with no defined therapeutic modality"),
+            ("Exosome therapy programme", "Extracellular vesicle treatment development"),
+        ):
+            project = dict(self.project)
+            project["title"] = title
+            project["objective"] = objective
+            self.assertIsNone(_project_record(project), title)
+
     def test_rejects_unrelated_project(self):
         project = dict(self.project)
         project["title"] = "Quantum computing architecture"
