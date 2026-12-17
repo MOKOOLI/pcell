@@ -8,9 +8,11 @@ import unicodedata
 from collections import defaultdict
 
 try:
-    from .common import conn
+    from .common import conn, record_collector_metrics
 except ImportError:
-    from common import conn
+    from common import conn, record_collector_metrics
+
+from psycopg2.extras import execute_values
 
 TRIAL_PATTERNS = (
     re.compile(r"\bNCT\d{8}\b", re.I),
@@ -151,21 +153,24 @@ def run():
                 key = kind + ":" + normalized
                 entity_rows[key] = (key, kind, name)
                 link_rows.append((row["id"], key, field, evidence, confidence))
-        for values in entity_rows.values():
-            cur.execute("""
+        if entity_rows:
+            execute_values(cur, """
                 INSERT INTO intelligence_entities (entity_key, entity_type, canonical_name)
-                VALUES (%s,%s,%s)
+                VALUES %s
                 ON CONFLICT (entity_key) DO UPDATE SET
                   canonical_name=EXCLUDED.canonical_name, updated_at=now()
-            """, values)
+            """, list(entity_rows.values()), page_size=500)
+
+        link_results = []
         if link_rows:
-            cur.executemany("""
+            link_results = execute_values(cur, """
                 INSERT INTO story_entity_links
                   (news_item_id, entity_key, evidence_field, evidence_value, confidence)
-                VALUES (%s,%s,%s,%s,%s)
+                VALUES %s
                 ON CONFLICT (news_item_id, entity_key, evidence_field, evidence_value)
                 DO UPDATE SET confidence=EXCLUDED.confidence
-            """, link_rows)
+                RETURNING (xmax = 0) AS inserted
+            """, link_rows, page_size=1000, fetch=True)
 
         organization_rows = [
             (key, name) for key, kind, name in entity_rows.values()
@@ -173,11 +178,11 @@ def run():
         ]
         candidates = suggest_organization_alias_candidates(organization_rows)
         if candidates:
-            cur.executemany("""
+            execute_values(cur, """
                 INSERT INTO entity_alias_candidates
                   (left_entity_key, right_entity_key, left_name, right_name,
                    match_key, matching_rule, review_status)
-                VALUES (%s,%s,%s,%s,%s,%s,'pending_review')
+                VALUES %s
                 ON CONFLICT (left_entity_key, right_entity_key)
                 DO UPDATE SET
                   left_name=EXCLUDED.left_name,
@@ -189,9 +194,17 @@ def run():
                 (c["left_entity_key"], c["right_entity_key"], c["left_name"],
                  c["right_name"], c["match_key"], c["matching_rule"])
                 for c in candidates
-            ])
-    print("entity linking: %s entities, %s source-linked relationships, %s alias candidates from %s records" %
-          (len(entity_rows), len(link_rows), len(candidates), len(rows)))
+            ], page_size=500)
+
+    inserted_links = sum(1 for result in link_results if result[0] is True)
+    updated_links = len(link_results) - inserted_links
+    record_collector_metrics(
+        records_seen=len(rows),
+        records_inserted=inserted_links,
+        records_updated=updated_links,
+    )
+    print("entity linking: %s entities, %s source-linked relationships (%s new, %s refreshed), %s alias candidates from %s records" %
+          (len(entity_rows), len(link_rows), inserted_links, updated_links, len(candidates), len(rows)))
 
 
 if __name__ == "__main__":
