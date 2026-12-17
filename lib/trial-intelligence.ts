@@ -16,6 +16,28 @@ export type TrialRecord = {
 };
 export type TrialChange = { field_name: string; old_value: unknown; new_value: unknown; detected_at: string };
 
+function decodeTrialRecord(row: TrialRecord): TrialRecord {
+  const decodeOutcome = (outcome: TrialOutcome): TrialOutcome => ({
+    ...outcome,
+    measure: decodeHtmlEntities(outcome.measure),
+    description: outcome.description ? decodeHtmlEntities(outcome.description) : undefined,
+    timeFrame: outcome.timeFrame ? decodeHtmlEntities(outcome.timeFrame) : undefined,
+  });
+  return {
+    ...row,
+    title_en: decodeHtmlEntities(row.title_en),
+    summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null,
+    company: row.company ? decodeHtmlEntities(row.company) : null,
+    primary_outcomes: (row.primary_outcomes || []).map(decodeOutcome),
+    secondary_outcomes: (row.secondary_outcomes || []).map(decodeOutcome),
+    collaborators: (row.collaborators || []).map((collaborator) => ({
+      ...collaborator,
+      name: decodeHtmlEntities(collaborator.name),
+      class: collaborator.class ? decodeHtmlEntities(collaborator.class) : undefined,
+    })),
+  };
+}
+
 export async function searchTrialIntelligence(query = "", nctId = "", limit = 40) {
   if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 40));
@@ -35,13 +57,13 @@ export async function searchTrialIntelligence(query = "", nctId = "", limit = 40
         console.error("[PCELL] Trial change history query failed:", changeError instanceof Error ? changeError.name : "UnknownError");
       }
       const records = trials as unknown as TrialRecord[];
-      return { available: true, changesAvailable, trials: records.map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null })), changes: changes.map((row) => ({ ...row, field_name: decodeHtmlEntities(row.field_name) })) };
+      return { available: true, changesAvailable, trials: records.map(decodeTrialRecord), changes: changes.map((row) => ({ ...row, field_name: decodeHtmlEntities(row.field_name) })) };
     }
     const term = `%${query.slice(0, 120)}%`;
     const trials = query
       ? await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') AND (title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}) ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`
       : await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`;
-    return { available: true, changesAvailable: true, trials: (trials as unknown as TrialRecord[]).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null })), changes: [] as TrialChange[] };
+    return { available: true, changesAvailable: true, trials: (trials as unknown as TrialRecord[]).map(decodeTrialRecord), changes: [] as TrialChange[] };
   } catch (error) {
     console.error("[PCELL] Trial intelligence query failed:", error instanceof Error ? error.name : "UnknownError");
     return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
