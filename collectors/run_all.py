@@ -32,8 +32,19 @@ if not migration_database_url or not runtime_database_url:
 # The migration and runtime roles must be distinct and point to the same database.
 migration_parts = urlsplit(migration_database_url)
 runtime_parts = urlsplit(runtime_database_url)
-if not migration_parts.hostname or not runtime_parts.hostname or migration_parts.path != runtime_parts.path:
-    print("FATAL: Migration and runtime connections must target the same database; refusing to run.", flush=True)
+def _normalize_neon_host(host):
+    # Neon pooled and direct endpoints for the same branch differ only by
+    # the "-pooler" label immediately before the region.
+    return (host or "").replace("-pooler.", ".")
+
+
+if (
+    not migration_parts.hostname
+    or not runtime_parts.hostname
+    or migration_parts.path != runtime_parts.path
+    or _normalize_neon_host(migration_parts.hostname) != _normalize_neon_host(runtime_parts.hostname)
+):
+    print("FATAL: Migration and runtime connections must target the same Neon branch/database; refusing to run.", flush=True)
     raise SystemExit(2)
 if migration_parts.username == runtime_parts.username:
     print("FATAL: Migration and runtime credentials must use distinct database roles; refusing to run.", flush=True)
@@ -65,16 +76,23 @@ with psycopg2.connect(runtime_database_url, connect_timeout=15) as _runtime_conn
     with _runtime_conn.cursor() as _runtime_cur:
         _runtime_cur.execute("""
             SELECT current_database(), current_user,
-                   r.rolsuper, r.rolcreatedb, r.rolcreaterole
+                   r.rolsuper, r.rolcreatedb, r.rolcreaterole,
+                   has_table_privilege(current_user, 'public.collector_runs', 'INSERT'),
+                   has_table_privilege(current_user, 'public.news_items', 'INSERT'),
+                   has_table_privilege(current_user, 'public.news_items', 'UPDATE')
             FROM pg_roles r
             WHERE r.rolname = current_user
         """)
         runtime_identity = _runtime_cur.fetchone()
         if not runtime_identity or runtime_identity[0] != runtime_parts.path.lstrip("/"):
             raise SystemExit("FATAL: Runtime connection resolved to an unexpected database or role.")
-        if any(runtime_identity[2:]):
+        if any(runtime_identity[2:5]):
             raise SystemExit(
                 "FATAL: Runtime database role has elevated privileges; use a restricted application role."
+            )
+        if not all(runtime_identity[5:8]):
+            raise SystemExit(
+                "FATAL: Runtime role lacks required INSERT/UPDATE privileges for collector health and news_items."
             )
         print(
             f"Runtime DB identity: database={runtime_identity[0]}, role={runtime_identity[1]}, "
@@ -86,7 +104,9 @@ with psycopg2.connect(runtime_database_url, connect_timeout=15) as _runtime_conn
 os.environ["DATABASE_URL"] = runtime_database_url
 for key in (
     "PCELL_PREVIEW_MIGRATION_DATABASE_URL",
+    "PCELL_PREVIEW_DATABASE_URL",
     "PCELL_PRODUCTION_MIGRATION_DATABASE_URL",
+    "PCELL_PRODUCTION_DATABASE_URL",
 ):
     os.environ.pop(key, None)
 
