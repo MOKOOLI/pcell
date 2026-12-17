@@ -195,7 +195,9 @@ def run(session=requests, sleep=time.sleep):
             print(f"Europe PMC broad query failed; trying split queries: {type(exc).__name__}")
         fallback_successes = 0
         fallback_errors = []
-        for index, terms in enumerate(FALLBACK_TERM_GROUPS, start=1) if not all_records else ():
+        for index, terms in enumerate(FALLBACK_TERM_GROUPS, start=1):
+            if all_records:
+                break
             fallback_started = time.monotonic()
             fallback_query = f"({terms}) AND FIRST_PDATE:[{since} TO *]"
             try:
