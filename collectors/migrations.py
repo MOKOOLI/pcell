@@ -2,7 +2,46 @@
 
 Run before any provider so inserts always target a known schema.
 """
+import hashlib
+from pathlib import Path
+
 from common import conn
+
+
+def _apply_repository_sql_migrations(cur, migrations_dir=None):
+    """Apply ordered repository SQL migrations once, with checksum protection."""
+    directory = Path(migrations_dir) if migrations_dir else Path(__file__).resolve().parents[1] / "db" / "migrations"
+    if not directory.exists():
+        print(f"schema migrations: no SQL directory at {directory}")
+        return
+
+    cur.execute("""CREATE TABLE IF NOT EXISTS pcell_schema_migrations (
+        migration_name TEXT PRIMARY KEY,
+        checksum_sha256 TEXT NOT NULL,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )""")
+
+    for path in sorted(directory.glob("*.sql"), key=lambda item: item.name):
+        sql_text = path.read_text(encoding="utf-8")
+        checksum = hashlib.sha256(sql_text.encode("utf-8")).hexdigest()
+        cur.execute(
+            "SELECT checksum_sha256 FROM pcell_schema_migrations WHERE migration_name = %s",
+            (path.name,),
+        )
+        applied = cur.fetchone()
+        if applied:
+            if applied[0] != checksum:
+                raise RuntimeError(
+                    f"Applied SQL migration changed: {path.name}. Add a new migration instead."
+                )
+            continue
+
+        cur.execute(sql_text)
+        cur.execute(
+            "INSERT INTO pcell_schema_migrations (migration_name, checksum_sha256) VALUES (%s, %s)",
+            (path.name, checksum),
+        )
+        print(f"schema migration applied: {path.name}")
 
 
 def run():
@@ -287,6 +326,7 @@ def run():
         )""")
         for statement in statements:
             cur.execute(statement)
+        _apply_repository_sql_migrations(cur)
     print("schema migrations: current")
 
 
