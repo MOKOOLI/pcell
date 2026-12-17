@@ -22,7 +22,6 @@ TAXONOMY = {
     "Dendritic cell": (r"dendritic cell vaccines?", r"\bdc vaccines?\b"),
     "Stem cell": (r"stem cell therap", r"stem cell transplant"),
     "Gene-modified cell": (r"gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?", r"engineered immune cells?"),
-    "Exosome / EV": (r"exosomes?", r"extracellular vesicles?"),
     "Organoid": (r"organoids?",),
     "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
     # Gene therapy modalities and delivery technologies
@@ -42,7 +41,7 @@ TAXONOMY = {
 CELL_MODALITIES = {
     "CAR-T", "TCR-T", "TIL", "NK", "NKT", "MSC", "iPSC", "HSC", "HSPC",
     "Treg", "Gamma-delta T", "Dendritic cell", "Stem cell",
-    "Gene-modified cell", "Exosome / EV", "Organoid", "Cell manufacturing",
+    "Gene-modified cell", "Organoid", "Cell manufacturing",
 }
 GENE_THERAPY_MODALITIES = {
     "Gene therapy", "AAV vector", "Lentiviral vector", "Retroviral vector",
@@ -69,7 +68,7 @@ CORE = re.compile(
     r"\bcar[ -]?t\b|\btcr[ -]?t\b|mesenchymal|natural killer cell|"
     r"tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|"
     r"gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|"
-    r"\bdc vaccines?\b|extracellular vesicles?|exosomes?|gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?|engineered immune cells?|"
+    r"\bdc vaccines?\b|gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?|engineered immune cells?|"
     r"gene[- ]therap(y|ies)|genetic medicine|genome editing|gene editing|"
     r"gene transfer|gene replacement|gene augmentation|gene silencing|"
     r"\bcrispr(?:[- ]cas\d+)?\b|\baav\b|adeno[- ]associated virus|"
@@ -87,7 +86,7 @@ DIRECT_CGT_EVIDENCE = re.compile(
     r"mesenchymal (stem|stromal) cell|hematopoietic stem cell transplant|"
     r"haematopoietic stem cell transplant|\\bhsc transplant\\b|\\bhsct\\b|"
     r"induced pluripotent stem cell[- ]derived therap|regulatory t cell therap|"
-    r"dendritic cell vaccin|exosome therap|extracellular vesicle therap|"
+    r"dendritic cell vaccin|"
     r"gene[- ]therap(y|ies)|genetic medicine|gene transfer|gene replacement|"
     r"gene augmentation|gene silencing|genome editing|gene editing|crispr|"
     r"\\baav\\b.{0,30}vector|adeno[- ]associated virus|lentiviral vector|"
