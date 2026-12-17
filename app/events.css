@@ -42,3 +42,26 @@
 .scientist-discovery-form button:disabled{opacity:.55;cursor:wait}
 .scientist-discovery-results{margin-top:16px}
 @media(max-width:600px){.scientist-discovery-form{flex-direction:column}.scientist-discovery-form button{width:100%}}
+
+
+/* Unified PCELL member and conference additions */
+.conference-agenda{margin-top:18px;padding:16px;border:1px solid var(--border,#dbe2ea);border-radius:13px;background:var(--surface-muted,#f7f9fb)}
+.conference-agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:14px}
+.conference-agenda-heading span,.conference-session-meta{font-size:11px;color:var(--text-muted,#687789)}
+.conference-session-list{display:grid;gap:10px}
+.conference-session{padding:14px;border:1px solid var(--border,#dbe2ea);border-radius:11px;background:var(--surface,#fff)}
+.conference-session-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.conference-session h4{margin:8px 0;font-size:15px;color:var(--text-primary,#233044)}
+.conference-session p{font-size:13px;line-height:1.7}
+.conference-session-time{font-weight:650;color:var(--text-primary,#233044)}
+.conference-session-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;font-weight:650}
+.conference-session-links a{color:var(--accent,#176b82)}
+
+/* Search and filter controls for the verified scientist directory. */
+.scientist-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr) auto;align-items:end;gap:12px;margin:18px 0 22px;padding:16px;border:1px solid var(--border,#dbe2ea);border-radius:13px;background:var(--surface-muted,#f7f9fb)}
+.scientist-search label{display:grid;gap:7px;min-width:0;font-size:12px;font-weight:700;color:var(--text-primary,#233044)}
+.scientist-search input,.scientist-search select{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid var(--border,#dbe2ea);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:14px}
+.scientist-search-count{padding:11px 2px;color:var(--text-muted,#687789);font-size:12px;white-space:nowrap}
+@media(max-width:760px){.scientist-search{grid-template-columns:1fr}.scientist-search-count{padding:0}}
+
+.scientist-profile-detail{margin-top:13px;font-size:13px;line-height:1.75}.scientist-profile-detail>strong{display:block;margin-bottom:5px;color:var(--text-primary,#233044)}.scientist-profile-detail ul{margin:5px 0;padding-inline-start:20px}.scientist-profile-detail li{margin:3px 0}.scientist-profile-detail a{color:var(--accent,#176b82);font-weight:650;overflow-wrap:anywhere}

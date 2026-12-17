@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type Lang = "fa" | "en";
 type EventRow = {
@@ -44,7 +45,7 @@ export default function EditorialEvents({lang}:{lang:Lang}) {
     {pending.length===0&&!failed&&<div className="intel-empty">{t("No event submissions are waiting for review.","هیچ رویدادی در انتظار بررسی نیست.")}</div>}
     <div className="trial-intel-grid">{pending.map(e=><article className="intel-record" key={e.id}>
       <div className="intel-record-meta"><span>{format(e.event_format)}</span><time>{new Date(e.start_at).toLocaleString(fa?"fa-IR":"en-US")}</time></div>
-      <h2>{e.title}</h2><p>{e.description}</p><p><strong>{e.organizer}</strong>{e.country?" · "+e.country:""}{e.venue?" · "+e.venue:""}</p>
+      <h2>{e.title}</h2><p>{e.description}</p><p><Link href={`/${lang}/editorial/events/${e.id}/agenda`}>{t("Edit scientific agenda","ویرایش برنامه علمی")} →</Link></p><p><strong>{e.organizer}</strong>{e.country?" · "+e.country:""}{e.venue?" · "+e.venue:""}</p>
       <p className="feed-source">{(e.modalities||[]).join(" · ")}{e.organizer_email?" · "+e.organizer_email:""}</p>
       <p><a href={e.event_url} target="_blank" rel="noopener noreferrer">{t("Official event page","صفحه رسمی رویداد")} ↗</a>{e.registration_url&&<> · <a href={e.registration_url} target="_blank" rel="noopener noreferrer">{t("Registration","ثبت‌نام")} ↗</a></>}{e.meeting_url&&<> · <a href={e.meeting_url} target="_blank" rel="noopener noreferrer">{t("Meeting link (private review)","پیوند نشست (فقط بررسی داخلی)")} ↗</a></>}</p>
       <div className="event-review-actions"><button disabled={busy===e.id} onClick={()=>void review(e.id,"published")}>{t("Approve & publish","تأیید و انتشار")}</button><button disabled={busy===e.id} className="event-reject" onClick={()=>void review(e.id,"rejected")}>{t("Reject","رد کردن")}</button></div>

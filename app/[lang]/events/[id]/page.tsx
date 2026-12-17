@@ -18,6 +18,7 @@ type EventDetail = {
 };
 type Speaker = { display_name:string; headline:string|null; institution:string|null; public_slug:string|null; speaker_role:string|null; talk_title:string|null };
 type Resource = { id:number; title:string; description:string|null; resource_type:string; resource_url:string };
+type ConferenceSession = { id:number; title:string; abstract:string|null; session_type:string; track_name:string|null; starts_at:string; ends_at:string; timezone:string; speaker_name:string|null; speaker_title:string|null; speaker_institution:string|null; moderator_name:string|null; room_name:string|null; meeting_url:string|null; recording_url:string|null; slides_url:string|null; status:string };
 
 async function getDetail(id:number) {
   if (!process.env.DATABASE_URL) return null;
@@ -44,7 +45,22 @@ async function getDetail(id:number) {
         ORDER BY created_at DESC
       `
     ]);
-    return { event: rows[0] as unknown as EventDetail, speakers: speakers as unknown as Speaker[], resources: resources as unknown as Resource[] };
+    let sessions: ConferenceSession[] = [];
+    try {
+      sessions = await sql`
+        SELECT id,title,abstract,session_type,track_name,starts_at,ends_at,timezone,speaker_name,speaker_title,speaker_institution,moderator_name,room_name,meeting_url,recording_url,slides_url,status
+        FROM pcell_event_sessions WHERE event_id=${id} AND status IN ('published','live','completed')
+        ORDER BY starts_at ASC,display_order ASC,id ASC
+      ` as unknown as ConferenceSession[];
+    } catch {
+      // Keep existing event pages available until the agenda migration is applied.
+    }
+    return {
+      event: rows[0] as unknown as EventDetail,
+      speakers: speakers as unknown as Speaker[],
+      resources: resources as unknown as Resource[],
+      sessions,
+    };
   } catch (error) {
     console.error("[PCELL] Event detail unavailable", error instanceof Error ? error.name : "UnknownError");
     return null;
@@ -64,7 +80,7 @@ export default async function EventDetailPage({params}:{params:Promise<{lang:str
   if (!Number.isSafeInteger(id) || id<=0) notFound();
   const data=await getDetail(id);
   if (!data) notFound();
-  const {event,speakers,resources}=data;
+  const {event,speakers,resources,sessions}=data;
   const fa=lang==="fa";
   const fmt=(value:string)=>new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"full",timeStyle:"short",timeZone:event.timezone||"UTC"}).format(new Date(value));
   const formatLabel=event.event_format==="online"?(fa?"آنلاین":"Online"):event.event_format==="hybrid"?(fa?"ترکیبی":"Hybrid"):(fa?"حضوری":"In person");
@@ -107,6 +123,16 @@ export default async function EventDetailPage({params}:{params:Promise<{lang:str
         {speaker.headline&&<p>{speaker.headline}</p>}{speaker.institution&&<p className="feed-source">{speaker.institution}</p>}
         {speaker.speaker_role&&<p>{fa?"نقش":"Role"}: {speaker.speaker_role}</p>}{speaker.talk_title&&<p>{fa?"عنوان ارائه":"Talk"}: {speaker.talk_title}</p>}
       </article>)}</div>:<p className="intel-empty">{fa?"هنوز سخنران تأییدشده‌ای برای این رویداد ثبت نشده است.":"No verified speakers have been listed for this event yet."}</p>}
+    </section>
+    <section className="intel-record" style={{marginTop:20}}>
+      <p className="eyebrow">CONFERENCE AGENDA</p><h2>{fa?"برنامه نشست‌ها و اتاق‌های علمی":"Conference sessions & live rooms"}</h2>
+      {sessions.length?<div className="conference-agenda"><div className="conference-session-list">{sessions.map(session=><article className="conference-session" key={session.id}>
+        <div className="conference-session-meta"><span>{session.session_type}{session.track_name?` · ${session.track_name}`:""}</span><span className="conference-session-time">{new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"short",timeStyle:"short",timeZone:session.timezone||event.timezone||"UTC"}).format(new Date(session.starts_at))} – {new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"short",timeStyle:"short",timeZone:session.timezone||event.timezone||"UTC"}).format(new Date(session.ends_at))}</span></div>
+        <h3>{session.title}</h3>{session.abstract&&<p>{session.abstract}</p>}
+        {(session.speaker_name||session.speaker_institution)&&<p>{[session.speaker_name,session.speaker_title,session.speaker_institution].filter(Boolean).join(" · ")}</p>}
+        {session.moderator_name&&<p>{fa?"مدیر نشست":"Moderator"}: {session.moderator_name}</p>}
+        <div className="conference-session-links">{session.meeting_url&&<a href={session.meeting_url} target="_blank" rel="noopener noreferrer">{fa?"ورود به اتاق نشست":"Join session room"} ↗</a>}{session.recording_url&&<a href={session.recording_url} target="_blank" rel="noopener noreferrer">{fa?"ضبط نشست":"Recording"} ↗</a>}{session.slides_url&&<a href={session.slides_url} target="_blank" rel="noopener noreferrer">{fa?"اسلایدها":"Slides"} ↗</a>}</div>
+      </article>)}</div></div>:<p className="intel-empty">{fa?"برنامه نشست‌ها هنوز توسط برگزارکننده منتشر نشده است.":"The organizer has not published the session agenda yet."}</p>}
     </section>
     <section className="intel-record" style={{marginTop:20}}>
       <p className="eyebrow">POST-EVENT RESOURCES</p><h2>{fa?"منابع و خروجی‌های علمی":"Scientific resources & outputs"}</h2>
