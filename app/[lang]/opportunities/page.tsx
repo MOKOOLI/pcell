@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -51,11 +52,17 @@ async function loadOpportunities(type:string):Promise<{items:Opportunity[];avail
  } catch { return {items:[],available:false}; }
 }
 
-export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
- const {lang}=await params;if(!langs.includes(lang as Lang))return{};
- const fa=lang==="fa";const title=fa?"فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Careers, Academic & Investment Opportunities | PCELL";
- const description=fa?"فرصت‌های شغلی، دکتری، پسادکتری، بورسیه، گرنت، همکاری صنعتی و طرح‌های آماده جذب سرمایه در حوزه سلول‌درمانی و ژن‌درمانی.":"Discover cell and gene therapy jobs, PhD and postdoc roles, scholarships, grants, partnerships and investment-ready projects.";
- return {title,description,alternates:{canonical:`/${lang}/opportunities`,languages:{fa:"/fa/opportunities",en:"/en/opportunities"}}};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/opportunities",
+    titleFa: "فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Careers, Academic & Investment Opportunities | PCELL",
+    descriptionFa: "فرصت‌های شغلی، دکتری، پسادکتری، بورسیه، گرنت، همکاری صنعتی و طرح‌های آماده جذب سرمایه در حوزه سلول‌درمانی و ژن‌درمانی.",
+    descriptionEn: "Discover cell and gene therapy jobs, PhD and postdoc roles, scholarships, grants, partnerships and investment-ready projects.",
+  });
 }
 
 export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string}>}) {
