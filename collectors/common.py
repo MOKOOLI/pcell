@@ -48,6 +48,32 @@ def conn():
     return psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=15)
 
 
+_COLLECTOR_METRICS = {
+    "records_seen": 0,
+    "records_inserted": 0,
+    "records_updated": 0,
+}
+
+
+def reset_collector_metrics():
+    """Reset persistence counters at the start of one collector module."""
+    for key in _COLLECTOR_METRICS:
+        _COLLECTOR_METRICS[key] = 0
+
+
+def collector_metrics():
+    """Return a copy of persistence counters for the current collector module."""
+    return dict(_COLLECTOR_METRICS)
+
+
+def _accumulate_collector_metrics(records_seen=0, records_inserted=0, records_updated=0):
+    _COLLECTOR_METRICS["records_seen"] += max(0, int(records_seen or 0))
+    _COLLECTOR_METRICS["records_inserted"] += max(0, int(records_inserted or 0))
+    _COLLECTOR_METRICS["records_updated"] += max(0, int(records_updated or 0))
+
+
+
+
 def clean(t):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
 
@@ -151,7 +177,7 @@ def save(items, update_existing=False):
         "DO UPDATE SET " + _conflict_update_assignments()
         if update_existing else "DO NOTHING"
     )
-    sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict}"
+    sql = f"INSERT INTO news_items ({','.join(cols)}) VALUES %s ON CONFLICT (original_url) {conflict} RETURNING (xmax = 0) AS inserted"
     rows = [tuple((i.get(c) if i.get(c) is not None else []) if c in {"conditions", "interventions", "countries"} else psycopg2.extras.Json(i.get(c) if i.get(c) is not None else []) if c in {"primary_outcomes", "secondary_outcomes", "collaborators"} else i.get(c) for c in cols) for i in items]
     with conn() as c, c.cursor() as cur:
         trial_items = [item for item in items if item.get("source_type") == "clinical_trial" and item.get("original_url")]
@@ -180,8 +206,12 @@ def save(items, update_existing=False):
                             json.dumps(change["new_value"], default=str),
                         )
                     )
-        psycopg2.extras.execute_values(cur, sql, rows)
-        return cur.rowcount
+        returned = psycopg2.extras.execute_values(cur, sql, rows, fetch=True)
+        written = len(returned)
+        inserted = sum(1 for row in returned if row and row[0] is True)
+        updated = written - inserted
+        _accumulate_collector_metrics(len(items), inserted, updated)
+        return written
 
 
 def _published_datetime(value):
