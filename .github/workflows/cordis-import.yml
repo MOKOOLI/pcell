@@ -1,0 +1,52 @@
+name: CORDIS Preview Import
+
+on:
+  push:
+    branches: [data/cordis-import-ready-20261217]
+    paths:
+      - "data/cordis/raw/cordis-extraction.zip"
+      - "collectors/cordis.py"
+      - "collectors/common.py"
+      - "collectors/cordis_import_trigger.txt"
+  workflow_dispatch:
+
+# Share the Preview collector lock so this importer never writes concurrently
+# with the regular Collect workflow.
+concurrency:
+  group: pcell-preview-database-collector
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import-cordis:
+    if: github.ref == 'refs/heads/data/cordis-import-ready-20261217' && vars.PCELL_PREVIEW_DB_ISOLATED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install collector dependencies
+        run: pip install -r collectors/requirements.txt
+      - name: Validate Preview-only target and archive
+        env:
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PCELL_PREVIEW_DATABASE_URL:-}" ]; then
+            echo "::error::Preview database secret is missing; refusing to run."
+            exit 2
+          fi
+          test -s data/cordis/raw/cordis-extraction.zip
+          echo "Preview isolation flag is true and the CORDIS archive is present."
+      - name: Import official CORDIS archive into Preview
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+          CORDIS_EXTRACTION_FILE: data/cordis/raw/cordis-extraction.zip
+        run: python -c "import cordis; cordis.run()"
