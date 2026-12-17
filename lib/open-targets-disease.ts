@@ -1,9 +1,19 @@
-const OPEN_TARGETS_ENDPOINT = "https://api.platform.opentargets.org/graphql";
+const OPEN_TARGETS_ENDPOINT = "https://api.platform.opentargets.org/api/v4/graphql";
+
+export type OpenTargetsDiseaseTargetAssociation = {
+  score: number;
+  datasourceScores: { id: string; score: number }[];
+  target: { id: string; approvedSymbol: string; approvedName?: string };
+};
 
 export type OpenTargetsDiseaseProfile = {
   id: string;
   name: string;
   description?: string | null;
+  associatedTargets: {
+    count: number;
+    rows: OpenTargetsDiseaseTargetAssociation[];
+  };
 };
 
 const DISEASE_QUERY = `
@@ -12,6 +22,24 @@ const DISEASE_QUERY = `
       id
       name
       description
+      associatedTargets(
+        page: { index: 0, size: 15 }
+        sort: { key: "score", direction: DESCENDING }
+      ) {
+        count
+        rows {
+          score
+          datasourceScores {
+            id
+            score
+          }
+          target {
+            id
+            approvedSymbol
+            approvedName
+          }
+        }
+      }
     }
   }
 `;

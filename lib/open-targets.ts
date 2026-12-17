@@ -1,4 +1,4 @@
-const OPEN_TARGETS_ENDPOINT = "https://api.platform.opentargets.org/graphql";
+const OPEN_TARGETS_ENDPOINT = "https://api.platform.opentargets.org/api/v4/graphql";
 
 export type OpenTargetsDisease = {
   score: number;
