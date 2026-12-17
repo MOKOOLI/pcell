@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {langs,Lang} from "@/lib/i18n";
@@ -8,6 +9,19 @@ import EntityGraphPanel from "@/components/EntityGraphPanel";
 import PatentTrialEvidencePanel from "@/components/PatentTrialEvidencePanel";
 export const revalidate=300;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/intelligence",
+    titleFa: "هوشمندی جهانی سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Global Cell & Gene Therapy Intelligence | PCELL",
+    descriptionFa: "جست‌وجوی یکپارچه و تحلیل شواهد کارآزمایی‌های بالینی، مقالات، پتنت‌ها، شرکت‌ها، محصولات نظارتی و سیگنال‌های صنعت سلول‌درمانی و ژن‌درمانی.",
+    descriptionEn: "Search and analyze clinical trials, research papers, patents, companies, regulatory products and industry signals across cell and gene therapy.",
+  });
+}
 const types=["all","clinical_trial","journal","research","preprint","patent","company","news","industry_news"];
 export default async function Intelligence({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{q?:string;type?:string;phase?:string;signal?:string}>}){
  const {lang}=await params;const sp=await searchParams;if(!langs.includes(lang as Lang))notFound();
