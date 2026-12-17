@@ -147,7 +147,14 @@ def _collect_query(query, provider_prefix, session, sleep, all_records, seen, ma
     for page_number in range(1, max_pages + 1):
         page_started = time.monotonic()
         provider = f"{provider_prefix} page {page_number}"
-        payload = _request_page(query, cursor, session=session, sleep=sleep)
+        try:
+            payload = _request_page(query, cursor, session=session, sleep=sleep)
+        except Exception as exc:
+            _record_health(
+                provider, "failed", time.monotonic() - page_started,
+                error=str(exc),
+            )
+            raise
         data = payload.get("resultList", {}).get("result", [])
         for rec in data:
             key = rec.get("pmid") or rec.get("doi") or rec.get("id")
@@ -177,15 +184,18 @@ def run(session=requests, sleep=time.sleep):
             query, "Europe PMC search", session, sleep, all_records, seen, 3
         )
     except Exception as exc:
-        fallback_used = True
-        _record_health(
-            "Europe PMC broad search", "failed", time.monotonic() - started,
-            error=str(exc),
-        )
-        print(f"Europe PMC broad query failed; trying split queries: {type(exc).__name__}")
+        if all_records:
+            failed_pages.append(("Europe PMC search", str(exc)))
+        else:
+            fallback_used = True
+            _record_health(
+                "Europe PMC broad search", "failed", time.monotonic() - started,
+                error=str(exc),
+            )
+            print(f"Europe PMC broad query failed; trying split queries: {type(exc).__name__}")
         fallback_successes = 0
         fallback_errors = []
-        for index, terms in enumerate(FALLBACK_TERM_GROUPS, start=1):
+        for index, terms in enumerate(FALLBACK_TERM_GROUPS, start=1) if not all_records else ():
             fallback_started = time.monotonic()
             fallback_query = f"({terms}) AND FIRST_PDATE:[{since} TO *]"
             try:
