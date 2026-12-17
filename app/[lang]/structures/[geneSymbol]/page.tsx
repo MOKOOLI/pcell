@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -9,10 +10,14 @@ export const revalidate = 21600;
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  return {
-    title: `Protein Structure Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa" ? "ساختارهای تجربی و مدل‌های محاسباتی پروتئین از RCSB PDB." : "Experimental protein structures and computed models from RCSB PDB.",
-  };
+  return localizedPageMetadata({
+    lang,
+    path: `/structures/${encodeURIComponent(geneSymbol)}`,
+    titleFa: `ساختارهای مولکولی ${geneSymbol.toUpperCase()} | PCELL`,
+    titleEn: `Molecular Structure Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
+    descriptionFa: "ساختارهای تجربی و مدل‌های محاسباتی پروتئین از RCSB PDB، همراه با روش تعیین ساختار و پوشش توالی.",
+    descriptionEn: "Experimental protein structures and computed models from RCSB PDB, including experimental methods and sequence coverage.",
+  });
 }
 
 export default async function Structures({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
