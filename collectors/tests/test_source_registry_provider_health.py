@@ -1,0 +1,49 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from source_registry import _credentialed_provider_result
+
+
+class FakeCursor:
+    def __init__(self, row):
+        self.row = row
+        self.query = None
+        self.params = None
+
+    def execute(self, query, params=None):
+        self.query = query
+        self.params = params
+
+    def fetchone(self):
+        return self.row
+
+
+class CredentialedSourceHealthTests(unittest.TestCase):
+    def test_fundingdata_success_is_connected(self):
+        cursor = FakeCursor(("success", "2026-12-17T08:00:00Z", 20, None))
+        result = _credentialed_provider_result(cursor, "fundingdata-api")
+        self.assertEqual(result[0], "connected")
+        self.assertEqual(result[2], 20)
+        self.assertEqual(cursor.params, (["FundingData"],))
+
+    def test_success_without_records_is_reachable_empty(self):
+        cursor = FakeCursor(("success", "2026-12-17T08:00:00Z", 0, None))
+        result = _credentialed_provider_result(cursor, "epo-ops")
+        self.assertEqual(result[0], "reachable_empty")
+        self.assertEqual(cursor.params, (["EPO OPS merged ingestion", "EPO OPS OAuth token"],))
+
+    def test_failed_provider_is_unreachable(self):
+        cursor = FakeCursor(("failed", "2026-12-17T08:00:00Z", 0, "HTTP 503"))
+        result = _credentialed_provider_result(cursor, "fundingdata-api")
+        self.assertEqual(result[0], "unreachable")
+        self.assertEqual(result[3], "HTTP 503")
+
+    def test_manual_source_has_no_credentialed_provider_mapping(self):
+        self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))
+
+
+if __name__ == "__main__":
+    unittest.main()
