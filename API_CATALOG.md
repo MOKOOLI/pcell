@@ -83,3 +83,14 @@ The GitHub collection workflows are deliberately restricted to the explicitly is
 - Distinguish a discovery lead from a primary-source verified disclosure.
 - Show provider errors and partial availability rather than silently presenting empty results as a complete global search.
 - Do not infer investor mandates, eligibility, approval status or clinical efficacy from keyword matches.
+
+
+## Official video and webinar feeds
+
+| Source | Access | Authentication | PCELL use |
+|---|---|---|---|
+| ASGCT public YouTube channel | YouTube Atom channel RSS | None | Public conference recordings, webinars and educational videos |
+| ISSCR public YouTube channel | YouTube Atom channel RSS | None | Public stem-cell research talks and educational videos |
+| ESGCT public YouTube channel | YouTube Atom channel RSS | None | Public gene/cell therapy e-seminars and conference recordings |
+
+The video collector stores links and metadata only; it does not download or re-host media. Only public CGT-relevant recordings are published.
