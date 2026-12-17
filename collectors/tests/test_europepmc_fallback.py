@@ -36,6 +36,64 @@ class EuropePMCFallbackTests(unittest.TestCase):
         self.assertEqual(result["inserted"], 1)
         self.assertEqual(save_mock.call_count, 1)
 
+
+    def test_request_page_retries_when_http_200_body_is_not_json(self):
+        class FakeResponse:
+            status_code = 200
+            headers = {"Content-Type": "text/html"}
+            text = "<html>temporary upstream error</html>"
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                raise ValueError("Expecting value")
+
+        class FakeSession:
+            def __init__(self):
+                self.calls = 0
+
+            def get(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return FakeResponse()
+                class GoodResponse:
+                    status_code = 200
+                    headers = {"Content-Type": "application/json"}
+                    text = '{"resultList":{"result":[]},"nextCursorMark":"*"}'
+
+                    def raise_for_status(self):
+                        return None
+
+                    def json(self):
+                        return {"resultList": {"result": []}, "nextCursorMark": "*"}
+
+                return GoodResponse()
+
+        session = FakeSession()
+        result = europepmc._request_page("test query", "*", session=session, sleep=lambda _: None)
+        self.assertEqual(result["resultList"]["result"], [])
+        self.assertEqual(session.calls, 2)
+
+    def test_request_page_rejects_non_object_json_payload(self):
+        class FakeResponse:
+            status_code = 200
+            headers = {"Content-Type": "application/json"}
+            text = "[]"
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return []
+
+        class FakeSession:
+            def get(self, *args, **kwargs):
+                return FakeResponse()
+
+        with self.assertRaisesRegex(ValueError, "not an object"):
+            europepmc._request_page("test query", "*", session=FakeSession(), sleep=lambda _: None)
+
     def test_successful_broad_query_does_not_use_fallback(self):
         payload = {"resultList": {"result": []}, "nextCursorMark": "*"}
         with patch.object(europepmc, "_request_page", return_value=payload) as request_mock, \
