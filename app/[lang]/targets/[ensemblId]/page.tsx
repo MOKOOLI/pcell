@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -8,12 +9,14 @@ export const revalidate = 21600;
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; ensemblId: string }> }) {
   const { lang, ensemblId } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  return {
-    title: `Target Intelligence — ${ensemblId} | PCELL`,
-    description: lang === "fa"
-      ? "شواهد ارتباط ژن و بیماری از پلتفرم Open Targets در PCELL."
-      : "Gene–disease association evidence from Open Targets Platform in PCELL.",
-  };
+  return localizedPageMetadata({
+    lang,
+    path: `/targets/${encodeURIComponent(ensemblId)}`,
+    titleFa: `شواهد هدف درمانی ${ensemblId.toUpperCase()} | PCELL`,
+    titleEn: `Therapeutic Target Evidence — ${ensemblId.toUpperCase()} | PCELL`,
+    descriptionFa: "ارتباط هدف‌های مولکولی با بیماری‌ها و شواهد پشتیبان از Open Targets؛ بدون تعبیر امتیاز ارتباط به‌عنوان اثربخشی درمان.",
+    descriptionEn: "Molecular target–disease associations and supporting evidence from Open Targets; association scores are not treatment efficacy.",
+  });
 }
 
 export default async function TargetIntelligencePage({
