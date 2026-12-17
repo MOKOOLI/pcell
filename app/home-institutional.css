@@ -160,3 +160,75 @@
   .home-inst .feed-section>.section-heading .view-all{white-space:normal;text-align:end}
   .home-inst .feed-section .feed-card{padding:18px 10px}
 }
+
+
+/* Keep the scientific hero's explanatory labels inside a true rectangular frame.
+   The previous circular crop clipped the upper-left and lower-right callouts. */
+.home-inst .home-hero>.cx{
+  width:min(100%,580px);
+  max-width:580px;
+  aspect-ratio:600 / 520;
+  height:auto;
+  margin-inline:auto;
+  border:1px solid rgba(17,130,124,.18);
+  border-radius:28px;
+  outline:0;
+  box-shadow:0 28px 68px -34px rgba(27,75,88,.28),inset 0 1px 0 rgba(255,255,255,.95);
+  overflow:hidden;
+  isolation:isolate;
+}
+.home-inst .home-hero>.cx .cx-svg{
+  width:100%;
+  height:100%;
+  display:block;
+  overflow:hidden;
+}
+.home-inst .home-hero>.cx .cx-label{
+  max-width:46%;
+  min-width:0;
+  box-sizing:border-box;
+  overflow-wrap:anywhere;
+  z-index:4;
+}
+.home-inst .home-hero>.cx .cx-label-t{
+  left:3.5%;
+  top:4%;
+}
+.home-inst .home-hero>.cx .cx-label-g{
+  right:3.5%;
+  bottom:15%;
+}
+.home-inst .home-hero>.cx .visual-caption{
+  bottom:10px;
+  inset-inline:16px;
+  z-index:4;
+}
+@media(max-width:860px){
+  .home-inst .home-hero>.cx{
+    width:min(100%,520px);
+    max-width:520px;
+    border-radius:24px;
+  }
+}
+@media(max-width:560px){
+  .home-inst .home-hero>.cx{
+    width:100%;
+    border-radius:20px;
+  }
+  .home-inst .home-hero>.cx .cx-label{
+    max-width:48%;
+    padding:5px 7px;
+  }
+  .home-inst .home-hero>.cx .cx-label b{
+    font-size:.65rem;
+    line-height:1.45;
+  }
+  .home-inst .home-hero>.cx .cx-label-g{
+    bottom:16%;
+  }
+  .home-inst .home-hero>.cx .visual-caption{
+    inset-inline:10px;
+    bottom:8px;
+    font-size:.5rem;
+  }
+}
