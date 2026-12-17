@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getOpenTargetsTarget } from "@/lib/open-targets";
+import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
 
 export const revalidate = 21600;
 
@@ -89,6 +90,8 @@ export default async function TargetIntelligencePage({
             </table>
           </div>
         </section>
+
+        <ClinicalTrialsDiscovery term={target.approvedSymbol} field="intervention" lang={lang} />
 
         <section style={{ background: "#0c1d2b", border: "1px solid #203b4b", borderRadius: 18, padding: "clamp(16px,3vw,28px)", marginTop: 18 }}>
           <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{fa ? "پرونده ژن در PCELL" : "Gene record in PCELL"}</h2>
