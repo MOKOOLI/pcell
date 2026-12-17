@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -10,6 +11,19 @@ import "@/app/events.css";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/events",
+    titleFa: "رویدادها و کنفرانس‌های علمی سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Conferences & Scientific Events | PCELL",
+    descriptionFa: "رصد کنفرانس‌ها، کنگره‌ها، کارگاه‌ها، وبینارها و نشست‌های علمی حضوری و آنلاین در حوزه سلول‌درمانی و ژن‌درمانی.",
+    descriptionEn: "Track conferences, congresses, workshops, webinars and scientific meetings across cell and gene therapy.",
+  });
+}
 
 type CommunityEvent = { id:number; title:string; description:string; organizer:string; start_at:string; end_at:string|null; timezone:string; event_format:string; venue:string|null; country:string|null; modalities:string[]; event_url:string; registration_url:string|null; meeting_url:string|null; recording_url:string|null; };
 
