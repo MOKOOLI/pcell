@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from source_registry import SOURCES, _credentialed_provider_result, _http_failure_state
+from source_registry import SOURCES, _credentialed_provider_result, _fda_access_challenge, _http_failure_state
 
 
 class FakeCursor:
@@ -52,6 +52,20 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         source = next(item for item in SOURCES if item["key"] == "fda-cber")
         self.assertNotIn("redirect=1", source["url"])
         self.assertTrue(source["url"].endswith("/approved-cellular-and-gene-therapy-products"))
+
+    def test_fda_abuse_detection_redirect_is_recognized_as_access_challenge(self):
+        class Response:
+            url = "https://www.fda.gov/apology_objects/abuse-detection-apology.html"
+            text = "Abuse detection apology"
+
+        self.assertTrue(_fda_access_challenge(Response()))
+
+    def test_regular_fda_response_is_not_misclassified_as_access_challenge(self):
+        class Response:
+            url = "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products"
+            text = "Cellular and Gene Therapy Products"
+
+        self.assertFalse(_fda_access_challenge(Response()))
 
 
 if __name__ == "__main__":
