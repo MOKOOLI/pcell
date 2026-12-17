@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -9,17 +10,14 @@ export function generateStaticParams() { return langs.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  const title = fa ? "هوشمندی سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL" : "Cell & Gene Therapy Investment Intelligence | PCELL";
-  const description = fa
-    ? "رصد دورهای تأمین مالی، سرمایه‌گذاران نام‌برده‌شده، شرکت‌ها و معاملات صنعت سلول‌درمانی و ژن‌درمانی با پیوند به شواهد عمومی."
-    : "Explore cited financing rounds, named investors, company activity and market transactions across cell and gene therapy.";
-  return {
-    title,
-    description,
-    alternates: { canonical: `/${lang}/investments`, languages: { fa: "/fa/investments", en: "/en/investments" } },
-    openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir/${lang}/investments`, locale: fa ? "fa_IR" : "en_US" },
-  };
+  return localizedPageMetadata({
+    lang,
+    path: "/investments",
+    titleFa: "هوشمندی سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Investment Intelligence | PCELL",
+    descriptionFa: "رصد دورهای تأمین مالی، سرمایه‌گذاران نام‌برده‌شده، شرکت‌ها و معاملات صنعت سلول‌درمانی و ژن‌درمانی با پیوند به شواهد عمومی.",
+    descriptionEn: "Explore cited financing rounds, named investors, company activity and market transactions across cell and gene therapy.",
+  });
 }
 
 type Signal = {
