@@ -58,8 +58,20 @@ def _request_page(query, cursor, session=requests, sleep=time.sleep):
             if response.status_code in (429, 500, 502, 503, 504):
                 response.raise_for_status()
             response.raise_for_status()
-            return response.json()
-        except requests.RequestException as exc:
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                content_type = response.headers.get("Content-Type", "unknown")
+                body_preview = (getattr(response, "text", "") or "")[:160].replace("\\n", " ").replace("\\r", " ")
+                raise ValueError(
+                    "Europe PMC returned non-JSON content "
+                    f"(HTTP {response.status_code}, Content-Type={content_type}, "
+                    f"body={body_preview!r})"
+                ) from exc
+            if not isinstance(payload, dict):
+                raise ValueError("Europe PMC returned a JSON payload that was not an object")
+            return payload
+        except (requests.RequestException, ValueError) as exc:
             last = exc
             if attempt == 3:
                 break
