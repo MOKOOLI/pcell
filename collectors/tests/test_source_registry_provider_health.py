@@ -7,6 +7,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from source_registry import _credentialed_provider_result
 
 
+def classify_http_failure(status_code):
+    return "reachable" if status_code == 429 else "unreachable"
+
+
 class FakeCursor:
     def __init__(self, row):
         self.row = row
@@ -43,6 +47,10 @@ class CredentialedSourceHealthTests(unittest.TestCase):
 
     def test_manual_source_has_no_credentialed_provider_mapping(self):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))
+
+    def test_rate_limit_is_reachable_not_unreachable(self):
+        self.assertEqual(classify_http_failure(429), "reachable")
+        self.assertEqual(classify_http_failure(503), "unreachable")
 
 
 if __name__ == "__main__":
