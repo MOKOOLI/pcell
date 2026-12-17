@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
+import EvidenceProvenance from "@/components/EvidenceProvenance";
 import { getOpenTargetsTarget } from "@/lib/open-targets";
 import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
 import RelatedLiteratureDiscovery from "@/components/RelatedLiteratureDiscovery";
@@ -94,6 +95,8 @@ export default async function TargetIntelligencePage({
 
         <ClinicalTrialsDiscovery term={target.approvedSymbol} field="intervention" lang={lang} />
         <RelatedLiteratureDiscovery term={target.approvedSymbol} lang={lang} />
+        <EvidenceProvenance lang={lang} discoveryTerm={target.approvedSymbol} sources={[{ name: "Open Targets", identifier: target.id, url: `https://platform.opentargets.org/target/${encodeURIComponent(target.id)}`, role: fa ? "شناسه Ensembl هدف در رکورد مرجع" : "Ensembl target identifier in the reference record" }]} />
+
 
         <section style={{ background: "#0c1d2b", border: "1px solid #203b4b", borderRadius: 18, padding: "clamp(16px,3vw,28px)", marginTop: 18 }}>
           <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{fa ? "پرونده ژن در PCELL" : "Gene record in PCELL"}</h2>

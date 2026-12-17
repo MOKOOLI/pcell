@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
+import EvidenceProvenance from "@/components/EvidenceProvenance";
 import { getOpenTargetsDisease } from "@/lib/open-targets-disease";
 import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
 import RelatedLiteratureDiscovery from "@/components/RelatedLiteratureDiscovery";
@@ -69,6 +70,8 @@ export default async function DiseaseIntelligencePage({
 
         <ClinicalTrialsDiscovery term={disease.name} field="condition" lang={lang} />
         <RelatedLiteratureDiscovery term={disease.name} lang={lang} />
+        <EvidenceProvenance lang={lang} discoveryTerm={disease.name} sources={[{ name: "Open Targets", identifier: disease.id, url: `https://platform.opentargets.org/disease/${encodeURIComponent(disease.id)}`, role: fa ? "شناسه مرجع بیماری" : "Authoritative disease reference identifier" }]} />
+
 
         <section style={{ background: "#102536", border: "1px solid #244253", borderRadius: 14, padding: 18, marginTop: 16 }}>
           <strong style={{ display: "block", color: "#69ddc6", fontSize: 18 }}>{fa ? "منبع داده" : "Data provenance"}</strong>
