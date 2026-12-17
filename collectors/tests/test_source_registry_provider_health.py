@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from source_registry import _credentialed_provider_result, _http_failure_state
+from source_registry import SOURCES, _credentialed_provider_result, _http_failure_state
 
 
 class FakeCursor:
@@ -47,6 +47,11 @@ class CredentialedSourceHealthTests(unittest.TestCase):
     def test_rate_limit_is_reachable_not_unreachable(self):
         self.assertEqual(_http_failure_state(429), "reachable")
         self.assertEqual(_http_failure_state(503), "unreachable")
+
+    def test_fda_cber_source_uses_canonical_approved_products_url(self):
+        source = next(item for item in SOURCES if item["key"] == "fda-cber")
+        self.assertNotIn("redirect=1", source["url"])
+        self.assertTrue(source["url"].endswith("/approved-cellular-and-gene-therapy-products"))
 
 
 if __name__ == "__main__":
