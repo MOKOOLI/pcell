@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -5,6 +6,19 @@ import { getRegulatoryProducts, productSlug } from "@/lib/intelligence";
 
 export const revalidate=600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/products",
+    titleFa: "فهرست محصولات نظارتی FDA و EMA برای درمان سلولی و ژنی | PCELL",
+    titleEn: "FDA & EMA Cell and Gene Therapy Product Registry | PCELL",
+    descriptionFa: "محصولات سلولی و ژن‌درمانی شناسایی‌شده در منابع رسمی FDA و EMA، همراه با سازنده، وضعیت نظارتی و پیوند به منبع اصلی.",
+    descriptionEn: "Browse cell and gene therapy products identified in official FDA and EMA datasets, with manufacturers, regulatory context and source links.",
+  });
+}
 export default async function Products({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
  const products=await getRegulatoryProducts();
