@@ -2,6 +2,10 @@
 
 This catalog distinguishes live request-time APIs, indexed collector feeds, credential-gated providers, and sources that are only catalogued. A source is not called "connected" merely because its homepage is listed.
 
+## Strict scope
+
+PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-free extracellular-vesicle/exosome products, organoid-only research, generic biotechnology and general life-science activity are excluded unless the record independently contains explicit cell-therapy or gene-therapy evidence. Organization registries are discovery aids; a registry match alone never qualifies an institution as a CGT partner.
+
 ## Live request-time APIs
 
 | PCELL route | Providers | Purpose | Evidence boundary |
