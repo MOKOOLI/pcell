@@ -6,6 +6,7 @@ will proceed or that dates/registration details have not changed.
 """
 from html.parser import HTMLParser
 from html import unescape as html_unescape
+import json
 import re
 from datetime import datetime
 from urllib.parse import urljoin, urlparse
@@ -118,12 +119,80 @@ def _nearest_iso_event_date(snippet, anchor_offset):
         return None
 
 
+
+def _json_ld_event_dates(html_content):
+    """Extract Event start dates from JSON-LD anywhere on the calendar page.
+
+    Calendar pages often place JSON-LD in the document head, far outside the
+    short card snippet around each event link. Match by canonical event URL,
+    falling back to an exact title only when JSON-LD has no URL.
+    """
+    events = []
+
+    def walk(value):
+        if isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+        elif isinstance(value, dict):
+            event_type = value.get("@type", [])
+            if isinstance(event_type, str):
+                event_type = [event_type]
+            if any(str(kind).casefold().endswith("event") for kind in event_type):
+                yield value
+            for child in value.values():
+                if isinstance(child, (dict, list)):
+                    yield from walk(child)
+
+    pattern = re.compile(
+        r'<script\\b[^>]*type\\s*=\\s*["\\']application/ld\\+json["\\'][^>]*>(.*?)</script\\s*>',
+        re.I | re.S,
+    )
+    for match in pattern.finditer(html_content or ""):
+        try:
+            payload = json.loads(html_unescape(match.group(1)).strip())
+        except (TypeError, ValueError):
+            continue
+        for item in walk(payload):
+            raw_date = item.get("startDate") or item.get("start_date")
+            if not raw_date:
+                continue
+            try:
+                event_date = datetime.strptime(str(raw_date)[:10], "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            event_url = item.get("url") or item.get("@id")
+            if isinstance(event_url, dict):
+                event_url = event_url.get("@id") or event_url.get("url")
+            events.append({
+                "title": clean(str(item.get("name") or "")),
+                "url": str(event_url).strip() if event_url else None,
+                "date": event_date,
+            })
+    return events
+
+
+def _structured_event_date(events, url, title, calendar):
+    target = urlparse(url)
+    target_url = target._replace(query="", fragment="").geturl().rstrip("/")
+    for event in events:
+        event_url = event.get("url")
+        if event_url:
+            parsed = urlparse(urljoin(calendar["url"], event_url))
+            candidate = parsed._replace(query="", fragment="").geturl().rstrip("/")
+            matches = candidate == target_url
+        else:
+            matches = bool(event.get("title")) and event["title"].casefold() == title.casefold()
+        if matches:
+            return event["date"]
+    return None
+
 def parse_calendar_html(html_content, calendar):
     """Parse organizer HTML without shadowing the imported html utility module."""
     parser = CalendarLinkParser()
     parser.feed(html_content or "")
     records = []
     seen = set()
+    structured_events = _json_ld_event_dates(html_content)
     for href, title in parser.links:
         url = urljoin(calendar["url"], href)
         if not _is_official_link(url, calendar["host"]):
@@ -170,7 +239,9 @@ def parse_calendar_html(html_content, calendar):
             except ValueError:
                 pass
         if not any(tag.startswith("event-date:") for tag in tags):
-            machine_date = _nearest_iso_event_date(snippet, min(350, position) if position >= 0 else 0)
+            machine_date = _structured_event_date(structured_events, url, title, calendar)
+            if not machine_date:
+                machine_date = _nearest_iso_event_date(snippet, min(350, position) if position >= 0 else 0)
             if machine_date:
                 tags.append("event-date:" + machine_date.isoformat())
         detail_text = ("Calendar details as displayed: " + context[:420] + ". ") if context else ""
