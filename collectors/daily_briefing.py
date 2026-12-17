@@ -74,15 +74,6 @@ def rank_briefing_record(record):
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
-        CREATE TABLE IF NOT EXISTS daily_briefings (
-          briefing_date DATE PRIMARY KEY,
-          generated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          item_count INTEGER NOT NULL DEFAULT 0,
-          items JSONB NOT NULL DEFAULT '[]'::jsonb,
-          methodology TEXT NOT NULL DEFAULT 'CGT taxonomy + event weighting + source provenance + publication freshness'
-        )
-        """)
-        cur.execute("""
           SELECT id, title_en, summary_en, original_url, source_name, source_type,
                  published_at, trial_phase, company, COALESCE(tags, ARRAY[]::text[]) AS tags
           FROM news_items
