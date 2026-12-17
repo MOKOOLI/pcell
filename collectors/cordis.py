@@ -9,7 +9,7 @@ import json
 import os
 import time
 import zipfile
-from urllib.parse import quote, urlencode, urljoin
+from urllib.parse import quote, urlencode, urljoin, urlparse
 
 import requests
 
@@ -47,6 +47,21 @@ def _get_json(session, url, params):
         detail = payload.get("payload", {}).get("message") if isinstance(payload, dict) else None
         raise RuntimeError("CORDIS API rejected request" + (": " + str(detail) if detail else ""))
     return payload.get("payload") or {}
+
+
+def _validate_extraction_url(value):
+    """Accept only short-lived download URLs issued by the official CORDIS S3 host."""
+    parsed = urlparse((value or "").strip())
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "s3.cordis.europa.eu"
+        or parsed.username
+        or parsed.password
+        or not parsed.path.startswith("/det-")
+        or not parsed.query
+    ):
+        raise ValueError("CORDIS extraction URL must be a signed HTTPS URL from s3.cordis.europa.eu")
+    return value.strip()
 
 
 def _submit(session, api_key, query=SEARCH_QUERY):
@@ -226,13 +241,21 @@ def _project_record(project):
 
 
 def run(session=requests, sleep=time.sleep):
+    # A user-requested extraction from the official CORDIS portal can be used
+    # directly when the API key is unavailable or the account API rejects it.
+    # The signed URL is supplied as a GitHub Actions secret and is never logged.
+    extraction_url = os.getenv("CORDIS_EXTRACTION_URL", "").strip()
     api_key = os.getenv("CORDIS_API_KEY", "").strip()
-    if not api_key:
-        print("cordis: skipped; CORDIS_API_KEY is not configured")
-        return
-    task_id = _submit(session, api_key)
-    print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
-    destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
+    if extraction_url:
+        destination = _validate_extraction_url(extraction_url)
+        print("cordis: downloading user-authorized CORDIS data extraction")
+    else:
+        if not api_key:
+            print("cordis: skipped; configure CORDIS_EXTRACTION_URL or CORDIS_API_KEY")
+            return
+        task_id = _submit(session, api_key)
+        print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
+        destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
     response = session.get(
         destination, timeout=120,
         headers={"User-Agent": USER_AGENT},
