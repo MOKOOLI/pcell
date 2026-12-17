@@ -303,10 +303,13 @@ def run():
             records_saved = save(records, update_existing=True)
             seen += records_seen
             saved += records_saved
-            record_provider_run(
-                f"Official events — {calendar['name']}", "success",
-                time.monotonic() - started, records_seen, records_saved,
-            )
+            try:
+                record_provider_run(
+                    f"Official events — {calendar['name']}", "success",
+                    time.monotonic() - started, records_seen, records_saved,
+                )
+            except Exception as telemetry_error:
+                print(f"official_events/{calendar['key']} health telemetry failed: {type(telemetry_error).__name__}")
             print(
                 f"official_events/{calendar['key']}: "
                 f"{records_saved} inserted/refreshed from {records_seen} official listings"
