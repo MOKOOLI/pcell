@@ -45,6 +45,22 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertIn("THEN EXCLUDED.conditions ELSE news_items.conditions END", assignments)
         self.assertIn("COALESCE(news_items.tags, ARRAY[]::text[]) || COALESCE(EXCLUDED.tags, ARRAY[]::text[])", assignments)
 
+    def test_collector_health_schema_and_production_workflow_are_guarded(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        migrations = (root / "collectors" / "migrations.py").read_text(encoding="utf-8")
+        workflow = (root / ".github" / "workflows" / "collect-production.yml").read_text(encoding="utf-8")
+        runner = (root / "collectors" / "run_all.py").read_text(encoding="utf-8")
+        for metric in ("records_seen", "records_inserted", "records_updated"):
+            self.assertIn(metric, migrations)
+            self.assertIn(metric, workflow)
+        self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", workflow)
+        self.assertIn("confirm_production", workflow)
+        self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", runner)
+        self.assertIn("has_table_privilege", runner)
+        self.assertIn("has_sequence_privilege", runner)
+
     def test_database_schema_accepts_research_and_preprint_source_types(self):
         from pathlib import Path
 
