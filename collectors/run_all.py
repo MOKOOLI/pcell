@@ -79,7 +79,9 @@ with psycopg2.connect(runtime_database_url, connect_timeout=15) as _runtime_conn
                    r.rolsuper, r.rolcreatedb, r.rolcreaterole,
                    has_table_privilege(current_user, 'public.collector_runs', 'INSERT'),
                    has_table_privilege(current_user, 'public.news_items', 'INSERT'),
-                   has_table_privilege(current_user, 'public.news_items', 'UPDATE')
+                   has_table_privilege(current_user, 'public.news_items', 'UPDATE'),
+                   has_sequence_privilege(current_user, pg_get_serial_sequence('public.collector_runs', 'id'), 'USAGE'),
+                   has_sequence_privilege(current_user, pg_get_serial_sequence('public.news_items', 'id'), 'USAGE')
             FROM pg_roles r
             WHERE r.rolname = current_user
         """)
@@ -90,9 +92,9 @@ with psycopg2.connect(runtime_database_url, connect_timeout=15) as _runtime_conn
             raise SystemExit(
                 "FATAL: Runtime database role has elevated privileges; use a restricted application role."
             )
-        if not all(runtime_identity[5:8]):
+        if not all(runtime_identity[5:10]):
             raise SystemExit(
-                "FATAL: Runtime role lacks required INSERT/UPDATE privileges for collector health and news_items."
+                "FATAL: Runtime role lacks required table/sequence privileges for collector health and news_items."
             )
         print(
             f"Runtime DB identity: database={runtime_identity[0]}, role={runtime_identity[1]}, "
