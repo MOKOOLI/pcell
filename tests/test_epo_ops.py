@@ -65,6 +65,13 @@ class EpoOpsParserTests(unittest.TestCase):
                 xml = SAMPLE.replace("Engineered CAR-T cell therapy", title)
                 self.assertEqual(parse_records(xml), [])
 
+    def test_accepts_french_car_t_cell_therapy_patent_titles(self):
+        xml = SAMPLE.replace(
+            "Engineered CAR-T cell therapy",
+            "Thérapie par lymphocytes T CAR in vivo",
+        )
+        self.assertEqual(len(parse_records(xml)), 1)
+
     def test_accepts_explicit_gene_therapy_and_therapeutic_gene_editing_patents(self):
         for title in (
             "AAV-mediated gene therapy for hemophilia",
