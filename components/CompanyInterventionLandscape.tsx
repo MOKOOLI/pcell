@@ -6,6 +6,17 @@ import type { PipelineStudy } from "@/lib/intelligence";
 type Props = { trials: PipelineStudy[]; lang: "fa" | "en" };
 type InterventionGroup = { name: string; records: PipelineStudy[] };
 
+function interventionLabel(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["name", "label", "value", "intervention"]) {
+      if (typeof record[key] === "string" && record[key].trim()) return record[key].trim();
+    }
+  }
+  return "";
+}
+
 export default function CompanyInterventionLandscape({ trials, lang }: Props) {
   const fa = lang === "fa";
   const [query, setQuery] = useState("");
@@ -13,8 +24,9 @@ export default function CompanyInterventionLandscape({ trials, lang }: Props) {
   const groups = useMemo(() => {
     const map = new Map<string, InterventionGroup>();
     for (const trial of trials) {
-      for (const raw of trial.interventions ?? []) {
-        const name = raw.trim();
+      const interventions: unknown[] = Array.isArray(trial.interventions) ? trial.interventions : [];
+      for (const raw of interventions) {
+        const name = interventionLabel(raw);
         if (!name) continue;
         const key = name.toLocaleLowerCase();
         const existing = map.get(key);
@@ -32,7 +44,7 @@ export default function CompanyInterventionLandscape({ trials, lang }: Props) {
   const label = (en: string, faText: string) => fa ? faText : en;
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
 
-  if (!trials.some((trial) => (trial.interventions ?? []).some((value) => value.trim()))) return null;
+  if (!trials.some((trial) => Array.isArray(trial.interventions) && trial.interventions.some((value) => interventionLabel(value)))) return null;
 
   return <section style={{ margin: "22px 0", border: "1px solid #dce7ea", borderRadius: 16, padding: 18, background: "#fff", color: "#18313d" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
