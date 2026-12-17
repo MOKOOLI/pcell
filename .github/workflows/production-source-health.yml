@@ -2,6 +2,8 @@ name: Production Source Health Probe
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "47 4 * * *" # Daily, after the Production collector run.
 
 concurrency:
   group: pcell-production-source-health
@@ -12,7 +14,9 @@ permissions:
 
 jobs:
   probe:
+    if: vars.PCELL_PRODUCTION_COLLECTOR_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -24,16 +28,36 @@ jobs:
       - name: Install collector dependencies
         run: pip install -r requirements.txt
         working-directory: collectors
-      - name: Validate Production database secret
+      - name: Validate Production and Preview database isolation
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PCELL_PRODUCTION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
         run: |
-          if [ -z "${DATABASE_URL:-}" ]; then
-            echo "::error::DATABASE_URL is missing; Production health probe is blocked."
-            exit 2
-          fi
-      - name: Probe registered source endpoints (health metadata only)
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          names = ("PCELL_PRODUCTION_DATABASE_URL", "PCELL_PREVIEW_DATABASE_URL")
+          parsed = {}
+          for name in names:
+              value = os.getenv(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Missing required GitHub secret: {name}")
+              item = urlsplit(value)
+              if item.scheme not in ("postgres", "postgresql") or not item.hostname or not item.username:
+                  raise SystemExit(f"{name} is not a valid PostgreSQL URL")
+              parsed[name] = item
+          production = parsed[names[0]]
+          preview = parsed[names[1]]
+          normalize = lambda host: (host or "").replace("-pooler.", ".")
+          if normalize(production.hostname) == normalize(preview.hostname):
+              raise SystemExit("Production and Preview URLs point to the same Neon branch")
+          if production.path != preview.path:
+              raise SystemExit("Production and Preview URLs must use the same database name")
+          print("Production/Preview isolation passed; credentials were not printed.")
+          PY
+      - name: Probe registered source endpoints and update health metadata
         run: python source_registry.py
         working-directory: collectors
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
