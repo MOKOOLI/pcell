@@ -174,6 +174,36 @@ def _grist_record(g, query):
         "source_confidence": "primary_registry_record"}
 
 
+def _grist_get_json(url, params, session=requests, sleep=time.sleep):
+    """Retry transient HTTP and non-JSON gateway responses without exposing response bodies."""
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = session.get(
+                url, params=params, headers=HEADERS, timeout=35
+            )
+            if response.status_code in (429, 500, 502, 503, 504):
+                response.raise_for_status()
+            response.raise_for_status()
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                content_type = response.headers.get("Content-Type", "unknown")
+                raise ValueError(
+                    "Europe PMC GRIST returned non-JSON content "
+                    f"(HTTP {response.status_code}, Content-Type={content_type})"
+                ) from exc
+            if not isinstance(payload, (dict, list)):
+                raise ValueError("Europe PMC GRIST returned an unsupported JSON payload")
+            return payload
+        except (requests.RequestException, ValueError) as exc:
+            last_error = exc
+            if attempt == 2:
+                break
+            sleep(2 ** attempt)
+    raise last_error
+
+
 def fetch_grist(session=requests):
     queries = (
         'kw:"cell therapy"', 'kw:"gene therapy"', 'kw:"CAR-T"',
@@ -181,16 +211,32 @@ def fetch_grist(session=requests):
         'kw:AAV', 'kw:CRISPR "genome editing"',
     )
     records = {}
-    for query in queries:
-        response = session.get(GRIST_URL + "/query=" + quote(query),
-            params={"resultType": "core", "format": "json", "page": 1},
-            headers=HEADERS, timeout=35)
-        response.raise_for_status()
-        for grant in _grist_rows(response.json()):
-            item = _grist_record(grant, query)
-            if item:
-                records[item.get("external_id") or item["original_url"]] = item
+    successes = 0
+    failures = []
+    for index, query in enumerate(queries, start=1):
+        try:
+            payload = _grist_get_json(
+                GRIST_URL + "/query=" + quote(query),
+                {"resultType": "core", "format": "json", "page": 1},
+                session=session,
+            )
+            successes += 1
+            for grant in _grist_rows(payload):
+                item = _grist_record(grant, query)
+                if item:
+                    records[item.get("external_id") or item["original_url"]] = item
+        except Exception as exc:
+            failures.append(f"query {index}: {type(exc).__name__}: {str(exc)[:240]}")
         time.sleep(0.25)
+    if successes == 0:
+        raise RuntimeError(
+            "All Europe PMC GRIST queries failed: " + "; ".join(failures)
+        )
+    if failures:
+        print(
+            f"Europe PMC GRIST partial response: {successes}/{len(queries)} "
+            "queries succeeded; " + "; ".join(failures)
+        )
     return list(records.values())
 
 
