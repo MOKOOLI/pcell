@@ -147,6 +147,15 @@ def _read_local_extraction(value):
     return raw, hashlib.sha256(raw).hexdigest()
 
 
+def _is_extraction_quota_error(error):
+    """Recognize CORDIS account-level extraction caps as a deferred condition."""
+    message = str(error).casefold()
+    return (
+        "maximum number of possible extractions" in message
+        or "wait for the oldest extractions to expire" in message
+    )
+
+
 def _submit(session, api_key, query=SEARCH_QUERY):
     payload = _get_json(session, SUBMIT_URL, {
         "query": query,
@@ -341,7 +350,15 @@ def run(session=requests, sleep=time.sleep):
         if not api_key:
             print("cordis: skipped; configure CORDIS_EXTRACTION_URL, CORDIS_EXTRACTION_FILE or CORDIS_API_KEY")
             return
-        task_id = _submit(session, api_key)
+        try:
+            task_id = _submit(session, api_key)
+        except RuntimeError as exc:
+            if _is_extraction_quota_error(exc):
+                # CORDIS enforces a small per-profile queue. Do not turn a
+                # provider quota window into a failed global collector run.
+                print("cordis: deferred; CORDIS extraction quota is full; retry after an existing extraction expires")
+                return
+            raise
         print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
         destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
 
