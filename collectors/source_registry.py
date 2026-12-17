@@ -10,6 +10,45 @@ from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 from common import conn
 
+def _http_failure_state(status_code):
+    # A 429 response proves the endpoint is reachable, but currently rate-limiting us.
+    return "reachable" if status_code == 429 else "unreachable"
+
+
+CREDENTIAL_PROVIDER_MAP = {
+    "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
+    "fundingdata-api": ("FundingData",),
+}
+
+
+def _credentialed_provider_result(cur, source_key):
+    """Return source status from the latest real provider run, not env-var guesses."""
+    providers = CREDENTIAL_PROVIDER_MAP.get(source_key)
+    if not providers:
+        return None
+    cur.execute(
+        """
+          SELECT status, finished_at, records_seen, error
+          FROM provider_runs
+          WHERE provider = ANY(%s)
+          ORDER BY finished_at DESC
+          LIMIT 1
+        """,
+        (list(providers),),
+    )
+    row = cur.fetchone()
+    if not row:
+        return None
+    run_status, finished_at, records_seen, error = row
+    if run_status == "success":
+        state = "connected" if int(records_seen or 0) > 0 else "reachable_empty"
+        last_error = None
+    else:
+        state = "unreachable"
+        last_error = error or f"Latest provider run status: {run_status}"
+    return state, finished_at, records_seen or 0, last_error
+
+
 SOURCES = [
     {"key":"biorxiv-cell-biology","name":"bioRxiv Cell Biology","country":"Global","language":"en","kind":"preprint","url":"https://connect.biorxiv.org/biorxiv_xml.php?subject=cell_biology","mode":"rss"},
     {"key":"biorxiv-api","name":"bioRxiv REST API","country":"Global","language":"en","kind":"preprint-api","url":"https://api.biorxiv.org/details/biorxiv/7d/0","mode":"http"},
@@ -94,11 +133,29 @@ def run():
     checked = connected = 0
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
+        if s["mode"] == "credentialed_api":
+            with conn() as db, db.cursor() as cur:
+                provider_result = _credentialed_provider_result(cur, s["key"])
+                if provider_result:
+                    state, checked_at, entries, error = provider_result
+                    cur.execute("""
+                      UPDATE intelligence_sources SET connection_status=%s,
+                        last_checked_at=%s,
+                        last_success_at=CASE WHEN %s IN ('connected','reachable_empty') THEN %s ELSE last_success_at END,
+                        http_status=NULL, entries_seen=%s, last_error=%s, updated_at=now()
+                      WHERE source_key=%s
+                    """, (state, checked_at, state, checked_at, entries, error, s["key"]))
+                    checked += 1
+                    if state in ("connected", "reachable", "reachable_empty"):
+                        connected += 1
+                    print(f"source-health {s['key']}: {state}; provider_run={checked_at}; entries={entries}; error={error or '-'}")
+                    continue
+
         if s["mode"] in ("manual_only", "credentialed_api"):
             error = (
                 s.get("manual_reason", "Manual source; automated ingestion is not enabled pending documented access terms")
                 if s["mode"] == "manual_only"
-                else "Credentialed API; live health is checked by its collector when credentials are configured"
+                else "Credentialed API; no provider run recorded yet"
             )
             with conn() as db, db.cursor() as cur:
                 cur.execute("""
@@ -204,9 +261,14 @@ def run():
                 state = "reachable" if entries else "reachable_empty"
             else:
                 state = "reachable"
-            connected += 1
         except Exception as exc:
             error = f"{type(exc).__name__}: {str(exc)[:450]}"
+            # HTTP 429 means the endpoint is reachable but currently rate-limiting us.
+            state = _http_failure_state(status)
+            if state == "reachable":
+                error = f"Rate limited (HTTP 429); endpoint is reachable: {str(exc)[:350]}"
+        if state in ("connected", "reachable", "reachable_empty"):
+            connected += 1
         with conn() as db, db.cursor() as cur:
             cur.execute("""
               UPDATE intelligence_sources SET connection_status=%s,
