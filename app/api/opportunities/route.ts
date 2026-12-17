@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 
@@ -88,6 +89,13 @@ export async function POST(req: NextRequest) {
     if (deadline && Number.isNaN(deadline.getTime()))
       return NextResponse.json({ error: "Deadline is invalid." }, { status: 400 });
     const sql = neon(process.env.DATABASE_URL);
+    const requesterHash = hashPublicSubmissionRequester(
+      req,
+      process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL,
+    );
+    const dailyLimit = await sql`SELECT pcell_consume_public_submission_limit('opportunity_submission', ${requesterHash}, 10) AS count`;
+    if (Number(dailyLimit[0]?.count || 0) > 10)
+      return NextResponse.json({ error: "Daily submission limit reached. Please try again tomorrow." }, { status: 429, headers: { "Cache-Control": "no-store" } });
     const recent = await sql`SELECT COUNT(*)::int AS count FROM pcell_opportunities
       WHERE lower(submitter_email)=lower(${submitterEmail}) AND created_at > now() - interval '1 hour'`;
     if (Number(recent[0]?.count || 0) >= 5)
