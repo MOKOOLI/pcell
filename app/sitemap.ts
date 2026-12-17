@@ -10,11 +10,11 @@ import { getVerifiedPublicScientistSlugs } from "@/lib/scientist-seo";
 
 export const revalidate = 3600;
 
-const base = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
+const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir").replace(/\/+$/, "");
 const routes = [
   "", "/cgt", "/breakthroughs", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/delivery", "/manufacturing", "/safety",
   "/pipeline", "/registries", "/trial-intelligence", "/alerts", "/radar", "/briefing",
-  "/companies", "/diseases", "/api", "/products", "/grants", "/funding", "/investments",
+  "/companies", "/diseases", "/products", "/grants", "/funding", "/investments",
   "/competitive-intelligence", "/iran", "/events", "/live", "/videos", "/scientists", "/opportunities",
   "/sources", "/sponsorship", "/newsletter", "/contact", "/collaborate",
 ];
@@ -51,7 +51,6 @@ async function getInvestorSitemapEntries(): Promise<string[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const [companies, products, scientistSlugs, investorRoutes] = await Promise.all([
     getCompanyProfiles(),
     getRegulatoryProducts(),
@@ -73,7 +72,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return ["fa", "en"].flatMap((lang) =>
     publicRoutes.map((route) => ({
       url: `${base}/${lang}${route}`,
-      lastModified: now,
       alternates: {
         languages: {
           fa: `${base}/fa${route}`,

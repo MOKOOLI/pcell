@@ -1,4 +1,4 @@
-import os, re, json, hashlib, psycopg2, psycopg2.extras
+import os, re, json, html, hashlib, psycopg2, psycopg2.extras
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
@@ -80,7 +80,7 @@ def record_collector_metrics(records_seen=0, records_inserted=0, records_updated
 
 
 def clean(t):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
 
 
 def relevant(text):

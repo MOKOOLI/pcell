@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { buildPotentialPatentTrialCandidates } from "@/lib/patent-trial-linking.mjs";
@@ -188,15 +189,15 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
         tags, external_id, trial_status, study_type, enrollment_count, start_date,
         completion_date, conditions, interventions, countries, results_available, source_confidence
-      FROM news_items ni WHERE ni.status='published' AND ni.source_type='clinical_trial' AND (
+      FROM news_items ni WHERE ni.status='published' AND ni.source_type='clinical_trial' AND (ni.published_at IS NULL OR ni.published_at <= now() + interval '1 day') AND (
   COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
   OR concat_ws(' ', ni.title_en, ni.summary_en,
       array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
     '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
 )
-      ORDER BY published_at DESC NULLS LAST LIMIT 500
+      ORDER BY published_at DESC NULLS LAST, id DESC
     `;
-    return rows as PipelineStudy[];
+    return (rows as PipelineStudy[]).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
   } catch { return []; }
 }
 
