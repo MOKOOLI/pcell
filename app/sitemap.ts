@@ -1,7 +1,14 @@
 import type { MetadataRoute } from "next";
 import { neon } from "@neondatabase/serverless";
+import {
+  companySlug,
+  getCompanyProfiles,
+  getRegulatoryProducts,
+  productSlug,
+} from "@/lib/intelligence";
+import { getVerifiedPublicScientistSlugs } from "@/lib/scientist-seo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const base = process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir";
 const routes = [
@@ -16,7 +23,7 @@ function investorSlug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-async function getInvestorSitemapEntries(): Promise<MetadataRoute.Sitemap> {
+async function getInvestorSitemapEntries(): Promise<string[]> {
   if (!process.env.DATABASE_URL) return [];
   try {
     const sql = neon(process.env.DATABASE_URL);
@@ -32,30 +39,59 @@ async function getInvestorSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     `;
     return rows.flatMap((row) => {
       const slug = investorSlug(String(row.investor_name || ""));
-      if (!slug || slug.length > 120) return [];
-      return ["fa", "en"].map((lang) => ({
-        url: `${base}/${lang}/investors/${slug}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.55,
-      }));
+      return slug && slug.length <= 120 ? [`/investors/${slug}`] : [];
     });
-  } catch {
-    // A temporary database outage must not make the public sitemap unavailable.
+  } catch (error) {
+    console.error(
+      "[PCELL] Investor sitemap lookup unavailable",
+      error instanceof Error ? error.name : "UnknownError",
+    );
     return [];
   }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const staticEntries = ["fa", "en"].flatMap((lang) =>
-    routes.map((route) => ({
+  const [companies, products, scientistSlugs, investorRoutes] = await Promise.all([
+    getCompanyProfiles(),
+    getRegulatoryProducts(),
+    getVerifiedPublicScientistSlugs(),
+    getInvestorSitemapEntries(),
+  ]);
+
+  // Detail URLs are derived from the same qualified records and slug helpers
+  // used by the public detail pages. No generic organization or unverified
+  // scientist profile is admitted to crawler discovery.
+  const detailRoutes = [
+    ...companies.map((company) => `/companies/${companySlug(company.company)}`),
+    ...products.map((product) => `/products/${productSlug(product.title_en)}-${product.id}`),
+    ...scientistSlugs.map((slug) => `/scientists/${encodeURIComponent(slug)}`),
+    ...investorRoutes,
+  ];
+  const publicRoutes = [...new Set([...routes, ...detailRoutes])];
+
+  return ["fa", "en"].flatMap((lang) =>
+    publicRoutes.map((route) => ({
       url: `${base}/${lang}${route}`,
       lastModified: now,
-      changeFrequency: route === "" || route === "/radar" || route === "/intelligence" ? "daily" as const : "weekly" as const,
-      priority: route === "" ? 1 : ["/intelligence", "/pipeline", "/companies", "/scientists", "/events"].includes(route) ? 0.85 : 0.7,
-    }))
+      alternates: {
+        languages: {
+          fa: `${base}/fa${route}`,
+          en: `${base}/en${route}`,
+        },
+      },
+      changeFrequency:
+        route === "" || route === "/radar" || route === "/intelligence" || route === "/briefing"
+          ? "daily" as const
+          : "weekly" as const,
+      priority:
+        route === ""
+          ? 1
+          : ["/intelligence", "/pipeline", "/companies", "/scientists", "/events", "/literature"].includes(route)
+            ? 0.85
+            : route.startsWith("/companies/") || route.startsWith("/products/") || route.startsWith("/scientists/")
+              ? 0.65
+              : 0.7,
+    })),
   );
-  const investorEntries = await getInvestorSitemapEntries();
-  return [...staticEntries, ...investorEntries];
 }
