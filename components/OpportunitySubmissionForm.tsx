@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 
-export default function OpportunitySubmissionForm({fa,defaultType="job"}:{fa:boolean;defaultType?:string}) {
+export default function OpportunitySubmissionForm({fa,defaultType="job",defaultOrganization=""}:{fa:boolean;defaultType?:string;defaultOrganization?:string}) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false);
  const label=(en:string,faText:string)=>fa?faText:en;
  async function submit(event:FormEvent<HTMLFormElement>) {
@@ -41,7 +41,7 @@ export default function OpportunitySubmissionForm({fa,defaultType="job"}:{fa:boo
      <option value="training">{label("Training / workshop","دوره / کارگاه تخصصی")}</option>
     </select></label>
     <label>{label("Opportunity title *","عنوان فرصت *")}<input name="title" required minLength={8} maxLength={240} placeholder="CAR-T process development scientist"/></label>
-    <label>{label("Organization / institution","شرکت / مرکز / دانشگاه")}<input name="organization" maxLength={200}/></label>
+    <label>{label("Organization / institution","شرکت / مرکز / دانشگاه")}<input name="organization" maxLength={200} defaultValue={defaultOrganization}/></label>
     <label>{label("Country / location","کشور / محل")}<input name="country" maxLength={120}/></label>
     <label>{label("CGT modality tags * (comma-separated)","فناوری مرتبط * (با کاما جدا شود)")}<input name="modalities" required placeholder="CAR-T, AAV, lentiviral vector, MSC"/></label>
     <label>{label("Project stage (for investment proposals)","مرحله طرح (برای پیشنهاد سرمایه‌گذاری)")}<select name="projectStage" defaultValue=""><option value="">{label("Not applicable","نامشخص")}</option><option>Discovery</option><option>Preclinical</option><option>IND-enabling</option><option>Clinical phase I</option><option>Clinical phase II</option><option>Clinical phase III</option><option>Manufacturing scale-up</option><option>Commercial</option></select></label>
