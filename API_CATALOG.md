@@ -56,6 +56,12 @@ PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-f
 
 Secrets must be configured in the GitHub/Vercel environment by the repository owner. They must never be committed to source control or exposed through a public API.
 
+## Additional WHO ICTRP data providers (not necessarily Primary Registries)
+
+WHO's current data-provider list also includes the Netherlands' **Overview of Medical Research (OMON)**. OMON is catalogued separately from the WHO Primary Registry list: it is an official data provider to ICTRP, and its records include former NTR, ToetsingOnline, the Research Portal and public CTIS data. PCELL links the official OMON portal but does not claim a validated API or bulk-ingestion permission.
+
+The WHO ICTRP web service has separate partner approval and access conditions. WHO states that service access may involve cost, and its conditions restrict charging third parties accessing the data. PCELL must obtain written clarification that its intended public, sponsored intelligence model is permitted before pursuing this service. Until then, use official registry links and individually licensed sources only.
+
 ## Global primary clinical-trial registry network
 
 PCELL catalogs the WHO-recognized primary registries below as discovery destinations. These entries are deliberately marked **catalogued/manual-only** until an official machine-readable interface, licensing terms, authentication requirements and permitted reuse are verified. They are not represented as connected ingestion pipelines.
