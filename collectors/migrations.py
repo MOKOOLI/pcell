@@ -61,6 +61,41 @@ def run():
         "ALTER TABLE collector_runs ADD COLUMN IF NOT EXISTS records_inserted BIGINT NOT NULL DEFAULT 0",
         "ALTER TABLE collector_runs ADD COLUMN IF NOT EXISTS records_updated BIGINT NOT NULL DEFAULT 0",
         "CREATE INDEX IF NOT EXISTS idx_collector_runs_finished_at ON collector_runs(finished_at DESC)",
+        """CREATE TABLE IF NOT EXISTS provider_runs (
+           id BIGSERIAL PRIMARY KEY,
+           provider TEXT NOT NULL,
+           status TEXT NOT NULL CHECK (status IN ('success','failed')),
+           duration_seconds NUMERIC(10,2) NOT NULL DEFAULT 0,
+           records_seen INTEGER NOT NULL DEFAULT 0,
+           records_inserted INTEGER NOT NULL DEFAULT 0,
+           error TEXT,
+           finished_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_provider_runs_provider_finished ON provider_runs(provider, finished_at DESC)",
+        """CREATE TABLE IF NOT EXISTS intelligence_sources (
+           source_key TEXT PRIMARY KEY,
+           name TEXT NOT NULL,
+           country TEXT NOT NULL,
+           language TEXT NOT NULL,
+           source_kind TEXT NOT NULL,
+           endpoint TEXT NOT NULL,
+           access_mode TEXT NOT NULL,
+           connection_status TEXT NOT NULL DEFAULT 'catalogued',
+           last_checked_at TIMESTAMPTZ,
+           last_success_at TIMESTAMPTZ,
+           http_status INTEGER,
+           entries_seen INTEGER,
+           last_error TEXT,
+           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_intelligence_sources_status ON intelligence_sources(connection_status)",
+        """CREATE TABLE IF NOT EXISTS daily_briefings (
+           briefing_date DATE PRIMARY KEY,
+           generated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+           item_count INTEGER NOT NULL DEFAULT 0,
+           items JSONB NOT NULL DEFAULT '[]'::jsonb,
+           methodology TEXT NOT NULL DEFAULT 'CGT taxonomy + event weighting + source provenance + publication freshness'
+        )""",
         """ALTER TABLE news_items
            ADD COLUMN IF NOT EXISTS external_id TEXT,
            ADD COLUMN IF NOT EXISTS trial_status TEXT,

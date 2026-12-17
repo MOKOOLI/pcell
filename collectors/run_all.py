@@ -87,11 +87,23 @@ with psycopg2.connect(runtime_database_url, connect_timeout=15) as _runtime_conn
         _runtime_cur.execute("""
             SELECT current_database(), current_user,
                    r.rolsuper, r.rolcreatedb, r.rolcreaterole,
-                   has_table_privilege(current_user, 'public.collector_runs', 'INSERT'),
+                   has_table_privilege(current_user, 'public.news_items', 'SELECT'),
                    has_table_privilege(current_user, 'public.news_items', 'INSERT'),
                    has_table_privilege(current_user, 'public.news_items', 'UPDATE'),
-                   has_sequence_privilege(current_user, pg_get_serial_sequence('public.collector_runs', 'id'), 'USAGE'),
-                   has_sequence_privilege(current_user, pg_get_serial_sequence('public.news_items', 'id'), 'USAGE')
+                   has_table_privilege(current_user, 'public.collector_runs', 'INSERT'),
+                   has_table_privilege(current_user, 'public.provider_runs', 'SELECT'),
+                   has_table_privilege(current_user, 'public.provider_runs', 'INSERT'),
+                   has_table_privilege(current_user, 'public.intelligence_sources', 'SELECT'),
+                   has_table_privilege(current_user, 'public.intelligence_sources', 'INSERT'),
+                   has_table_privilege(current_user, 'public.intelligence_sources', 'UPDATE'),
+                   has_table_privilege(current_user, 'public.daily_briefings', 'INSERT'),
+                   has_table_privilege(current_user, 'public.daily_briefings', 'UPDATE'),
+                   has_table_privilege(current_user, 'public.story_evidence_groups', 'INSERT'),
+                   has_table_privilege(current_user, 'public.story_evidence_groups', 'DELETE'),
+                   (SELECT COALESCE(bool_and(has_sequence_privilege(current_user, s.oid, 'USAGE')), true)
+                    FROM pg_class s
+                    JOIN pg_namespace n ON n.oid = s.relnamespace
+                    WHERE n.nspname = 'public' AND s.relkind = 'S')
             FROM pg_roles r
             WHERE r.rolname = current_user
         """)
@@ -102,9 +114,10 @@ with psycopg2.connect(runtime_database_url, connect_timeout=15) as _runtime_conn
             raise SystemExit(
                 "FATAL: Runtime database role has elevated privileges; use a restricted application role."
             )
-        if not all(runtime_identity[5:10]):
+        if not all(runtime_identity[5:]):
             raise SystemExit(
-                "FATAL: Runtime role lacks required table/sequence privileges for collector health and news_items."
+                "FATAL: Runtime role lacks required SELECT/INSERT/UPDATE, derived-evidence DELETE, "
+                "or public sequence USAGE privileges for Production collectors."
             )
         print(
             f"Runtime DB identity: database={runtime_identity[0]}, role={runtime_identity[1]}, "
