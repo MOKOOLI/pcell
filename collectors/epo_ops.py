@@ -14,6 +14,7 @@ import requests
 
 from common import clean, save
 from provider_health import record_provider_run
+from taxonomy import is_direct_therapeutic_cgt_evidence
 
 TOKEN_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SEARCH_URL = "https://ops.epo.org/3.2/rest-services/published-data/search/biblio"
@@ -122,6 +123,8 @@ def parse_records(xml_text):
     for exchange_doc in (n for n in root.iter() if _local_name(n.tag) == "exchange-document"):
         title = _first_text(exchange_doc, "invention-title")
         abstract = _first_text(exchange_doc, "abstract")
+        if not is_direct_therapeutic_cgt_evidence(" ".join((title or "", abstract or ""))):
+            continue
         biblio = next((n for n in exchange_doc.iter() if _local_name(n.tag) == "bibliographic-data"), exchange_doc)
         app_ref = next((n for n in biblio.iter() if _local_name(n.tag) == "application-reference"), None)
         pub_ref = next((n for n in biblio.iter() if _local_name(n.tag) == "publication-reference"), None)
