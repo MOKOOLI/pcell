@@ -1,5 +1,5 @@
 import unittest
-from collectors.taxonomy import classify, classify_events
+from collectors.taxonomy import classify, classify_events, is_direct_therapeutic_cgt_evidence
 
 class TaxonomyTests(unittest.TestCase):
     def test_distinguishes_cell_therapy_modalities(self):
@@ -13,6 +13,28 @@ class TaxonomyTests(unittest.TestCase):
         result = classify("Mesenchymal stromal cells and natural killer cell therapy")
         self.assertIn("MSC", result["technologies"])
         self.assertIn("NK", result["technologies"])
+
+    def test_strict_therapeutic_gate_rejects_generic_gene_editing(self):
+        self.assertFalse(is_direct_therapeutic_cgt_evidence(
+            "CRISPR genome editing to improve wheat traits and agricultural productivity"
+        ))
+        self.assertFalse(is_direct_therapeutic_cgt_evidence(
+            "CRISPR-based RNA editing in zebrafish disease models"
+        ))
+        self.assertFalse(is_direct_therapeutic_cgt_evidence(
+            "Methods for improving stem cell culture"
+        ))
+
+    def test_strict_therapeutic_gate_accepts_cell_and_gene_therapy(self):
+        self.assertTrue(is_direct_therapeutic_cgt_evidence(
+            "Engineered CAR-T cell therapy for relapsed lymphoma"
+        ))
+        self.assertTrue(is_direct_therapeutic_cgt_evidence(
+            "AAV-mediated gene therapy for hemophilia"
+        ))
+        self.assertTrue(is_direct_therapeutic_cgt_evidence(
+            "CRISPR correction of a pathogenic variant for treatment of sickle cell disease"
+        ))
 
     def test_detects_breaking_candidate_events(self):
         result = classify_events("FDA places CAR-T clinical trial on clinical hold after safety signal")
