@@ -6,7 +6,7 @@ The Production collector workflow is deliberately disabled by default. It does n
 
 Create/use the GitHub Actions environment named `production` and add:
 
-- `PCELL_PRODUCTION_DATABASE_URL`: Neon Production connection string for a restricted runtime role. It must not be an owner, superuser, role with CREATEDB, or role with CREATEROLE.
+- `PCELL_PRODUCTION_DATABASE_URL`: Neon Production connection string for a restricted runtime role. It must not be an owner, superuser, role with CREATEDB, or role with CREATEROLE. It needs INSERT/UPDATE on `news_items`, INSERT on `collector_runs`, and USAGE on their generated ID sequences.
 - `PCELL_PRODUCTION_MIGRATION_DATABASE_URL`: Neon Production connection string for the migration role. It must target the same database as the runtime URL and use a different database role.
 
 Do not paste connection strings into chat, issues, pull requests, or logs. Do not reuse the Preview connection strings. The workflow checks the database identity and rejects elevated runtime roles before collectors start.
