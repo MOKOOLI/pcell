@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs,Lang } from "@/lib/i18n";
 import OpportunityReviewConsole from "@/components/OpportunityReviewConsole";
@@ -11,5 +12,5 @@ export async function generateMetadata({params}:{params:Promise<{lang:string}>})
 export default async function EditorialOpportunities({params}:{params:Promise<{lang:string}>}) {
  const {lang}=await params;
  if(!langs.includes(lang as Lang))notFound();
- return <OpportunityReviewConsole fa={lang==="fa"}/>;
+ return <div dir={lang==="fa"?"rtl":"ltr"} lang={lang}><div className="intel-wrap" style={{paddingBottom:0}}><header className="intel-header"><div><p className="eyebrow">PCELL / OPPORTUNITY REVIEW</p><p className="intel-sub">{lang==="fa"?"صف بررسی و انتشار فرصت‌ها":"Opportunity moderation queue"}</p></div><Link className="intel-lang" href={`/${lang==="fa"?"en":"fa"}/editorial/opportunities`}>{lang==="fa"?"English":"فارسی"}</Link></header></div><OpportunityReviewConsole fa={lang==="fa"}/></div>;
 }

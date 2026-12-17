@@ -51,7 +51,7 @@ export default async function ProteinIntelligencePage({
   return (
     <main dir={fa ? "rtl" : "ltr"} lang={lang} style={{ minHeight: "100vh", background: "#07131f", color: "#e8f3f5", padding: "clamp(20px,5vw,64px)", fontFamily: "inherit" }}>
       <div style={{ maxWidth: 1120, margin: "0 auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><Link href={`/${lang}`} style={{ color: "#65d6c2", textDecoration: "none" }}>← {fa ? "بازگشت به PCELL" : "Back to PCELL"}</Link><Link href={`/${fa ? "en" : "fa"}/proteins/${encodeURIComponent(geneSymbol)}`} style={{ color: "#69ddc6", textDecoration: "none" }}>{fa ? "English" : "فارسی"}</Link></div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><Link href={`/${lang}`} style={{ color: "#65d6c2", textDecoration: "none" }}>← {fa ? "بازگشت به PCELL" : "Back to PCELL"}</Link><Link href={`/${fa ? "en" : "fa"}/proteins/${encodeURIComponent(geneSymbol)}`} className="intel-lang" style={{ color: "#69ddc6", textDecoration: "none" }}>{fa ? "English" : "فارسی"}</Link></div>
         <p style={{ color: "#65d6c2", letterSpacing: ".14em", fontSize: 12, marginTop: 36 }}>PCELL / PROTEIN INTELLIGENCE</p>
         <h1 style={{ fontSize: "clamp(34px,6vw,58px)", margin: "12px 0 8px" }}>{protein.geneSymbol}</h1>
         <p style={{ color: "#a9c1cb", fontSize: 18 }}>{protein.proteinName}</p>
