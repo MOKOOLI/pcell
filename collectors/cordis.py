@@ -14,7 +14,7 @@ from urllib.parse import quote, urlencode, urljoin
 import requests
 
 from common import clean, save, source_host_tag
-from taxonomy import classify, therapy_class_tags
+from taxonomy import classify, is_cgt_direct_evidence, therapy_class_tags
 
 BASE_URL = "https://cordis.europa.eu"
 SUBMIT_URL = BASE_URL + "/api/dataextractions/getExtraction"
@@ -194,6 +194,11 @@ def _project_record(project):
         objective or None,
         "Source: European Commission CORDIS project record.",
     ]
+    # Broad CORDIS search terms are discovery-only. A project is admitted only
+    # when its title/objective contains direct cell- or gene-therapy evidence.
+    if not is_cgt_direct_evidence(context):
+        return None
+
     signal = classify(context)
     tags = [
         "funding-radar", "eu-funded-research", "cell-gene-therapy",
