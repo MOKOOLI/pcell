@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function EditorialEventsPage({params}:{params:Promise<{lang:string}>}) {
  const {lang}=await params;
  if(!langs.includes(lang as "fa"|"en")) notFound();
- return <div dir={lang==="fa"?"rtl":"ltr"} lang={lang}><div className="intel-wrap" style={{paddingBottom:0}}><header className="intel-header"><div><p className="eyebrow">PCELL / EDITORIAL EVENTS</p><p className="intel-sub">{lang==="fa"?"مدیریت رویدادهای علمی":"Scientific event moderation"}</p></div><Link className="intel-lang" href={`/${lang==="fa"?"en":"fa"}/editorial/events`}>{lang==="fa"?"English":"فارسی"}</Link></header></div><EditorialEvents /></div>;
+ return <div dir={lang==="fa"?"rtl":"ltr"} lang={lang}><div className="intel-wrap" style={{paddingBottom:0}}><header className="intel-header"><div><p className="eyebrow">PCELL / EDITORIAL EVENTS</p><p className="intel-sub">{lang==="fa"?"مدیریت رویدادهای علمی":"Scientific event moderation"}</p></div><Link className="intel-lang" href={`/${lang==="fa"?"en":"fa"}/editorial/events`}>{lang==="fa"?"English":"فارسی"}</Link></header></div><EditorialEvents lang={lang as "fa"|"en"} /></div>;
 }
