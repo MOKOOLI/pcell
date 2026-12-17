@@ -1,6 +1,11 @@
 name: Collect
 on:
   workflow_dispatch:
+    inputs:
+      cordis_archive_path:
+        description: "Optional repository-relative path to an official CORDIS extraction ZIP"
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -46,6 +51,7 @@ jobs:
           PCELL_PREVIEW_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_MIGRATION_DATABASE_URL }}
           CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
           CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
+          CORDIS_EXTRACTION_FILE: ${{ inputs.cordis_archive_path }}
           FUNDINGDATA_API_KEY: ${{ secrets.FUNDINGDATA_API_KEY }}
           USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
           EPO_OPS_CONSUMER_KEY: ${{ secrets.EPO_OPS_CONSUMER_KEY }}
