@@ -24,7 +24,7 @@ export async function getVerifiedPublicScientistSlugs(): Promise<string[]> {
     return rows
       .filter((row) => isCgtRelevantProfile(row))
       .map((row) => String(row.public_slug || "").trim())
-      .filter((slug) => /^[\\p{L}\\p{N}][\\p{L}\\p{N}_-]{0,119}$/u.test(slug));
+      .filter((slug) => /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,119}$/u.test(slug));
   } catch (error) {
     console.error(
       "[PCELL] Verified CGT scientist sitemap lookup unavailable",
