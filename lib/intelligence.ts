@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
+import { buildPotentialPatentTrialCandidates } from "@/lib/patent-trial-linking.mjs";
 
 const sql = () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
@@ -613,6 +614,64 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
     return { links: rows as PatentTrialEvidenceLink[], available: true };
   } catch (error) {
     console.error("[PCELL] Failed to load explicit patent-trial references", error);
+    return { links: [], available: false };
+  }
+}
+
+
+
+export type PatentTrialCandidate = {
+  patent_id: number | null;
+  patent_title: string;
+  patent_url: string | null;
+  patent_source: string | null;
+  patent_external_id: string | null;
+  trial_id: number | null;
+  trial_title: string;
+  trial_url: string | null;
+  trial_external_id: string | null;
+  trial_status: string | null;
+  trial_phase: string | null;
+  shared_targets: string[];
+  shared_modalities: string[];
+  link_type: "candidate_shared_target_and_modality";
+  confidence: "candidate";
+};
+
+export type PatentTrialCandidateFeed = {
+  links: PatentTrialCandidate[];
+  available: boolean;
+};
+
+/**
+ * Candidate matches are separate from explicit NCT references. They require
+ * both a shared curated molecular target and a shared CGT modality.
+ */
+export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
+  try {
+    const rows = await sql()`SELECT
+        id, source_type, status, external_id, original_url, source_name,
+        title_en, summary_en, tags, conditions, interventions,
+        trial_status, trial_phase
+      FROM news_items
+      WHERE status='published'
+        AND source_type IN ('patent','clinical_trial')
+        AND concat_ws(' ', title_en, summary_en,
+              array_to_string(COALESCE(tags, ARRAY[]::text[]), ' '),
+              array_to_string(COALESCE(conditions, ARRAY[]::text[]), ' '),
+              array_to_string(COALESCE(interventions, ARRAY[]::text[]), ' '))
+          ~* '(^|[^A-Z0-9])(CD19|BCMA|TNFRSF17|CD22|CD33|CD30|CD38|CD70|CD123|IL3RA|GPRC5D|CLDN18|MSLN|MUC1|HER2|ERBB2|EGFRvIII|EGFR|GD2|GPC3|PSMA|FOLH1|DLL3|B7-H3|CD276|FOLR1|ROR1|IL13RA2|CD5|CD7|CD20|CD79B|FLT3|TROP2|TACSTD2)([^A-Z0-9]|$)'
+        AND concat_ws(' ', title_en, summary_en,
+              array_to_string(COALESCE(tags, ARRAY[]::text[]), ' '),
+              array_to_string(COALESCE(conditions, ARRAY[]::text[]), ' '),
+              array_to_string(COALESCE(interventions, ARRAY[]::text[]), ' '))
+          ~* '(CAR[- ]?T|T CAR|chimeric antigen receptor|TCR[- ]?T|T cell receptor|TIL|tumou?r[- ]infiltrating lymphocyte|NK cell|natural killer cell|gene therapy|AAV|lentiviral vector|hematopoietic stem|haematopoietic stem|HSCT|HSC|stem cell transplant|mesenchymal stem|mesenchymal stromal|MSC therapy|Treg|regulatory T cell|dendritic cell vaccin|exosome therapy|extracellular vesicle therapy)'
+      ORDER BY published_at DESC NULLS LAST, id DESC
+      LIMIT 3000`;
+    const links = buildPotentialPatentTrialCandidates(rows, 200);
+    return { links, available: true };
+  } catch (error) {
+    console.error("[PCELL] Failed to load candidate patent-trial relationships", error instanceof Error ? error.name : "UnknownError");
     return { links: [], available: false };
   }
 }
