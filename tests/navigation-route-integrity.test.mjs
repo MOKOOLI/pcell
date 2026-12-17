@@ -35,6 +35,19 @@ test("every homepage discovery module resolves to an app route", () => {
   assert.deepEqual(missing, [], `Broken homepage module destinations: ${missing.join(", ")}`);
 });
 
+test("all specialized detail and utility routes expose a Persian-English switch", () => {
+  const paths = [
+    "companies/[slug]/page.tsx", "genes/[geneSymbol]/page.tsx", "pathways/[geneSymbol]/page.tsx",
+    "products/[slug]/page.tsx", "proteins/[geneSymbol]/page.tsx", "structures/[geneSymbol]/page.tsx",
+    "targets/[ensemblId]/page.tsx", "editorial/events/page.tsx", "editorial/opportunities/page.tsx",
+    "editorial/scientists/page.tsx", "newsletter/confirm/page.tsx", "newsletter/unsubscribe/page.tsx",
+  ];
+  for (const path of paths) {
+    const source = readFileSync(join(appRoot, path), "utf8");
+    assert.match(source, /intel-lang|language-pill|language-switch|language-toggle/, `Missing language switch in ${path}`);
+  }
+});
+
 test("every localized sitemap route resolves to an app route", () => {
   const block = sitemap.match(/const routes = \[([\s\S]*?)\];/);
   assert.ok(block, "Sitemap route list must be discoverable");
