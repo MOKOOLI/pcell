@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -36,14 +37,14 @@ async function getRecordings(): Promise<Recording[]> {
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  return {
-    title: fa ? "کتابخانه ویدئویی و آرشیو وبینارها | PCELL" : "Scientific Video Library & Webinar Replays | PCELL",
-    description: fa
-      ? "آرشیو قابل جست‌وجوی ضبط وبینارها، کنفرانس‌ها، ژورنال کلاب‌ها و نشست‌های تخصصی سلول‌درمانی و ژن‌درمانی."
-      : "Searchable archive of cell and gene therapy webinar recordings, conference talks, journal clubs and expert sessions.",
-    alternates: { canonical: `/${lang}/videos`, languages: { fa: "/fa/videos", en: "/en/videos" } }
-  };
+  return localizedPageMetadata({
+    lang,
+    path: "/videos",
+    titleFa: "کتابخانه ویدئویی و آرشیو وبینارها | PCELL",
+    titleEn: "Scientific Video Library & Webinar Replays | PCELL",
+    descriptionFa: "آرشیو قابل جست‌وجوی ضبط وبینارها، کنفرانس‌ها، ژورنال کلاب‌ها و نشست‌های تخصصی سلول‌درمانی و ژن‌درمانی.",
+    descriptionEn: "Searchable archive of cell and gene therapy webinar recordings, conference talks, journal clubs and expert sessions.",
+  });
 }
 
 export default async function ScientificVideoLibrary({ params, searchParams }: {
