@@ -102,7 +102,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <p className="intel-sub">{fa?"این پیوندها شامل درگاه‌های رسمی و مستندات API هستند. برخی منابع مانند NIH RePORTER و Grants.gov در داشبوردهای جداگانه PCELL استفاده می‌شوند، اما این تابلوی فرصت هنوز آگهی‌های بیرونی را به‌صورت خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط CGT است.":"These links include official discovery portals and API documentation. Some sources, including NIH RePORTER and Grants.gov, already feed separate PCELL dashboards; this opportunity board does not yet auto-import their postings. Every submitted listing still requires source and CGT-relevance review."}</p>
    <div className="company-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
   </section>
-  <OpportunitySubmissionForm fa={fa}/>
+  <OpportunitySubmissionForm fa={fa} defaultType={selected==="all"?"job":selected}/>
   <p className="intel-sub" style={{marginTop:20}}>{fa?"PCELL فرصت‌ها را تأیید مالی، تضمین استخدام، ارزیابی سرمایه‌گذاری یا توصیه حقوقی/مهاجرتی تلقی نمی‌کند. پیش از هر اقدام، منبع اصلی، صلاحیت جغرافیایی، مهلت و شرایط را بررسی کنید.":"PCELL publication is not a guarantee of funding, employment, investment quality or immigration eligibility. Verify the original source, geography, deadlines and terms before acting."}</p>
  </main>;
 }

@@ -64,7 +64,7 @@ export default async function Collaborate({ params }: { params: Promise<{ lang: 
 
     <section className="intel-stats">
       <div><span>{fa ? "حوزه‌های همکاری" : "Collaboration themes"}</span><strong>06</strong></div>
-      <div><span>{fa ? "کانال دریافت درخواست" : "Enquiry channel"}</span><strong>Email</strong></div>
+      <div><span>{fa ? "کانال دریافت درخواست" : "Enquiry channel"}</span><strong>{fa ? "فرم + ایمیل" : "Form + email"}</strong></div>
       <div><span>{fa ? "مدل معرفی" : "Introduction model"}</span><strong>{fa ? "با هماهنگی" : "Coordinated"}</strong></div>
     </section>
 
@@ -77,12 +77,25 @@ export default async function Collaborate({ params }: { params: Promise<{ lang: 
     </div>
 
     <section className="intel-record" style={{ marginTop: 24 }}>
+      <p className="eyebrow">STRUCTURED PARTNERSHIP EXCHANGE</p>
+      <h2>{fa ? "ثبت رسمی پیشنهاد همکاری یا طرح سرمایه‌پذیر" : "Submit a structured partnership or investment proposal"}</h2>
+      <p>{fa ? "شرکت‌های دارویی، مراکز تحقیقاتی، دانشگاه‌ها، بیمارستان‌ها، تیم‌های توسعه و سرمایه‌گذاران می‌توانند پیشنهاد خود را با فناوری مرتبط، سازمان، کشور، مرحله پروژه، مبلغ هدف و پیوند منبع رسمی ثبت کنند. اطلاعات تا زمان بررسی تحریریه عمومی نمی‌شود." : "Pharma companies, research centers, universities, hospitals, development teams and investors can submit a proposal with its modality, organization, country, project stage, funding target and official evidence link. Submissions remain private until editorial review."}</p>
+      <div className="trial-intel-grid" style={{ marginTop: 16 }}>
+        <article className="intel-record"><h3>{fa ? "همکاری صنعتی و سازمانی" : "Industry & institutional partnership"}</h3><p>{fa ? "برای همکاری شرکت، مرکز تحقیقاتی، بیمارستان یا دانشگاه." : "For company, research-center, hospital or university partnerships."}</p><Link href={`/${lang}/opportunities?type=partnership#submit-opportunity`}>{fa ? "ثبت پیشنهاد همکاری" : "Submit partnership"} →</Link></article>
+        <article className="intel-record"><h3>{fa ? "همکاری پژوهشی" : "Research collaboration"}</h3><p>{fa ? "برای پروژه مشترک، کنسرسیوم، مقاله یا مطالعه چندمرکزی." : "For joint projects, consortia, publications or multicenter studies."}</p><Link href={`/${lang}/opportunities?type=collaboration#submit-opportunity`}>{fa ? "ثبت همکاری پژوهشی" : "Submit collaboration"} →</Link></article>
+        <article className="intel-record"><h3>{fa ? "طرح آماده جذب سرمایه" : "Investment-ready project"}</h3><p>{fa ? "برای طرح‌های سلولی و ژنی با مرحله توسعه و نیاز مالی مشخص." : "For cell and gene therapy projects with a defined development stage and funding target."}</p><Link href={`/${lang}/opportunities?type=investment_project#submit-opportunity`}>{fa ? "ثبت طرح سرمایه‌پذیر" : "Submit investment project"} →</Link></article>
+        <article className="intel-record"><h3>{fa ? "گرنت و کنسرسیوم" : "Grants & consortia"}</h3><p>{fa ? "برای فراخوان‌ها و همکاری‌های تأمین مالی پژوهش." : "For research funding calls and funded collaborations."}</p><Link href={`/${lang}/opportunities?type=grant#submit-opportunity`}>{fa ? "ثبت فرصت گرنت" : "Submit grant opportunity"} →</Link></article>
+      </div>
+      <p style={{ marginTop: 14 }}><Link href={`/${lang}/organizations`}>{fa ? "کشف هویت دانشگاه‌ها و مراکز در اطلس ROR (بدون تأیید خودکار ارتباط CGT)" : "Discover organization identities in the ROR atlas (not automatic CGT qualification)"} →</Link></p>
+    </section>
+
+    <section className="intel-record" style={{ marginTop: 24 }}>
       <p className="eyebrow">HOW IT WORKS</p>
       <h2>{fa ? "فرایند فعلی همکاری" : "Current collaboration workflow"}</h2>
       <ol>
         {(fa
-          ? ["موضوع و هدف همکاری را از طریق ایمیل رسمی ارسال کنید.", "مدیریت PCELL درخواست را بررسی و در صورت تناسب برای هماهنگی اولیه پاسخ می‌دهد.", "معرفی طرفین فقط با رضایت آن‌ها انجام می‌شود؛ هیچ پروفایل یا اطلاعات خصوصی بدون اجازه منتشر نمی‌شود."]
-          : ["Send the topic and intended outcome through the official email channel.", "PCELL administration reviews the enquiry and responds to suitable proposals for initial coordination.", "Introductions happen only with participant consent; private profile details are never published without permission."]
+          ? ["پیشنهاد ساختاریافته را در تابلوی فرصت‌ها ثبت کنید یا برای موضوعات محرمانه و غیرقابل‌انتشار از ایمیل رسمی استفاده کنید.", "تیم PCELL ارتباط مستقیم با سلول‌درمانی یا ژن‌درمانی، منبع و اطلاعات سازمانی را بررسی می‌کند؛ انتشار فقط پس از تأیید انجام می‌شود.", "معرفی طرفین فقط با رضایت آن‌ها انجام می‌شود؛ سامانه تطبیق خودکار و پیام‌رسان خصوصی هنوز فعال نیست."]
+          : ["Submit a structured proposal through the opportunity board, or use the official email channel for confidential or non-public enquiries.", "The PCELL team reviews direct cell/gene therapy relevance, source evidence and organization details; publication occurs only after approval.", "Introductions happen only with participant consent; automated matching and private messaging are not yet available."]
         ).map(item => <li key={item}>{item}</li>)}
       </ol>
       <div className="hero-actions" style={{ marginTop: 18 }}>
@@ -97,7 +110,7 @@ export default async function Collaborate({ params }: { params: Promise<{ lang: 
       <p><Link href={`/${lang}/scientists`}>{fa ? "ورود به شبکه پژوهشگران" : "Open scientist network"} →</Link></p>
     </section>
     <p className="intel-disclaimer">{fa
-      ? "این نسخه، درخواست‌ها را از طریق ایمیل مدیریت دریافت می‌کند و سامانه خودکار تطبیق همکار یا پیام‌رسان خصوصی نیست. لطفاً اطلاعات محرمانه بیماران، داده‌های حساس یا اسناد مالکیتی را از طریق ایمیل عمومی و تلگرام ارسال نکنید."
-      : "This initial version receives proposals through the administrator email; it is not an automated collaborator-matching or private-messaging system. Do not send confidential patient information, sensitive data or proprietary documents through public email or Telegram."}</p>
+      ? "درخواست‌های ساختاریافته از طریق تابلوی فرصت‌ها ثبت و پس از بررسی منتشر می‌شوند؛ ایمیل برای هماهنگی خصوصی باقی است. سامانه تطبیق خودکار همکار یا پیام‌رسان خصوصی هنوز فعال نیست. لطفاً اطلاعات محرمانه بیماران، داده‌های حساس یا اسناد مالکیتی را از طریق ایمیل عمومی و تلگرام ارسال نکنید."
+      : "Structured proposals are submitted through the opportunity board and published only after review; email remains available for private coordination. Automated collaborator matching and private messaging are not yet available. Do not send confidential patient information, sensitive data or proprietary documents through public email or Telegram."}</p>
   </main>;
 }
