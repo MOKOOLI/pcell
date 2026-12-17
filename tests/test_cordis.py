@@ -3,10 +3,16 @@ import json
 import unittest
 import zipfile
 
-from collectors.cordis import _json_records, _project_record, _validate_extraction_url
+from collectors.cordis import (_json_records, _project_record, _validate_extraction_url, _is_extraction_quota_error)
 
 
 class CordisExtractionTests(unittest.TestCase):
+    def test_extraction_quota_is_classified_as_deferred(self):
+        self.assertTrue(_is_extraction_quota_error(RuntimeError(
+            "You have reached the maximum number of possible extractions for your profile"
+        )))
+        self.assertFalse(_is_extraction_quota_error(RuntimeError("invalid API key")))
+
     def test_accepts_signed_official_cordis_s3_url(self):
         value = "https://s3.cordis.europa.eu/det-abc/123/export.zip?X-Amz-Signature=masked"
         self.assertEqual(_validate_extraction_url(value), value)

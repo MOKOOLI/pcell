@@ -131,6 +131,15 @@ def extract_record_entities(row):
     return list(unique.values())
 
 
+def alias_candidate_values(candidates):
+    """Return SQL-ready alias rows with an explicit human-review state."""
+    return [
+        (c["left_entity_key"], c["right_entity_key"], c["left_name"],
+         c["right_name"], c["match_key"], c["matching_rule"], "pending_review")
+        for c in candidates
+    ]
+
+
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
@@ -190,11 +199,7 @@ def run():
                   match_key=EXCLUDED.match_key,
                   matching_rule=EXCLUDED.matching_rule
                 WHERE entity_alias_candidates.review_status='pending_review'
-            """, [
-                (c["left_entity_key"], c["right_entity_key"], c["left_name"],
-                 c["right_name"], c["match_key"], c["matching_rule"])
-                for c in candidates
-            ], page_size=500)
+            """, alias_candidate_values(candidates), page_size=500)
 
     inserted_links = sum(1 for result in link_results if result[0] is True)
     updated_links = len(link_results) - inserted_links
