@@ -80,7 +80,7 @@ def record_collector_metrics(records_seen=0, records_inserted=0, records_updated
 
 
 def clean(t):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t or "")).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
 
 
 def relevant(text):
