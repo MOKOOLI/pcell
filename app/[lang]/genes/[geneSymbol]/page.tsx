@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -6,19 +7,17 @@ import { getNCBIGene } from "@/lib/ncbi-gene";
 
 export const revalidate = 21600;
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ lang: string; geneSymbol: string }>;
-}) {
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  return {
-    title: `Gene Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa"
-      ? "اطلاعات ژن، موقعیت کروموزومی و خلاصه مرجع از پایگاه NCBI Gene."
-      : "Gene identity, genomic context and curated reference summary from NCBI Gene.",
-  };
+  return localizedPageMetadata({
+    lang,
+    path: `/genes/${encodeURIComponent(geneSymbol)}`,
+    titleFa: `هوشمندی ژن ${geneSymbol.toUpperCase()} | PCELL`,
+    titleEn: `Gene Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
+    descriptionFa: "اطلاعات هویت ژن، جایگاه ژنومی و شناسه‌های مرجع از پایگاه NCBI Gene.",
+    descriptionEn: "Gene identity, genomic location and reference identifiers from NCBI Gene.",
+  });
 }
 
 export default async function GeneIntelligencePage({
