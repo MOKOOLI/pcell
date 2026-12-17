@@ -30,9 +30,8 @@ test("editorial configuration fails closed when missing or malformed", () => {
 test("valid editor credentials produce a trusted editor role", () => {
   const result = authorizeEditorialRequest({
     pathname: "/api/editorial",
-    headers: new Headers(),
-    configured: accounts,
     headers: new Headers({ authorization: basic("writer:writer-password-123456") }),
+    configured: accounts,
   });
   assert.equal(result.kind, "authorized");
   if (result.kind === "authorized") {
