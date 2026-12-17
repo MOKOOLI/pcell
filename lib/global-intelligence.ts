@@ -32,7 +32,7 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
       ELSE NULL
      END
     ) AS patent_family_type
-   FROM news_items WHERE status='published'
+   FROM news_items WHERE status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day')
    AND (${term.trim()}='' OR title_en ILIKE ${needle} OR COALESCE(summary_en,'') ILIKE ${needle} OR COALESCE(company,'') ILIKE ${needle} OR COALESCE(patent_number,'') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_application_number','') ILIKE ${needle} OR COALESCE(to_jsonb(news_items)->>'patent_publication_number','') ILIKE ${needle} OR EXISTS(SELECT 1 FROM unnest(tags) tag WHERE tag ILIKE ${needle}))
    AND (${type}='all' OR source_type=${type})
    AND (${phase}='all' OR COALESCE(trial_phase,'Not specified')=${phase})
@@ -48,7 +48,7 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
     COUNT(*) FILTER(WHERE source_type='patent')::int patents,
     COUNT(*) FILTER(WHERE source_type IN ('journal','research','preprint'))::int research,
     MAX(published_at) latest
-   FROM news_items WHERE status='published' AND company IS NOT NULL AND btrim(company)<>'' AND (
+   FROM news_items WHERE status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') AND company IS NOT NULL AND btrim(company)<>'' AND (
     COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
     OR concat_ws(' ', news_items.title_en, news_items.summary_en,
       array_to_string(news_items.conditions, ' '), array_to_string(news_items.interventions, ' ')) ~*
@@ -171,7 +171,7 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
     MAX(n.published_at) AS latest_record
    FROM technology_tags t
    LEFT JOIN news_items n
-    ON n.status='published' AND t.tag = ANY(COALESCE(n.tags, ARRAY[]::text[]))
+    ON n.status='published' AND (n.published_at IS NULL OR n.published_at <= now() + interval '1 day') AND t.tag = ANY(COALESCE(n.tags, ARRAY[]::text[]))
    GROUP BY t.technology
   `;
   const byName = new Map((rows as any[]).map(row => [row.technology, row]));
@@ -230,7 +230,7 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
     FROM news_items n
     CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
     JOIN categories c ON tag = 'event-type:' || c.event_key
-    WHERE n.status='published' AND (
+    WHERE n.status='published' AND (n.published_at IS NULL OR n.published_at <= now() + interval '1 day') AND (
     COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
     OR concat_ws(' ', n.title_en, n.summary_en,
       array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
@@ -249,7 +249,7 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
       WHEN 'manufacturing' THEN 'manufacturing'
       WHEN 'patent' THEN 'patent'
     END
-    WHERE n.status='published' AND (
+    WHERE n.status='published' AND (n.published_at IS NULL OR n.published_at <= now() + interval '1 day') AND (
     COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
     OR concat_ws(' ', n.title_en, n.summary_en,
       array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
@@ -259,7 +259,7 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
     SELECT n.id, n.published_at, 'Investors named in rounds' AS category
     FROM news_items n
     CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
-    WHERE n.status='published' AND (
+    WHERE n.status='published' AND (n.published_at IS NULL OR n.published_at <= now() + interval '1 day') AND (
     COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
     OR concat_ws(' ', n.title_en, n.summary_en,
       array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
@@ -305,7 +305,7 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
   const rows = await sql()`
    SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,source_confidence
    FROM news_items n
-   WHERE n.status='published' AND (
+   WHERE n.status='published' AND (n.published_at IS NULL OR n.published_at <= now() + interval '1 day') AND (
     COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
     OR concat_ws(' ', n.title_en, n.summary_en,
       array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
