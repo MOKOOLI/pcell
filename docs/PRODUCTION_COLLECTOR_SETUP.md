@@ -27,9 +27,11 @@ Each collector run records duration, status, error, records considered by the pe
 
 ## Restricted runtime-role grants
 
-After creating `pcell_collector_prod` as a read-only role, grant the collector-specific privileges using the Production migration/owner role:
+Create `pcell_collector_prod` with read-only access first (no admin role membership), then grant the collector-specific privileges using the Production migration/owner role:
 
 ```sql
+GRANT CONNECT ON DATABASE neondb TO pcell_collector_prod;
+GRANT USAGE ON SCHEMA public TO pcell_collector_prod;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO pcell_collector_prod;
 GRANT DELETE ON TABLE public.story_evidence_groups TO pcell_collector_prod;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO pcell_collector_prod;
