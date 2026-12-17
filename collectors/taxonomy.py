@@ -103,6 +103,49 @@ def is_cgt_direct_evidence(text):
     return bool(value and not NEGATIVE.search(value) and DIRECT_CGT_EVIDENCE.search(value))
 
 
+DIRECT_THERAPEUTIC_CGT_EVIDENCE = re.compile(
+    r"cell[- ]based therap|cell therap|cellular therap|adoptive (?:t[- ]?)?cell therap|"
+    r"\bcar[ -]?t\b|\btcr[ -]?t\b|car[- ]nk|tumou?r[- ]infiltrating lymphocyte|"
+    r"natural killer cell therap|mesenchymal (?:stem|stromal) cell therap|"
+    r"hematopoietic stem cell transplant|haematopoietic stem cell transplant|"
+    r"\bhsc transplant\b|\bhsct\b|stem cell transplantation for (?:the )?treatment|"
+    r"regulatory t cell therap|dendritic cell vaccin|exosome therap|"
+    r"extracellular vesicle therap|gene[- ]modified (?:immune )?cells? for|"
+    r"gene[- ]therap(?:y|ies)|genetic medicine|gene transfer therap|"
+    r"gene replacement therap|gene augmentation therap|gene silencing therap|"
+    r"aav[- ](?:vector[- ])?gene therap|lentiviral vector gene therap|"
+    r"retroviral vector gene therap|adeno[- ]associated virus[- ]mediated gene therap|"
+    r"t[- ]cell immunotherap|t cell receptor[- ]engineered therap|"
+    r"i?psc[- ]derived cell therap",
+    re.I,
+)
+THERAPEUTIC_GENE_EDITING = re.compile(
+    r"\bcrispr(?:[- ]cas\d+)?\b|gene editing|genome editing|base editing|"
+    r"prime editing|zinc finger nucleases?|\btalens?\b",
+    re.I,
+)
+THERAPEUTIC_APPLICATION_CONTEXT = re.compile(
+    r"therapeutic|treatment|clinical trial|gene correction|"
+    r"pathogenic variant|therapeutic correction|in vivo correction|"
+    r"transplantation for (?:the )?treatment|"
+    r"treat(?:ment|ing) (?:of )?(?:patients|cancer|disease|disorder)",
+    re.I,
+)
+
+
+def is_direct_therapeutic_cgt_evidence(text):
+    """Strict admission gate for records that must describe a therapeutic CGT modality."""
+    value = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not value or NEGATIVE.search(value):
+        return False
+    if DIRECT_THERAPEUTIC_CGT_EVIDENCE.search(value):
+        return True
+    return bool(
+        THERAPEUTIC_GENE_EDITING.search(value)
+        and THERAPEUTIC_APPLICATION_CONTEXT.search(value)
+    )
+
+
 def classify(text):
     value = re.sub(r"\s+", " ", text or "").strip()
     if not value or NEGATIVE.search(value) or not CORE.search(value):
