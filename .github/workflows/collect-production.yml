@@ -46,6 +46,7 @@ jobs:
           names = (
               "PCELL_PRODUCTION_DATABASE_URL",
               "PCELL_PRODUCTION_MIGRATION_DATABASE_URL",
+              "PCELL_PREVIEW_DATABASE_URL",
           )
           for name in names:
               value = os.getenv(name, "").strip()
