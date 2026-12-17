@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -9,12 +10,14 @@ export const revalidate = 21600;
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; geneSymbol: string }> }) {
   const { lang, geneSymbol } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  return {
-    title: `Protein Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
-    description: lang === "fa"
-      ? "اطلاعات عملکردی و مولکولی پروتئین از پایگاه UniProtKB در PCELL."
-      : "Curated protein function and molecular annotations from UniProtKB in PCELL.",
-  };
+  return localizedPageMetadata({
+    lang,
+    path: `/proteins/${encodeURIComponent(geneSymbol)}`,
+    titleFa: `هوشمندی پروتئین ${geneSymbol.toUpperCase()} | PCELL`,
+    titleEn: `Protein Intelligence — ${geneSymbol.toUpperCase()} | PCELL`,
+    descriptionFa: "عملکرد پروتئین، توالی، شناسه UniProt و حاشیه‌نویسی‌های بازبینی‌شده از UniProtKB.",
+    descriptionEn: "Protein function, sequence, UniProt identifiers and reviewed annotations from UniProtKB.",
+  });
 }
 
 export default async function ProteinIntelligencePage({
