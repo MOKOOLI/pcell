@@ -1,6 +1,6 @@
 import unittest
 
-from collectors.common import canonicalize_url, find_duplicate_story_candidates, _conflict_update_assignments
+from collectors.common import canonicalize_url, find_duplicate_story_candidates, _conflict_update_assignments, reset_collector_metrics, collector_metrics, _accumulate_collector_metrics
 
 
 class CanonicalizeUrlTests(unittest.TestCase):
@@ -21,6 +21,20 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertEqual(source_evidence_tier("https://fda.gov@evil.example/story"), "unknown")
         self.assertEqual(source_evidence_tier("https://fda.gov:invalid/story"), "unknown")
 
+    def test_collector_metrics_accumulate_seen_inserted_and_updated_counts(self):
+        reset_collector_metrics()
+        _accumulate_collector_metrics(records_seen=10, records_inserted=6, records_updated=2)
+        _accumulate_collector_metrics(records_seen=4, records_inserted=1, records_updated=3)
+        self.assertEqual(
+            collector_metrics(),
+            {"records_seen": 14, "records_inserted": 7, "records_updated": 5},
+        )
+        reset_collector_metrics()
+        self.assertEqual(
+            collector_metrics(),
+            {"records_seen": 0, "records_inserted": 0, "records_updated": 0},
+        )
+
     def test_upsert_preserves_existing_values_when_incoming_fields_are_blank(self):
         assignments = _conflict_update_assignments()
         self.assertIn("title_en=COALESCE(NULLIF(BTRIM(EXCLUDED.title_en), ''), news_items.title_en)", assignments)
@@ -30,6 +44,25 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertIn("patent_grant_date=COALESCE(EXCLUDED.patent_grant_date, news_items.patent_grant_date)", assignments)
         self.assertIn("THEN EXCLUDED.conditions ELSE news_items.conditions END", assignments)
         self.assertIn("COALESCE(news_items.tags, ARRAY[]::text[]) || COALESCE(EXCLUDED.tags, ARRAY[]::text[])", assignments)
+
+    def test_collector_health_schema_and_production_workflow_are_guarded(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        migrations = (root / "collectors" / "migrations.py").read_text(encoding="utf-8")
+        health = (root / "collectors" / "health.py").read_text(encoding="utf-8")
+        workflow = (root / ".github" / "workflows" / "collect-production.yml").read_text(encoding="utf-8")
+        runner = (root / "collectors" / "run_all.py").read_text(encoding="utf-8")
+        for metric in ("records_seen", "records_inserted", "records_updated"):
+            self.assertIn(metric, migrations)
+            self.assertIn(metric, health)
+        self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", workflow)
+        self.assertIn("confirm_production", workflow)
+        self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", runner)
+        self.assertIn("has_table_privilege", runner)
+        self.assertIn("has_sequence_privilege", runner)
+        self.assertIn("Preview connection is required", runner)
+        self.assertIn("Preview Neon branch", runner)
 
     def test_database_schema_accepts_research_and_preprint_source_types(self):
         from pathlib import Path

@@ -46,6 +46,21 @@ def _apply_repository_sql_migrations(cur, migrations_dir=None):
 
 def run():
     statements = [
+        """CREATE TABLE IF NOT EXISTS collector_runs (
+           id BIGSERIAL PRIMARY KEY,
+           module TEXT NOT NULL,
+           status TEXT NOT NULL CHECK (status IN ('success','failed')),
+           duration_seconds NUMERIC(10,2) NOT NULL DEFAULT 0,
+           error TEXT,
+           records_seen BIGINT NOT NULL DEFAULT 0,
+           records_inserted BIGINT NOT NULL DEFAULT 0,
+           records_updated BIGINT NOT NULL DEFAULT 0,
+           finished_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )""",
+        "ALTER TABLE collector_runs ADD COLUMN IF NOT EXISTS records_seen BIGINT NOT NULL DEFAULT 0",
+        "ALTER TABLE collector_runs ADD COLUMN IF NOT EXISTS records_inserted BIGINT NOT NULL DEFAULT 0",
+        "ALTER TABLE collector_runs ADD COLUMN IF NOT EXISTS records_updated BIGINT NOT NULL DEFAULT 0",
+        "CREATE INDEX IF NOT EXISTS idx_collector_runs_finished_at ON collector_runs(finished_at DESC)",
         """ALTER TABLE news_items
            ADD COLUMN IF NOT EXISTS external_id TEXT,
            ADD COLUMN IF NOT EXISTS trial_status TEXT,
