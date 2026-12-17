@@ -12,8 +12,16 @@ export default function CompanyPipelineSnapshot({ trials, lang }: Props) {
   const activeCount = summary.active;
   const completeness = useMemo(() => summarizeTrialCompleteness(trials), [trials]);
   const missing = fa ? "گزارش نشده" : "Not reported";
-  const date = (value: string | null | undefined) => value?.trim() || missing;
-  const list = (values: string[] | null | undefined) => values?.length ? values.join(" · ") : missing;
+  const date = (value: unknown) => {
+    if (typeof value === "string") return value.trim() || missing;
+    if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+    return missing;
+  };
+  const list = (values: unknown) => {
+    if (!Array.isArray(values)) return missing;
+    const labels = values.filter((value): value is string => typeof value === "string" && Boolean(value.trim()));
+    return labels.length ? labels.join(" · ") : missing;
+  };
   const label = (en: string, faText: string) => fa ? faText : en;
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
