@@ -57,20 +57,6 @@ async function getPatentRecords(query: string): Promise<{ records: PatentRecord[
   }
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params;
-  if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  const title = fa ? "هوشمندی پتنت و فناوری سلول‌درمانی | PCELL" : "Cell & Gene Therapy Patent Intelligence | PCELL";
-  const description = fa
-    ? "پایش پتنت‌های مرتبط با سلول‌درمانی و ژن‌درمانی، منشأ رکوردها و ارجاع‌های صریح به شناسه کارآزمایی بالینی."
-    : "Explore indexed cell and gene therapy patent records, source provenance and explicit patent-to-trial references.";
-  return {
-    title, description,
-    alternates: { canonical: `/${lang}/patents`, languages: { fa: "/fa/patents", en: "/en/patents" } },
-    openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir/${lang}/patents`, locale: fa ? "fa_IR" : "en_US" },
-  };
-}
 
 export default async function Patents({ params, searchParams }: {
   params: Promise<{ lang: string }>;
