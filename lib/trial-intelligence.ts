@@ -19,7 +19,7 @@ export type TrialChange = { field_name: string; old_value: unknown; new_value: u
 export async function searchTrialIntelligence(query = "", nctId = "", limit = 40) {
   if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 40));
-  const normalizedNct = /^NCT\\d{8}$/.test(nctId) ? nctId : "";
+  const normalizedNct = /^NCT\d{8}$/.test(nctId) ? nctId : "";
   try {
     const sql = neon(databaseUrl()!);
     if (normalizedNct) {
