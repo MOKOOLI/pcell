@@ -134,7 +134,7 @@ def _conflict_update_assignments():
     nullable_fields = (
         "published_at", "enrollment_count", "start_date", "completion_date", "primary_completion_date",
         "results_available", "patent_publication_date", "patent_filing_date", "patent_grant_date",
-        "source_confidence",
+        "source_confidence", "source_evidence_tier",
     )
     json_fields = ("primary_outcomes", "secondary_outcomes", "collaborators")
     array_fields = ("conditions", "interventions", "countries")
@@ -170,13 +170,17 @@ def save(items, update_existing=False):
         return 0
     # Normalize incoming URLs before conflict handling; preserve meaningful query parameters.
     items = [{**item, "original_url": canonicalize_url(item.get("original_url"))} for item in items]
+    for item in items:
+        item.setdefault("source_evidence_tier", source_evidence_tier(
+            item.get("original_url"), item.get("source_type"), item.get("source_name")
+        ))
     cols = [
         "title_en","summary_en","original_url","source_name","source_type",
         "published_at","tags","trial_phase","patent_number","company","image_url",
         "external_id","trial_status","study_type","enrollment_count","enrollment_type","start_date","start_date_raw",
         "completion_date","completion_date_raw","primary_completion_date","primary_completion_date_raw","primary_outcomes","secondary_outcomes","collaborators","conditions","interventions","countries","results_available",
         "patent_application_number","patent_publication_number","patent_publication_date","patent_filing_date","patent_grant_date","patent_applicant","patent_family_id","patent_family_source",
-        "source_confidence"
+        "source_confidence", "source_evidence_tier"
     ]
     conflict = (
         "DO UPDATE SET " + _conflict_update_assignments()

@@ -193,5 +193,11 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertIsNone(canonicalize_url(None))
 
 
+class SourceEvidenceTierPersistenceTests(unittest.TestCase):
+    def test_source_evidence_tier_is_preserved_on_conflict(self):
+        assignments = _conflict_update_assignments()
+        self.assertIn("source_evidence_tier=COALESCE(EXCLUDED.source_evidence_tier, news_items.source_evidence_tier)", assignments)
+
+
 if __name__ == "__main__":
     unittest.main()

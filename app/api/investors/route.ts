@@ -83,17 +83,33 @@ export async function GET(request: NextRequest) {
     `;
 
     const investors = rows as unknown as InvestorRecord[];
-    const fundingDataCredentialConfigured = Boolean(process.env.FUNDINGDATA_API_KEY?.trim());
+    const [latestRunRows, latestSuccessRows] = await Promise.all([
+      sql`SELECT status, records_seen, records_inserted, finished_at, error FROM provider_runs WHERE lower(provider) = 'fundingdata' ORDER BY finished_at DESC NULLS LAST LIMIT 1`,
+      sql`SELECT MAX(finished_at) AS finished_at FROM provider_runs WHERE lower(provider) = 'fundingdata' AND status = 'success'`,
+    ]);
+    const latestRun = latestRunRows[0] ?? null;
+    const lastSuccessAt = latestSuccessRows[0]?.finished_at ?? null;
     const dataStatus = investors.length > 0
       ? "indexed"
-      : fundingDataCredentialConfigured
-        ? "awaiting_collector_sync"
-        : "fundingdata_credential_required";
+      : !latestRun
+        ? "never_run"
+        : latestRun.status !== "success"
+          ? "last_run_failed"
+          : Number(latestRun.records_seen || 0) === 0
+            ? "successful_empty"
+            : "no_indexed_investor_mentions";
     return NextResponse.json(
       {
         available: true,
         dataStatus,
-        fundingDataCredentialConfigured,
+        fundingDataLastRun: latestRun ? {
+          status: latestRun.status,
+          recordsSeen: Number(latestRun.records_seen || 0),
+          recordsInserted: Number(latestRun.records_inserted || 0),
+          finishedAt: latestRun.finished_at,
+          error: latestRun.error || null,
+        } : null,
+        fundingDataLastSuccessAt: lastSuccessAt,
         source: "PCELL indexed financing and capital-event records",
         provenance: "Investor names are extracted from cited public funding records. They are discovery leads, not independently verified investment mandates or endorsements.",
         query,
