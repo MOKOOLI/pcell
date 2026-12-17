@@ -21,6 +21,13 @@ class GlobalTrialRegistryCatalogueTests(unittest.TestCase):
             self.assertEqual(sources[key]["mode"], "manual_only", key)
             self.assertTrue(sources[key].get("manual_reason"), key)
 
+
+    def test_omon_is_catalogued_as_a_data_provider_not_primary_registry(self):
+        source = next(source for source in SOURCES if source["key"] == "omon")
+        self.assertEqual(source["mode"], "manual_only")
+        self.assertEqual(source["kind"], "trial-registry-data-provider")
+        self.assertIn("not currently listed", source["manual_reason"])
+
     def test_who_ictrp_is_not_misrepresented_as_a_primary_registry_api(self):
         source = next(source for source in SOURCES if source["key"] == "who-ictrp")
         self.assertEqual(source["mode"], "manual_only")
