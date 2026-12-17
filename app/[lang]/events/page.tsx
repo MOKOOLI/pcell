@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,7 +56,7 @@ async function getEvents(): Promise<EventRecord[]> {
       ORDER BY published_at DESC NULLS LAST
       LIMIT 100
     `;
-    return (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent);
+    return (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, source_name: row.source_name ? decodeHtmlEntities(row.source_name) : null }));
   } catch {
     return [];
   }
@@ -103,8 +104,8 @@ export default async function Events({ params, searchParams }: { params: Promise
   });
   const now = new Date().toISOString().slice(0, 10);
   const eventDate = (event: EventRecord) => (event.tags || []).find((tag) => tag.startsWith("event-date:"))?.slice("event-date:".length) || null;
-  const upcoming = events.filter((event) => eventDate(event) && eventDate(event)! >= now);
-  const archive = events.filter((event) => eventDate(event) && eventDate(event)! < now);
+  const upcoming = events.filter((event) => eventDate(event) && eventDate(event)! >= now).sort((a,b) => (eventDate(a) || "9999-12-31").localeCompare(eventDate(b) || "9999-12-31"));
+  const archive = events.filter((event) => eventDate(event) && eventDate(event)! < now).sort((a,b) => (eventDate(b) || "0001-01-01").localeCompare(eventDate(a) || "0001-01-01"));
   const undated = events.filter((event) => !eventDate(event));
   const date = (value: string | null) => value
     ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "long" }).format(new Date(value + (value.length === 10 ? "T12:00:00Z" : "")))
