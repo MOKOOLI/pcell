@@ -50,11 +50,12 @@ class CanonicalizeUrlTests(unittest.TestCase):
 
         root = Path(__file__).resolve().parents[1]
         migrations = (root / "collectors" / "migrations.py").read_text(encoding="utf-8")
+        health = (root / "collectors" / "health.py").read_text(encoding="utf-8")
         workflow = (root / ".github" / "workflows" / "collect-production.yml").read_text(encoding="utf-8")
         runner = (root / "collectors" / "run_all.py").read_text(encoding="utf-8")
         for metric in ("records_seen", "records_inserted", "records_updated"):
             self.assertIn(metric, migrations)
-            self.assertIn(metric, workflow)
+            self.assertIn(metric, health)
         self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", workflow)
         self.assertIn("confirm_production", workflow)
         self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", runner)
