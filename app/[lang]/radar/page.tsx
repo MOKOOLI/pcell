@@ -42,6 +42,24 @@ async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null }> {
 function hasTag(item: Signal, prefix: string) {
   return (item.tags ?? []).some((tag) => tag === prefix || tag.startsWith(prefix));
 }
+
+function evidenceLabel(item: Signal, fa: boolean) {
+  const tags = item.tags ?? [];
+  if (tags.includes("discovery-source:official-calendar")) {
+    return fa ? "فهرست‌شده در تقویم رسمی برگزارکننده؛ جزئیات را بررسی کنید" : "Official organizer calendar listing; verify event details";
+  }
+  if (tags.includes("discovery-source:google-news")) {
+    return fa ? "سرنخ خبری تجمیع‌شده؛ منبع اصلی را بررسی کنید" : "Aggregated news discovery lead; verify original publisher";
+  }
+  if (tags.includes("discovery-source:fundingdata")) {
+    return fa ? "سرنخ تأمین مالی تجمیع‌شده؛ ناشر اصلی را بررسی کنید" : "Aggregated funding lead; verify original publisher";
+  }
+  const tier = tags.find((tag) => tag.startsWith("evidence-tier:"))?.slice("evidence-tier:".length);
+  if (tier === "primary") return fa ? "منبع اولیه" : "Primary-source record";
+  if (tier === "research") return fa ? "شواهد پژوهشی" : "Research evidence";
+  if (tier === "secondary") return fa ? "منبع ثانویه؛ نیازمند راستی‌آزمایی" : "Secondary source; verify details";
+  return fa ? "سطح اعتبار منبع مشخص نشده" : "Source provenance not classified";
+}
 function isDeal(item: Signal) {
   return hasTag(item, "investment-lead")
     || hasTag(item, "event:financing-or-ma")
@@ -145,7 +163,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
         <h3><a href={row.original_url} target="_blank" rel="noopener noreferrer">{row.title_en}</a></h3>
         {row.company && <p><b>{fa ? "شرکت:" : "Company:"}</b> {row.company}</p>}
         {row.summary_en && <p>{row.summary_en.slice(0, 420)}{row.summary_en.length > 420 ? "…" : ""}</p>}
-        <div className="feed-source">{(row.tags || []).filter((tag) => tag.startsWith("tech:") || tag.startsWith("event:") || tag.startsWith("event-class:") || tag.startsWith("investor-mention:")).slice(0, 5).join(" · ")}</div>
+        <div className="feed-source">{evidenceLabel(row, fa)}{(row.tags || []).some((tag) => tag.startsWith("tech:") || tag.startsWith("event:") || tag.startsWith("event-class:") || tag.startsWith("investor-mention:")) ? " · " + (row.tags || []).filter((tag) => tag.startsWith("tech:") || tag.startsWith("event:") || tag.startsWith("event-class:") || tag.startsWith("investor-mention:")).slice(0, 5).join(" · ") : ""}</div>
       </article>)}
     </section>)}
 
