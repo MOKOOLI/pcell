@@ -180,8 +180,11 @@ def _structured_event_date(events, url, title, calendar):
             parsed = urlparse(urljoin(calendar["url"], event_url))
             candidate = parsed._replace(query="", fragment="").geturl().rstrip("/")
             matches = candidate == target_url
+        elif event.get("title"):
+            matches = event["title"].casefold() == title.casefold()
         else:
-            matches = bool(event.get("title")) and event["title"].casefold() == title.casefold()
+            # A single anonymous Event object is unambiguous on this page.
+            matches = len(events) == 1
         if matches:
             return event["date"]
     return None
@@ -241,7 +244,15 @@ def parse_calendar_html(html_content, calendar):
         if not any(tag.startswith("event-date:") for tag in tags):
             machine_date = _structured_event_date(structured_events, url, title, calendar)
             if not machine_date:
-                machine_date = _nearest_iso_event_date(snippet, min(350, position) if position >= 0 else 0)
+                # Do not let an unrelated JSON-LD Event elsewhere in the card
+                # masquerade as the date for this anchor.
+                local_snippet = re.sub(
+                    r'<script\\b[^>]*type\\s*=\\s*["\\']application/ld\\+json["\\'][^>]*>.*?</script\\s*>',
+                    "",
+                    snippet,
+                    flags=re.I | re.S,
+                )
+                machine_date = _nearest_iso_event_date(local_snippet, min(350, position) if position >= 0 else 0)
             if machine_date:
                 tags.append("event-date:" + machine_date.isoformat())
         detail_text = ("Calendar details as displayed: " + context[:420] + ". ") if context else ""
