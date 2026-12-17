@@ -53,6 +53,46 @@ class CordisExtractionTests(unittest.TestCase):
         project = {"id": "999", "title": {"en": "General cancer research"}, "objective": {"en": "A broad oncology project."}}
         self.assertIsNone(_project_record(project))
 
+    def test_rejects_generic_gene_editing_and_basic_biology_projects(self):
+        projects = (
+            {
+                "id": "wheat",
+                "title": {"en": "New approaches for the analysis and utilization of wheat genetic diversity"},
+                "objective": {"en": "CRISPR genome editing to improve wheat traits and agricultural productivity."},
+            },
+            {
+                "id": "microdevice",
+                "title": {"en": "Engineering soft microdevices for mechanical characterization of microtissues"},
+                "objective": {"en": "Mechanobiology of spheroids and organoids using active mechanical forcing."},
+            },
+            {
+                "id": "zebrafish",
+                "title": {"en": "Rare disease research through zebrafish models"},
+                "objective": {"en": "CRISPR-based RNA editing in zebrafish disease models and staff training."},
+            },
+        )
+        for project in projects:
+            with self.subTest(project=project["id"]):
+                self.assertIsNone(_project_record(project))
+
+    def test_keeps_therapeutic_gene_editing_of_human_cells(self):
+        project = {
+            "id": "therapeutic-editing",
+            "title": {"en": "Therapeutic CRISPR correction in autologous hematopoietic stem cells"},
+            "objective": {"en": "Gene correction of a pathogenic variant in patient-derived HSCs for treatment of sickle cell disease."},
+        }
+        record = _project_record(project)
+        self.assertIsNotNone(record)
+        self.assertEqual(record["external_id"], "CORDIS:therapeutic-editing")
+
+    def test_keeps_explicit_cell_therapy_projects(self):
+        project = {
+            "id": "cell-therapy",
+            "title": {"en": "Engineered CAR-T cell therapy for relapsed lymphoma"},
+            "objective": {"en": "Development of autologous engineered CAR-T cells for cancer treatment."},
+        }
+        self.assertIsNotNone(_project_record(project))
+
 
 if __name__ == "__main__":
     unittest.main()
