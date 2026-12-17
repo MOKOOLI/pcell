@@ -69,7 +69,7 @@ class EuropePMCProviderHealthTests(unittest.TestCase):
         ]
         telemetry = []
 
-        def request(query, cursor):
+        def request(query, cursor, session=None, sleep=None):
             if cursor == "*":
                 return {
                     "resultList": {"result": records},
