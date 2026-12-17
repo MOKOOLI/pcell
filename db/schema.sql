@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS news_items (
   interventions TEXT[] NOT NULL DEFAULT '{}',
   countries TEXT[] NOT NULL DEFAULT '{}',
   results_available BOOLEAN,
-  source_confidence TEXT
+  source_confidence TEXT,
+  source_evidence_tier TEXT NOT NULL DEFAULT 'unknown'
 );
 CREATE INDEX IF NOT EXISTS idx_news_pub ON news_items (published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_news_type ON news_items (source_type, published_at DESC);
