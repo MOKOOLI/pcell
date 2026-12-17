@@ -247,7 +247,7 @@ def parse_calendar_html(html_content, calendar):
                 # Do not let an unrelated JSON-LD Event elsewhere in the card
                 # masquerade as the date for this anchor.
                 local_snippet = re.sub(
-                    r'<script\\b[^>]*type\\s*=\\s*["\\']application/ld\\+json["\\'][^>]*>.*?</script\\s*>',
+                    r'<script\b[^>]*type\s*=\s*["\']application/ld\+json["\'][^>]*>.*?</script\s*>',
                     "",
                     snippet,
                     flags=re.I | re.S,
