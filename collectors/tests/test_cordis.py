@@ -57,7 +57,7 @@ class CordisCollectorTests(unittest.TestCase):
     def test_rejects_broad_regenerative_or_advanced_therapy_without_direct_cgt_evidence(self):
         for title, objective in (
             ("Regenerative medicine platform", "General tissue regeneration research"),
-            ("Advanced therapy medicinal product", "Broad advanced therapy manufacturing without a cell or gene therapy modality"),
+            ("Advanced therapy medicinal product", "Broad advanced therapy manufacturing with no defined therapeutic modality"),
             ("Exosome therapy programme", "Extracellular vesicle treatment development"),
         ):
             project = dict(self.project)
