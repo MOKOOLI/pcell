@@ -170,6 +170,7 @@ def run():
             checked += 1
             print(f"source-health {s['key']}: catalogued; automated_probe=skipped; note={error}")
             continue
+        response = None
         try:
             headers = {"User-Agent":"PCELL-Global-Intelligence/1.1", "Accept":"application/json"}
             if s["mode"] == "post_json":
