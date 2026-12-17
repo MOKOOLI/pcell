@@ -63,6 +63,41 @@ class OfficialEventCalendarTests(unittest.TestCase):
 
         self.assertEqual(parse_calendar_html(html_content, calendar), [])
 
+    def test_reads_machine_readable_event_date_near_official_link(self):
+        calendar = {
+            "key": "asgct-events",
+            "name": "ASGCT",
+            "url": "https://www.asgct.org/events",
+            "host": "asgct.org",
+        }
+        html_content = (
+            '<article><time datetime="2027-05-12">May 12</time>'
+            '<a href="/events/annual-conference">Annual Conference</a></article>'
+        )
+
+        records = parse_calendar_html(html_content, calendar)
+
+        self.assertEqual(len(records), 1)
+        self.assertIn("event-date:2027-05-12", records[0]["tags"])
+
+    def test_reads_json_ld_start_date_near_official_link(self):
+        calendar = {
+            "key": "isscr-events",
+            "name": "ISSCR",
+            "url": "https://www.isscr.org/upcoming-events",
+            "host": "isscr.org",
+        }
+        html_content = (
+            '<script type="application/ld+json">{"@type":"Event",'
+            '"startDate":"2027-09-18T09:00:00Z"}</script>'
+            '<a href="/events/annual-meeting">Annual Meeting</a>'
+        )
+
+        records = parse_calendar_html(html_content, calendar)
+
+        self.assertEqual(len(records), 1)
+        self.assertIn("event-date:2027-09-18", records[0]["tags"])
+
 
 if __name__ == "__main__":
     unittest.main()

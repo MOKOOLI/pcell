@@ -100,6 +100,24 @@ def _is_official_link(url, host):
         return False
 
 
+def _nearest_iso_event_date(snippet, anchor_offset):
+    """Read machine-readable event dates near an official calendar link."""
+    patterns = (
+        r'(?:datetime|data-start-date)\s*=\s*["\'](20\d{2}-\d{2}-\d{2})',
+        r'"startDate"\s*:\s*"?(20\d{2}-\d{2}-\d{2})',
+    )
+    matches = []
+    for pattern in patterns:
+        matches.extend(re.finditer(pattern, snippet or "", re.I))
+    if not matches:
+        return None
+    nearest = min(matches, key=lambda match: abs(match.start() - anchor_offset))
+    try:
+        return datetime.strptime(nearest.group(1), "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
 def parse_calendar_html(html_content, calendar):
     """Parse organizer HTML without shadowing the imported html utility module."""
     parser = CalendarLinkParser()
@@ -151,6 +169,10 @@ def parse_calendar_html(html_content, calendar):
                 tags.append("event-date:" + event_date.isoformat())
             except ValueError:
                 pass
+        if not any(tag.startswith("event-date:") for tag in tags):
+            machine_date = _nearest_iso_event_date(snippet, min(350, position) if position >= 0 else 0)
+            if machine_date:
+                tags.append("event-date:" + machine_date.isoformat())
         detail_text = ("Calendar details as displayed: " + context[:420] + ". ") if context else ""
         records.append({
             "title_en": title[:500],
@@ -181,16 +203,18 @@ def collect_calendar(calendar, session=requests):
 
 
 def run():
-    seen = inserted = failures = 0
+    seen = saved = failures = 0
     for calendar in CALENDARS:
         try:
             records = collect_calendar(calendar)
-            count = save(records)
+            # Refresh existing official listings so newly parsed dates and metadata
+            # are added to their current records instead of being ignored as duplicates.
+            count = save(records, update_existing=True)
             seen += len(records)
-            inserted += count
+            saved += count
             print(
                 f"official_events/{calendar['key']}: "
-                f"{count} inserted from {len(records)} official listings"
+                f"{count} inserted/refreshed from {len(records)} official listings"
             )
         except Exception as exc:
             failures += 1
@@ -199,7 +223,7 @@ def run():
                 f"{type(exc).__name__}: {str(exc)[:250]}"
             )
     print(
-        f"official event radar complete: {inserted} inserted / {seen} candidates; "
+        f"official event radar complete: {saved} inserted/refreshed / {seen} candidates; "
         f"failed calendars {failures}/{len(CALENDARS)}"
     )
     if failures == len(CALENDARS):
