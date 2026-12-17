@@ -61,6 +61,8 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertIn("PCELL_PRODUCTION_COLLECTOR_ENABLED", runner)
         self.assertIn("has_table_privilege", runner)
         self.assertIn("has_sequence_privilege", runner)
+        self.assertIn("Production connection is required", runner)
+        self.assertIn("Preview Neon branch", runner)
 
     def test_database_schema_accepts_research_and_preprint_source_types(self):
         from pathlib import Path
