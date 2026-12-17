@@ -56,6 +56,29 @@ PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-f
 
 Secrets must be configured in the GitHub/Vercel environment by the repository owner. They must never be committed to source control or exposed through a public API.
 
+## Global primary clinical-trial registry network
+
+PCELL catalogs the WHO-recognized primary registries below as discovery destinations. These entries are deliberately marked **catalogued/manual-only** until an official machine-readable interface, licensing terms, authentication requirements and permitted reuse are verified. They are not represented as connected ingestion pipelines.
+
+- Australia / New Zealand — ANZCTR
+- Brazil — ReBEC
+- China — ChiCTR and ITMCTR
+- South Korea — CRiS
+- European Union — CTIS and legacy EU-CTR / EudraCT
+- India — CTRI
+- Cuba — RPCEC
+- Germany — DRKS
+- Iran — IRCT
+- United Kingdom / international — ISRCTN
+- Japan — jRCT
+- Lebanon — LBCTR
+- Thailand — TCTR
+- Pan-Africa — PACTR
+- Peru — REPEC
+- Sri Lanka — SLCTR
+
+WHO ICTRP aggregates records from its network but is not itself a primary registry. Its JSON/XML web service is offered under separate partner conditions for research use and may involve cost; PCELL does not claim open API access or automated ingestion. National registry records may overlap with ClinicalTrials.gov or one another, so any future connector must deduplicate by registry identifier and cross-registry links without discarding original IDs.
+
 ## Catalogued but not represented as automated API integrations
 
 - WHO ICTRP and the Iranian IRCT registry: registry portals are catalogued; a stable supported automated data interface still needs separate validation and permission review.
