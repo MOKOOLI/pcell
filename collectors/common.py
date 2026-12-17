@@ -1,4 +1,4 @@
-import os, re, json, hashlib, psycopg2, psycopg2.extras
+import os, re, json, html, hashlib, psycopg2, psycopg2.extras
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 KEYWORDS = ["cell therapy", "car-t", "car t", "stem cell", "gene therapy",
