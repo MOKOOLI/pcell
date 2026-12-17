@@ -23,6 +23,7 @@ TIMEOUT = (8, 25)
 def run(session=requests):
     records = {}
     failures = []
+    consecutive_connection_failures = 0
     for brand in PRODUCT_NAMES:
         try:
             response = session.get(
@@ -40,8 +41,16 @@ def run(session=requests):
                 drug_code = str(row.get("drug_code") or "").strip()
                 if drug_code:
                     records[drug_code] = row
+            consecutive_connection_failures = 0
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            failures.append(f"{brand}:{type(exc).__name__}")
+            consecutive_connection_failures += 1
+            if consecutive_connection_failures >= 3:
+                print("Health Canada DPD endpoint unavailable; stopping after 3 consecutive connection failures")
+                break
         except (requests.RequestException, ValueError, TypeError) as exc:
             failures.append(f"{brand}:{type(exc).__name__}")
+            consecutive_connection_failures = 0
 
     items = []
     for drug_code, row in records.items():
@@ -79,5 +88,7 @@ def run(session=requests):
     )
     if failures:
         print("Health Canada DPD query errors: " + ", ".join(failures[:12]))
+    if not records and consecutive_connection_failures >= 3:
+        raise RuntimeError("Health Canada DPD endpoint unavailable after 3 consecutive connection failures")
     if not records and len(failures) == len(PRODUCT_NAMES):
         raise RuntimeError("All Health Canada DPD product queries failed")
