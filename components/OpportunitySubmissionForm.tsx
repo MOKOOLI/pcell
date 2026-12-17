@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 
-export default function OpportunitySubmissionForm({fa}:{fa:boolean}) {
+export default function OpportunitySubmissionForm({fa,defaultType="job"}:{fa:boolean;defaultType?:string}) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false);
  const label=(en:string,faText:string)=>fa?faText:en;
  async function submit(event:FormEvent<HTMLFormElement>) {
@@ -28,7 +28,7 @@ export default function OpportunitySubmissionForm({fa}:{fa:boolean}) {
   <p className="intel-sub">{label("Universities, hospitals, research groups, companies, investors and applicants can submit opportunities. PCELL checks relevance and provenance before publication. Do not submit confidential or patient-identifiable information.","دانشگاه‌ها، بیمارستان‌ها، گروه‌های پژوهشی، شرکت‌ها، سرمایه‌گذاران و متقاضیان می‌توانند فرصت ثبت کنند. ارتباط با سلول‌درمانی یا ژن‌درمانی و منبع اطلاعات پیش از انتشار بررسی می‌شود. اطلاعات محرمانه یا قابل‌شناسایی بیماران را ارسال نکنید.")}</p>
   <form onSubmit={submit} className="event-submit-form">
    <div className="event-form-grid">
-    <label>{label("Opportunity type *","نوع فرصت *")}<select name="type" required defaultValue="job">
+    <label>{label("Opportunity type *","نوع فرصت *")}<select name="type" required defaultValue={defaultType}>
      <option value="job">{label("Job / industry role","شغل / موقعیت صنعتی")}</option>
      <option value="internship">{label("Internship","کارآموزی")}</option>
      <option value="phd">PhD / {label("Doctoral position","موقعیت دکتری")}</option>
