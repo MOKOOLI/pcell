@@ -23,6 +23,7 @@ jobs:
   sync:
     if: ${{ inputs.confirm_production_write == 'yes' }}
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -34,33 +35,54 @@ jobs:
       - name: Install collector dependencies
         run: pip install -r requirements.txt
         working-directory: collectors
-      - name: Validate Production database secret
+      - name: Validate restricted Production database role and branch isolation
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PCELL_PRODUCTION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
         run: |
-          if [ -z "${DATABASE_URL:-}" ]; then
-            echo "::error::DATABASE_URL is missing; Production funding sync is blocked."
-            exit 2
-          fi
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          names = ("PCELL_PRODUCTION_DATABASE_URL", "PCELL_PREVIEW_DATABASE_URL")
+          parsed = {}
+          for name in names:
+              value = os.getenv(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Missing required GitHub secret: {name}")
+              item = urlsplit(value)
+              if item.scheme not in ("postgres", "postgresql") or not item.hostname or not item.username:
+                  raise SystemExit(f"{name} is not a valid PostgreSQL URL")
+              parsed[name] = item
+          production = parsed[names[0]]
+          preview = parsed[names[1]]
+          normalize = lambda host: (host or "").replace("-pooler.", ".")
+          if normalize(production.hostname) == normalize(preview.hostname):
+              raise SystemExit("Production and Preview URLs point to the same Neon branch")
+          if production.path != preview.path:
+              raise SystemExit("Production and Preview URLs must use the same database name")
+          print("Production/Preview isolation passed; credentials were not printed.")
+          PY
       - name: Sync official Grants.gov open opportunities
         working-directory: collectors
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
         run: python grants_gov.py
       - name: Sync awarded research funding (NIH RePORTER and Europe PMC)
         working-directory: collectors
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
         run: python research_funding.py
-      - name: Sync European Commission CORDIS projects (skips safely without API key)
+      - name: Sync European Commission CORDIS projects
         working-directory: collectors
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
           CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
+          CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
         run: python cordis.py
       - name: Sync cited funding rounds and capital events (bounded weekly quota)
         working-directory: collectors
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
           FUNDINGDATA_API_KEY: ${{ secrets.FUNDINGDATA_API_KEY }}
         run: python funding_radar.py
