@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
 
 const databaseUrl = () => process.env.DATABASE_URL;
@@ -16,22 +17,33 @@ export type TrialRecord = {
 export type TrialChange = { field_name: string; old_value: unknown; new_value: unknown; detected_at: string };
 
 export async function searchTrialIntelligence(query = "", nctId = "", limit = 40) {
-  if (!databaseUrl()) return { available: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+  if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+  const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 40));
+  const normalizedNct = /^NCT\\d{8}$/.test(nctId) ? nctId : "";
   try {
     const sql = neon(databaseUrl()!);
-    if (nctId) {
-      const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND external_id=${nctId} LIMIT 1`;
-      if (!trials.length) return { available: true, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
-      const changes = await sql`SELECT field_name, old_value, new_value, detected_at FROM trial_field_change_events WHERE external_id=${nctId} ORDER BY detected_at DESC LIMIT 100`;
-      return { available: true, trials: trials as unknown as TrialRecord[], changes: changes as unknown as TrialChange[] };
+    if (normalizedNct) {
+      const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND external_id=${normalizedNct} AND (published_at IS NULL OR published_at <= now() + interval '1 day') LIMIT 1`;
+      if (!trials.length) return { available: true, changesAvailable: true, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+      let changes: TrialChange[] = [];
+      let changesAvailable = true;
+      try {
+        const rows = await sql`SELECT field_name, old_value, new_value, detected_at FROM trial_field_change_events WHERE external_id=${normalizedNct} ORDER BY detected_at DESC LIMIT 100`;
+        changes = rows as unknown as TrialChange[];
+      } catch (changeError) {
+        changesAvailable = false;
+        console.error("[PCELL] Trial change history query failed:", changeError instanceof Error ? changeError.name : "UnknownError");
+      }
+      const records = trials as unknown as TrialRecord[];
+      return { available: true, changesAvailable, trials: records.map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null })), changes: changes.map((row) => ({ ...row, field_name: decodeHtmlEntities(row.field_name) })) };
     }
     const term = `%${query.slice(0, 120)}%`;
     const trials = query
-      ? await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}) ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`
-      : await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
-    return { available: true, trials: trials as unknown as TrialRecord[], changes: [] as TrialChange[] };
+      ? await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') AND (title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}) ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`
+      : await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`;
+    return { available: true, changesAvailable: true, trials: (trials as unknown as TrialRecord[]).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null })), changes: [] as TrialChange[] };
   } catch (error) {
     console.error("[PCELL] Trial intelligence query failed:", error instanceof Error ? error.name : "UnknownError");
-    return { available: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+    return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
   }
 }
