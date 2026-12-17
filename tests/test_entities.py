@@ -1,6 +1,6 @@
 import unittest
 from collectors.entities import (extract_record_entities, normalize_key,
-    organization_match_key, suggest_organization_alias_candidates)
+    organization_match_key, suggest_organization_alias_candidates, alias_candidate_values)
 
 class EntityExtractionTests(unittest.TestCase):
     def test_explicit_sponsor_and_registry_id(self):
@@ -63,6 +63,15 @@ class EntityExtractionTests(unittest.TestCase):
         self.assertEqual(candidate["matching_rule"],
                          "exact-name-core-after-terminal-legal-suffix")
         self.assertNotIn("canonical_entity_key", candidate)
+
+    def test_alias_candidate_insert_includes_pending_review_value(self):
+        candidates = suggest_organization_alias_candidates([
+            ("organization:novacell-inc", "NovaCell Inc."),
+            ("organization:novacell-ltd", "NovaCell Ltd"),
+        ])
+        values = alias_candidate_values(candidates)
+        self.assertEqual(len(values[0]), 7)
+        self.assertEqual(values[0][-1], "pending_review")
 
     def test_different_company_cores_are_not_matched(self):
         candidates = suggest_organization_alias_candidates([
