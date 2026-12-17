@@ -15,6 +15,16 @@ def _http_failure_state(status_code):
     return "reachable" if status_code == 429 else "unreachable"
 
 
+def _fda_access_challenge(response):
+    """Recognize FDA's anti-bot redirect without claiming the data feed is connected."""
+    final_url = str(getattr(response, "url", "") or "").casefold()
+    body = str(getattr(response, "text", "") or "").casefold()
+    return (
+        "apology_objects/abuse-detection-apology" in final_url
+        or ("abuse detection" in body and "apology" in body)
+    )
+
+
 CREDENTIAL_PROVIDER_MAP = {
     "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
     "fundingdata-api": ("FundingData",),
@@ -160,6 +170,7 @@ def run():
             checked += 1
             print(f"source-health {s['key']}: catalogued; automated_probe=skipped; note={error}")
             continue
+        response = None
         try:
             headers = {"User-Agent":"PCELL-Global-Intelligence/1.1", "Accept":"application/json"}
             if s["mode"] == "post_json":
@@ -256,10 +267,19 @@ def run():
                 state = "reachable"
         except Exception as exc:
             error = f"{type(exc).__name__}: {str(exc)[:450]}"
-            # HTTP 429 means the endpoint is reachable but currently rate-limiting us.
-            state = _http_failure_state(status)
-            if state == "reachable":
-                error = f"Rate limited (HTTP 429); endpoint is reachable: {str(exc)[:350]}"
+            # FDA may redirect automated clients to its abuse-detection apology page.
+            # That proves the official host was reached, but does not verify data access.
+            if s["key"] == "fda-cber" and response is not None and _fda_access_challenge(response):
+                state = "reachable"
+                error = (
+                    "FDA automated-access challenge detected after redirect; "
+                    "official source host is reachable, but product-list ingestion is not verified."
+                )
+            else:
+                # HTTP 429 means the endpoint is reachable but currently rate-limiting us.
+                state = _http_failure_state(status)
+                if state == "reachable":
+                    error = f"Rate limited (HTTP 429); endpoint is reachable: {str(exc)[:350]}"
         if state in ("connected", "reachable", "reachable_empty"):
             connected += 1
         with conn() as db, db.cursor() as cur:
