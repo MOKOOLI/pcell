@@ -43,7 +43,7 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const phaseNames=Array.from(phases.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / PIPELINE INTELLIGENCE</p><h1>{fa?"رصد خط توسعه بالینی":"Clinical Development Pipeline"}</h1><p className="intel-sub">{fa?"مطالعات ClinicalTrials.gov بر اساس ارتباط شواهد با سلول‌درمانی دسته‌بندی شده‌اند؛ مطالعات مستقیم از مطالعات مرتبط با پیوند و موارد پیرامونی تفکیک می‌شوند.":"ClinicalTrials.gov records are relevance-classified to distinguish direct cell-therapy studies from transplant-associated and peripheral records."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/pipeline`}>{fa?"English":"فارسی"}</Link></header>
-  <section className="intel-stats"><div><span>{fa?"مطالعات مرتبط در ۵۰۰ رکورد اخیر":"Relevant in latest 500 indexed records"}</span><strong>{relevant.length}</strong></div><div><span>{fa?"سلول‌درمانی مستقیم":"Direct cell therapy"}</span><strong>{counts.direct}</strong></div><div><span>{fa?"مرتبط با پیوند":"Transplant-associated"}</span><strong>{counts.associated}</strong></div></section>
+  <section className="intel-stats"><div><span>{fa?"کل مطالعات مرتبط ایندکس‌شده":"Relevant indexed records (complete query)"}</span><strong>{relevant.length}</strong></div><div><span>{fa?"سلول‌درمانی مستقیم":"Direct cell therapy"}</span><strong>{counts.direct}</strong></div><div><span>{fa?"مرتبط با پیوند":"Transplant-associated"}</span><strong>{counts.associated}</strong></div></section>
   <div className="pipeline-relevance" aria-label={fa?"فیلتر ارتباط":"Relevance filter"}>
    <form method="get" className="briefing-filters">
     <label>{fa?"سطح ارتباط شواهد":"Evidence relevance"}
@@ -59,7 +59,7 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
    </form>
   </div>
   <div className="phase-strip">{phaseNames.map(([phase,count])=><div key={phase}><b>{count}</b><span>{phase}</span></div>)}</div>
-  <div className="intel-section-head"><div><p className="eyebrow">CLINICALTRIALS.GOV</p><h2>{fa?"مطالعات فهرست‌شده":"Indexed studies"}</h2></div><span>{fa?"حداکثر ۱۰۰ رکورد از فید گردآوری‌شده":"Up to 100 indexed records"}</span></div>
+  <div className="intel-section-head"><div><p className="eyebrow">CLINICALTRIALS.GOV</p><h2>{fa?"مطالعات فهرست‌شده":"Indexed studies"}</h2></div><span>{fa?"حداکثر ۱۰۰ رکورد از فید گردآوری‌شده":"First 100 records shown; counts cover all indexed records"}</span></div>
   {studies.length===0?<div className="intel-empty">{fa?"مطالعه‌ای در این دسته یافت نشد.":"No studies found in this category."}</div>:studies.map(s=><article className="intel-record" key={s.id}>
    <div className="intel-record-meta"><span>{s.relevance==="direct"?labels.direct:s.relevance==="associated"?labels.associated:labels.peripheral}</span>{s.published_at&&<time>{fmt.format(new Date(s.published_at))}</time>}</div>
    <h3><a href={s.original_url} target="_blank" rel="noopener noreferrer">{s.title_en}</a></h3>
