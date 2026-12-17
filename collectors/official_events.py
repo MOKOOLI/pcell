@@ -213,12 +213,16 @@ def parse_calendar_html(html_content, calendar):
         snippet = (html_content or "")[max(0, position - 350):position + 900] if position >= 0 else ""
         context = clean(html_unescape(snippet))
         context = context.replace(title, " ").strip()
+        # Search the original card snippet, including the anchor title. The
+        # display context intentionally removes the title below, but many
+        # official calendars put the only event date directly in that title.
+        date_search_text = clean(html_unescape(snippet))
         date_match = re.search(
             r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
             r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|"
             r"Dec(?:ember)?)\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?"
-            r"(?:,\s*(20\d{2}))?\b",
-            context,
+            r"(?:,?\s*(20\d{2}))?\b",
+            date_search_text,
             re.I,
         )
         tags = [
