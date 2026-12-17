@@ -14,6 +14,7 @@ import time
 import requests
 
 from common import clean, conn, save, source_evidence_tier, source_host_tag
+from provider_health import record_provider_run
 from taxonomy import classify, is_cgt_direct_evidence, therapy_class_tags
 
 API_ROOT = "https://api.grants.gov/v1/api"
@@ -296,6 +297,7 @@ def _upsert_opportunities(records):
 
 
 def run(session=requests):
+    started = time.monotonic()
     discovered = {}
     failures = 0
     for term in SEARCH_TERMS:
@@ -325,14 +327,30 @@ def run(session=requests):
 
     inserted = save(records)
     opportunity_inserted = _upsert_opportunities(records)
+    all_searches_failed = failures == len(SEARCH_TERMS)
+    all_details_failed = bool(selected) and detail_failures == len(selected) and not records
+    failed = all_searches_failed or all_details_failed
+    error = (
+        f"search failures={failures}/{len(SEARCH_TERMS)}; "
+        f"detail failures={detail_failures}/{len(selected)}"
+        if failed else None
+    )
+    record_provider_run(
+        "Grants.gov",
+        "failed" if failed else "success",
+        time.monotonic() - started,
+        records_seen=len(discovered),
+        records_inserted=opportunity_inserted,
+        error=error,
+    )
     print(
         f"grants_gov complete: {len(discovered)} unique search hits, "
         f"{len(selected)} details checked, {len(records)} relevant records, "
         f"{inserted} news records inserted, {opportunity_inserted} new CGT opportunities, "
         f"{failures} search failures, {detail_failures} detail failures"
     )
-    if failures == len(SEARCH_TERMS) and detail_failures == len(selected):
-        raise RuntimeError("All Grants.gov search and detail requests failed")
+    if failed:
+        raise RuntimeError("Grants.gov collection failed: " + (error or "all requests failed"))
 
 
 if __name__ == "__main__":

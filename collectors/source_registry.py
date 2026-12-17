@@ -28,6 +28,7 @@ def _fda_access_challenge(response):
 CREDENTIAL_PROVIDER_MAP = {
     "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
     "fundingdata-api": ("FundingData",),
+    "grants-gov-api": ("Grants.gov",),
 }
 
 
@@ -153,7 +154,7 @@ def run():
     checked = connected = 0
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
-        if s["mode"] == "credentialed_api":
+        if s["key"] in CREDENTIAL_PROVIDER_MAP:
             with conn() as db, db.cursor() as cur:
                 provider_result = _credentialed_provider_result(cur, s["key"])
                 if provider_result:
