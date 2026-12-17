@@ -1,6 +1,14 @@
 name: Collect
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "collectors/**"
+      - "db/migrations/**"
+      - ".github/workflows/collect.yml"
+  schedule:
+    - cron: "17 2 * * *" # Daily Preview refresh; all writes remain isolated from Production.
 concurrency:
   group: pcell-preview-database-collector
   cancel-in-progress: false
