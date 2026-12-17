@@ -1,6 +1,6 @@
 import unittest
 
-from collectors.common import canonicalize_url, find_duplicate_story_candidates, _conflict_update_assignments
+from collectors.common import canonicalize_url, find_duplicate_story_candidates, _conflict_update_assignments, reset_collector_metrics, collector_metrics, _accumulate_collector_metrics
 
 
 class CanonicalizeUrlTests(unittest.TestCase):
@@ -20,6 +20,20 @@ class CanonicalizeUrlTests(unittest.TestCase):
         self.assertEqual(source_evidence_tier("ftp://clinicaltrials.gov/study/NCT00000000"), "unknown")
         self.assertEqual(source_evidence_tier("https://fda.gov@evil.example/story"), "unknown")
         self.assertEqual(source_evidence_tier("https://fda.gov:invalid/story"), "unknown")
+
+    def test_collector_metrics_accumulate_seen_inserted_and_updated_counts(self):
+        reset_collector_metrics()
+        _accumulate_collector_metrics(records_seen=10, records_inserted=6, records_updated=2)
+        _accumulate_collector_metrics(records_seen=4, records_inserted=1, records_updated=3)
+        self.assertEqual(
+            collector_metrics(),
+            {"records_seen": 14, "records_inserted": 7, "records_updated": 5},
+        )
+        reset_collector_metrics()
+        self.assertEqual(
+            collector_metrics(),
+            {"records_seen": 0, "records_inserted": 0, "records_updated": 0},
+        )
 
     def test_upsert_preserves_existing_values_when_incoming_fields_are_blank(self):
         assignments = _conflict_update_assignments()
