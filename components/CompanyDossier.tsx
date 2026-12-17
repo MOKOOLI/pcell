@@ -17,11 +17,12 @@ export default function CompanyDossier({ company, signals, trials, lang }: Props
   const fa = lang === "fa";
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const date = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
-  const sourceTypes = [...new Set(signals.map((s) => s.source_type).filter((v): v is string => Boolean(v)))].sort();
+  const hasText = (value: unknown) => typeof value === "string" && Boolean(value.trim());
+  const sourceTypes = [...new Set(signals.map((s) => s.source_type).filter((v): v is string => hasText(v)))].sort();
   const recent = signals.slice(0, 30);
   const traceability = {
-    source: signals.filter((s) => Boolean(s.source_name?.trim())).length,
-    url: signals.filter((s) => Boolean(s.original_url?.trim())).length,
+    source: signals.filter((s) => hasText(s.source_name)).length,
+    url: signals.filter((s) => hasText(s.original_url)).length,
     date: signals.filter((s) => Boolean(s.published_at)).length,
     typed: signals.filter((s) => Boolean(s.source_type)).length,
   };
