@@ -614,7 +614,7 @@ export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidence
     return { links: rows as PatentTrialEvidenceLink[], available: true };
   } catch (error) {
     console.error("[PCELL] Failed to load explicit patent-trial references", error);
-    return { links: [], available: false };
+    return { links: [], available: false, truncated: false };
   }
 }
 
@@ -641,6 +641,7 @@ export type PatentTrialCandidate = {
 export type PatentTrialCandidateFeed = {
   links: PatentTrialCandidate[];
   available: boolean;
+  truncated: boolean;
 };
 
 /**
@@ -668,8 +669,9 @@ export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFe
           ~* '(CAR[- ]?T|T CAR|chimeric antigen receptor|TCR[- ]?T|T cell receptor|TIL|tumou?r[- ]infiltrating lymphocyte|NK cell|natural killer cell|gene therapy|AAV|lentiviral vector|hematopoietic stem|haematopoietic stem|HSCT|HSC|stem cell transplant|mesenchymal stem|mesenchymal stromal|MSC therapy|Treg|regulatory T cell|dendritic cell vaccin|exosome therapy|extracellular vesicle therapy)'
       ORDER BY published_at DESC NULLS LAST, id DESC
       LIMIT 3000`;
-    const links = buildPotentialPatentTrialCandidates(rows, 200);
-    return { links, available: true };
+    const ranked = buildPotentialPatentTrialCandidates(rows, 201);
+    const truncated = ranked.length > 200;
+    return { links: ranked.slice(0, 200), available: true, truncated };
   } catch (error) {
     console.error("[PCELL] Failed to load candidate patent-trial relationships", error instanceof Error ? error.name : "UnknownError");
     return { links: [], available: false };
