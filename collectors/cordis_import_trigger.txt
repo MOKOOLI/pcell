@@ -1,1 +1,2 @@
 Manual marker to trigger the isolated Preview-only CORDIS archive import from data/cordis-import-ready-20261217.
+Trigger refresh: 2026-12-17T13:20:00Z
