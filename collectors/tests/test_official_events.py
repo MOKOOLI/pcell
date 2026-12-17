@@ -99,5 +99,50 @@ class OfficialEventCalendarTests(unittest.TestCase):
         self.assertIn("event-date:2027-09-18", records[0]["tags"])
 
 
+    def test_matches_page_level_json_ld_event_date_outside_card_snippet(self):
+        calendar = {
+            "key": "isscr-events",
+            "name": "ISSCR",
+            "url": "https://www.isscr.org/upcoming-events",
+            "host": "isscr.org",
+        }
+        html_content = (
+            '<script type="application/ld+json">'
+            '{"@context":"https://schema.org","@graph":[{"@type":"Event",'
+            '"name":"ISSCR Annual Meeting 2027",'
+            '"url":"https://www.isscr.org/events/annual-meeting-2027",'
+            '"startDate":"2027-06-21T09:00:00-04:00"}]}'
+            '</script>'
+            + (" " * 2200)
+            + '<a href="/events/annual-meeting-2027">ISSCR Annual Meeting 2027</a>'
+        )
+
+        records = parse_calendar_html(html_content, calendar)
+
+        self.assertEqual(len(records), 1)
+        self.assertIn("event-date:2027-06-21", records[0]["tags"])
+
+    def test_does_not_apply_an_unrelated_json_ld_event_date(self):
+        calendar = {
+            "key": "isscr-events",
+            "name": "ISSCR",
+            "url": "https://www.isscr.org/upcoming-events",
+            "host": "isscr.org",
+        }
+        html_content = (
+            '<script type="application/ld+json">'
+            '{"@type":"Event","name":"Other Event",'
+            '"url":"https://www.isscr.org/events/other",'
+            '"startDate":"2027-06-21"}'
+            '</script>'
+            '<a href="/events/annual-meeting">Annual Meeting</a>'
+        )
+
+        records = parse_calendar_html(html_content, calendar)
+
+        self.assertEqual(len(records), 1)
+        self.assertFalse(any(tag.startswith("event-date:") for tag in records[0]["tags"]))
+
+
 if __name__ == "__main__":
     unittest.main()
