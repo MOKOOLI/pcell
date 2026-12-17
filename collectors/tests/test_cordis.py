@@ -2,13 +2,14 @@
 import io
 import json
 import sys
+import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cordis import _json_records, _project_record
+from cordis import _json_records, _project_record, _read_local_extraction
 
 
 class CordisCollectorTests(unittest.TestCase):
@@ -81,6 +82,23 @@ class CordisCollectorTests(unittest.TestCase):
             archive.writestr("project-101000001_en.json", json.dumps(self.project))
             archive.writestr("information/readme.txt", "metadata")
         self.assertEqual(_json_records(inner.getvalue()), [self.project])
+
+    def test_reads_local_archive_inside_repository_and_returns_sha256(self):
+        repository_root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory(dir=repository_root) as directory:
+            archive_path = Path(directory) / "cordis.zip"
+            raw = json.dumps([self.project]).encode("utf-8")
+            archive_path.write_bytes(raw)
+            loaded, digest = _read_local_extraction(str(archive_path))
+            self.assertEqual(loaded, raw)
+            self.assertEqual(len(digest), 64)
+
+    def test_rejects_local_archive_outside_repository(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive_path = Path(directory) / "outside.zip"
+            archive_path.write_bytes(b"not-a-real-export")
+            with self.assertRaises(ValueError):
+                _read_local_extraction(str(archive_path))
 
     def test_reads_nested_json_zip_layout(self):
         inner = io.BytesIO()

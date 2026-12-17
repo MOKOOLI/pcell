@@ -4,11 +4,13 @@ One bounded extraction is submitted at a time because CORDIS allows only one
 running extraction per account. The personal API key is read only from the
 CORDIS_API_KEY environment variable and is never printed.
 """
+import hashlib
 import io
 import json
 import os
 import time
 import zipfile
+from pathlib import Path
 from urllib.parse import quote, urlencode, urljoin, urlparse
 
 import requests
@@ -62,6 +64,28 @@ def _validate_extraction_url(value):
     ):
         raise ValueError("CORDIS extraction URL must be a signed HTTPS URL from s3.cordis.europa.eu")
     return value.strip()
+
+
+def _read_local_extraction(value):
+    """Read an explicitly configured archive located inside this repository."""
+    repository_root = Path(__file__).resolve().parents[1]
+    candidate = Path(value)
+    if not candidate.is_absolute():
+        candidate = repository_root / candidate
+    try:
+        path = candidate.resolve(strict=True)
+        path.relative_to(repository_root)
+    except (OSError, ValueError) as exc:
+        raise ValueError("CORDIS_EXTRACTION_FILE must resolve to a file inside the repository") from exc
+    if not path.is_file():
+        raise ValueError("CORDIS_EXTRACTION_FILE is not a regular file")
+    max_bytes = 512 * 1024 * 1024
+    if path.stat().st_size <= 0 or path.stat().st_size > max_bytes:
+        raise ValueError("CORDIS extraction archive must be between 1 byte and 512 MiB")
+    raw = path.read_bytes()
+    if not raw:
+        raise ValueError("CORDIS extraction archive is empty")
+    return raw, hashlib.sha256(raw).hexdigest()
 
 
 def _submit(session, api_key, query=SEARCH_QUERY):
@@ -241,27 +265,36 @@ def _project_record(project):
 
 
 def run(session=requests, sleep=time.sleep):
-    # A user-requested extraction from the official CORDIS portal can be used
-    # directly when the API key is unavailable or the account API rejects it.
-    # The signed URL is supplied as a GitHub Actions secret and is never logged.
+    # Prefer an explicitly supplied official signed export URL, then a local
+    # repository archive, and finally the authenticated CORDIS API workflow.
+    # Signed URLs are secrets and are never logged.
     extraction_url = os.getenv("CORDIS_EXTRACTION_URL", "").strip()
+    extraction_file = os.getenv("CORDIS_EXTRACTION_FILE", "").strip()
     api_key = os.getenv("CORDIS_API_KEY", "").strip()
+    raw = None
     if extraction_url:
         destination = _validate_extraction_url(extraction_url)
         print("cordis: downloading user-authorized CORDIS data extraction")
+    elif extraction_file:
+        raw, archive_sha256 = _read_local_extraction(extraction_file)
+        print(f"cordis: reading repository archive (sha256={archive_sha256})")
     else:
         if not api_key:
-            print("cordis: skipped; configure CORDIS_EXTRACTION_URL or CORDIS_API_KEY")
+            print("cordis: skipped; configure CORDIS_EXTRACTION_URL, CORDIS_EXTRACTION_FILE or CORDIS_API_KEY")
             return
         task_id = _submit(session, api_key)
         print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
         destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
-    response = session.get(
-        destination, timeout=120,
-        headers={"User-Agent": USER_AGENT},
-    )
-    response.raise_for_status()
-    projects = _json_records(response.content)
+
+    if raw is None:
+        response = session.get(
+            destination, timeout=120,
+            headers={"User-Agent": USER_AGENT},
+        )
+        response.raise_for_status()
+        raw = response.content
+
+    projects = _json_records(raw)
     records = [_project_record(project) for project in projects]
     records = [record for record in records if record]
     inserted = save(records)

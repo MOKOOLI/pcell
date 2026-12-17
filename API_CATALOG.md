@@ -32,7 +32,7 @@ PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-f
 ## Collector and discovery sources already present in the repository
 
 - ClinicalTrials.gov API v2.
-- European Commission CORDIS Data Extraction API for EU-funded CGT project discovery (asynchronous extraction; requires `CORDIS_API_KEY`; source-health probe is catalogued-only).
+- European Commission CORDIS Data Extraction API for EU-funded CGT project discovery. It supports the authenticated asynchronous API (`CORDIS_API_KEY`), a short-lived official S3 export URL (`CORDIS_EXTRACTION_URL`), or a repository-local ZIP supplied through the manual Preview workflow input (`CORDIS_EXTRACTION_FILE`).
 - NCBI PubMed E-utilities and Europe PMC REST.
 - bioRxiv and medRxiv feeds/APIs.
 - Crossref and OpenAlex metadata discovery.
@@ -52,7 +52,7 @@ PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-f
 | FundingData | `FUNDINGDATA_API_KEY` | Financing rounds, named investors and capital-event discovery |
 | USPTO ODP | `USPTO_ODP_API_KEY` | US patent application records |
 | EPO OPS | `EPO_OPS_CONSUMER_KEY`, `EPO_OPS_CONSUMER_SECRET` | International patent bibliographic records and family data |
-| CORDIS | `CORDIS_API_KEY` | European Commission project extraction; asynchronous collector, not a lightweight health probe |
+| CORDIS | `CORDIS_API_KEY` (optional when using an official export) | European Commission project extraction; alternatives are the short-lived `CORDIS_EXTRACTION_URL` secret or manual `cordis_archive_path` workflow input. Local archive paths must resolve inside the repository. |
 
 Secrets must be configured in the GitHub/Vercel environment by the repository owner. They must never be committed to source control or exposed through a public API.
 
