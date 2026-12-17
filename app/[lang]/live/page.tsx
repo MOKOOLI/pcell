@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -40,14 +41,14 @@ async function getSessions(): Promise<Session[]> {
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  return {
-    title: fa ? "مرکز کنفرانس ویدئویی و وبینار | PCELL" : "Video Conference & Webinar Center | PCELL",
-    description: fa
-      ? "مرکز نشست‌های تصویری تخصصی، وبینارها، ثبت‌نام، پرسش‌وپاسخ علمی و آرشیو جلسات سلول‌درمانی و ژن‌درمانی."
-      : "A dedicated hub for cell and gene therapy video conferences, webinars, registration, scientific Q&A and session recordings.",
-    alternates: { canonical: `/${lang}/live`, languages: { fa: "/fa/live", en: "/en/live" } }
-  };
+  return localizedPageMetadata({
+    lang,
+    path: "/live",
+    titleFa: "مرکز کنفرانس ویدئویی و وبینار | PCELL",
+    titleEn: "Video Conference & Webinar Center | PCELL",
+    descriptionFa: "مرکز نشست‌های تصویری تخصصی، وبینارها، ثبت‌نام، پرسش‌وپاسخ علمی و آرشیو جلسات سلول‌درمانی و ژن‌درمانی.",
+    descriptionEn: "A dedicated hub for cell and gene therapy video conferences, webinars, registration, scientific Q&A and session recordings.",
+  });
 }
 
 export default async function LiveConferenceCenter({ params }: { params: Promise<{ lang: string }> }) {
