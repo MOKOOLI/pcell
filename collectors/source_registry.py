@@ -261,13 +261,14 @@ def run():
                 state = "reachable" if entries else "reachable_empty"
             else:
                 state = "reachable"
-            connected += 1
         except Exception as exc:
             error = f"{type(exc).__name__}: {str(exc)[:450]}"
             # HTTP 429 means the endpoint is reachable but currently rate-limiting us.
             state = _http_failure_state(status)
             if state == "reachable":
                 error = f"Rate limited (HTTP 429); endpoint is reachable: {str(exc)[:350]}"
+        if state in ("connected", "reachable", "reachable_empty"):
+            connected += 1
         with conn() as db, db.cursor() as cur:
             cur.execute("""
               UPDATE intelligence_sources SET connection_status=%s,
