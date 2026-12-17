@@ -66,3 +66,62 @@ def test_grist_crispr_award_is_discovered_and_tagged():
     assert "gene-therapy" not in item["tags"]
     assert "tech:crispr" in item["tags"]
     assert "tech:genome-editing" in item["tags"]
+
+
+def test_grist_retries_non_json_gateway_response():
+    class Response:
+        def __init__(self, good):
+            self.status_code = 200
+            self.headers = {"Content-Type": "text/html" if not good else "application/json"}
+            self.good = good
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            if not self.good:
+                raise ValueError("Expecting value")
+            return {"resultList": [{"Title": "CAR-T cell therapy award", "Id": "G-1"}]}
+
+    class Session:
+        def __init__(self):
+            self.calls = 0
+
+        def get(self, *args, **kwargs):
+            self.calls += 1
+            return Response(self.calls > 1)
+
+    session = Session()
+    payload = research_funding._grist_get_json(
+        "https://example.test/grist", {}, session=session, sleep=lambda _: None
+    )
+    assert payload["resultList"][0]["Id"] == "G-1"
+    assert session.calls == 2
+
+
+def test_grist_continues_after_one_query_fails(monkeypatch):
+    calls = []
+
+    def fake_get_json(url, params, session=None):
+        calls.append(url)
+        if len(calls) == 1:
+            raise ValueError("temporary upstream HTML response")
+        return {"resultList": [{"Title": "CAR-T cell therapy award", "Id": f"G-{len(calls)}"}]}
+
+    monkeypatch.setattr(research_funding, "_grist_get_json", fake_get_json)
+    monkeypatch.setattr(research_funding.time, "sleep", lambda _: None)
+    rows = research_funding.fetch_grist(session=object())
+    assert len(calls) == 7
+    assert len(rows) == 6
+    assert all(row["source_name"] == "Europe PMC GRIST" for row in rows)
+
+
+def test_grist_fails_only_when_all_queries_fail(monkeypatch):
+    def fail(*args, **kwargs):
+        raise ValueError("upstream unavailable")
+
+    monkeypatch.setattr(research_funding, "_grist_get_json", fail)
+    monkeypatch.setattr(research_funding.time, "sleep", lambda _: None)
+    import pytest
+    with pytest.raises(RuntimeError, match="All Europe PMC GRIST queries failed"):
+        research_funding.fetch_grist(session=object())
