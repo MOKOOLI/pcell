@@ -1,0 +1,80 @@
+name: Production Collectors
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirm that this run writes to the Production database"
+        required: true
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 3 * * *" # Daily, after the isolated Preview collection.
+
+concurrency:
+  group: pcell-production-database-collector
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: vars.PCELL_PRODUCTION_COLLECTOR_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.confirm_production == true)
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install collector dependencies
+        run: pip install -r collectors/requirements.txt
+      - name: Validate Production credentials without exposing them
+        env:
+          PCELL_PRODUCTION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_PRODUCTION_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_MIGRATION_DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          names = (
+              "PCELL_PRODUCTION_DATABASE_URL",
+              "PCELL_PRODUCTION_MIGRATION_DATABASE_URL",
+          )
+          for name in names:
+              value = os.getenv(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Missing required GitHub environment secret: {name}")
+              parsed = urlsplit(value)
+              if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname or not parsed.username:
+                  raise SystemExit(f"{name} is not a valid PostgreSQL connection URL")
+          runtime = urlsplit(os.environ[names[0]])
+          migration = urlsplit(os.environ[names[1]])
+          if runtime.path != migration.path:
+              raise SystemExit("Production runtime and migration URLs must target the same database")
+          if runtime.username == migration.username:
+              raise SystemExit("Production runtime and migration URLs must use different database roles")
+          print("Production connection configuration passed structural checks; credentials were not printed.")
+          PY
+      - name: Run Production migrations and collectors
+        working-directory: collectors
+        env:
+          PCELL_COLLECTOR_TARGET: production
+          PCELL_PRODUCTION_COLLECTOR_ENABLED: ${{ vars.PCELL_PRODUCTION_COLLECTOR_ENABLED }}
+          PCELL_PRODUCTION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_PRODUCTION_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_MIGRATION_DATABASE_URL }}
+          CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
+          CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
+          FUNDINGDATA_API_KEY: ${{ secrets.FUNDINGDATA_API_KEY }}
+          USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
+          EPO_OPS_CONSUMER_KEY: ${{ secrets.EPO_OPS_CONSUMER_KEY }}
+          EPO_OPS_CONSUMER_SECRET: ${{ secrets.EPO_OPS_CONSUMER_SECRET }}
+          DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
+          LIBRETRANSLATE_URL: ${{ vars.LIBRETRANSLATE_URL }}
+          LIBRETRANSLATE_API_KEY: ${{ secrets.LIBRETRANSLATE_API_KEY }}
+        run: python run_all.py
