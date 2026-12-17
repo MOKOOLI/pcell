@@ -110,16 +110,6 @@ SOURCES = [
 
 def run():
     with conn() as db, db.cursor() as cur:
-        cur.execute("""
-          CREATE TABLE IF NOT EXISTS intelligence_sources (
-            source_key TEXT PRIMARY KEY, name TEXT NOT NULL, country TEXT NOT NULL,
-            language TEXT NOT NULL, source_kind TEXT NOT NULL, endpoint TEXT NOT NULL,
-            access_mode TEXT NOT NULL, connection_status TEXT NOT NULL DEFAULT 'catalogued',
-            last_checked_at TIMESTAMPTZ, last_success_at TIMESTAMPTZ,
-            http_status INTEGER, entries_seen INTEGER, last_error TEXT,
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-          )
-        """)
         for s in SOURCES:
             cur.execute("""
               INSERT INTO intelligence_sources
