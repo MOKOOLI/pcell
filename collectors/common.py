@@ -72,6 +72,11 @@ def _accumulate_collector_metrics(records_seen=0, records_inserted=0, records_up
     _COLLECTOR_METRICS["records_updated"] += max(0, int(records_updated or 0))
 
 
+def record_collector_metrics(records_seen=0, records_inserted=0, records_updated=0):
+    """Record persistence counts for collectors that write to non-news tables."""
+    _accumulate_collector_metrics(records_seen, records_inserted, records_updated)
+
+
 
 
 def clean(t):
