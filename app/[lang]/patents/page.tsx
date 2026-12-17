@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -7,6 +8,18 @@ import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  return localizedPageMetadata({
+    lang,
+    path: "/patents",
+    titleFa: "هوشمندی پتنت‌های سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Patent Intelligence | PCELL",
+    descriptionFa: "پایش پتنت‌های سلولی و ژنی، خانواده‌های اختراع، سازمان‌های متقاضی و ارتباط‌های صریح یا احتمالی با کارآزمایی‌های بالینی، همراه با پیوند به اسناد اصلی.",
+    descriptionEn: "Monitor cell and gene therapy patents, patent families, applicants, and explicit or candidate links to clinical trials with direct source-document references.",
+  });
+}
 
 type PatentRecord = {
   id: number;
