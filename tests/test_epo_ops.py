@@ -55,6 +55,25 @@ class EpoOpsParserTests(unittest.TestCase):
         self.assertEqual(item["source_name"], "European Patent Office — Open Patent Services")
         self.assertIn("CC=EP&NR=1234567&KC=A1", item["original_url"])
 
+    def test_rejects_generic_stem_cell_culture_and_diagnostic_biomarker_patents(self):
+        for title in (
+            "Methods for improving stem cell culture",
+            "Extracellular vesicle biomarkers for pancreatic cancer detection",
+            "Maturation of induced hepatocyte-like cells",
+        ):
+            with self.subTest(title=title):
+                xml = SAMPLE.replace("Engineered CAR-T cell therapy", title)
+                self.assertEqual(parse_records(xml), [])
+
+    def test_accepts_explicit_gene_therapy_and_therapeutic_gene_editing_patents(self):
+        for title in (
+            "AAV-mediated gene therapy for hemophilia",
+            "CRISPR correction of a pathogenic variant for treatment of sickle cell disease",
+        ):
+            with self.subTest(title=title):
+                xml = SAMPLE.replace("Engineered CAR-T cell therapy", title)
+                self.assertEqual(len(parse_records(xml)), 1)
+
     def test_empty_or_non_xml_payload_is_not_silently_accepted(self):
         with self.assertRaises(Exception):
             parse_records("not xml")
