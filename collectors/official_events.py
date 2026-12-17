@@ -291,23 +291,35 @@ def collect_calendar(calendar, session=requests):
 def run():
     seen = saved = failures = 0
     for calendar in CALENDARS:
+        started = time.monotonic()
+        records_seen = records_saved = 0
         try:
             records = collect_calendar(calendar)
+            records_seen = len(records)
             # Refresh existing official listings so newly parsed dates and metadata
             # are added to their current records instead of being ignored as duplicates.
-            count = save(records, update_existing=True)
-            seen += len(records)
-            saved += count
+            records_saved = save(records, update_existing=True)
+            seen += records_seen
+            saved += records_saved
+            record_provider_run(
+                f"Official events — {calendar['name']}", "success",
+                time.monotonic() - started, records_seen, records_saved,
+            )
             print(
                 f"official_events/{calendar['key']}: "
-                f"{count} inserted/refreshed from {len(records)} official listings"
+                f"{records_saved} inserted/refreshed from {records_seen} official listings"
             )
         except Exception as exc:
             failures += 1
-            print(
-                f"official_events/{calendar['key']} failed: "
-                f"{type(exc).__name__}: {str(exc)[:250]}"
-            )
+            message = f"{type(exc).__name__}: {str(exc)[:250]}"
+            try:
+                record_provider_run(
+                    f"Official events — {calendar['name']}", "failed",
+                    time.monotonic() - started, records_seen, records_saved, message,
+                )
+            except Exception as telemetry_error:
+                print(f"official_events/{calendar['key']} health telemetry failed: {type(telemetry_error).__name__}")
+            print(f"official_events/{calendar['key']} failed: {message}")
     print(
         f"official event radar complete: {saved} inserted/refreshed / {seen} candidates; "
         f"failed calendars {failures}/{len(CALENDARS)}"
