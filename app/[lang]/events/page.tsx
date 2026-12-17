@@ -68,7 +68,9 @@ async function getCommunityEvents(): Promise<CommunityEvent[]> {
     const rows = await sql`
       SELECT id,title,description,organizer,start_at,end_at,timezone,event_format,venue,country,
         modalities,event_url,registration_url,meeting_url,recording_url
-      FROM pcell_events WHERE status='published'
+      FROM pcell_events
+      WHERE status='published'
+        AND COALESCE(reviewed_by,'') <> 'PCELL automated video collector'
       ORDER BY start_at ASC LIMIT 100
     `;
     return (rows as unknown as CommunityEvent[]).filter(isCgtRelevantEvent);
