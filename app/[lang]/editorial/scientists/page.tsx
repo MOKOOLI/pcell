@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import EditorialScientists from "@/components/EditorialScientists";
@@ -8,5 +9,5 @@ export const dynamic = "force-dynamic";
 export default async function EditorialScientistsPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
-  return <EditorialScientists />;
+  return <div dir={lang==="fa"?"rtl":"ltr"} lang={lang}><div className="intel-wrap" style={{paddingBottom:0}}><header className="intel-header"><div><p className="eyebrow">PCELL / SCIENTIST REVIEW</p><p className="intel-sub">{lang==="fa"?"مدیریت پروفایل پژوهشگران":"Scientist profile moderation"}</p></div><Link className="intel-lang" href={`/${lang==="fa"?"en":"fa"}/editorial/scientists`}>{lang==="fa"?"English":"فارسی"}</Link></header></div><EditorialScientists /></div>;
 }
