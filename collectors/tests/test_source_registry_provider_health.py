@@ -41,6 +41,19 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertEqual(result[0], "unreachable")
         self.assertEqual(result[3], "HTTP 503")
 
+    def test_grants_gov_success_is_connected_from_real_collector_run(self):
+        cursor = FakeCursor(("success", "2026-12-17T08:00:00Z", 14, None))
+        result = _credentialed_provider_result(cursor, "grants-gov-api")
+        self.assertEqual(result[0], "connected")
+        self.assertEqual(result[2], 14)
+        self.assertEqual(cursor.params, (["Grants.gov"],))
+
+    def test_grants_gov_failure_is_reported_as_unreachable(self):
+        cursor = FakeCursor(("failed", "2026-12-17T08:00:00Z", 0, "All requests timed out"))
+        result = _credentialed_provider_result(cursor, "grants-gov-api")
+        self.assertEqual(result[0], "unreachable")
+        self.assertIn("timed out", result[3])
+
     def test_manual_source_has_no_credentialed_provider_mapping(self):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))
 
