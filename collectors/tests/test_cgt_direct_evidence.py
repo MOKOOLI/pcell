@@ -22,5 +22,7 @@ def test_generic_biotech_and_organoid_mentions_are_rejected():
         "Stem cell biology textbook",
         "Cell line authentication",
         "Cell phone network research",
+        "Exosome therapy for solid tumors",
+        "Extracellular vesicle treatment",
     ):
         assert not is_cgt_direct_evidence(value), value

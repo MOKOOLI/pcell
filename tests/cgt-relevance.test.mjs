@@ -7,7 +7,7 @@ test("accepts core cell and gene therapy modalities", () => {
     "CAR-T clinical development", "TCR-T engineered cells", "TIL therapy", "cell-based therapy", "HSC transplant",
     "NK cell therapy", "NKT cells", "MSC therapy", "HSCT", "HSPC transplant", "gamma-delta T cells", "TIL", "iPSC-derived cell therapy",
     "AAV vector gene therapy", "lentiviral vector", "CRISPR genome editing",
-    "base editing", "gene replacement therapy", "exosome therapy",
+    "base editing", "gene replacement therapy",
     "سلول‌درمانی CAR-T", "ژن‌درمانی ویرایش ژن",
   ]) assert.equal(isCgtRelevantText(value), true, value);
 });
@@ -18,6 +18,12 @@ test("normalizes explicit taxonomy tags but excludes adjacent non-therapy tags",
   }
   for (const tag of ["tech:organoid", "tech:stem-cell", "tech:exosome---ev"]) {
     assert.equal(isCgtRelevantText(tag), false, tag);
+  }
+});
+
+test("rejects cell-free extracellular-vesicle products outside the cell/gene therapy scope", () => {
+  for (const value of ["Exosome therapy for solid tumors", "Extracellular vesicle treatment", "EV-based regenerative medicine"]) {
+    assert.equal(isCgtRelevantText(value), false, value);
   }
 });
 

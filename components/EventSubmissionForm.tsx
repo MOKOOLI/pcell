@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 type Props = { fa: boolean };
-const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC/HSCT","iPSC","Gene therapy","Gene editing","Exosome/EV"];
+const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC/HSCT","iPSC","Gene therapy","Gene editing"];
 export default function EventSubmissionForm({ fa }: Props) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false),[timezone,setTimezone]=useState("UTC");
  useEffect(()=>{setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");},[]);
