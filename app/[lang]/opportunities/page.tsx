@@ -33,6 +33,8 @@ const sources = [
  {name:"Science Careers",url:"https://jobs.sciencecareers.org/",descEn:"Scientific jobs across academia and industry.",descFa:"موقعیت‌های علمی در دانشگاه و صنعت."},
  {name:"jobs.ac.uk",url:"https://www.jobs.ac.uk/",descEn:"University, PhD and postdoctoral opportunities.",descFa:"فرصت‌های دانشگاهی، دکتری و پسادکتری."},
  {name:"NIH Training & Careers",url:"https://www.training.nih.gov/",descEn:"Biomedical research training and career development.",descFa:"آموزش و توسعه مسیر شغلی در پژوهش زیست‌پزشکی."},
+ {name:"NIH OITE Job Listings",url:"https://www.training.nih.gov/jobs/",descEn:"Search current NIH and partner biomedical research jobs, postdoctoral roles and fellowships.",descFa:"جست‌وجوی فرصت‌های شغلی پژوهشی، پسادکتری و فلوشیپ در NIH و مراکز همکار."},
+ {name:"FindAPhD",url:"https://www.findaphd.com/phds/phd.aspx",descEn:"Search advertised PhD projects and studentships by discipline, location and funding.",descFa:"جست‌وجوی پروژه‌ها و موقعیت‌های دکتری بر اساس رشته، کشور و نوع تأمین مالی."},
  {name:"EURAXESS Funding",url:"https://euraxess.ec.europa.eu/funding",descEn:"Research funding, fellowships and mobility opportunities.",descFa:"حمایت پژوهشی، فلوشیپ و فرصت‌های جابه‌جایی علمی."},
  {name:"EU Funding & Tenders",url:"https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/home",descEn:"Official European calls and collaborative project funding.",descFa:"فراخوان‌های رسمی و تأمین مالی پروژه‌های مشارکتی اروپا."},
  {name:"NIH RePORTER",url:"https://reporter.nih.gov/",descEn:"Search funded biomedical research projects and investigators.",descFa:"جست‌وجوی پروژه‌های پژوهشی زیست‌پزشکی تأمین‌مالی‌شده."},
@@ -104,9 +106,9 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    </article>)}</div>}
   </section>
   <section style={{marginTop:30}}>
-   <p className="eyebrow">OFFICIAL DISCOVERY SOURCES · EXTERNAL LINKS</p>
+   <p className="eyebrow">GLOBAL DISCOVERY SOURCES · EXTERNAL LINKS</p>
    <h2>{fa?"منابع رسمی برای جست‌وجوی فرصت‌های جهانی":"Official global opportunity discovery sources"}</h2>
-   <p className="intel-sub">{fa?"این پیوندها شامل درگاه‌های رسمی و مستندات API هستند. برخی منابع مانند NIH RePORTER و Grants.gov در داشبوردهای جداگانه PCELL استفاده می‌شوند، اما این تابلوی فرصت هنوز آگهی‌های بیرونی را به‌صورت خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط CGT است.":"These links include official discovery portals and API documentation. Some sources, including NIH RePORTER and Grants.gov, already feed separate PCELL dashboards; this opportunity board does not yet auto-import their postings. Every submitted listing still requires source and CGT-relevance review."}</p>
+   <p className="intel-sub">{fa?"این پیوندها درگاه‌های بیرونی برای کشف فرصت‌های شغلی و تحصیلی هستند و به‌معنای تأیید فرصت توسط PCELL نیستند. NIH RePORTER و Grants.gov در داشبوردهای تأمین مالی PCELL استفاده می‌شوند، اما این تابلو هنوز آگهی‌های شغلی و دکتری را خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط آن با CGT است.":"These external portals help users discover roles and academic opportunities; they are not PCELL-verified listings. NIH RePORTER and Grants.gov feed separate PCELL funding dashboards, but this board does not yet auto-import external job or PhD postings. Every submitted listing still requires source and CGT-relevance review."}</p>
    <div className="company-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
   </section>
   <OpportunitySubmissionForm fa={fa} defaultType={selected==="all"?"job":selected} defaultOrganization={defaultOrganization}/>
