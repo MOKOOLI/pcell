@@ -107,3 +107,56 @@
 .home-inst .home-footer{background:var(--navy);color:#C9D8EA;border:0;margin-top:40px;padding:22px max(20px,calc((100% - 1140px)/2))}
 .home-inst .home-footer a{color:#fff}
 @media(max-width:860px){.home-inst .home-hero{padding-block:30px}}
+
+
+/* Targeted layout corrections: hero artwork frame and latest-record spacing. */
+.home-inst .home-hero{
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+  gap:clamp(28px,4vw,56px);
+  align-items:center;
+}
+.home-inst .home-hero>.hero-copy{min-width:0}
+.home-inst .home-hero>.cx{
+  width:min(100%,520px);
+  max-width:520px;
+  aspect-ratio:1/1;
+  margin-inline:auto;
+  border:0;
+  border-radius:50%;
+  outline:0;
+  box-shadow:none;
+  overflow:hidden;
+}
+.home-inst .home-hero>.cx .cx-svg{width:100%;height:100%;display:block}
+.home-inst .feed-section{min-width:0;padding-top:8px}
+.home-inst .feed-section>.section-heading{
+  align-items:flex-start;
+  gap:20px;
+  margin:0 0 26px;
+  padding:0 0 4px;
+}
+.home-inst .feed-section>.section-heading>div{flex:1;min-width:0}
+.home-inst .feed-section>.section-heading h2{margin:0 0 8px;line-height:1.65}
+.home-inst .feed-section>.section-heading p{margin:8px 0 0;line-height:1.9}
+.home-inst .feed-section>.section-heading .view-all{flex:0 0 auto;margin-top:8px}
+.home-inst .feed-section>.feed-filters{margin:0 0 22px;padding-top:2px;gap:10px}
+.home-inst .feed-section>.feed-grid{margin-top:8px}
+.home-inst .feed-section .feed-card{
+  margin:0;
+  padding:22px 16px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.home-inst .feed-section .feed-card h3{margin:14px 0 10px;line-height:1.85}
+.home-inst .feed-section .feed-card>p{margin:0;line-height:1.95}
+.home-inst .feed-section .feed-meta{align-items:flex-start;flex-wrap:wrap;row-gap:6px;line-height:1.7}
+@media(max-width:860px){
+  .home-inst .home-hero{grid-template-columns:minmax(0,1fr);gap:24px}
+  .home-inst .home-hero>.cx{width:min(100%,480px)}
+}
+@media(max-width:560px){
+  .home-inst .feed-section>.section-heading{gap:12px;margin-bottom:20px}
+  .home-inst .feed-section>.section-heading .view-all{white-space:normal;text-align:end}
+  .home-inst .feed-section .feed-card{padding:18px 10px}
+}
