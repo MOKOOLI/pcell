@@ -7,11 +7,10 @@ on:
         required: false
         type: string
   push:
-    branches: [main]
+    branches: [main, data/cordis-import-ready-20261217]
     paths:
       - "collectors/**"
       - "db/migrations/**"
-      - ".github/workflows/collect.yml"
   schedule:
     - cron: "17 2 * * *" # Daily Preview refresh; all writes remain isolated from Production.
 concurrency:
@@ -51,7 +50,7 @@ jobs:
           PCELL_PREVIEW_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_MIGRATION_DATABASE_URL }}
           CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
           CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
-          CORDIS_EXTRACTION_FILE: ${{ inputs.cordis_archive_path }}
+          CORDIS_EXTRACTION_FILE: ${{ inputs.cordis_archive_path || (github.ref == 'refs/heads/data/cordis-import-ready-20261217' && 'data/cordis/raw/cordis-extraction.zip') || '' }}
           FUNDINGDATA_API_KEY: ${{ secrets.FUNDINGDATA_API_KEY }}
           USPTO_ODP_API_KEY: ${{ secrets.USPTO_ODP_API_KEY }}
           EPO_OPS_CONSUMER_KEY: ${{ secrets.EPO_OPS_CONSUMER_KEY }}
