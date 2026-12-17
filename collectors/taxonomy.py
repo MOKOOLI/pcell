@@ -104,14 +104,14 @@ def is_cgt_direct_evidence(text):
 
 
 DIRECT_THERAPEUTIC_CGT_EVIDENCE = re.compile(
-    r"cell[- ]based therap|cell therap|cellular therap|adoptive (?:t[- ]?)?cell therap|"
-    r"\bcar[ -]?t\b|\btcr[ -]?t\b|car[- ]nk|tumou?r[- ]infiltrating lymphocyte|"
+    r"cell[- ]based therap|cell therap|cellular therap|thérapie cellulaire|terapia celular|terapia cellulare|zelltherapie|adoptive (?:t[- ]?)?cell therap|"
+    r"\bcar[ -]?t\b|\bt[ -]?car\b|\btcr[ -]?t\b|car[- ]nk|tumou?r[- ]infiltrating lymphocyte|"
     r"natural killer cell therap|mesenchymal (?:stem|stromal) cell therap|"
     r"hematopoietic stem cell transplant|haematopoietic stem cell transplant|"
     r"\bhsc transplant\b|\bhsct\b|stem cell transplantation for (?:the )?treatment|"
     r"regulatory t cell therap|dendritic cell vaccin|exosome therap|"
     r"extracellular vesicle therap|gene[- ]modified (?:immune )?cells? for|"
-    r"gene[- ]therap(?:y|ies)|genetic medicine|gene transfer therap|"
+    r"gene[- ]therap(?:y|ies)|thérapie génique|terapia génica|terapia genica|gentherapie|genetic medicine|gene transfer therap|"
     r"gene replacement therap|gene augmentation therap|gene silencing therap|"
     r"aav[- ](?:vector[- ])?gene therap|lentiviral vector gene therap|"
     r"retroviral vector gene therap|adeno[- ]associated virus[- ]mediated gene therap|"
@@ -125,7 +125,7 @@ THERAPEUTIC_GENE_EDITING = re.compile(
     re.I,
 )
 THERAPEUTIC_APPLICATION_CONTEXT = re.compile(
-    r"therapeutic|treatment|clinical trial|gene correction|"
+    r"therapeutic|thérapeutique|treatment|traitement|clinical trial|gene correction|"
     r"pathogenic variant|therapeutic correction|in vivo correction|"
     r"transplantation for (?:the )?treatment|"
     r"treat(?:ment|ing) (?:of )?(?:patients|cancer|disease|disorder)",
