@@ -49,7 +49,7 @@ export default async function Literature({ params, searchParams }: {
         ? <div className="intel-empty">{fa ? "رکوردی برای این جست‌وجو پیدا نشد." : "No records matched this search."}</div>
         : data.works.map((work) => <article className="intel-record" key={work.id}>
             <div className="intel-record-meta"><span>{work.source} · {work.evidenceType}</span><time>{year(work.publicationYear)}</time></div>
-            <h3><a href={work.url} target="_blank" rel="noopener noreferrer">{work.title}</a></h3>
+            <h3>{work.doi ? <Link href={`/${lang}/literature/doi/${work.doi.split("/").map(encodeURIComponent).join("/")}`}>{work.title}</Link> : <a href={work.url} target="_blank" rel="noopener noreferrer">{work.title}</a>}</h3>
             <div className="pipeline-meta">
               {work.journal && <span><b>{fa ? "مجله:" : "Journal:"}</b> {work.journal}</span>}
               {work.authors.length > 0 && <span><b>{fa ? "نویسندگان:" : "Authors:"}</b> {work.authors.slice(0, 4).join(", ")}</span>}

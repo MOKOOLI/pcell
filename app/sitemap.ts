@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { neon } from "@neondatabase/serverless";
 const base=(process.env.NEXT_PUBLIC_SITE_URL||"https://pcell-app.vercel.app").replace(/\/$/,"");
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
- const routes=["","/intelligence","/pipeline","/companies","/products","/evidence","/alerts","/sources","/sponsorship","/events","/scientists","/collaborations"];
+ const routes=["","/intelligence","/pipeline","/companies","/products","/evidence","/literature","/alerts","/sources","/sponsorship","/events","/scientists","/collaborations"];
  const entries:MetadataRoute.Sitemap=["fa","en"].flatMap(lang=>routes.map(route=>({url:`${base}/${lang}${route}`,changeFrequency:route===""?"daily" as const:"weekly" as const,priority:route===""?1:0.75})));
  if(!process.env.DATABASE_URL)return entries;
  const sql=neon(process.env.DATABASE_URL);
