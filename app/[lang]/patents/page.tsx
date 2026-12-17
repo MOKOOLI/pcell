@@ -117,7 +117,7 @@ export default async function Patents({ params, searchParams }: {
     <section className="intel-stats">
       <div><span>{fa ? "رکوردهای نمایش‌داده‌شده" : "Patent records shown"}</span><strong>{records.length}</strong></div>
       <div><span>{fa ? "پتنت‌های دارای ارجاع صریح به مطالعه" : "Patents with explicit trial references"}</span><strong>{linkedCount}</strong></div>
-      <div><span>{fa ? "ارتباط‌های احتمالی هدف+فناوری" : "Target + modality candidates"}</span><strong>{candidates.available ? candidates.links.length : "—"}</strong></div>
+      <div><span>{fa ? "ارتباط‌های احتمالی هدف+فناوری" : "Target + modality candidates"}</span><strong>{candidates.available ? String(candidates.links.length) + (candidates.truncated ? "+" : "") : "—"}</strong></div>
       <div><span>{fa ? "وضعیت پایگاه" : "Index status"}</span><strong>{available ? (fa ? "قابل خواندن" : "Available") : (fa ? "غیرقابل دسترس" : "Unavailable")}</strong></div>
     </section>
 
