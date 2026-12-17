@@ -10,6 +10,11 @@ from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 from common import conn
 
+def _http_failure_state(status_code):
+    # A 429 response proves the endpoint is reachable, but currently rate-limiting us.
+    return "reachable" if status_code == 429 else "unreachable"
+
+
 CREDENTIAL_PROVIDER_MAP = {
     "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
     "fundingdata-api": ("FundingData",),
@@ -260,8 +265,8 @@ def run():
         except Exception as exc:
             error = f"{type(exc).__name__}: {str(exc)[:450]}"
             # HTTP 429 means the endpoint is reachable but currently rate-limiting us.
-            if status == 429:
-                state = "reachable"
+            state = _http_failure_state(status)
+            if state == "reachable":
                 error = f"Rate limited (HTTP 429); endpoint is reachable: {str(exc)[:350]}"
         with conn() as db, db.cursor() as cur:
             cur.execute("""
