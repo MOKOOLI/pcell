@@ -8,12 +8,14 @@ from html.parser import HTMLParser
 from html import unescape as html_unescape
 import json
 import re
+import time
 from datetime import datetime
 from urllib.parse import urljoin, urlparse
 
 import requests
 
 from common import clean, save, source_evidence_tier, source_host_tag
+from provider_health import record_provider_run
 
 USER_AGENT = "PCELL-Global-Intelligence/1.2 (official event calendar discovery)"
 EVENT_TERMS = (
