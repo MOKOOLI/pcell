@@ -18,7 +18,7 @@ export default async function UnsubscribePage({ params, searchParams }: {
     <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
       <p className="eyebrow">PCELL / SUBSCRIPTION PREFERENCES</p>
       <h1>{fa ? "مدیریت عضویت خبرنامه" : "Manage your newsletter subscription"}</h1>
-    </div></header>
+    </div><Link className="intel-lang" href={`/${fa?"en":"fa"}/newsletter/unsubscribe?token=${encodeURIComponent(safeToken)}`}>{fa?"English":"فارسی"}</Link></header>
     <section className="newsletter-panel"><div><h2>{fa ? "لغو دریافت خبرنامه" : "Unsubscribe from PCELL"}</h2>
       <p>{fa ? "این اقدام پس از تأیید شما انجام می‌شود." : "Your subscription will be stopped after you confirm below."}</p></div>
       <NewsletterUnsubscribe lang={lang as Lang} token={safeToken} />
