@@ -35,19 +35,78 @@ REQUEST_TIMEOUT = 45
 
 USER_AGENT = "PCELL-Global-Cell-Gene-Therapy-Intelligence/1.0"
 
+def _redact_secret(value, secret):
+    """Redact a credential in both raw and URL-encoded error strings."""
+    text = str(value)
+    if secret:
+        for candidate in (str(secret), quote(str(secret), safe="")):
+            if candidate:
+                text = text.replace(candidate, "[REDACTED]")
+    return text
+
+
+def _safe_error_detail(payload, secret=None):
+    """Extract a short structured API error without leaking credentials."""
+    candidates = []
+    if isinstance(payload, dict):
+        for key in ("message", "error", "detail", "description", "error_description"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                candidates.append(value.strip())
+        nested = payload.get("payload")
+        if isinstance(nested, dict):
+            for key in ("message", "error", "detail", "description"):
+                value = nested.get(key)
+                if isinstance(value, str) and value.strip():
+                    candidates.append(value.strip())
+        errors = payload.get("errors")
+        if isinstance(errors, list):
+            candidates.extend(
+                item.get("message", "") for item in errors
+                if isinstance(item, dict) and isinstance(item.get("message"), str)
+            )
+    detail = " | ".join(dict.fromkeys(item for item in candidates if item))[:400]
+    return _redact_secret(detail, secret)
+
+
 def _get_json(session, url, params):
     # CORDIS expects percent-encoded spaces (%20), not plus signs.
     query = urlencode(params, quote_via=quote)
-    response = session.get(
-        url + "?" + query,
-        timeout=REQUEST_TIMEOUT,
-        headers={"Accept": "application/json", "User-Agent": USER_AGENT},
-    )
-    response.raise_for_status()
-    payload = response.json()
+    try:
+        response = session.get(
+            url + "?" + query,
+            timeout=REQUEST_TIMEOUT,
+            headers={"Accept": "application/json", "User-Agent": USER_AGENT},
+        )
+    except requests.RequestException as exc:
+        # requests exceptions can embed the full URL, including the API key.
+        raise RuntimeError(
+            "CORDIS API request failed: " + _redact_secret(exc, params.get("key"))
+        ) from None
+    try:
+        response.raise_for_status()
+    except requests.HTTPError:
+        status_code = getattr(response, "status_code", "unknown")
+        try:
+            payload = response.json()
+        except (ValueError, json.JSONDecodeError):
+            payload = None
+        detail = _safe_error_detail(payload, params.get("key"))
+        message = f"CORDIS API request failed (HTTP {status_code})"
+        raise RuntimeError(message + (f": {detail}" if detail else "")) from None
+    try:
+        payload = response.json()
+    except (ValueError, json.JSONDecodeError):
+        content_type = getattr(response, "headers", {}).get("Content-Type", "unknown")
+        status_code = getattr(response, "status_code", "unknown")
+        raise RuntimeError(
+            f"CORDIS returned a non-JSON response (HTTP {status_code}, content-type {content_type})"
+        ) from None
     if not isinstance(payload, dict) or payload.get("status") is not True:
-        detail = payload.get("payload", {}).get("message") if isinstance(payload, dict) else None
-        raise RuntimeError("CORDIS API rejected request" + (": " + str(detail) if detail else ""))
+        detail = _safe_error_detail(payload, params.get("key"))
+        status_code = getattr(response, "status_code", "unknown")
+        message = f"CORDIS API rejected request (HTTP {status_code})"
+        raise RuntimeError(message + (f": {detail}" if detail else ""))
     return payload.get("payload") or {}
 
 
