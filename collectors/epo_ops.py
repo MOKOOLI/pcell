@@ -215,6 +215,30 @@ def _record_health(provider, status, duration_seconds, records_seen=0,
         print(f"EPO OPS telemetry warning ({provider}): {type(exc).__name__}: {str(exc)[:200]}")
 
 
+def _search_response(session, term, token, sleep=time.sleep):
+    """Retry only transient OPS throttling/gateway errors; never mask permanent failures."""
+    headers = {
+        "Authorization": "Bearer " + token,
+        "Accept": "application/exchange+xml",
+        "X-OPS-Range": "1-100",
+    }
+    for attempt in range(3):
+        response = session.get(SEARCH_URL, params={"q": term}, headers=headers, timeout=45)
+        status = getattr(response, "status_code", None)
+        if status not in (429, 500, 502, 503, 504):
+            response.raise_for_status()
+            return response
+        if attempt == 2:
+            response.raise_for_status()
+        retry_after = getattr(response, "headers", {}).get("Retry-After")
+        try:
+            delay = min(30.0, max(0.0, float(retry_after))) if retry_after else 2 ** (attempt + 1)
+        except (TypeError, ValueError):
+            delay = 2 ** (attempt + 1)
+        sleep(delay)
+    raise RuntimeError("EPO OPS search exhausted transient retries")
+
+
 def run(session=requests):
     key = os.getenv("EPO_OPS_CONSUMER_KEY")
     secret = os.getenv("EPO_OPS_CONSUMER_SECRET")
@@ -246,13 +270,7 @@ def run(session=requests):
         query_seen = 0
         try:
             last_search_at = time.monotonic()
-            response = session.get(
-                SEARCH_URL,
-                params={"q": term},
-                headers={"Authorization": "Bearer " + token, "Accept": "application/exchange+xml", "X-OPS-Range": "1-100"},
-                timeout=45,
-            )
-            response.raise_for_status()
+            response = _search_response(session, term, token)
             parsed = parse_records(response.text)
             query_seen = len(parsed)
             records_seen += query_seen
