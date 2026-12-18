@@ -1,6 +1,7 @@
-import feedparser, time
+import feedparser, time, re
 from datetime import datetime
 from common import save, clean, relevant, story_candidate_tag, source_evidence_tier, source_host_tag
+from taxonomy import classify_events
 from provider_health import record_provider_run
 
 GN = "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="
@@ -18,6 +19,7 @@ FEEDS = [
   ("INSF — Biotechnology & Stem Cell Funding", GN + 'site:insf.org/fa+(زیست+فناوری+OR+سلول+بنیادی+OR+زیست+پزشکی)+فراخوان+when:30d', "news", None, False),
   ("Patent monitoring news", GN + '"cell therapy"+patent+when:14d', "news", None, False),
   ("CRISPR Therapeutics", GN + '"CRISPR Therapeutics"+when:7d', "company", "CRISPR Therapeutics", False),
+  ("NV Therapeutics", GN + '"NV Therapeutics"+hemophilia+when:30d', "company", "NV Therapeutics", False),
   ("Intellia Therapeutics", GN + '"Intellia Therapeutics"+when:7d', "company", "Intellia Therapeutics", False),
   ("Kite / Gilead", GN + '"Kite Pharma"+when:7d', "company", "Kite / Gilead", False),
   ("Bluebird Bio", GN + '"bluebird bio"+when:7d', "company", "bluebird bio", False),
@@ -39,6 +41,45 @@ FEEDS = [
   ("Orca Bio", GN + '"Orca Bio"+cell+therapy+when:7d', "company", "Orca Bio", False),
   ("Regeneron", GN + 'Regeneron+cell+therapy+when:7d', "company", "Regeneron", False),
 ]
+
+COMPANY_ALIASES = {
+    "kian immune cell": ("Kian Immune Cell", "Nikcell"),
+    "middle east gene therapy company": ("Middle East Gene Therapy Company", "Middle East Gene Therapy", "MEGCT"),
+    "taskin bioregeneration": ("Taskin Bioregeneration", "Taskin"),
+    "sinacell": ("Sinacell", "Cell-Amniosin"),
+    "kite / gilead": ("Kite Pharma", "Kite", "Gilead"),
+    "bristol myers squibb": ("Bristol Myers Squibb", "BMS"),
+    "iovance biotherapeutics": ("Iovance",),
+    "autolus therapeutics": ("Autolus",),
+    "allogene therapeutics": ("Allogene",),
+    "fate therapeutics": ("Fate Therapeutics", "Fate"),
+    "sana biotechnology": ("Sana Biotechnology", "Sana"),
+    "century therapeutics": ("Century Therapeutics", "Century"),
+    "cargo therapeutics": ("Cargo Therapeutics", "Cargo"),
+}
+
+
+def _matches_company(company, title, summary=""):
+    """Reject Google News spillover that is not actually about the monitored company."""
+    if not company:
+        return False
+    value = f"{title or ''} {summary or ''}"
+    aliases = COMPANY_ALIASES.get(str(company).casefold(), (str(company),))
+    return any(
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(alias)}(?![A-Za-z0-9])", value, re.I)
+        for alias in aliases if alias
+    )
+
+
+def _company_event_tags(value):
+    """Add conservative, queryable deal tags to verified company-feed matches."""
+    tags = []
+    for event_type in classify_events(value).get("event_types", []):
+        if event_type == "financing-or-ma":
+            continue
+        tags.extend((f"event-type:{event_type}", f"event-class:{event_type}"))
+    return tags
+
 
 def run():
     total = 0
@@ -68,12 +109,16 @@ def run():
                     continue
                 if filt and not relevant(title + " " + sm):
                     continue
+                if typ == "company" and not _matches_company(company, title, sm):
+                    continue
                 pp = e.get("published_parsed") or e.get("updated_parsed")
                 tags = [typ, "company-monitor"] if typ == "company" else [typ]
                 candidate_tag = story_candidate_tag(title) if typ in {"news", "journal", "research", "preprint"} else None
                 if candidate_tag:
                     tags.append(candidate_tag)
                 publisher_url = (e.get("source") or {}).get("href") or e.get("link")
+                if typ == "company":
+                    tags.extend(_company_event_tags(title + " " + sm))
                 tags.append("evidence-tier:" + source_evidence_tier(publisher_url, typ, name))
                 tags.append(source_host_tag(publisher_url))
                 items.append({"title_en": title, "summary_en": sm[:1500], "original_url": e.link,
