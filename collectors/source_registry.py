@@ -6,6 +6,7 @@ return parseable RSS/Atom entries are marked connected.
 import feedparser
 import requests
 import json
+import os
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 from common import conn
@@ -156,6 +157,19 @@ def run():
     checked = connected = 0
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
+        credential_requirement = CREDENTIAL_ENV_REQUIREMENTS.get(s["key"])
+        if credential_requirement and not os.getenv(credential_requirement[0], "").strip():
+            error = credential_requirement[1]
+            with conn() as db, db.cursor() as cur:
+                cur.execute("""
+                  UPDATE intelligence_sources SET connection_status='catalogued',
+                    last_checked_at=now(), http_status=NULL, entries_seen=0,
+                    last_error=%s, updated_at=now()
+                  WHERE source_key=%s
+                """, (error, s["key"]))
+            checked += 1
+            print(f"source-health {s['key']}: catalogued; credential_missing={credential_requirement[0]}")
+            continue
         if s["key"] in CREDENTIAL_PROVIDER_MAP:
             with conn() as db, db.cursor() as cur:
                 provider_result = _credentialed_provider_result(cur, s["key"])
