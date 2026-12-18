@@ -1,0 +1,105 @@
+name: Production Evidence Graph Refresh (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_write:
+        description: "Confirm rebuilding the derived evidence groups and refreshing entity links in Production"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+  push:
+    branches:
+      - run/pcell-production-evidence-refresh-20261218
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pcell-production-evidence-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_production_write == 'yes') || (github.event_name == 'push' && github.ref == 'refs/heads/run/pcell-production-evidence-refresh-20261218' && github.event.head_commit.message == 'CONFIRM ONE-TIME PRODUCTION EVIDENCE REFRESH') }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: collectors/requirements.txt
+      - name: Install collector dependencies
+        run: pip install -r requirements.txt
+        working-directory: collectors
+      - name: Validate restricted Production role and Neon branch isolation
+        env:
+          PCELL_PRODUCTION_DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+
+          names = ("PCELL_PRODUCTION_DATABASE_URL", "PCELL_PREVIEW_DATABASE_URL")
+          parsed = {}
+          for name in names:
+              value = os.getenv(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Missing required GitHub environment secret: {name}")
+              item = urlsplit(value)
+              if item.scheme not in ("postgres", "postgresql") or not item.hostname or not item.username:
+                  raise SystemExit(f"{name} is not a valid PostgreSQL connection URL")
+              parsed[name] = item
+
+          production, preview = parsed[names[0]], parsed[names[1]]
+          normalize = lambda host: (host or "").replace("-pooler.", ".")
+          if normalize(production.hostname) == normalize(preview.hostname):
+              raise SystemExit("Production and Preview URLs point to the same Neon branch")
+          if production.path != preview.path:
+              raise SystemExit("Production and Preview URLs must use the same database name")
+          if production.username != "pcell_prod_runtime":
+              raise SystemExit("Evidence refresh requires the restricted pcell_prod_runtime role")
+          if production.username == preview.username:
+              raise SystemExit("Production and Preview must use separate database roles")
+          print("Production/Preview isolation and restricted runtime role passed; credentials were not printed.")
+          PY
+      - name: Rebuild time-bounded cross-source evidence groups
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_COLLECTOR_TARGET: production
+        run: python story_verification.py
+      - name: Refresh explicit identifier and curated target entity links
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          PCELL_COLLECTOR_TARGET: production
+        run: python entities.py
+      - name: Report Production evidence graph totals
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg2
+
+          with psycopg2.connect(os.environ["DATABASE_URL"]) as db, db.cursor() as cur:
+              for label, table in (
+                  ("published_stories", "news_items"),
+                  ("evidence_groups", "story_evidence_groups"),
+                  ("entities", "intelligence_entities"),
+                  ("source_entity_links", "story_entity_links"),
+                  ("pending_alias_candidates", "entity_alias_candidates"),
+              ):
+                  cur.execute(f"SELECT count(*) FROM {table}" if table != "news_items"
+                              else "SELECT count(*) FROM news_items WHERE status='published'")
+                  print(f"{label}: {cur.fetchone()[0]}")
+          PY
