@@ -275,8 +275,8 @@ export default async function Investments({ params, searchParams }: {
       <div><p className="eyebrow">RESEARCH FUNDERS · AWARDED GRANTS & EU PROJECTS</p><h2>{fa ? "نهادهای تأمین مالی و پروژه‌های پژوهشی تأمین‌شده" : "Research funders & funded projects"}</h2></div>
     </div>
     <p className="intel-sub">{fa
-      ? "این بخش پروژه‌های تأمین‌مالی‌شده اتحادیه اروپا، گرنت‌های اعطاشده NIH و شواهد دارای نام تأمین‌کننده مالی را نمایش می‌دهد؛ این رکوردها فراخوان باز یا فرصت درخواست فعال نیستند و به منبع اصلی پیوند دارند."
-      : "This section lists EU-funded research projects, NIH awarded research projects and cited funder evidence. These are not open calls or active application opportunities; each item links to its original source record."}</p>
+      ? "این بخش پروژه‌های تأمین‌مالی‌شده اتحادیه اروپا، گرنت‌های اعطاشده NIH و شواهد دارای نام تأمین‌کننده مالی را نمایش می‌دهد؛ این رکوردها فراخوان باز یا فرصت درخواست فعال نیستند و به منبع اصلی پیوند دارند. تعدادها شمار رکوردهای دارای برچسب منبع و فناوری مرتبط‌اند، نه تعداد معاملات یا گرنت‌های مستقلاً تأییدشده؛ وضعیت و ارتباط هر پروژه باید در منبع اصلی بررسی شود."
+      : "This section lists EU-funded research projects, NIH awarded research projects and cited funder evidence. These are not open calls or active application opportunities; each item links to its original source record. Counts reflect source- and technology-tagged records, not independently verified deal or award totals; review each project's scope and status on the original source."}</p>
     {funders.length === 0
       ? <div className="intel-empty">{fa ? "هنوز رکورد پروژه تأمین‌شده یا گرنت اعطاشده مرتبط با CGT در منابع متصل پیدا نشده است." : "No CGT-relevant funded-project or awarded-grant records are currently indexed from the connected sources."}</div>
       : <div className="trial-intel-grid">{funders.map((funder) => <article className="intel-record" key={funder.funder_name}>
