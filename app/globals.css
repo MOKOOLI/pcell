@@ -1359,3 +1359,10 @@ body:has(.intel-wrap){
 .intel-wrap .story-evidence-panel>div{background:transparent!important;border-color:rgba(153,183,197,.14)!important}
 .intel-wrap .story-evidence-panel .intel-section-head h2{color:#eaf4f5!important}
 .intel-wrap .story-evidence-panel .intel-section-head>span{color:#d5e4e9!important}
+
+/* Final WCAG AA contrast and dark evidence-panel corrections from real viewport QA. */
+section.story-evidence-panel>div{background:transparent!important;border-color:rgba(153,183,197,.14)!important}
+.story-evidence-panel .intel-section-head h2{color:#eaf4f5!important}
+.story-evidence-panel .intel-section-head>span{color:#d5e4e9!important}
+.pipeline-meta{color:#53687b!important}
+.pulse-chart-head>span{color:#56697d!important}
