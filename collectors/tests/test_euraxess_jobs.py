@@ -46,7 +46,10 @@ class EURAXESSJobsTests(unittest.TestCase):
         self.assertIsNone(euraxess_jobs._item_record(item))
 
     def test_rejects_generic_biomedical_job_without_direct_cgt_evidence(self):
-        xml = FEED.replace("Postdoctoral researcher in CAR-T cell therapy", "Postdoctoral researcher in oncology")
+        xml = FEED.replace("Postdoctoral researcher in CAR-T cell therapy", "Postdoctoral researcher in oncology").replace(
+            "Join a translational CAR-T cell therapy programme developing engineered T-cell treatments for leukemia.",
+            "Join a translational oncology programme studying solid tumors.",
+        )
         item = euraxess_jobs._parse_feed(xml)[0]
         self.assertIsNone(euraxess_jobs._item_record(item))
 
@@ -59,6 +62,10 @@ class EURAXESSJobsTests(unittest.TestCase):
                 self.calls += 1
             def fetchone(self):
                 return (self.calls == 1,)
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
         class Connection:
             def __init__(self):
                 self.cursor_value = Cursor()
@@ -68,8 +75,6 @@ class EURAXESSJobsTests(unittest.TestCase):
                 return False
             def cursor(self):
                 return self.cursor_value
-        Cursor.__enter__ = lambda self: self
-        Cursor.__exit__ = lambda self, *args: False
         connection = Connection()
         with patch.object(euraxess_jobs, "conn", return_value=connection):
             inserted = euraxess_jobs._upsert_opportunities([record, record])
