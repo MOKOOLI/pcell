@@ -27,6 +27,13 @@ SEARCH_TERMS = (
     "hematopoietic stem cell therapy",
 )
 CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
+CAPITAL_EVENT_TAGS = {
+    "acquisition": ("merger_acquisition", "acquisition"),
+    "fund_close": ("financing", "fund_close"),
+    "fund_filing": ("financing", "fund_filing"),
+    "grant": ("grant-award", "grant"),
+    "ipo": ("financing", "ipo"),
+}
 # 26 modality-specific round searches + 5 event searches, capped at 5 rows each = 155 rows/run.
 # Four to five weekly runs consume at most 620–775 rows/month, below the 1,000-record Free-plan cap.
 # The 31 requests remain below the 100-request daily limit; no extra manual run is enabled.
@@ -237,17 +244,21 @@ def _event_record(row, event_type):
     investors = row.get("investors") or []
     if isinstance(investors, str):
         investors = [investors]
-    event_key = "merger_acquisition" if event_type == "acquisition" else "financing"
+    event_key, event_class = CAPITAL_EVENT_TAGS.get(
+        event_type, ("financing", event_type)
+    )
     signal = classify(context)
     tags = [
         "industry-radar", "investment-lead", "event-type:" + event_key,
-        "event-class:" + event_type, "discovery-source:fundingdata",
+        "event-class:" + event_class, "discovery-source:fundingdata",
         "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
         source_host_tag(url),
     ]
     if signal["relevant"]:
         tags += therapy_class_tags(signal["technologies"])
         tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
+    if event_type == "grant":
+        tags.append("funding-award")
     tags.extend(
         "investor-mention:" + clean(str(name))[:120]
         for name in investors[:20] if clean(str(name))
