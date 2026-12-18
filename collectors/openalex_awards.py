@@ -156,6 +156,7 @@ def _record(row):
         "original_url": raw_id,
         "source_name": "OpenAlex Awards" + (f" · {funder_name}" if funder_name else ""),
         "source_type": "industry_news",
+        "company": None,
         "published_at": None,
         "external_id": award_id,
         "tags": list(dict.fromkeys(tags)),
