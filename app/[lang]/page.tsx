@@ -76,7 +76,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <CellTherapyHero fa={fa} />
   </section>
   <section className="metrics-row" aria-label="Database overview">
-   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics ? indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US") : "—"}</b><small>{indexMetrics ? (fa?"رکورد گردآوری‌شده":"indexed records") : (fa?"آمار فعلاً در دسترس نیست":"metrics temporarily unavailable")}</small></div>
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics ? `${indexMetrics.sampled?"≥":""}${indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US")}` : "—"}</b><small>{indexMetrics ? (indexMetrics.sampled ? (fa?"حداقل رکورد مرتبط؛ شمارش از نمونه ۱۰هزار رکورد":"at least · 10,000-record scan cap reached") : (fa?"رکورد مرتبط در پایگاه":"CGT-relevant indexed records")) : (fa?"آمار فعلاً در دسترس نیست":"metrics temporarily unavailable")}</small></div>
    {types.map(k=><Link className={`metric-tile${count(k)===0?" is-soon":""}`} key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k)===null ? "—" : count(k)===0 ? (fa?"به‌زودی":"Coming soon") : count(k)!.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{indexMetrics ? (count(k)===0 ? "" : (fa?"رکورد":"records")) : (fa?"آمار در دسترس نیست":"metrics unavailable")}</small></Link>)}
   </section>
   <IntelligencePulse items={allItems} lang={l} asOf={new Date().toISOString()} />
