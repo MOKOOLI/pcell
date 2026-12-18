@@ -1,1 +1,3 @@
 One-time, user-authorized Production funding sync retry after OpenAlex key-gating fix. This marker is not application data.
+
+Retry after OpenAlex key-gating fix; explicit user authorization remains limited to this one run.
