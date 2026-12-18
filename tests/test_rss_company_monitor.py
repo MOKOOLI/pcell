@@ -1,6 +1,8 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collectors"))
 import rss
@@ -55,6 +57,41 @@ class RssCompanyMonitorTests(unittest.TestCase):
             if typ == "company"
         ))
 
+
+    def test_company_feed_refreshes_existing_record_and_adds_company_mention(self):
+        class Entry(dict):
+            @property
+            def link(self):
+                return self["link"]
+
+        entry = Entry(
+            title="NV Therapeutics Announces Strategic Collaboration with Sobi",
+            summary="A genomic medicine collaboration for Hemophilia A.",
+            link="https://example.org/nv-sobi-collaboration",
+        )
+        feed = SimpleNamespace(bozo=False, entries=[entry], status=200, headers={})
+        saved = []
+        telemetry = []
+
+        def fake_save(items, update_existing=False):
+            saved.append((items, update_existing))
+            return 0
+
+        with (
+            patch.object(rss, "FEEDS", [
+                ("NV Therapeutics", "https://example.org/feed", "company", "NV Therapeutics", False)
+            ]),
+            patch.object(rss.feedparser, "parse", return_value=feed),
+            patch.object(rss, "save", side_effect=fake_save),
+            patch.object(rss, "record_provider_run", side_effect=lambda *args: telemetry.append(args)),
+        ):
+            rss.run()
+
+        self.assertEqual(len(saved), 1)
+        self.assertTrue(saved[0][1])
+        self.assertIn("company-mention:NV Therapeutics", saved[0][0][0]["tags"])
+        self.assertIn("event-type:partnership", saved[0][0][0]["tags"])
+        self.assertEqual(telemetry[0][1], "success")
 
 if __name__ == "__main__":
     unittest.main()
