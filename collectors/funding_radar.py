@@ -4,7 +4,7 @@ FundingData is an aggregation API, not a regulator or the original publisher.
 Every stored item links to the API row's cited source; rows without a source URL
 are skipped. The API key is optional at runtime and must be stored as a secret.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import os
 import time
 
@@ -54,14 +54,29 @@ def _citation(row):
 
 
 def _relevant(value):
-    text = (value or "").casefold()
-    return any(term.casefold() in text for term in (
-        "cell therapy", "gene therapy", "car-t", "car t", "tcr-t",
-        "nk cell", "stem cell", "hematopoietic", "regenerative medicine",
-        "biotechnology", "biotech", "advanced therapy", "atmp", "aav",
-        "crispr", "genome editing", "base editing", "prime editing",
-        "lentiviral vector", "adeno-associated virus",
-    ))
+    """Require a modality-level CGT signal; generic biotech is not sufficient."""
+    return bool(classify(value or "").get("relevant"))
+
+
+def _announcement_timestamp(value):
+    """Accept only explicit ISO dates/timestamps and reject implausible future dates.
+
+    FundingData's first-seen timestamp is a discovery timestamp, not an
+    announcement date, so callers must not substitute it for a missing date.
+    """
+    if not value:
+        return None
+    raw = str(value).strip()
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    parsed = parsed.astimezone(timezone.utc)
+    if parsed > datetime.now(timezone.utc) + timedelta(days=1):
+        return None
+    return parsed
 
 
 def _amount(row):
@@ -99,7 +114,7 @@ def _round_record(row):
     if not _relevant(context):
         return None
     stage = row.get("stage") or row.get("stageRaw") or row.get("stage_raw") or "Funding round"
-    announced = row.get("date") or row.get("firstSeenAt") or row.get("first_seen_at")
+    announced = _announcement_timestamp(row.get("date"))
     amount = _amount(row)
     title = f"{company} — {stage} financing ({amount})"
     description = clean(str(row.get("description") or ""))
@@ -203,7 +218,7 @@ def _event_record(row, event_type):
         "source_name": "FundingData" + (f" · {publisher}" if publisher else ""),
         "source_type": "industry_news",
         "company": company or None,
-        "published_at": row.get("date") or row.get("filedDate") or row.get("filed_date"),
+        "published_at": _announcement_timestamp(row.get("date") or row.get("filedDate") or row.get("filed_date")),
         "tags": tags,
         "source_confidence": "aggregated_record_with_citation",
     }
