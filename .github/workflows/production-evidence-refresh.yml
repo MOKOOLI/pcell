@@ -112,7 +112,7 @@ jobs:
 
           with psycopg2.connect(os.environ["DATABASE_URL"]) as db, db.cursor() as cur:
               for label, table in (
-                  ("published_stories", "news_items"),
+                  ("published_stories", "SELECT count(*) FROM news_items WHERE status='published'"),
                   ("evidence_groups", "story_evidence_groups"),
                   ("entities", "intelligence_entities"),
                   ("source_entity_links", "story_entity_links"),
