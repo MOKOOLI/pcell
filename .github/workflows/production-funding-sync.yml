@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - run/pcell-production-funding-sync-20261218-once
+      - run/pcell-production-funding-sync-20261218-retry
 
 permissions:
   contents: read
