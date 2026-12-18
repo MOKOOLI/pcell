@@ -33,6 +33,10 @@ const sources = [
  {name:"Science Careers",url:"https://jobs.sciencecareers.org/",descEn:"Scientific jobs across academia and industry.",descFa:"موقعیت‌های علمی در دانشگاه و صنعت."},
  {name:"jobs.ac.uk",url:"https://www.jobs.ac.uk/",descEn:"University, PhD and postdoctoral opportunities.",descFa:"فرصت‌های دانشگاهی، دکتری و پسادکتری."},
  {name:"NIH Training & Careers",url:"https://www.training.nih.gov/",descEn:"Biomedical research training and career development.",descFa:"آموزش و توسعه مسیر شغلی در پژوهش زیست‌پزشکی."},
+ {name:"CIHR Research Funding",url:"https://cihr-irsc.gc.ca/funding.html",descEn:"Canadian health-research funding competitions and investigator-led grants; most schemes require an eligible Canadian institution.",descFa:"فراخوان‌های تأمین مالی پژوهش سلامت کانادا؛ بیشتر طرح‌ها به مؤسسه واجد شرایط کانادایی نیاز دارند."},
+ {name:"CIHR Doctoral & Postdoctoral Training Awards",url:"https://cihr-irsc.gc.ca/e/50513.html",descEn:"Canadian health-research training awards for master's, doctoral and postdoctoral researchers; check citizenship, residency and host eligibility.",descFa:"حمایت آموزشی پژوهش سلامت کانادا برای کارشناسی ارشد، دکتری و پسادکتری؛ تابعیت، اقامت و شرایط میزبان را بررسی کنید."},
+ {name:"CIRM Regenerative Medicine Funding",url:"https://www.cirm.ca.gov/researchers/funding-opportunities/",descEn:"California regenerative-medicine funding across discovery, preclinical, clinical, education and infrastructure programmes; eligibility is programme-specific.",descFa:"حمایت کالیفرنیا از پزشکی بازساختی در کشف، پیش‌بالینی، بالینی، آموزش و زیرساخت؛ شرایط هر برنامه جداگانه است."},
+ {name:"CIRM Data Science & Software Engineering Award",url:"https://www.cirm.ca.gov/data-science-pa/",descEn:"A current regenerative-medicine infrastructure call for data integration and open-source software; the published 2026–27 cycle lists a January 29, 2027 deadline. Confirm status and California eligibility on the official page.",descFa:"فراخوان زیرساخت پزشکی بازساختی برای یکپارچه‌سازی داده و نرم‌افزار متن‌باز؛ چرخه ۲۰۲۶–۲۷ مهلت ۲۹ ژانویه ۲۰۲۷ را اعلام کرده است. وضعیت و شرایط کالیفرنیا را در صفحه رسمی بررسی کنید."},
  {name:"NIH OITE Job Listings",url:"https://www.training.nih.gov/jobs/",descEn:"Search current NIH and partner biomedical research jobs, postdoctoral roles and fellowships.",descFa:"جست‌وجوی فرصت‌های شغلی پژوهشی، پسادکتری و فلوشیپ در NIH و مراکز همکار."},
  {name:"FindAPhD",url:"https://www.findaphd.com/phds/phd.aspx",descEn:"Search advertised PhD projects and studentships by discipline, location and funding.",descFa:"جست‌وجوی پروژه‌ها و موقعیت‌های دکتری بر اساس رشته، کشور و نوع تأمین مالی."},
  {name:"EMBO Postdoctoral Fellowships",url:"https://www.embo.org/funding/fellowships-grants-and-career-support/postdoctoral-fellowships/",descEn:"Internationally mobile postdoctoral fellowships in Europe and beyond; check host-country and mobility eligibility.",descFa:"فلوشیپ پسادکتری بین‌المللی در اروپا و فراتر از آن؛ شرایط کشور میزبان و جابه‌جایی را بررسی کنید."},
@@ -55,11 +59,25 @@ const sources = [
  {name:"NIH RePORTER API",url:"https://api.reporter.nih.gov/",descEn:"Official APIs for funded research projects and publication search.",descFa:"APIهای رسمی برای پروژه‌های تأمین‌مالی‌شده و جست‌وجوی مقالات."},
 ];
 
-async function loadOpportunities(type:string):Promise<{items:Opportunity[];available:boolean}> {
+async function loadOpportunities(type:string,q:string,country:string,remote:string):Promise<{items:Opportunity[];available:boolean}> {
  if(!process.env.DATABASE_URL) return {items:[],available:false};
  try {
   const sql=neon(process.env.DATABASE_URL);
-  const rows=type==="all" ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at FROM pcell_opportunities WHERE status='published' AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100` : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at FROM pcell_opportunities WHERE status='published' AND opportunity_type=${type} AND (deadline IS NULL OR deadline >= now()-interval '30 days') ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC LIMIT 100`;
+  const needle=`%${q}%`;
+  const countryNeedle=`%${country}%`;
+  const remoteValue=remote==="true";
+  const rows=await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
+    FROM pcell_opportunities
+    WHERE status='published'
+      AND (${type}='all' OR opportunity_type=${type})
+      AND (deadline IS NULL OR deadline >= now()-interval '30 days')
+      AND (${q}='' OR title ILIKE ${needle} OR COALESCE(summary,'') ILIKE ${needle}
+        OR COALESCE(organization,'') ILIKE ${needle}
+        OR EXISTS (SELECT 1 FROM unnest(COALESCE(modalities,ARRAY[]::text[])) modality WHERE modality ILIKE ${needle}))
+      AND (${country}='' OR COALESCE(country,'') ILIKE ${countryNeedle})
+      AND (${remote}='all' OR remote=${remoteValue})
+    ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC
+    LIMIT 100`;
   return {items:rows.filter((row)=>isCgtRelevantText([row.title,row.title_fa,row.summary,row.summary_fa,(row.modalities||[]).join(" ")].filter(Boolean).join(" "))) as Opportunity[],available:true};
  } catch { return {items:[],available:false}; }
 }
@@ -77,10 +95,14 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   });
 }
 
-export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string}>}) {
+export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string;q?:string;country?:string;remote?:string}>}) {
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();
- const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";const defaultOrganization=(sp.organization||"").trim().slice(0,200);
- const {items,available}=await loadOpportunities(selected);
+ const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
+ const q=(sp.q||"").trim().slice(0,120);const country=(sp.country||"").trim().slice(0,120);
+ const remote=["all","true","false"].includes(sp.remote||"")?(sp.remote||"all"):"all";
+ const defaultOrganization=(sp.organization||"").trim().slice(0,200);
+ const {items,available}=await loadOpportunities(selected,q,country,remote);
+ const categoryHref=(type:string)=>{const p=new URLSearchParams();if(type!=="all")p.set("type",type);if(q)p.set("q",q);if(country)p.set("country",country);if(remote!=="all")p.set("remote",remote);const suffix=p.toString();return `/${lang}/opportunities${suffix?`?${suffix}`:""}`;};
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):null;
  const typeLabel=(type:string)=>labels[type]?.[fa?"fa":"en"]||type;
@@ -100,9 +122,17 @@ export default async function Opportunities({params,searchParams}:{params:Promis
   <section className="intel-record" style={{marginTop:24}}>
    <h2>{fa?"دسته‌بندی فرصت‌ها":"Explore by opportunity type"}</h2>
    <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:12}}>
-    {types.map(type=><Link key={type} className="intel-lang" href={type==="all"?`/${lang}/opportunities`:`/${lang}/opportunities?type=${type}`} aria-current={selected===type?"page":undefined}>{type==="all"?(fa?"همه فرصت‌ها":"All opportunities"):typeLabel(type)}</Link>)}
+    {types.map(type=><Link key={type} className="intel-lang" href={categoryHref(type)} aria-current={selected===type?"page":undefined}>{type==="all"?(fa?"همه فرصت‌ها":"All opportunities"):typeLabel(type)}</Link>)}
    </div>
   </section>
+  <form className="intel-search" action={`/${lang}/opportunities`} method="get" style={{marginTop:18}}>
+   <input type="hidden" name="type" value={selected}/>
+   <label>{fa?"جست‌وجوی عنوان، سازمان یا فناوری":"Search title, organization or modality"}<input name="q" value={q} maxLength={120} placeholder={fa?"مثلاً CAR-T، MSC یا Postdoc":"e.g. CAR-T, MSC or Postdoc"}/></label>
+   <label>{fa?"کشور / منطقه":"Country / region"}<input name="country" value={country} maxLength={120} placeholder={fa?"مثلاً Germany یا Canada":"e.g. Germany or Canada"}/></label>
+   <label>{fa?"نوع حضور":"Work mode"}<select name="remote" defaultValue={remote}><option value="all">{fa?"همه":"All"}</option><option value="true">{fa?"دورکار / بین‌المللی":"Remote / international"}</option><option value="false">{fa?"حضوری / ترکیبی":"On-site / hybrid"}</option></select></label>
+   <button type="submit">{fa?"اعمال فیلتر":"Apply filters"}</button>
+   <Link className="intel-lang" href={categoryHref(selected)}>{fa?"پاک‌کردن جست‌وجو":"Clear filters"}</Link>
+  </form>
   <section style={{marginTop:24}}>
    <div className="intel-section-head"><div><p className="eyebrow">CURATED OPPORTUNITY BOARD</p><h2>{fa?"فرصت‌های ثبت‌شده در PCELL":"PCELL opportunity board"}</h2></div></div>
    {!available?<p className="intel-record">{fa?"پایگاه فرصت‌ها هنوز در Production راه‌اندازی نشده است. پس از اجرای migration جدید، ارسال و نمایش فرصت‌ها فعال می‌شود.":"The opportunity database is not ready yet. Apply the new migration to enable reviewed submissions and listings."}</p>:items.length===0?<p className="intel-record">{fa?"هنوز فرصت منتشرشده‌ای در این دسته ثبت نشده است. از منابع رسمی زیر جست‌وجو کنید یا یک فرصت معتبر پیشنهاد دهید.":"No reviewed opportunities are published in this category yet. Search the official sources below or submit a verifiable opportunity."}</p>:<div className="company-grid">{items.map(item=><article className="intel-record" key={item.id}>
