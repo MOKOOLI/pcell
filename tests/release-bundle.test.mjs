@@ -7,10 +7,12 @@ const opportunities = readFileSync(new URL("../app/[lang]/opportunities/page.tsx
 
 test("corporate investment signal query keeps awarded grants out of deal signals", () => {
   const start = investments.indexOf("const [signalsRaw");
-  const end = investments.indexOf("      sql`", start + 30);
+  const firstSql = investments.indexOf("      sql`", start);
+  const end = investments.indexOf("      sql`", firstSql + 1);
   assert.notEqual(start, -1);
+  assert.notEqual(firstSql, -1);
   assert.notEqual(end, -1);
-  const signalQuery = investments.slice(start, end);
+  const signalQuery = investments.slice(firstSql, end);
   assert.match(signalQuery, /AND NOT \(COALESCE\(tags, ARRAY\[\]::text\[\]\) @> ARRAY\['event-type:grant-award'\]::text\[\]\)/);
   assert.doesNotMatch(signalQuery, /ARRAY\[[^\]]*event-type:grant-award[^\]]*\]::text\[\]/);
 });
