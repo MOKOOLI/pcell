@@ -1,5 +1,6 @@
 import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
+import { unstable_cache } from "next/cache";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export type Item = {
@@ -13,7 +14,7 @@ export type Item = {
 export type IndexMetrics = { total: number; byType: Record<string, number>; recent: number; sampled: boolean };
 
 /** Estimate the published CGT-relevant index from a bounded 10,000-record scan; expose when the scan reaches its cap. */
-export async function getIndexMetrics(): Promise<IndexMetrics | null> {
+async function loadIndexMetrics(): Promise<IndexMetrics | null> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     console.error("[PCELL] DATABASE_URL is not configured; full-index metrics are unavailable.");
@@ -41,7 +42,7 @@ export async function getIndexMetrics(): Promise<IndexMetrics | null> {
   }
 }
 
-export async function getItemsWithStatus(type?: string, limit = 60): Promise<{ items: Item[]; available: boolean }> {
+async function loadItemsWithStatus(type?: string, limit = 60): Promise<{ items: Item[]; available: boolean }> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     console.error("[PCELL] DATABASE_URL is not configured; rendering the index without database records.");
@@ -77,6 +78,44 @@ export async function getItemsWithStatus(type?: string, limit = 60): Promise<{ i
     return { items, available: true };
   } catch (error) {
     console.error("[PCELL] Database unavailable; indexed records were not loaded.", error instanceof Error ? error.name : "UnknownError");
+    return { items: [], available: false };
+  }
+}
+
+// Cache successful database reads across requests to keep Neon egress within the Free-plan budget.
+// Failed reads throw inside the cache callback, so an outage is never cached as an empty index.
+const cachedIndexMetrics = unstable_cache(
+  async () => {
+    const result = await loadIndexMetrics();
+    if (!result) throw new Error("PCELL_INDEX_METRICS_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-index-metrics-v1"],
+  { revalidate: 900 },
+);
+
+const cachedItems = unstable_cache(
+  async (type: string | null, limit: number) => {
+    const result = await loadItemsWithStatus(type ?? undefined, limit);
+    if (!result.available) throw new Error("PCELL_ITEMS_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-items-v1"],
+  { revalidate: 900 },
+);
+
+export async function getIndexMetrics(): Promise<IndexMetrics | null> {
+  try {
+    return await cachedIndexMetrics();
+  } catch {
+    return null;
+  }
+}
+
+export async function getItemsWithStatus(type?: string, limit = 60): Promise<{ items: Item[]; available: boolean }> {
+  try {
+    return await cachedItems(type ?? null, limit);
+  } catch {
     return { items: [], available: false };
   }
 }
