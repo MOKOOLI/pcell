@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isCgtRelevantLiteratureWork } from "@/lib/cgt-relevance.mjs";
+import { discoverPubMedResearchers } from "@/lib/pubmed-researcher-discovery.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,14 @@ export async function GET(req: NextRequest) {
   if (query.length < 2) return NextResponse.json({ error: "Enter at least two characters." }, { status: 400 });
   const apiKey = process.env.OPENALEX_API_KEY?.trim();
   if (!apiKey) {
-    return NextResponse.json({
-      error: "Researcher discovery requires a free verified OpenAlex API key. Configure OPENALEX_API_KEY in Vercel Production and redeploy.",
-    }, { status: 503 });
+    try {
+      const authors = await discoverPubMedResearchers(query);
+      return NextResponse.json({ authors, source: "PubMed", discoveryMode: "free-fallback" }, {
+        headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" },
+      });
+    } catch {
+      return NextResponse.json({ error: "Researcher discovery is temporarily unavailable from PubMed." }, { status: 503 });
+    }
   }
   try {
     const url = new URL("https://api.openalex.org/authors");
@@ -41,9 +47,10 @@ export async function GET(req: NextRequest) {
       next: { revalidate: 1800 },
     });
     if (response.status === 401 || response.status === 403) {
-      return NextResponse.json({
-        error: "OpenAlex rejected the configured key. Check that OPENALEX_API_KEY is valid and activated.",
-      }, { status: 503 });
+      const authors = await discoverPubMedResearchers(query);
+      return NextResponse.json({ authors, source: "PubMed", discoveryMode: "free-fallback" }, {
+        headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" },
+      });
     }
     if (!response.ok) return NextResponse.json({ error: "Researcher discovery is temporarily unavailable." }, { status: 502 });
     const payload = await response.json() as { results?: OpenAlexAuthor[] };
@@ -82,13 +89,21 @@ export async function GET(req: NextRequest) {
         cgtEvidenceCount: evidence.length,
         cgtEvidenceTitle: evidence[0].title || "CGT-related indexed work",
         cgtEvidenceYear: evidence[0].publication_year || null,
+        source: "OpenAlex",
       };
       } catch { return null; }
     }))).filter(Boolean);
-    return NextResponse.json({ authors }, {
+    return NextResponse.json({ authors, source: "OpenAlex" }, {
       headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
     });
   } catch {
-    return NextResponse.json({ error: "Researcher discovery is temporarily unavailable." }, { status: 503 });
+    try {
+      const authors = await discoverPubMedResearchers(query);
+      return NextResponse.json({ authors, source: "PubMed", discoveryMode: "free-fallback" }, {
+        headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" },
+      });
+    } catch {
+      return NextResponse.json({ error: "Researcher discovery is temporarily unavailable from OpenAlex and PubMed." }, { status: 503 });
+    }
   }
 }

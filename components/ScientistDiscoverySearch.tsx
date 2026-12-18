@@ -7,12 +7,13 @@ type Author = {
   name: string;
   orcid: string | null;
   institution: string | null;
-  works: number;
-  citations: number;
+  works: number | null;
+  citations: number | null;
   hIndex: number | null;
   cgtEvidenceCount: number;
   cgtEvidenceTitle: string;
   cgtEvidenceYear: number | null;
+  source?: "OpenAlex" | "PubMed";
 };
 
 export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
@@ -45,11 +46,11 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
   return (
     <section className="scientist-discovery" aria-label={fa ? "جست‌وجوی پژوهشگران جهانی" : "Global researcher discovery"}>
       <div className="scientist-discovery-heading">
-        <div><p className="eyebrow">OPENALEX · GLOBAL RESEARCH GRAPH</p>
+        <div><p className="eyebrow">OPENALEX + PUBMED · GLOBAL RESEARCH GRAPH</p>
           <h2>{fa ? "جست‌وجوی پژوهشگران در سراسر جهان" : "Discover researchers worldwide"}</h2>
           <p>{fa
-            ? "نام دانشمند یا دانشگاه را جست‌وجو کنید؛ نتیجه فقط وقتی نمایش داده می‌شود که آثار نمایه‌شده او شواهد سلول‌درمانی یا ژن‌درمانی داشته باشند."
-            : "Search a scientist or institution. Results appear only when OpenAlex publications contain cell- or gene-therapy evidence."}</p>
+            ? "نام دانشمند یا دانشگاه را جست‌وجو کنید؛ اگر کلید OpenAlex تنظیم نباشد، جست‌وجوی رایگان PubMed به‌صورت خودکار فعال می‌شود. فقط نویسندگانی نمایش داده می‌شوند که عنوان آثارشان شواهد مرتبط با CGT داشته باشد."
+            : "Search a scientist or institution. OpenAlex is preferred when configured; otherwise a free PubMed fallback searches recent CGT-relevant publications."}</p>
         </div>
       </div>
       <form className="scientist-discovery-form" onSubmit={search}>
@@ -62,17 +63,17 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
       {searched && !busy && !error && authors.length === 0 && <p className="intel-empty">{fa ? "نتیجه‌ای پیدا نشد. عبارت دیگری را امتحان کنید." : "No researchers found. Try another query."}</p>}
       {authors.length > 0 && <div className="trial-intel-grid scientist-discovery-results">
         {authors.map((author) => <article className="intel-record" key={author.id}>
-          <div className="intel-record-meta"><span>{fa ? "نمایه پژوهشی عمومی" : "Public scholarly profile"}</span><span>OpenAlex</span></div>
+          <div className="intel-record-meta"><span>{fa ? "نمایه پژوهشی عمومی" : "Public scholarly profile"}</span><span>{author.source || "OpenAlex"}</span></div>
           <h3>{author.name}</h3>
           {author.institution && <p className="feed-source">{author.institution}</p>}
-          <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? "اثر مرتبط در ۱۲ مقاله اخیر بررسی‌شده" : "relevant works among 12 recent works checked"}</p>
+          <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? `اثر مرتبط در ${author.source === "PubMed" ? "۳۰" : "۱۲"} رکورد اخیر بررسی‌شده` : `relevant works among ${author.source === "PubMed" ? "up to 30 PubMed records" : "12 recent OpenAlex works"} checked`}</p>
           <div className="pipeline-meta">
-            <span>{fa ? "مقالات" : "Works"}: <b>{number(author.works)}</b></span>
-            <span>{fa ? "استنادها" : "Citations"}: <b>{number(author.citations)}</b></span>
+            {author.works !== null && <span>{fa ? "کل آثار نمایه‌شده" : "Indexed works"}: <b>{number(author.works)}</b></span>}
+            {author.citations !== null && <span>{fa ? "استنادها" : "Citations"}: <b>{number(author.citations)}</b></span>}
             {author.hIndex !== null && <span>h-index: <b>{number(author.hIndex)}</b></span>}
           </div>
           <p className="event-profile-links">
-            <a href={author.id} target="_blank" rel="noopener noreferrer">OpenAlex ↗</a>
+            <a href={author.id} target="_blank" rel="noopener noreferrer">{author.source === "PubMed" ? "PubMed ↗" : "OpenAlex ↗"}</a>
             {author.orcid && <a href={author.orcid} target="_blank" rel="noopener noreferrer">ORCID ↗</a>}
             <a href={`/${fa ? "fa" : "en"}/scientists?${new URLSearchParams({
               name: author.name,
