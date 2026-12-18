@@ -42,6 +42,24 @@ CURATED_COMPANY_CGT_CONTEXT = {
     },
 }
 
+# The official company announcement identifies participants omitted by the
+# aggregator and describes $100M across seed + Series A without a disclosed
+# round-by-round split. Keep this evidence separate from aggregator estimates.
+CURATED_COMPANY_CAPITAL_CONTEXT = {
+    "seawolf therapeutics": {
+        "stage": "Seed + Series A (combined; split undisclosed)",
+        "amount_note": "The company announcement reports $100M raised across seed and Series A; the amount attributable to each round is not disclosed.",
+        "lead_investors": ["Versant Ventures"],
+        "investors": [
+            "Versant Ventures", "MPM BioImpact", "Novartis Venture Fund",
+            "Eli Lilly and Company", "CRISPR Therapeutics AG",
+            "Sixty Degree Capital", "Alexandria Venture Investments",
+            "Pathway to Cures",
+        ],
+        "evidence_url": "https://www.businesswire.com/news/home/20261116723769/en/Seawolf-Therapeutics-Debuts-With-100-Million-to-Advance-DNA-Based-Therapeutics/",
+    },
+}
+
 
 def _rows(payload):
     if isinstance(payload, list):
@@ -119,8 +137,14 @@ def _round_record(row):
         investors = [investors]
     if isinstance(lead_investors, str):
         lead_investors = [lead_investors]
+    capital_context = CURATED_COMPANY_CAPITAL_CONTEXT.get(company.casefold(), {})
+    lead_investors = list(dict.fromkeys(
+        lead_investors + list(capital_context.get("lead_investors") or [])
+    ))
     investor_names = list(dict.fromkeys(
-        clean(str(name)) for name in (lead_investors + investors) if clean(str(name))
+        clean(str(name)) for name in (
+            lead_investors + investors + list(capital_context.get("investors") or [])
+        ) if clean(str(name))
     ))
     curated_context = CURATED_COMPANY_CGT_CONTEXT.get(company.casefold(), {})
     context = " ".join([
@@ -129,7 +153,7 @@ def _round_record(row):
     ])
     if not _relevant(context):
         return None
-    stage = row.get("stage") or row.get("stageRaw") or row.get("stage_raw") or "Funding round"
+    stage = capital_context.get("stage") or row.get("stage") or row.get("stageRaw") or row.get("stage_raw") or "Funding round"
     announced = _announcement_timestamp(row.get("date"))
     amount = _amount(row)
     title = f"{company} — {stage} financing ({amount})"
@@ -151,6 +175,8 @@ def _round_record(row):
         f"Company website (cited): {website}" if website else None,
         f"PCELL curated modality context: {curated_context['context']}" if curated_context else None,
         f"Curated modality evidence: {curated_context['evidence_url']}" if curated_context else None,
+        f"Funding amount scope (curated company announcement): {capital_context['amount_note']}" if capital_context else None,
+        f"Curated investor evidence: {capital_context['evidence_url']}" if capital_context else None,
         "Lead investors: " + ", ".join(map(str, lead_investors)) if lead_investors else None,
         "Investors named by the cited source: " + ", ".join(map(str, investors)) if investors else None,
         f"Other recorded corroborating publishers: {max(0, int(source_count) - 1)}" if source_count is not None else None,
@@ -171,7 +197,7 @@ def _round_record(row):
         tags += therapy_class_tags(signal["technologies"])
         tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
     for key, prefix in (
-        (row.get("stage"), "financing-stage:"),
+        (stage, "financing-stage:"),
         (row.get("instrument"), "financing-instrument:"),
         (row.get("sector"), "financing-sector:"),
         (row.get("geo"), "company-geo:"),
