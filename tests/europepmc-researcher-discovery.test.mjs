@@ -59,3 +59,9 @@ test("does not invent an author when the name is not in the article author list"
   }], search);
   assert.deepEqual(authors, []);
 });
+
+test("strips query operators before building the public search expression", () => {
+  const result = buildEuropePmcResearcherQuery('Smith" OR *:*');
+  assert.doesNotMatch(result.query, /\*:\*/);
+  assert.doesNotMatch(result.query, /AUTH:"Smith" OR \*:\*"/);
+});
