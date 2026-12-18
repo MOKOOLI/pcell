@@ -17,7 +17,6 @@ const routes = [
   { path: "/fa/pipeline", lang: "fa" },
   { path: "/fa/events", lang: "fa" },
   { path: "/fa/opportunities", lang: "fa" },
-  { path: "/fa/editorial/scientists", lang: "fa" },
   { path: "/en", lang: "en" },
 ];
 const failures = [];
@@ -27,15 +26,19 @@ const browser = await chromium.launch({ headless: true });
 
 async function openWithRetry(page, url) {
   let lastError;
-  for (let attempt = 1; attempt <= 12; attempt++) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
       if (response && response.status() >= 200 && response.status() < 400) return response;
       lastError = new Error(`HTTP ${response?.status() ?? "no response"} for ${url}`);
+      // Authentication and route errors are deterministic; retrying them only
+      // wastes CI time and can hide a protected page in a public-page test.
+      if (response && [401, 403, 404].includes(response.status())) throw lastError;
     } catch (error) {
       lastError = error;
+      if (error instanceof Error && /HTTP (401|403|404) /.test(error.message)) throw error;
     }
-    await new Promise(resolve => setTimeout(resolve, 10000));
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
   }
   throw lastError || new Error(`Could not open ${url}`);
 }
@@ -102,10 +105,36 @@ try {
     report.push({ path, status: response.status });
   }
 
-  for (const headers of [{}, { "x-pcell-editorial-role": "admin" }]) {
-    const response = await fetch(baseUrl + "/api/editorial/scientists", { headers });
-    assert.equal(response.status, 403, "Scientist moderation API must reject missing or spoofed role authentication");
+  // Editorial pages and APIs are intentionally private behind proxy.ts Basic Auth.
+  // Public-page viewport checks must not expect those routes to return 200.
+  const protectedPaths = [
+    "/fa/editorial",
+    "/fa/editorial/scientists",
+    "/fa/editorial/events",
+    "/fa/editorial/scientific-qa",
+    "/api/editorial",
+    "/api/editorial/scientists",
+    "/api/editorial/events",
+    "/api/editorial/event-sessions?event_id=1",
+    "/api/editorial/scientific-questions",
+    "/api/editorial/collaborations",
+    "/api/entity-aliases",
+    "/api/newsletter/campaigns",
+  ];
+  for (const path of protectedPaths) {
+    for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
+      const response = await fetch(baseUrl + path, { headers, redirect: "manual" });
+      assert.equal(response.status, 401,
+        `${path}: expected a configured Basic Auth challenge for anonymous access, received ${response.status}`);
+      assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
+        `${path}: missing Basic Auth challenge`);
+    }
   }
+  const opportunityReview = await fetch(baseUrl + "/api/opportunities/review", {
+    headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
+  });
+  assert.equal(opportunityReview.status, 401,
+    "Opportunity review API must reject role-header spoofing without its Bearer token");
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error));
 } finally {
