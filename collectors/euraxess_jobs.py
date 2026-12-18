@@ -159,16 +159,32 @@ def _upsert_opportunities(records):
     return inserted
 
 
+def _fetch_feed(session, sleep=time.sleep):
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = session.get(
+                FEED_URL,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/rss+xml, application/xml, text/xml"},
+                timeout=REQUEST_TIMEOUT,
+            )
+            if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                sleep(2 ** attempt)
+                continue
+            response.raise_for_status()
+            return response.text
+        except requests.RequestException as exc:
+            last_error = exc
+            if attempt == 2:
+                raise
+            sleep(2 ** attempt)
+    raise last_error
+
+
 def run(session=requests, sleep=time.sleep):
     started = time.monotonic()
     try:
-        response = session.get(
-            FEED_URL,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/rss+xml, application/xml, text/xml"},
-            timeout=REQUEST_TIMEOUT,
-        )
-        response.raise_for_status()
-        items = _parse_feed(response.text)
+        items = _parse_feed(_fetch_feed(session, sleep=sleep))
         records = [record for record in (_item_record(item) for item in items) if record]
         inserted = _upsert_opportunities(records)
         record_provider_run(
