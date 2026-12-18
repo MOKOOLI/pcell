@@ -1,5 +1,6 @@
 """Public research-award discovery through NIH RePORTER and Europe PMC GRIST."""
 from datetime import date
+import xml.etree.ElementTree as ET
 import time
 from urllib.parse import quote
 import requests
