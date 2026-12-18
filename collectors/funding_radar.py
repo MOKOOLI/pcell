@@ -23,7 +23,7 @@ SEARCH_TERMS = (
     "lentiviral vector", "adeno-associated virus",
 )
 CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
-# 15 round searches + 5 event searches, capped at 8 rows each = 160 rows/run.
+# 16 round searches + 5 event searches, capped at 8 rows each = 168 rows/run.
 # Four to five weekly runs consume at most 640–800 rows/month on the Free plan.
 MAX_RECORDS_PER_ENDPOINT = 8
 
