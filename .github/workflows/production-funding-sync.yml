@@ -80,9 +80,15 @@ jobs:
           CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
           CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
         run: python cordis.py
-      - name: Sync cited funding rounds and capital events (bounded weekly quota)
+      - name: Sync OpenAlex CGT research awards and funders
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+        run: python openalex_awards.py
+      - name: Sync cited funding rounds and capital events (bounded manual quota)
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
           FUNDINGDATA_API_KEY: ${{ secrets.FUNDINGDATA_API_KEY }}
+          PCELL_FUNDINGDATA_MANUAL_RUN: "1"
         run: python funding_radar.py
