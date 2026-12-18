@@ -32,23 +32,29 @@ def _date(value):
 
 
 def _records_for_name(session, name):
-    response = session.get(
-        BASE,
-        params={"search": f'openfda.brand_name:"{name}"', "limit": 10},
-        timeout=TIMEOUT,
-        headers={"Accept": "application/json", "User-Agent": "PCELL-Regulatory-Intelligence/1.0"},
-    )
-    if response.status_code == 404:
-        # openFDA returns 404 when a valid search has no matching records.
-        try:
-            payload = response.json()
-        except ValueError:
-            response.raise_for_status()
-        if payload.get("error", {}).get("code") == "NOT_FOUND":
-            return []
-    response.raise_for_status()
-    payload = response.json()
-    return payload.get("results", []) if isinstance(payload, dict) else []
+    # The live Drugs@FDA payload exposes brand_name on products; the
+    # harmonized openfda.brand_name field is also supported when populated.
+    for field in ("products.brand_name", "openfda.brand_name"):
+        response = session.get(
+            BASE,
+            params={"search": f'{field}:"{name}"', "limit": 10},
+            timeout=TIMEOUT,
+            headers={"Accept": "application/json", "User-Agent": "PCELL-Regulatory-Intelligence/1.0"},
+        )
+        if response.status_code == 404:
+            # openFDA returns 404/NOT_FOUND when a valid search has no matches.
+            try:
+                payload = response.json()
+            except ValueError:
+                response.raise_for_status()
+            if payload.get("error", {}).get("code") == "NOT_FOUND":
+                continue
+        response.raise_for_status()
+        payload = response.json()
+        records = payload.get("results", []) if isinstance(payload, dict) else []
+        if records:
+            return records
+    return []
 
 
 def run(session=requests):
@@ -71,15 +77,18 @@ def run(session=requests):
         openfda = record.get("openfda") or {}
         names = []
         ingredients = []
-        for brand_value in openfda.get("brand_name") or []:
-            brand = clean(str(brand_value or ""))
+        for product in products:
+            brand = clean(str(product.get("brand_name") or ""))
             if brand and brand not in names:
                 names.append(brand)
-        for product in products:
             for ingredient in product.get("active_ingredients") or []:
                 value = clean(str(ingredient.get("name") or ""))
                 if value and value not in ingredients:
                     ingredients.append(value)
+        for brand_value in openfda.get("brand_name") or []:
+            brand = clean(str(brand_value or ""))
+            if brand and brand not in names:
+                names.append(brand)
         sponsor_values = openfda.get("manufacturer_name") or []
         sponsor = clean(str(record.get("sponsor_name") or (sponsor_values[0] if sponsor_values else "Not specified")))
         submissions = record.get("submissions") or []
