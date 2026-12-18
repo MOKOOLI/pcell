@@ -254,6 +254,21 @@ export default async function Investments({ params, searchParams }: {
         : "This reflects the latest recorded request, not completeness of all financing rounds. FundingData records should be checked against the original publisher announcement."}</p>
     </section>
 
+    <div className="intel-section-head" style={{ marginTop: 32 }}>
+      <div><p className="eyebrow">RESEARCH FUNDERS · AWARDED GRANTS</p><h2>{fa ? "نهادهای تأمین مالی و گرنت‌های اعطاشده" : "Research funders & awarded grants"}</h2></div>
+    </div>
+    <p className="intel-sub">{fa
+      ? "این بخش سوابق گرنت‌هایی را نشان می‌دهد که قبلاً اعطا شده‌اند؛ این رکوردها فراخوان باز یا فرصت درخواست فعال محسوب نمی‌شوند. هر مورد به رکورد OpenAlex و در صورت وجود صفحه رسمی تأمین‌کننده مالی پیوند دارد."
+      : "This section lists grants already awarded. These records are not open calls or active application opportunities. Each item links to its OpenAlex record and, when available, the funder's official award page."}</p>
+    {funders.length === 0
+      ? <div className="intel-empty">{fa ? "هنوز رکورد گرنت CGT از OpenAlex وارد نشده است؛ پس از اجرای رادار جوایز پژوهشی، این فهرست تکمیل می‌شود." : "No CGT-relevant OpenAlex award records have been imported yet. This directory populates after the research-award radar runs."}</div>
+      : <div className="trial-intel-grid">{funders.map((funder) => <article className="intel-record" key={funder.funder_name}>
+          <div className="intel-record-meta"><span>{fa ? "تأمین‌کننده مالی پژوهش" : "Research funder"}</span><span>{funder.award_count} {fa ? "گرنت اعطاشده" : "awarded grants"}</span></div>
+          <h3>{funder.funder_name}</h3>
+          {funder.latest_activity && <p className="feed-source">{fa ? "آخرین دریافت/به‌روزرسانی رکورد: " : "Latest record refresh: "}{date(funder.latest_activity)}</p>}
+          {funder.evidence.slice(0, 3).map((item, index) => <p key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || (fa ? "رکورد گرنت" : "Award record")} ↗</a>{item.source ? <span className="feed-source"> · {item.source}</span> : null}</p>)}
+        </article>)}</div>}
+
     <div className="intel-section-head">
       <div><p className="eyebrow">INVESTOR DIRECTORY</p><h2>{fa ? "سرمایه‌گذاران فعال در رکوردهای موجود" : "Investors in indexed records"}</h2></div>
     </div>
@@ -293,7 +308,7 @@ export default async function Investments({ params, searchParams }: {
           <h3><a href={r.original_url} target="_blank" rel="noopener noreferrer">{r.title_en}</a></h3>
           {r.company && <p><b>{fa ? "شرکت:" : "Company:"}</b> {r.company}</p>}
           {r.summary_en && <p>{r.summary_en.slice(0, 650)}{r.summary_en.length > 650 ? "…" : ""}</p>}
-          <div className="pipeline-meta">{(r.tags || []).filter((tag) => /^(event-type:|event-class:|financing-stage:|financing-instrument:|financing-sector:|company-geo:|tech:|investor-mention:)/.test(tag)).slice(0, 10).map((tag) => { const [key, ...rest] = tag.split(":"); const value = rest.join(":"); const labels: Record<string,string> = { "event-type": fa ? "نوع رویداد" : "Event", "event-class": fa ? "طبقه رویداد" : "Class", "financing-stage": fa ? "مرحله" : "Stage", "financing-instrument": fa ? "ابزار" : "Instrument", "financing-sector": fa ? "بخش" : "Sector", "company-geo": fa ? "جغرافیا" : "Geography", "tech": fa ? "فناوری" : "Technology", "investor-mention": fa ? "سرمایه‌گذار نام‌برده" : "Named investor" }; return <span key={tag}><b>{labels[key] || key}:</b> {value}</span>; })}</div>
+          <div className="pipeline-meta">{(r.tags || []).filter((tag) => /^(event-type:|event-class:|financing-stage:|financing-instrument:|financing-sector:|company-geo:|tech:|investor-mention:|funder-mention:|funder-id:|funder-award-id:|award-id:)/.test(tag)).slice(0, 10).map((tag) => { const [key, ...rest] = tag.split(":"); const value = rest.join(":"); const labels: Record<string,string> = { "event-type": fa ? "نوع رویداد" : "Event", "event-class": fa ? "طبقه رویداد" : "Class", "financing-stage": fa ? "مرحله" : "Stage", "financing-instrument": fa ? "ابزار" : "Instrument", "financing-sector": fa ? "بخش" : "Sector", "company-geo": fa ? "جغرافیا" : "Geography", "tech": fa ? "فناوری" : "Technology", "investor-mention": fa ? "سرمایه‌گذار نام‌برده" : "Named investor" }; return <span key={tag}><b>{labels[key] || key}:</b> {value}</span>; })}</div>
         </article>)}
 
     <p className="intel-disclaimer">{fa
