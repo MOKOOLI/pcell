@@ -1435,3 +1435,40 @@ section.story-evidence-panel,
 .pipeline-meta span {
   color: #536879 !important;
 }
+
+
+/* Precise selectors for nested light wrappers discovered by axe on the live pages. */
+.intel-wrap .story-evidence-panel > .intel-section-head > div,
+.intel-wrap section.story-evidence-panel > .intel-section-head > div,
+.story-evidence-panel > .intel-section-head > div {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+.intel-wrap .story-evidence-panel > .intel-section-head > div > .eyebrow,
+.story-evidence-panel > .intel-section-head > div > .eyebrow {
+  color: #8ce0d1 !important;
+}
+.intel-wrap .story-evidence-panel > .intel-section-head > h2,
+.intel-wrap .story-evidence-panel > .intel-section-head > div > h2,
+.story-evidence-panel > .intel-section-head h2 {
+  color: #eaf4f5 !important;
+}
+.intel-wrap .story-evidence-panel > .intel-section-head > span,
+.story-evidence-panel > .intel-section-head > span {
+  color: #d5e4e9 !important;
+}
+.intel-wrap .story-evidence-panel article > div:first-child,
+.story-evidence-panel article > div:first-child {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+}
+.intel-wrap .story-evidence-panel article > div:first-child > h3,
+.story-evidence-panel article > div:first-child > h3 {
+  color: #173b4c !important;
+}
+.intel-wrap .pipeline-meta > span,
+.intel-wrap .pipeline-meta span,
+.pipeline-meta > span,
+.pipeline-meta span {
+  color: #536879 !important;
+}
