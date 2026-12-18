@@ -46,13 +46,12 @@ async function getEvents(): Promise<EventRecord[]> {
       SELECT id,title_en,summary_en,original_url,source_name,published_at,tags
       FROM news_items
       WHERE status='published'
-        AND (
-          tags && ARRAY['event-type:event','event-type:conference','event-type:webinar','event-type:workshop','event-type:symposium','event-type:meeting']::text[]
-          OR EXISTS (
-            SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag
-            WHERE tag ILIKE 'event-class:%' OR tag ILIKE 'event-format:%'
-          )
-        )
+        AND tags && ARRAY[
+          'event-type:event','event-type:conference','event-type:webinar',
+          'event-type:workshop','event-type:symposium','event-type:meeting',
+          'event-type:congress','event-type:seminar','event-type:summit',
+          'event-type:annual-meeting','event-type:scientific-meeting'
+        ]::text[]
       ORDER BY published_at DESC NULLS LAST
       LIMIT 100
     `;
