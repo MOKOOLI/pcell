@@ -22,3 +22,13 @@ test("does not decode non-strings or alter plain text", () => {
 test("replaces invalid Unicode scalar values safely", () => {
   assert.equal(decodeHtmlEntities("&#xD800;"), "�");
 });
+
+test("cleans HTML fragments and decodes entities without leaking markup", async () => {
+  const { cleanImportedText } = await import("../lib/html-entities.mjs");
+  assert.equal(cleanImportedText('<div>EBMT <strong>2027</strong></div><script>bad()</script><p>CAR-T &amp; gene therapy</p>'), "EBMT 2027 CAR-T & gene therapy");
+});
+
+test("handles encoded tags and whitespace in imported descriptions", async () => {
+  const { cleanImportedText } = await import("../lib/html-entities.mjs");
+  assert.equal(cleanImportedText("&lt;p&gt;Online&nbsp;session&lt;/p&gt;"), "Online session");
+});
