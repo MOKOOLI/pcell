@@ -23,3 +23,12 @@ test("homepage does not present a capped index scan as an exact total", () => {
   assert.match(home, /Not observed in sample/);
   assert.match(home, /sample lower bound/);
 });
+
+test("database outage is not represented as an empty index", () => {
+  assert.match(db, /getItemsWithStatus/);
+  assert.match(db, /available: false/);
+  assert.match(db, /available: true/);
+  assert.match(home, /feedResult\.available/);
+  assert.match(home, /This does not mean records were deleted or the index is empty/);
+  assert.match(home, /داده‌ها حذف نشده‌اند/);
+});
