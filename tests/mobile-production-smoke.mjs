@@ -124,14 +124,17 @@ try {
   for (const path of protectedPaths) {
     for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
       const response = await fetch(baseUrl + path, { headers, redirect: "manual" });
-      assert.ok([401, 503].includes(response.status),
-        `${path}: expected unauthenticated access to be rejected (401) or explicitly unconfigured (503), received ${response.status}`);
-      if (response.status === 401) {
-        assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
-          `${path}: missing Basic Auth challenge`);
-      }
+      assert.equal(response.status, 401,
+        `${path}: expected a configured Basic Auth challenge for anonymous access, received ${response.status}`);
+      assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
+        `${path}: missing Basic Auth challenge`);
     }
   }
+  const opportunityReview = await fetch(baseUrl + "/api/opportunities/review", {
+    headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
+  });
+  assert.equal(opportunityReview.status, 401,
+    "Opportunity review API must reject role-header spoofing without its Bearer token");
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error));
 } finally {
