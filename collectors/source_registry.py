@@ -32,6 +32,12 @@ CREDENTIAL_PROVIDER_MAP = {
     "grants-gov-api": ("Grants.gov",),
     "openalex-awards": ("OpenAlex Awards",),
 }
+CREDENTIAL_ENV_REQUIREMENTS = {
+    "openalex-awards": (
+        "OPENALEX_API_KEY",
+        "Requires a free verified OPENALEX_API_KEY; source is catalogued until the key is configured and a real provider run succeeds.",
+    ),
+}
 
 
 def _credential_missing_reason(source_key, environ=None):
