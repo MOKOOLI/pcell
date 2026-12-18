@@ -75,6 +75,7 @@ SOURCES = [
     {"key":"pubmed","name":"NCBI PubMed","country":"United States / Global","language":"en","kind":"literature","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cell+therapy&retmax=1&retmode=json","mode":"http"},
     {"key":"crossref","name":"Crossref REST API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.crossref.org/works?query=cell+therapy&rows=1","mode":"http"},
     {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http"},
+    {"key":"openalex-awards","name":"OpenAlex Awards API","country":"Global","language":"multi","kind":"funding-award-api","url":"https://api.openalex.org/awards?search=cell+therapy&per-page=1","mode":"http"},
     {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products","mode":"http"},
     {"key":"fda-purple-book","name":"FDA Purple Book — Licensed Biologics CSV","country":"United States","language":"en","kind":"regulatory-product-catalogue","url":"https://purplebooksearch.fda.gov/downloads","mode":"http"},
     {"key":"fda-openfda","name":"FDA openFDA Drugs@FDA API","country":"United States","language":"en","kind":"regulatory-api","url":"https://api.fda.gov/drug/drugsfda.json?limit=1","mode":"http"},
