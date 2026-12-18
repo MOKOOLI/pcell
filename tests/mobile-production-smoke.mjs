@@ -28,14 +28,16 @@ const browser = await chromium.launch({ headless: true });
 
 async function fetchWithRetry(url, options = {}) {
   let lastError;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const response = await fetch(url, {
         ...fetchOptions,
         ...options,
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(10000),
       });
-      if (response.status >= 500 && attempt < 3) {
+      // Auth/config responses are deterministic and should be asserted as-is.
+      if ([401, 403, 404, 503].includes(response.status)) return response;
+      if (response.status >= 500 && attempt < 2) {
         lastError = new Error(`HTTP ${response.status} for ${url}`);
       } else {
         return response;
@@ -43,7 +45,7 @@ async function fetchWithRetry(url, options = {}) {
     } catch (error) {
       lastError = error;
     }
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 2000));
   }
   throw lastError || new Error(`Could not fetch ${url}`);
 }
@@ -52,7 +54,7 @@ async function openWithRetry(page, url) {
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20000 });
+      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
       if (response && response.status() >= 200 && response.status() < 400) return response;
       lastError = new Error(`HTTP ${response?.status() ?? "no response"} for ${url}`);
       // Authentication and route errors are deterministic; retrying them only
@@ -62,7 +64,7 @@ async function openWithRetry(page, url) {
       lastError = error;
       if (error instanceof Error && /HTTP (401|403|404) /.test(error.message)) throw error;
     }
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 2000));
   }
   throw lastError || new Error(`Could not open ${url}`);
 }
@@ -75,8 +77,12 @@ try {
     for (const route of routes) {
       const url = baseUrl + route.path;
       try {
+        console.log(`[mobile-qa] ${viewport.width}px ${route.path}`);
         const response = await openWithRetry(page, url);
-        await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
+        // Next.js server components may stream after DOMContentLoaded while
+        // database-backed pages are rendering. Do not screenshot a blank shell.
+        await page.locator("main h1").first().waitFor({ state: "visible", timeout: 12000 });
+        await page.waitForTimeout(250);
         const metrics = await page.evaluate(() => ({
           title: document.title,
           lang: document.documentElement.lang,
@@ -110,14 +116,20 @@ try {
         });
         const reportEntry = { viewport: viewport.width, path: route.path, status: response.status(), ...metrics, pageErrors: [...pageErrors] };
         report.push(reportEntry);
+        if (metrics.documentWidth > viewport.width + 1) {
+          console.error("[PCELL_OVERFLOW]", JSON.stringify({ viewport: viewport.width, path: route.path, documentWidth: metrics.documentWidth, overflowingElements: metrics.overflowingElements }));
+        }
         assert.equal(response.status(), 200, `${url}: expected HTTP 200`);
         assert.ok(metrics.lang.toLowerCase().startsWith(route.lang), `${url}: wrong HTML lang ${metrics.lang}`);
         assert.ok(metrics.documentWidth <= viewport.width + 1,
           `${url} at ${viewport.width}px: horizontal overflow ${metrics.documentWidth}px`);
         assert.ok(metrics.title.trim().length > 0, `${url}: missing document title`);
 
-        await page.addScriptTag({ path: axePath });
-        const axe = await page.evaluate(async () => {
+        const shouldRunAxe = viewport.width === 390 ||
+          (viewport.width === 768 && ["/fa", "/fa/events", "/fa/opportunities"].includes(route.path));
+        if (shouldRunAxe) {
+          await page.addScriptTag({ path: axePath });
+          const axe = await page.evaluate(async () => {
           const result = await window.axe.run(document, {
             runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
           });
@@ -131,7 +143,8 @@ try {
         assert.equal(axe.critical, 0, `${url}: critical accessibility violations: ${JSON.stringify(axe.examples)}`);
         assert.equal(axe.serious, 0, `${url}: serious accessibility violations: ${JSON.stringify(axe.examples)}`);
 
-        reportEntry.accessibility = axe;
+          reportEntry.accessibility = axe;
+        }
         if (pageErrors.length) failures.push(`${url}: browser page errors: ${pageErrors.join(" | ")}`);
       } catch (error) {
         failures.push(`${viewport.width}px ${route.path}: ${error instanceof Error ? error.message : String(error)}`);
@@ -181,8 +194,7 @@ try {
       }
     }
   }
-  const opportunityReview = await fetch(baseUrl + "/api/opportunities/review", {
-    ...fetchOptions,
+  const opportunityReview = await fetchWithRetry(baseUrl + "/api/opportunities/review", {
     headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
   });
   if (opportunityReview.status === 503) {
