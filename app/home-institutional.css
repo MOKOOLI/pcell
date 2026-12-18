@@ -68,14 +68,14 @@
 /* shared section styling */
 .home-inst .section-overline,.home-inst .section-index,.home-inst .module-icon,.home-inst .module-number,.home-inst .module-arrow{display:none}
 .home-inst .section-heading h2,.home-inst .pulse-heading h2{color:var(--navy);font-size:1.4rem;border-bottom:3px solid var(--blue);padding-bottom:6px}
-.home-inst .section-heading p,.home-inst .pulse-heading p{color:var(--muted)}
+.home-inst .section-heading p,.home-inst .pulse-heading p{color:#536879}
 .home-inst .view-all{color:var(--link);font-weight:500}
 
 /* IntelligencePulse → light panel */
 .home-inst .pulse-section{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:4px;box-shadow:none;padding:22px;margin-bottom:36px}
 .home-inst .pulse-main-panel,.home-inst .pulse-side-panel,.home-inst .pulse-latest,.home-inst .pulse-kpis>*,.home-inst .pulse-chart{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:none}
 .home-inst .pulse-section b,.home-inst .pulse-section h2,.home-inst .pulse-section h3{color:var(--navy)}
-.home-inst .pulse-section p,.home-inst .pulse-section small,.home-inst .pulse-sample-note,.home-inst .pulse-disclaimer,.home-inst .pulse-asof,.home-inst .pulse-chart-foot,.home-inst .pulse-signal-date{color:var(--muted)}
+.home-inst .pulse-section p,.home-inst .pulse-section small,.home-inst .pulse-sample-note,.home-inst .pulse-disclaimer,.home-inst .pulse-asof,.home-inst .pulse-chart-foot,.home-inst .pulse-signal-date{color:#536879}
 .home-inst .pulse-bar-track,.home-inst .pulse-category-track{background:#E8EEF4}
 .home-inst .pulse-range button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px}
 .home-inst .pulse-range button.is-active{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -232,3 +232,7 @@
     font-size:.5rem;
   }
 }
+
+
+.home-inst .pulse-kpis span,.home-inst .pulse-chart-head small,.home-inst .pulse-side-title span,.home-inst .pulse-latest-head span,.home-inst .pulse-chart-head>span,.home-inst .pulse-bar-value{color:#536879!important}
+.home-inst .pulse-asof b{color:#243d50!important}
