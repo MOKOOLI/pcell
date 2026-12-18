@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
 const baseUrl = (process.env.PCELL_BASE_URL || "https://gcelltherapy.ir").replace(/\/+$/, "");
-const fetchOptions = { signal: AbortSignal.timeout(15000), redirect: "manual" };
+const fetchOptions = { redirect: "manual" };
 const viewports = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -25,6 +25,28 @@ const warnings = [];
 const report = [];
 await mkdir("artifacts/mobile-qa", { recursive: true });
 const browser = await chromium.launch({ headless: true });
+
+async function fetchWithRetry(url, options = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, {
+        ...fetchOptions,
+        ...options,
+        signal: AbortSignal.timeout(30000),
+      });
+      if (response.status >= 500 && attempt < 3) {
+        lastError = new Error(`HTTP ${response.status} for ${url}`);
+      } else {
+        return response;
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw lastError || new Error(`Could not fetch ${url}`);
+}
 
 async function openWithRetry(page, url) {
   let lastError;
@@ -107,6 +129,7 @@ try {
           };
         });
         assert.equal(axe.critical, 0, `${url}: critical accessibility violations: ${JSON.stringify(axe.examples)}`);
+        assert.equal(axe.serious, 0, `${url}: serious accessibility violations: ${JSON.stringify(axe.examples)}`);
 
         reportEntry.accessibility = axe;
         if (pageErrors.length) failures.push(`${url}: browser page errors: ${pageErrors.join(" | ")}`);
@@ -118,7 +141,7 @@ try {
   }
 
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
-    const response = await fetch(baseUrl + path, fetchOptions);
+    const response = await fetchWithRetry(baseUrl + path);
     assert.equal(response.status, 200, `${path}: expected HTTP 200`);
     const body = await response.text();
     if (path === "/robots.txt") assert.match(body, /sitemap:/i);
@@ -144,7 +167,7 @@ try {
   ];
   for (const path of protectedPaths) {
     for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
-      const response = await fetch(baseUrl + path, { ...fetchOptions, headers });
+      const response = await fetchWithRetry(baseUrl + path, { headers });
       if (response.status === 401) {
         assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
           `${path}: missing Basic Auth challenge`);
