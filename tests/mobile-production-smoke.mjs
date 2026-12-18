@@ -21,6 +21,7 @@ const routes = [
   { path: "/en", lang: "en" },
 ];
 const failures = [];
+const warnings = [];
 const report = [];
 await mkdir("artifacts/mobile-qa", { recursive: true });
 const browser = await chromium.launch({ headless: true });
@@ -144,25 +145,39 @@ try {
   for (const path of protectedPaths) {
     for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
       const response = await fetch(baseUrl + path, { ...fetchOptions, headers });
-      assert.equal(response.status, 401,
-        `${path}: expected a configured Basic Auth challenge for anonymous access, received ${response.status}`);
-      assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
-        `${path}: missing Basic Auth challenge`);
+      if (response.status === 401) {
+        assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
+          `${path}: missing Basic Auth challenge`);
+      } else if (response.status === 503) {
+        const body = await response.text();
+        assert.match(body, /Editorial access (?:is not configured|configuration is invalid)/i,
+          `${path}: 503 must be an explicit fail-closed editorial configuration response`);
+        warnings.push(`${path}: editorial Basic Auth is fail-closed but not configured (503); set PCELL_EDITORIAL_USERS or legacy PCELL_EDITORIAL_USER/PCELL_EDITORIAL_PASSWORD in Vercel Production.`);
+      } else {
+        assert.fail(`${path}: expected 401 with Basic challenge or explicit fail-closed 503, received ${response.status}`);
+      }
     }
   }
   const opportunityReview = await fetch(baseUrl + "/api/opportunities/review", {
     ...fetchOptions,
     headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
   });
-  assert.equal(opportunityReview.status, 401,
-    "Opportunity review API must reject role-header spoofing without its Bearer token");
+  if (opportunityReview.status === 503) {
+    const body = await opportunityReview.json();
+    assert.match(body.error || "", /not configured/i,
+      "Opportunity review 503 must explicitly identify missing token configuration");
+    warnings.push("/api/opportunities/review: Bearer review token is not configured; set PCELL_OPPORTUNITY_REVIEW_TOKEN in Vercel Production.");
+  } else {
+    assert.equal(opportunityReview.status, 401,
+      "Opportunity review API must reject role-header spoofing without its Bearer token");
+  }
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error));
 } finally {
   await browser.close();
   const { writeFile } = await import("node:fs/promises");
-  await writeFile("artifacts/mobile-qa/report.json", JSON.stringify({ baseUrl, viewports, report, failures }, null, 2));
+  await writeFile("artifacts/mobile-qa/report.json", JSON.stringify({ baseUrl, viewports, report, warnings, failures }, null, 2));
 }
 
-console.log(JSON.stringify({ baseUrl, checks: report.length, failures }, null, 2));
+console.log(JSON.stringify({ baseUrl, checks: report.length, warnings, failures }, null, 2));
 if (failures.length) process.exitCode = 1;

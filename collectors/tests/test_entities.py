@@ -26,7 +26,7 @@ def test_doi_is_linked_from_doi_url_and_explicit_identifier():
 def test_pmid_and_pmcid_require_explicit_stable_identifiers():
     found = _entities({
         "source_type": "journal",
-        "original_url": "https://pubmed.ncbi.nlm.nih.gov/38765432/",
+        "external_id": "PMID:38765432",
         "original_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1234567/",
         "summary_en": "This abstract cites PMID: 12345678 and DOI 10.9999/unrelated-reference.",
     })
