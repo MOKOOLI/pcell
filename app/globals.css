@@ -2,7 +2,7 @@
 :root{--bg:#f7f9fb;--fg:#14202b;--mut:#5d6b78;--card:#fff;--bd:#e1e7ed;--ac:#0b7a75}
 @media(prefers-color-scheme:dark){:root{--bg:#0e151b;--fg:#e8eef3;--mut:#93a1ad;--card:#16202a;--bd:#25323e;--ac:#3cc4bb}}
 *{box-sizing:border-box}
-.pcell-honeypot{position:fixed!important;top:0!important;left:0!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important;transform:translateX(-1px)!important}
+.pcell-honeypot{position:absolute!important;top:0!important;left:0!important;width:1px!important;height:1px!important;min-width:1px!important;max-width:1px!important;min-height:1px!important;max-height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important;transform:none!important;box-sizing:border-box!important}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:Vazir,system-ui,Tahoma,sans-serif;line-height:1.7}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
 header{padding:28px 0 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -1346,7 +1346,7 @@ body:has(.intel-wrap){
 }
 
 /* Accessible anti-spam honeypot: keep hidden controls out of document flow and scroll width. */
-.pcell-honeypot{position:fixed!important;top:0!important;left:0!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important;transform:translateX(-1px)!important}
+.pcell-honeypot{position:absolute!important;top:0!important;left:0!important;width:1px!important;height:1px!important;min-width:1px!important;max-width:1px!important;min-height:1px!important;max-height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important;transform:none!important;box-sizing:border-box!important}
 /* WCAG AA contrast corrections for the light institutional theme. */
 .pulse-heading p,.atlas-heading p,.atlas-trends-head p{color:#53687b!important}
 .pulse-asof,.pulse-chart-head small,.pulse-side-title span,.pulse-latest-head span{color:#56697d!important}
@@ -1366,3 +1366,9 @@ section.story-evidence-panel>div{background:transparent!important;border-color:r
 .story-evidence-panel .intel-section-head>span{color:#d5e4e9!important}
 .pipeline-meta{color:#53687b!important}
 .pulse-chart-head>span{color:#56697d!important}
+
+
+/* Contrast and keyboard accessibility fixes found by production axe scans. */
+.intel-wrap .intel-section-head>span{color:#536879}
+.intel-wrap .phase-strip b{color:#006d66}
+.intel-wrap .phase-strip span{color:#536879}
