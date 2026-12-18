@@ -25,4 +25,4 @@ jobs:
       - name: Install collector dependencies
         run: pip install -r collectors/requirements.txt pytest
       - name: Run parser regression tests
-        run: python -m pytest -q collectors/tests tests
+        run: python -m pytest --import-mode=importlib -q collectors/tests tests
