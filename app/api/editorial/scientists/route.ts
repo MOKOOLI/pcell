@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 
@@ -6,7 +7,14 @@ const db = () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
   return neon(process.env.DATABASE_URL);
 };
-const isAdmin = (req: NextRequest) => req.headers.get("x-pcell-editorial-role") === "admin";
+const isAdmin = (req: NextRequest) => {
+  const expected = process.env.PCELL_SCIENTIST_REVIEW_TOKEN || process.env.PCELL_OPPORTUNITY_REVIEW_TOKEN;
+  const supplied = req.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!expected || !supplied) return false;
+  const expectedBytes = Buffer.from(expected);
+  const suppliedBytes = Buffer.from(supplied);
+  return expectedBytes.length === suppliedBytes.length && timingSafeEqual(expectedBytes, suppliedBytes);
+};
 
 function slugFor(name: string, id: number) {
   const base = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
