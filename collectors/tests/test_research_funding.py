@@ -125,3 +125,36 @@ def test_grist_fails_only_when_all_queries_fail(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError, match="All Europe PMC GRIST queries failed"):
         research_funding.fetch_grist(session=object())
+
+
+
+def test_grist_parses_xml_response_with_namespaced_elements():
+    class XMLResponse:
+        status_code = 200
+        headers = {"Content-Type": "application/xml; charset=utf-8"}
+        text = ""
+        content = b"""<?xml version="1.0" encoding="UTF-8"?>
+        <grants xmlns="https://www.ebi.ac.uk/europepmc/grist">
+          <resultList>
+            <result><Title>CAR-T cell therapy grant</Title><Id>G-XML-1</Id></result>
+            <result><Title>AAV gene therapy award</Title><Id>G-XML-2</Id></result>
+          </resultList>
+        </grants>"""
+
+    payload = research_funding._parse_grist_payload(XMLResponse())
+    rows = research_funding._grist_rows(payload)
+    assert len(rows) == 2
+    assert rows[0]["Title"] == "CAR-T cell therapy grant"
+    assert rows[1]["Id"] == "G-XML-2"
+
+
+def test_grist_rejects_malformed_xml_without_leaking_body():
+    class XMLResponse:
+        status_code = 200
+        headers = {"Content-Type": "application/xml"}
+        text = "<grants><result>"
+        content = text.encode()
+
+    import pytest
+    with pytest.raises(ValueError, match="malformed XML"):
+        research_funding._parse_grist_payload(XMLResponse())
