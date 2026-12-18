@@ -41,7 +41,7 @@ export default function EntityGraphPanel({ rows, available, lang }: Props) {
     : (fa ? "نوع منبع نامشخص" : "Unclassified source");
 
   return (
-    <section style={{ margin: "20px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.5)" }}>
+    <section className="entity-graph-panel" style={{ margin: "20px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.5)" }}>
       <div className="intel-section-head" style={{ marginBottom: 8 }}>
         <div><p className="eyebrow">CELL-THERAPY ENTITY GRAPH</p><h2>{fa ? "کاوشگر ارتباط موجودیت‌ها" : "Entity relationship explorer"}</h2></div>
         <span>{fa ? "فقط پیوندهای مبتنی بر داده" : "Evidence-backed links only"}</span>
