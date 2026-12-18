@@ -102,7 +102,7 @@ try {
             critical: result.violations.filter(x => x.impact === "critical").length,
             serious: result.violations.filter(x => x.impact === "serious").length,
             total: result.violations.length,
-            examples: result.violations.slice(0, 8).map(x => ({ id: x.id, impact: x.impact, description: x.description })),
+            examples: result.violations.slice(0, 8).map(x => ({ id: x.id, impact: x.impact, description: x.description, nodes: x.nodes.slice(0, 3).map(n => ({ target: n.target, html: n.html.slice(0, 280), failureSummary: n.failureSummary })) })),
           };
         });
         assert.equal(axe.critical, 0, `${url}: critical accessibility violations: ${JSON.stringify(axe.examples)}`);
