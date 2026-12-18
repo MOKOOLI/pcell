@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
 const baseUrl = (process.env.PCELL_BASE_URL || "https://gcelltherapy.ir").replace(/\/+$/, "");
+const fetchOptions = { signal: AbortSignal.timeout(15000), redirect: "manual" };
 const viewports = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -131,6 +132,7 @@ try {
     }
   }
   const opportunityReview = await fetch(baseUrl + "/api/opportunities/review", {
+    ...fetchOptions,
     headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
   });
   assert.equal(opportunityReview.status, 401,
