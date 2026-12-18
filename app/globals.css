@@ -578,7 +578,7 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .sponsor-hero,.sponsor-card,.sponsor-principles,.source-status-card{background:#fff;border-color:#e3eaf0;box-shadow:0 5px 18px rgba(24,44,64,.035)}
 .sponsor-hero p,.sponsor-card p,.sponsor-principles li,.source-status-card p,.source-status-card time{color:#667789}
 .intel-wrap section[style]:not(.story-evidence-panel):not(.entity-graph-panel):not(.patent-trial-evidence-panel) > div{background:#fff!important;border-color:#e3eaf0!important}
-.intel-wrap section[style]:not(.story-evidence-panel):not(.entity-graph-panel):not(.patent-trial-evidence-panel) > div small,.intel-wrap section[style]:not(.story-evidence-panel):not(.entity-graph-panel):not(.patent-trial-evidence-panel) > div span{color:#68798b!important}
+.intel-wrap section[style]:not(.story-evidence-panel):not(.entity-graph-panel):not(.patent-trial-evidence-panel):not(.intel-record) > div small,.intel-wrap section[style]:not(.story-evidence-panel):not(.entity-graph-panel):not(.patent-trial-evidence-panel):not(.intel-record) > div span{color:#68798b!important}
 .intel-wrap section[style]:not(.story-evidence-panel):not(.entity-graph-panel):not(.patent-trial-evidence-panel) > div strong{color:#087f79!important}
 .intel-wrap .intel-record [style*="color"]{color:#536477!important}
 
