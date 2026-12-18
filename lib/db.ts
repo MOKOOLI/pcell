@@ -41,11 +41,11 @@ export async function getIndexMetrics(): Promise<IndexMetrics | null> {
   }
 }
 
-export async function getItems(type?: string, limit = 60): Promise<Item[]> {
+export async function getItemsWithStatus(type?: string, limit = 60): Promise<{ items: Item[]; available: boolean }> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     console.error("[PCELL] DATABASE_URL is not configured; rendering the index without database records.");
-    return [];
+    return { items: [], available: false };
   }
 
   try {
@@ -67,15 +67,21 @@ export async function getItems(type?: string, limit = 60): Promise<Item[]> {
       relevant.push(...batch.filter(isCgtRelevantEvent));
       if (batch.length < batchSize) break;
     }
-    return relevant.slice(0, limit).map((row) => ({
+    const items = relevant.slice(0, limit).map((row) => ({
       ...row,
       title_en: decodeHtmlEntities(row.title_en),
       title_fa: row.title_fa ? decodeHtmlEntities(row.title_fa) : null,
       summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null,
       summary_fa: row.summary_fa ? decodeHtmlEntities(row.summary_fa) : null,
     }));
+    return { items, available: true };
   } catch (error) {
-    console.error("[PCELL] Failed to load indexed records; continuing with an empty feed.", error instanceof Error ? error.name : "UnknownError");
-    return [];
+    console.error("[PCELL] Database unavailable; indexed records were not loaded.", error instanceof Error ? error.name : "UnknownError");
+    return { items: [], available: false };
   }
+}
+
+export async function getItems(type?: string, limit = 60): Promise<Item[]> {
+  const result = await getItemsWithStatus(type, limit);
+  return result.items;
 }

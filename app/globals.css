@@ -1509,3 +1509,25 @@ section.story-evidence-panel,
   background: transparent !important;
   background-color: transparent !important;
 }
+
+
+/* A database outage is distinct from a genuinely empty index. */
+.database-status {
+  margin: 22px auto;
+  max-width: 1180px;
+  padding: 18px 22px;
+  border: 1px solid #e6c98b;
+  border-radius: 14px;
+  background: #fff9eb;
+  color: #624b20;
+}
+.database-status b {
+  display: block;
+  margin-bottom: 6px;
+  color: #624b20;
+}
+.database-status p {
+  margin: 0;
+  line-height: 1.7;
+  color: #765f32;
+}
