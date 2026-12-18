@@ -46,26 +46,35 @@ def _redact_secret(value, secret):
 
 
 def _safe_error_detail(payload, secret=None):
-    """Extract a short structured API error without leaking credentials."""
+    """Extract provider diagnostics from nested CORDIS errors without leaking credentials."""
     candidates = []
-    if isinstance(payload, dict):
-        for key in ("message", "error", "detail", "description", "error_description"):
-            value = payload.get(key)
-            if isinstance(value, str) and value.strip():
+    message_keys = (
+        "message", "error", "detail", "description", "error_description",
+        "errorMessage", "errorCode", "reason", "statusMessage",
+    )
+
+    def visit(value, depth=0):
+        if depth > 4:
+            return
+        if isinstance(value, str):
+            if value.strip():
                 candidates.append(value.strip())
-        nested = payload.get("payload")
-        if isinstance(nested, dict):
-            for key in ("message", "error", "detail", "description"):
-                value = nested.get(key)
-                if isinstance(value, str) and value.strip():
-                    candidates.append(value.strip())
-        errors = payload.get("errors")
-        if isinstance(errors, list):
-            candidates.extend(
-                item.get("message", "") for item in errors
-                if isinstance(item, dict) and isinstance(item.get("message"), str)
-            )
-    detail = " | ".join(dict.fromkeys(item for item in candidates if item))[:400]
+            return
+        if isinstance(value, dict):
+            for key in message_keys:
+                item = value.get(key)
+                if isinstance(item, (str, int, float)) and str(item).strip():
+                    candidates.append(str(item).strip())
+            for key in ("payload", "data", "errors", "error", "result"):
+                if key in value and isinstance(value[key], (dict, list)):
+                    visit(value[key], depth + 1)
+            return
+        if isinstance(value, list):
+            for item in value[:8]:
+                visit(item, depth + 1)
+
+    visit(payload)
+    detail = " | ".join(dict.fromkeys(item for item in candidates if item))[:500]
     return _redact_secret(detail, secret)
 
 
@@ -105,8 +114,17 @@ def _get_json(session, url, params):
     if not isinstance(payload, dict) or payload.get("status") is not True:
         detail = _safe_error_detail(payload, params.get("key"))
         status_code = getattr(response, "status_code", "unknown")
+        if not detail:
+            # CORDIS can return HTTP 200 with status=false. Preserve a short,
+            # redacted body excerpt so the next failed run explains the cause.
+            body = _redact_secret(getattr(response, "text", ""), params.get("key"))
+            detail = "response=" + body[:300].replace("\\n", " ").replace("\\r", " ")
         message = f"CORDIS API rejected request (HTTP {status_code})"
-        raise RuntimeError(message + (f": {detail}" if detail else ""))
+        status_value = payload.get("status") if isinstance(payload, dict) else type(payload).__name__
+        raise RuntimeError(
+            message + f"; status={status_value!r}"
+            + (f"; {detail}" if detail else "")
+        )
     return payload.get("payload") or {}
 
 
