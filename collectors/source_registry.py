@@ -29,6 +29,7 @@ CREDENTIAL_PROVIDER_MAP = {
     "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
     "fundingdata-api": ("FundingData",),
     "grants-gov-api": ("Grants.gov",),
+    "openalex-awards": ("OpenAlex Awards",),
 }
 
 
