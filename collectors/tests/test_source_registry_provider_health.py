@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from source_registry import CREDENTIAL_PROVIDER_MAP, SOURCES, _credentialed_provider_result, _fda_access_challenge, _http_failure_state
+from source_registry import CREDENTIAL_ENV_REQUIREMENTS, CREDENTIAL_PROVIDER_MAP, SOURCES, _credential_missing_reason, _credentialed_provider_result, _fda_access_challenge, _http_failure_state
 
 
 class FakeCursor:
@@ -60,6 +60,9 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertIn("OPENALEX_API_KEY", source["credential_reason"])
         self.assertEqual(CREDENTIAL_PROVIDER_MAP["openalex-awards"], ("OpenAlex Awards",))
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "openalex-awards"))
+        self.assertIn("OPENALEX_API_KEY", _credential_missing_reason("openalex-awards", {}))
+        self.assertIsNone(_credential_missing_reason("openalex-awards", {"OPENALEX_API_KEY": "verified-key"}))
+        self.assertIsNone(_credential_missing_reason("fundingdata-api", {}))
 
     def test_manual_source_has_no_credentialed_provider_mapping(self):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))
