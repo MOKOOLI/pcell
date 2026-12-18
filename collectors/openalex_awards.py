@@ -162,7 +162,7 @@ def _record(row):
     }
 
 
-def _search(session, term):
+def _search(session, term, api_key=None):
     params = {
         "search": term,
         "per-page": PAGE_SIZE,
@@ -174,6 +174,8 @@ def _search(session, term):
             "provenance,updated_date"
         ),
     }
+    if api_key:
+        params["api_key"] = api_key
     last_error = None
     for attempt in range(MAX_ATTEMPTS):
         try:
@@ -183,6 +185,10 @@ def _search(session, term):
                 timeout=25,
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             )
+            if response.status_code in (401, 403):
+                raise PermissionError(
+                    "OpenAlex rejected the request (401/403); verify OPENALEX_API_KEY and its activation/permissions"
+                )
             if response.status_code == 429 or response.status_code >= 500:
                 retry_after = response.headers.get("Retry-After", "")
                 try:
@@ -205,12 +211,20 @@ def _search(session, term):
 
 
 def run():
+    api_key = __import__("os").getenv("OPENALEX_API_KEY", "").strip()
+    if not api_key:
+        record_provider_run(
+            "OpenAlex Awards", "skipped", 0, 0, 0,
+            error="OPENALEX_API_KEY not configured; OpenAlex API requires a free verified API key",
+        )
+        print("openalex_awards: skipped; configure a free verified OPENALEX_API_KEY to enable this source")
+        return
     session = requests.Session()
     total_seen = total_candidates = total_inserted = failures = 0
     for term in SEARCH_TERMS:
         started = time.monotonic()
         try:
-            rows = _search(session, term)
+            rows = _search(session, term, api_key=api_key)
             records = [_record(row) for row in rows]
             records = [record for record in records if record]
             inserted = save(records)
@@ -238,7 +252,7 @@ def run():
         f"failed searches {failures}/{len(SEARCH_TERMS)}"
     )
     if failures == len(SEARCH_TERMS):
-        raise RuntimeError("All OpenAlex Awards searches failed")
+        print("OpenAlex Awards remains unavailable; provider runs are marked failed and other collectors may continue")
 
 
 if __name__ == "__main__":
