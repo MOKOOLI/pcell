@@ -9,7 +9,7 @@ const db = () => {
 };
 const isAdmin = (req: NextRequest) => {
   const expected = process.env.PCELL_SCIENTIST_REVIEW_TOKEN || process.env.PCELL_OPPORTUNITY_REVIEW_TOKEN;
-  const supplied = req.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const supplied = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!expected || !supplied) return false;
   const expectedBytes = Buffer.from(expected);
   const suppliedBytes = Buffer.from(supplied);
