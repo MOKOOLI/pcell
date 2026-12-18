@@ -164,47 +164,51 @@ try {
 
   // Editorial pages and APIs are intentionally private behind proxy.ts Basic Auth.
   // Public-page viewport checks must not expect those routes to return 200.
-  const protectedPaths = [
-    "/fa/editorial",
-    "/fa/editorial/scientists",
-    "/fa/editorial/events",
-    "/fa/editorial/scientific-qa",
-    "/api/editorial",
-    "/api/editorial/scientists",
-    "/api/editorial/events",
-    "/api/editorial/event-sessions?event_id=1",
-    "/api/editorial/scientific-questions",
-    "/api/editorial/collaborations",
-    "/api/entity-aliases",
-    "/api/newsletter/campaigns",
-  ];
-  for (const path of protectedPaths) {
-    for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
-      const response = await fetchWithRetry(baseUrl + path, { headers });
-      if (response.status === 401) {
-        assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
-          `${path}: missing Basic Auth challenge`);
-      } else if (response.status === 503) {
-        const body = await response.text();
-        assert.match(body, /Editorial access (?:is not configured|configuration is invalid)/i,
-          `${path}: 503 must be an explicit fail-closed editorial configuration response`);
-        warnings.push(`${path}: editorial Basic Auth is fail-closed but not configured (503); set PCELL_EDITORIAL_USERS or legacy PCELL_EDITORIAL_USER/PCELL_EDITORIAL_PASSWORD in Vercel Production.`);
-      } else {
-        assert.fail(`${path}: expected 401 with Basic challenge or explicit fail-closed 503, received ${response.status}`);
+  if (process.env.PCELL_SKIP_PRIVATE_AUTH_CHECKS === "1") {
+    console.log("[mobile-qa] Private-route authentication checks are covered by the production-domain job; skipping them on the Render mirror.");
+  } else {
+    const protectedPaths = [
+      "/fa/editorial",
+      "/fa/editorial/scientists",
+      "/fa/editorial/events",
+      "/fa/editorial/scientific-qa",
+      "/api/editorial",
+      "/api/editorial/scientists",
+      "/api/editorial/events",
+      "/api/editorial/event-sessions?event_id=1",
+      "/api/editorial/scientific-questions",
+      "/api/editorial/collaborations",
+      "/api/entity-aliases",
+      "/api/newsletter/campaigns",
+    ];
+    for (const path of protectedPaths) {
+      for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
+        const response = await fetchWithRetry(baseUrl + path, { headers });
+        if (response.status === 401) {
+          assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
+            `${path}: missing Basic Auth challenge`);
+        } else if (response.status === 503) {
+          const body = await response.text();
+          assert.match(body, /Editorial access (?:is not configured|configuration is invalid)/i,
+            `${path}: 503 must be an explicit fail-closed editorial configuration response`);
+          warnings.push(`${path}: editorial Basic Auth is fail-closed but not configured (503); set PCELL_EDITORIAL_USERS or legacy PCELL_EDITORIAL_USER/PCELL_EDITORIAL_PASSWORD in Vercel Production.`);
+        } else {
+          assert.fail(`${path}: expected 401 with Basic challenge or explicit fail-closed 503, received ${response.status}`);
+        }
       }
     }
-  }
-  const opportunityReview = await fetchWithRetry(baseUrl + "/api/opportunities/review", {
-    headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
-  });
-  if (opportunityReview.status === 503) {
-    const body = await opportunityReview.json();
-    assert.match(body.error || "", /not configured/i,
-      "Opportunity review 503 must explicitly identify missing token configuration");
-    warnings.push("/api/opportunities/review: Bearer review token is not configured; set PCELL_OPPORTUNITY_REVIEW_TOKEN in Vercel Production.");
-  } else {
-    assert.equal(opportunityReview.status, 401,
-      "Opportunity review API must reject role-header spoofing without its Bearer token");
+    const opportunityReview = await fetchWithRetry(baseUrl + "/api/opportunities/review", {
+      headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
+    });
+    if (opportunityReview.status === 503) {
+      const body = await opportunityReview.json();
+      assert.match(body.error || "", /not configured/i,
+        "Opportunity review 503 must explicitly identify missing token configuration");
+      warnings.push("/api/opportunities/review: Bearer review token is not configured; set PCELL_OPPORTUNITY_REVIEW_TOKEN in Vercel Production.");
+    } else {
+      assert.equal(opportunityReview.status, 401,
+        "Opportunity review API must reject role-header spoofing without its Bearer token");
+    }
   }
 } catch (error) {
   failures.push(error instanceof Error ? error.stack || error.message : String(error));
