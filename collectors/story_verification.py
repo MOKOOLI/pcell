@@ -3,9 +3,17 @@ import json
 import re
 from urllib.parse import urlsplit
 try:
-    from .common import conn, find_duplicate_story_candidates
+    from .common import conn, find_duplicate_story_candidates, canonicalize_url
 except ImportError:
-    from common import conn, find_duplicate_story_candidates
+    from common import conn, find_duplicate_story_candidates, canonicalize_url
+
+DOI_PATTERN = re.compile(r"(?<![\w])10\.\d{4,9}/[^\s<>\"{}|\\^\x60\[\]?#]+", re.I)
+PMID_PATTERNS = (
+    re.compile(r"\bPMID\s*[:#]?\s*(\d{6,9})\b", re.I),
+    re.compile(r"pubmed\.ncbi\.nlm\.nih\.gov/(\d{6,9})(?:/|\b)", re.I),
+)
+PMCID_PATTERN = re.compile(r"\b(PMC\d{6,9})\b", re.I)
+TRIAL_PATTERN = re.compile(r"\b(?:NCT\d{8}|IRCT\d{6,})\b", re.I)
 
 RULES = [
     ("trial_primary_endpoint", "Primary endpoint outcome language",
@@ -143,8 +151,66 @@ def summarize_group(records):
             "evidence": values, "conflict_flags": detect_potential_conflicts(records) + detect_possible_syndication(records)}
 
 
+def _stable_identifiers(row):
+    """Return record-owned publication, trial and patent identifiers only."""
+    identity_text = " ".join(str(row.get(key) or "") for key in ("external_id", "original_url"))
+    found = set()
+    for raw in DOI_PATTERN.findall(identity_text):
+        doi = raw.rstrip(".,;:!?)]}").casefold()
+        if doi:
+            found.add(("doi", doi))
+    for pattern in PMID_PATTERNS:
+        for raw in pattern.findall(identity_text):
+            found.add(("pmid", str(raw).strip()))
+    for raw in PMCID_PATTERN.findall(identity_text):
+        found.add(("pmcid", raw.upper()))
+
+    title = str(row.get("title_en") or "")
+    summary = str(row.get("summary_en") or "")
+    url = str(row.get("original_url") or "").lower()
+    trial_text = " ".join((str(row.get("external_id") or ""), title, summary))
+    for match in TRIAL_PATTERN.finditer(trial_text):
+        identifier = match.group(0).upper()
+        window = trial_text[max(0, match.start() - 90):match.end() + 90]
+        if identifier in title.upper() or "clinicaltrials.gov" in url or re.search(r"\b(?:trial|study|clinical)\b", window, re.I):
+            found.add(("trial", identifier))
+
+    for field, kind in (
+        ("patent_publication_number", "patent-publication"),
+        ("patent_application_number", "patent-application"),
+        ("patent_family_id", "patent-family"),
+    ):
+        value = str(row.get(field) or "").strip()
+        if value:
+            found.add((kind, value.upper()))
+    return found
+
+
+def _identifier_evidence_groups(records):
+    """Group records sharing explicit stable IDs; groups are review aids, not merged stories."""
+    by_identifier = {}
+    for row in records or []:
+        url = canonicalize_url(row.get("original_url"))
+        if not url:
+            continue
+        for kind, identifier in _stable_identifiers(row):
+            by_identifier.setdefault((kind, identifier), {}).setdefault(url, row)
+
+    output = []
+    for (kind, identifier), by_url in by_identifier.items():
+        if len(by_url) < 2:
+            continue
+        group_records = list(by_url.values())
+        summary = summarize_group(group_records)
+        output.append({
+            "candidate_key": f"stable-id:{kind}:{identifier}",
+            **summary,
+        })
+    return output
+
+
 def build_story_evidence_groups(records, window_days=30):
-    """Build time-bounded, distinct-URL candidate groups for review; never merge records."""
+    """Build headline and stable-identifier review groups; never merge source records."""
     output = []
     for candidate in find_duplicate_story_candidates(records, window_days=window_days):
         summary = summarize_group(candidate["records"])
@@ -153,17 +219,20 @@ def build_story_evidence_groups(records, window_days=30):
             "candidate_key": candidate["candidate_tag"] + ":" + candidate["first_published_at"][:10],
             **summary,
         })
-    return output
+    existing = {item["candidate_key"] for item in output}
+    for item in _identifier_evidence_groups(records):
+        if item["candidate_key"] not in existing:
+            output.append(item)
+    return sorted(output, key=lambda item: (item.get("distinct_sources", 0), item.get("evidence_count", 0)), reverse=True)
 
 
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
-            SELECT title_en, summary_en, original_url, source_name, source_type, tags, published_at
+            SELECT title_en, summary_en, original_url, external_id, source_name, source_type, tags, published_at,
+                   patent_publication_number, patent_application_number, patent_family_id
             FROM news_items
-            WHERE tags IS NOT NULL AND EXISTS (
-                SELECT 1 FROM unnest(tags) AS tag WHERE tag LIKE 'story-candidate:%'
-            )
+            WHERE status = 'published' AND original_url IS NOT NULL AND published_at IS NOT NULL
         """)
         columns = [d[0] for d in cur.description]
         records = [dict(zip(columns, raw)) for raw in cur.fetchall()]
