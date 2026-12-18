@@ -62,6 +62,10 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "openalex-awards"))
         self.assertIn("OPENALEX_API_KEY", _credential_missing_reason("openalex-awards", {}))
         self.assertIsNone(_credential_missing_reason("openalex-awards", {"OPENALEX_API_KEY": "verified-key"}))
+        works_source = next(item for item in SOURCES if item["key"] == "openalex")
+        self.assertEqual(works_source["api_key_env"], "OPENALEX_API_KEY")
+        self.assertIn("OPENALEX_API_KEY", _credential_missing_reason("openalex", {}))
+        self.assertIsNone(_credential_missing_reason("openalex", {"OPENALEX_API_KEY": "verified-key"}))
         self.assertIsNone(_credential_missing_reason("fundingdata-api", {}))
 
     def test_manual_source_has_no_credentialed_provider_mapping(self):
