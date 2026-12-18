@@ -50,6 +50,14 @@ if migration_parts.username == runtime_parts.username:
     print("FATAL: Migration and runtime credentials must use distinct database roles; refusing to run.", flush=True)
     raise SystemExit(2)
 
+if target == "preview":
+    from connection_safety import validate_preview_runtime_url
+    try:
+        validate_preview_runtime_url(runtime_database_url)
+    except ValueError as exc:
+        print(f"FATAL: {exc}; refusing to run.", flush=True)
+        raise SystemExit(2)
+
 if target == "production":
     preview_database_url = os.getenv("PCELL_PREVIEW_DATABASE_URL", "").strip()
     preview_parts = urlsplit(preview_database_url)
