@@ -124,3 +124,8 @@ The GitHub collection workflows are deliberately restricted to the explicitly is
 | ESGCT public YouTube channel | YouTube Atom channel RSS | None | Public gene/cell therapy e-seminars and conference recordings |
 
 The video collector stores links and metadata only; it does not download or re-host media. Only public CGT-relevant recordings are published.
+
+
+## Investment and grant classification
+
+The investment and deal radar intentionally excludes records tagged as `event-type:grant-award` from corporate financing, M&A, partnership and licensing signals. Awarded grants remain visible in the separate funder / research-funding evidence area. Investor-mention tags on grant-award records are excluded from the investor directory to reduce false investor attribution. Counts are based on indexed, published evidence and are not verified transaction totals.

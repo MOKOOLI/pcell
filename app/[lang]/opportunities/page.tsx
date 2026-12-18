@@ -59,7 +59,7 @@ const sources = [
  {name:"NIH RePORTER API",url:"https://api.reporter.nih.gov/",descEn:"Official APIs for funded research projects and publication search.",descFa:"APIهای رسمی برای پروژه‌های تأمین‌مالی‌شده و جست‌وجوی مقالات."},
 ];
 
-async function loadOpportunities(type:string,q:string,country:string,remote:string):Promise<{items:Opportunity[];available:boolean}> {
+async function loadOpportunities(type:string,q:string,country:string,remote:string,deadlineMode:string):Promise<{items:Opportunity[];available:boolean}> {
  if(!process.env.DATABASE_URL) return {items:[],available:false};
  try {
   const sql=neon(process.env.DATABASE_URL);
@@ -70,7 +70,7 @@ async function loadOpportunities(type:string,q:string,country:string,remote:stri
     FROM pcell_opportunities
     WHERE status='published'
       AND (${type}='all' OR opportunity_type=${type})
-      AND (deadline IS NULL OR deadline >= now()-interval '30 days')
+      AND (${deadlineMode}='all' OR deadline IS NULL OR deadline >= now())
       AND (${q}='' OR title ILIKE ${needle} OR COALESCE(summary,'') ILIKE ${needle}
         OR COALESCE(organization,'') ILIKE ${needle}
         OR EXISTS (SELECT 1 FROM unnest(COALESCE(modalities,ARRAY[]::text[])) modality WHERE modality ILIKE ${needle}))
@@ -95,14 +95,15 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   });
 }
 
-export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string;q?:string;country?:string;remote?:string}>}) {
+export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string;q?:string;country?:string;remote?:string;deadline?:string}>}) {
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
  const q=(sp.q||"").trim().slice(0,120);const country=(sp.country||"").trim().slice(0,120);
  const remote=["all","true","false"].includes(sp.remote||"")?(sp.remote||"all"):"all";
+ const deadlineMode=sp.deadline==="all"?"all":"active";
  const defaultOrganization=(sp.organization||"").trim().slice(0,200);
- const {items,available}=await loadOpportunities(selected,q,country,remote);
- const categoryHref=(type:string)=>{const p=new URLSearchParams();if(type!=="all")p.set("type",type);if(q)p.set("q",q);if(country)p.set("country",country);if(remote!=="all")p.set("remote",remote);const suffix=p.toString();return `/${lang}/opportunities${suffix?`?${suffix}`:""}`;};
+ const {items,available}=await loadOpportunities(selected,q,country,remote,deadlineMode);
+ const categoryHref=(type:string)=>{const p=new URLSearchParams();if(type!=="all")p.set("type",type);if(q)p.set("q",q);if(country)p.set("country",country);if(remote!=="all")p.set("remote",remote);if(deadlineMode!=="active")p.set("deadline",deadlineMode);const suffix=p.toString();return `/${lang}/opportunities${suffix?`?${suffix}`:""}`;};
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):null;
  const typeLabel=(type:string)=>labels[type]?.[fa?"fa":"en"]||type;
@@ -119,6 +120,10 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <div><span>{fa?"حوزه تخصصی":"Scope"}</span><strong>CGT only</strong></div>
    <div><span>{fa?"ثبت پیشنهاد":"Submissions"}</span><strong>{fa?"با بررسی علمی":"Editorial review"}</strong></div>
   </section>
+  <aside className="intel-record" role="note" aria-label={fa?"راهنمای بررسی شرایط احراز":"Eligibility guidance"} style={{marginTop:18}}>
+   <strong>{fa?"نکته مهم درباره شرایط اپلای بین‌المللی":"Important: international applicant eligibility"}</strong>
+   <p className="intel-sub">{fa?"نمایش یک فرصت در PCELL به معنی واجد شرایط بودن همه متقاضیان نیست. پیش از اقدام، شرایط تابعیت و اقامت، کشور محل فعالیت، مؤسسه میزبان، محدودیت‌های جغرافیایی، مجوز کار یا ویزا و تاریخ نهایی را در فراخوان رسمی بررسی کنید. PCELL شرایط احراز را به‌صورت خودکار تأیید نمی‌کند.":"A listing in PCELL does not mean every applicant is eligible. Before applying, verify citizenship and residency rules, applicant and host-country restrictions, host-institution requirements, work authorization or visa conditions, and the final deadline in the official call. PCELL does not independently determine applicant eligibility."}</p>
+  </aside>
   <section className="intel-record" style={{marginTop:24}}>
    <h2>{fa?"دسته‌بندی فرصت‌ها":"Explore by opportunity type"}</h2>
    <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:12}}>
@@ -130,6 +135,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <label>{fa?"جست‌وجوی عنوان، سازمان یا فناوری":"Search title, organization or modality"}<input name="q" value={q} maxLength={120} placeholder={fa?"مثلاً CAR-T، MSC یا Postdoc":"e.g. CAR-T, MSC or Postdoc"}/></label>
    <label>{fa?"کشور / منطقه":"Country / region"}<input name="country" value={country} maxLength={120} placeholder={fa?"مثلاً Germany یا Canada":"e.g. Germany or Canada"}/></label>
    <label>{fa?"نوع حضور":"Work mode"}<select name="remote" defaultValue={remote}><option value="all">{fa?"همه":"All"}</option><option value="true">{fa?"دورکار / بین‌المللی":"Remote / international"}</option><option value="false">{fa?"حضوری / ترکیبی":"On-site / hybrid"}</option></select></label>
+   <label>{fa?"وضعیت مهلت":"Deadline"}<select name="deadline" defaultValue={deadlineMode}><option value="active">{fa?"مهلت باز یا نامشخص":"Open or unspecified"}</option><option value="all">{fa?"همراه با مهلت‌های گذشته":"Include expired"}</option></select></label>
    <button type="submit">{fa?"اعمال فیلتر":"Apply filters"}</button>
    <Link className="intel-lang" href={categoryHref(selected)}>{fa?"پاک‌کردن جست‌وجو":"Clear filters"}</Link>
   </form>

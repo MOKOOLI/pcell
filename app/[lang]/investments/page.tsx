@@ -70,8 +70,9 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         SELECT id,title_en,summary_en,original_url,source_name,published_at,company,tags
         FROM news_items
         WHERE status='published'
-          AND (tags && ARRAY['investment-lead','funding-award','event-type:grant-award','event-type:financing','event-type:merger_acquisition','event-type:partnership','event-type:licensing']::text[]
+          AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership','event-type:licensing']::text[]
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%'))
+          AND NOT (COALESCE(tags, ARRAY[]::text[]) @> ARRAY['event-type:grant-award']::text[])
           AND (
           COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
           OR concat_ws(' ', news_items.title_en, news_items.summary_en,
@@ -92,6 +93,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
           CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
           WHERE n.status='published' AND tag LIKE 'investor-mention:%'
             AND length(substring(tag FROM length('investor-mention:')+1))>1
+            AND NOT (n.tags @> ARRAY['event-type:grant-award']::text[])
             AND (
           COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
           OR concat_ws(' ', n.title_en, n.summary_en,
