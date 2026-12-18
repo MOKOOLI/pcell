@@ -23,6 +23,6 @@ jobs:
           cache: pip
           cache-dependency-path: collectors/requirements.txt
       - name: Install collector dependencies
-        run: pip install -r collectors/requirements.txt
+        run: pip install -r collectors/requirements.txt pytest
       - name: Run parser regression tests
-        run: python -m unittest discover -s collectors/tests -v
+        run: python -m pytest -q collectors/tests tests
