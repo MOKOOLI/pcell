@@ -41,7 +41,7 @@ type Investor = {
 };
 type Funder = {
   funder_name: string;
-  award_count: number;
+  record_count: number;
   latest_activity: string | null;
   evidence: Array<{ title: string; url: string; source: string | null; fetched_at: string | null }>;
 };
@@ -142,15 +142,29 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
             AND n.tags @> ARRAY['funding-award']::text[]
             AND tag LIKE 'funder-mention:%'
             AND length(substring(tag FROM length('funder-mention:')+1))>1
-            AND (${query}='' OR substring(tag FROM length('funder-mention:')+1) ILIKE ${needle}
-              OR n.title_en ILIKE ${needle})
+          UNION
+          SELECT CASE
+                   WHEN n.source_name ILIKE '%CORDIS%' THEN 'European Commission'
+                   WHEN n.source_name ILIKE '%NIH RePORTER%' THEN 'National Institutes of Health'
+                 END AS funder_name,
+                 n.id,n.title_en,n.original_url,n.source_name,n.fetched_at
+          FROM news_items n
+          WHERE n.status='published'
+            AND (
+              (n.source_name ILIKE '%CORDIS%' AND n.tags @> ARRAY['eu-funded-research']::text[])
+              OR
+              (n.source_name ILIKE '%NIH RePORTER%' AND n.tags @> ARRAY['awarded-research-funding']::text[])
+            )
         )
-        SELECT funder_name,COUNT(DISTINCT id)::int AS award_count,
+        SELECT funder_name,COUNT(DISTINCT id)::int AS record_count,
           MAX(fetched_at)::text AS latest_activity,
           COALESCE(JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT(
             'title',title_en,'url',original_url,'source',source_name,'fetched_at',fetched_at
           )) FILTER (WHERE original_url IS NOT NULL),'[]'::jsonb) AS evidence
         FROM mentions
+        WHERE funder_name IS NOT NULL
+          AND (${query}='' OR funder_name ILIKE ${needle}
+            OR title_en ILIKE ${needle} OR COALESCE(source_name,'') ILIKE ${needle})
         GROUP BY funder_name
         ORDER BY COUNT(DISTINCT id) DESC,funder_name ASC
         LIMIT 24
@@ -258,18 +272,18 @@ export default async function Investments({ params, searchParams }: {
     </section>
 
     <div className="intel-section-head" style={{ marginTop: 32 }}>
-      <div><p className="eyebrow">RESEARCH FUNDERS · AWARDED GRANTS</p><h2>{fa ? "نهادهای تأمین مالی و گرنت‌های اعطاشده" : "Research funders & awarded grants"}</h2></div>
+      <div><p className="eyebrow">RESEARCH FUNDERS · AWARDED GRANTS & EU PROJECTS</p><h2>{fa ? "نهادهای تأمین مالی و پروژه‌های پژوهشی تأمین‌شده" : "Research funders & funded projects"}</h2></div>
     </div>
     <p className="intel-sub">{fa
-      ? "این بخش سوابق گرنت‌هایی را نشان می‌دهد که قبلاً اعطا شده‌اند؛ این رکوردها فراخوان باز یا فرصت درخواست فعال محسوب نمی‌شوند. هر مورد به رکورد OpenAlex و در صورت وجود صفحه رسمی تأمین‌کننده مالی پیوند دارد."
-      : "This section lists grants already awarded. These records are not open calls or active application opportunities. Each item links to its OpenAlex record and, when available, the funder's official award page."}</p>
+      ? "این بخش پروژه‌های تأمین‌مالی‌شده اتحادیه اروپا، گرنت‌های اعطاشده NIH و شواهد دارای نام تأمین‌کننده مالی را نمایش می‌دهد؛ این رکوردها فراخوان باز یا فرصت درخواست فعال نیستند و به منبع اصلی پیوند دارند."
+      : "This section lists EU-funded research projects, NIH awarded research projects and cited funder evidence. These are not open calls or active application opportunities; each item links to its original source record."}</p>
     {funders.length === 0
-      ? <div className="intel-empty">{fa ? "هنوز رکورد گرنت CGT از OpenAlex وارد نشده است؛ پس از اجرای رادار جوایز پژوهشی، این فهرست تکمیل می‌شود." : "No CGT-relevant OpenAlex award records have been imported yet. This directory populates after the research-award radar runs."}</div>
+      ? <div className="intel-empty">{fa ? "هنوز رکورد پروژه تأمین‌شده یا گرنت اعطاشده مرتبط با CGT در منابع متصل پیدا نشده است." : "No CGT-relevant funded-project or awarded-grant records are currently indexed from the connected sources."}</div>
       : <div className="trial-intel-grid">{funders.map((funder) => <article className="intel-record" key={funder.funder_name}>
-          <div className="intel-record-meta"><span>{fa ? "تأمین‌کننده مالی پژوهش" : "Research funder"}</span><span>{funder.award_count} {fa ? "گرنت اعطاشده" : "awarded grants"}</span></div>
+          <div className="intel-record-meta"><span>{fa ? "تأمین‌کننده مالی پژوهش" : "Research funder"}</span><span>{funder.record_count} {fa ? "رکورد تأمین مالی" : "funding records"}</span></div>
           <h3>{funder.funder_name}</h3>
           {funder.latest_activity && <p className="feed-source">{fa ? "آخرین دریافت/به‌روزرسانی رکورد: " : "Latest record refresh: "}{date(funder.latest_activity)}</p>}
-          {funder.evidence.slice(0, 3).map((item, index) => <p key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || (fa ? "رکورد گرنت" : "Award record")} ↗</a>{item.source ? <span className="feed-source"> · {item.source}</span> : null}</p>)}
+          {funder.evidence.slice(0, 3).map((item, index) => <p key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || (fa ? "رکورد پروژه/گرنت" : "Project / award record")} ↗</a>{item.source ? <span className="feed-source"> · {item.source}</span> : null}</p>)}
         </article>)}</div>}
 
     <div className="intel-section-head">
