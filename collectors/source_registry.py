@@ -34,6 +34,14 @@ CREDENTIAL_PROVIDER_MAP = {
 }
 
 
+def _credential_missing_reason(source_key, environ=None):
+    requirement = CREDENTIAL_ENV_REQUIREMENTS.get(source_key)
+    if not requirement:
+        return None
+    values = os.environ if environ is None else environ
+    return requirement[1] if not str(values.get(requirement[0], "")).strip() else None
+
+
 def _credentialed_provider_result(cur, source_key):
     """Return source status from the latest real provider run, not env-var guesses."""
     providers = CREDENTIAL_PROVIDER_MAP.get(source_key)
@@ -158,8 +166,9 @@ def run():
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
         credential_requirement = CREDENTIAL_ENV_REQUIREMENTS.get(s["key"])
-        if credential_requirement and not os.getenv(credential_requirement[0], "").strip():
-            error = credential_requirement[1]
+        missing_credential = _credential_missing_reason(s["key"])
+        if missing_credential:
+            error = missing_credential
             with conn() as db, db.cursor() as cur:
                 cur.execute("""
                   UPDATE intelligence_sources SET connection_status='catalogued',
