@@ -81,3 +81,15 @@ This product uses the Grants.gov API but is not endorsed or certified by the U.S
 - Open `/fa/editorial/scientists` or `/en/editorial/scientists`, enter the token and load the queue. The token is held in page memory only.
 - Approval makes the profile public and verified; rejection keeps it private. The moderation API requires a Bearer token and does not trust a client-supplied role header.
 - Verify identity and public research evidence before approval. An ORCID string or self-reported affiliation alone is not proof of identity.
+
+
+## Production editorial access configuration
+
+The editorial workspace is intentionally private. The Next.js proxy protects all `/fa/editorial/*` and `/en/editorial/*` pages, `/api/editorial/*` moderation routes, entity-alias review and newsletter campaign administration with HTTP Basic Auth.
+
+- In Vercel Project → Settings → Environment Variables, create `PCELL_EDITORIAL_USERS` for **Production** as a JSON array. Each entry must include `username`, a unique `password` of at least 16 characters, and `role` set to `admin` or `editor`.
+- Example shape only (never use this placeholder as a real password): `[{"username":"pcell-owner","password":"<your-unique-random-password>","role":"admin"}]`.
+- The legacy pair `PCELL_EDITORIAL_USER` and `PCELL_EDITORIAL_PASSWORD` remains supported, but `PCELL_EDITORIAL_USERS` is recommended for multiple accounts and role separation.
+- Set separate Production-only Bearer secrets `PCELL_SCIENTIST_REVIEW_TOKEN` and `PCELL_OPPORTUNITY_REVIEW_TOKEN` for their respective moderation queues. Keep these different from the Basic Auth password.
+- If Basic Auth is missing or malformed, the proxy fails closed with HTTP 503; an anonymous or forged role-header request must never receive editorial data.
+- After adding or rotating secrets, redeploy Production. Never commit actual credentials or send them in public issues or pull requests.
