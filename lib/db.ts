@@ -76,7 +76,7 @@ export async function getItemsWithStatus(type?: string, limit = 60): Promise<{ i
     }));
     return { items, available: true };
   } catch (error) {
-    console.error("[PCELL] Failed to load indexed records; continuing with an empty feed.", error instanceof Error ? error.name : "UnknownError");
+    console.error("[PCELL] Database unavailable; indexed records were not loaded.", error instanceof Error ? error.name : "UnknownError");
     return { items: [], available: false };
   }
 }
