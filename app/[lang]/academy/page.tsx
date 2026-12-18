@@ -33,7 +33,7 @@ const tracks = [
     descFa: "از زیست‌شناسی سلول T تا طراحی CAR، درمان‌های TCR، لنفوسیت‌های نفوذکننده به تومور، سلول‌های NK و مهندسی غیر ویروسی.",
     topicsEn: ["CAR architecture and T-cell manufacturing", "Viral and non-viral engineering", "Persistence, exhaustion and safety"],
     topicsFa: ["ساختار CAR و تولید سلول T", "مهندسی ویروسی و غیر ویروسی", "ماندگاری، خستگی سلولی و ایمنی"],
-    reading: "nature"
+    reading: "carInVivo"
   },
   {
     id: "gene", level: "ADVANCED", titleEn: "Gene delivery & genome editing", titleFa: "انتقال ژن و ویرایش ژنوم",
@@ -41,7 +41,7 @@ const tracks = [
     descFa: "مقایسه انتقال‌دهنده‌های AAV، لنتی‌ویروسی و غیر ویروسی، پلتفرم‌های ویرایش ژنوم، طراحی محموله ژنتیکی و خطرات خارج از هدف.",
     topicsEn: ["AAV and lentiviral vector principles", "CRISPR and next-generation editing", "Biodistribution, immunogenicity and durability"],
     topicsFa: ["اصول ناقل‌های AAV و لنتی‌ویروسی", "CRISPR و نسل‌های جدید ویرایش", "توزیع زیستی، ایمنی‌زایی و دوام اثر"],
-    reading: "gene"
+    reading: "crisprTherapy"
   },
   {
     id: "manufacturing", level: "PRACTICE", titleEn: "GMP, CMC & manufacturing science", titleFa: "علم تولید، GMP و CMC",
@@ -70,12 +70,15 @@ const tracks = [
 ];
 
 const readings = [
-  { key: "review", title: "Manufacturing Cell and Gene Therapies: Challenges in Clinical Translation", journal: "Annals of Laboratory Medicine", year: "2024", doi: "10.3343/alm.2023.0382", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10961620/", focusEn: "Manufacturing workflows, process complexity and QC / validation considerations.", focusFa: "گردش‌کار تولید، پیچیدگی فرایند و ملاحظات کنترل کیفیت و اعتبارسنجی." },
-  { key: "nature", title: "Non-viral vectors for chimeric antigen receptor immunotherapy", journal: "Nature Reviews Methods Primers", year: "2024", doi: "10.1038/s43586-024-00348-w", url: "https://www.nature.com/articles/s43586-024-00348-w", focusEn: "A methods-focused primer on non-viral CAR engineering and translation.", focusFa: "مقاله روش‌محور درباره مهندسی غیر ویروسی CAR و انتقال به کاربرد بالینی." },
-  { key: "gene", title: "Gene therapy: principles, challenges and use in clinical practice", journal: "Wiener klinische Wochenschrift", year: "2025", doi: "10.1007/s00508-024-02368-8", url: "https://link.springer.com/article/10.1007/s00508-024-02368-8", focusEn: "Core principles, clinical use, risks and education needs in gene therapy.", focusFa: "اصول پایه، کاربرد بالینی، خطرات و نیازهای آموزشی در ژن‌درمانی." },
-  { key: "manufacturing", title: "Stipulations of cell and gene therapy and the ties to biomanufacturing", journal: "Biotechnology Progress", year: "2025", doi: "10.1002/btpr.3521", url: "https://aiche.onlinelibrary.wiley.com/doi/10.1002/btpr.3521", focusEn: "Connections between engineering, clinical development, scale-up and regulation.", focusFa: "پیوند مهندسی، توسعه بالینی، افزایش مقیاس و رگولاتوری." },
-  { key: "clinical", title: "Intentional heterogeneity in autologous cell-based gene therapies: strategic considerations for first-in-human trials", journal: "Journal for ImmunoTherapy of Cancer", year: "2025", doi: "10.1136/jitc-2024-011301", url: "https://jitc.bmj.com/content/13/6/e011301", focusEn: "Clinical-trial design, CMC, non-clinical evidence and safety transparency.", focusFa: "طراحی کارآزمایی، CMC، شواهد غیر‌بالینی و شفافیت ایمنی." },
-  { key: "appraisal", title: "The current state of Cytotherapy and the field of cell and gene therapy", journal: "Cytotherapy", year: "2025", doi: "10.1016/j.jcyt.2025.01.017", url: "https://pubmed.ncbi.nlm.nih.gov/40047735/", focusEn: "A field-level review of scientific, regulatory and commercialization progress.", focusFa: "مروری کلان بر پیشرفت علمی، رگولاتوری و تجاری‌سازی حوزه." },
+  { key: "review", title: "Manufacturing Cell and Gene Therapies: Challenges in Clinical Translation", journal: "Annals of Laboratory Medicine", year: "2024", doi: "10.3343/alm.2023.0382", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10961620/", focusEn: "Manufacturing workflows, process complexity and QC / validation considerations.", focusFa: "گردش‌کار تولید، پیچیدگی فرایند و ملاحظات کنترل کیفیت و اعتبارسنجی.", q1: "", q1Source: "" },
+  { key: "nature", title: "Non-viral vectors for chimeric antigen receptor immunotherapy", journal: "Nature Reviews Methods Primers", year: "2024", doi: "10.1038/s43586-024-00348-w", url: "https://www.nature.com/articles/s43586-024-00348-w", focusEn: "A methods-focused primer on non-viral CAR engineering and translation.", focusFa: "مقاله روش‌محور درباره مهندسی غیر ویروسی CAR و انتقال به کاربرد بالینی.", q1: "Q1 · 2024 · Biochemistry, Genetics & Molecular Biology / Medicine", q1Source: "https://www.scimagojr.com/journalsearch.php?clean=0&q=21101089342&tip=sid" },
+  { key: "gene", title: "Gene therapy: principles, challenges and use in clinical practice", journal: "Wiener klinische Wochenschrift", year: "2025", doi: "10.1007/s00508-024-02368-8", url: "https://link.springer.com/article/10.1007/s00508-024-02368-8", focusEn: "Core principles, clinical use, risks and education needs in gene therapy.", focusFa: "اصول پایه، کاربرد بالینی، خطرات و نیازهای آموزشی در ژن‌درمانی.", q1: "", q1Source: "" },
+  { key: "manufacturing", title: "Stipulations of cell and gene therapy and the ties to biomanufacturing", journal: "Biotechnology Progress", year: "2025", doi: "10.1002/btpr.3521", url: "https://aiche.onlinelibrary.wiley.com/doi/10.1002/btpr.3521", focusEn: "Connections between engineering, clinical development, scale-up and regulation.", focusFa: "پیوند مهندسی، توسعه بالینی، افزایش مقیاس و رگولاتوری.", q1: "", q1Source: "" },
+  { key: "clinical", title: "Intentional heterogeneity in autologous cell-based gene therapies: strategic considerations for first-in-human trials", journal: "Journal for ImmunoTherapy of Cancer", year: "2025", doi: "10.1136/jitc-2024-011301", url: "https://jitc.bmj.com/content/13/6/e011301", focusEn: "Clinical-trial design, CMC, non-clinical evidence and safety transparency.", focusFa: "طراحی کارآزمایی، CMC، شواهد غیر‌بالینی و شفافیت ایمنی.", q1: "", q1Source: "" },
+  { key: "appraisal", title: "The current state of Cytotherapy and the field of cell and gene therapy", journal: "Cytotherapy", year: "2025", doi: "10.1016/j.jcyt.2025.01.017", url: "https://pubmed.ncbi.nlm.nih.gov/40047735/", focusEn: "A field-level review of scientific, regulatory and commercialization progress.", focusFa: "مروری کلان بر پیشرفت علمی، رگولاتوری و تجاری‌سازی حوزه.", q1: "", q1Source: "" },
+  { key: "carInVivo", title: "In vivo chimeric antigen receptor (CAR)-T cell therapy", journal: "Nature Reviews Drug Discovery", year: "2025 / Volume 2026", doi: "10.1038/s41573-025-01291-5", url: "https://www.nature.com/articles/s41573-025-01291-5", focusEn: "In vivo CAR engineering, targeted delivery, emerging clinical evidence and manufacturing alternatives.", focusFa: "مهندسی درون‌تنی CAR، انتقال هدفمند، شواهد بالینی نوظهور و جایگزین‌های تولید برون‌تنی.", q1: "Q1 · 2025 · Drug Discovery / Medicine", q1Source: "https://www.scimagojr.com/journalsearch.php?q=20425&tip=sid" },
+  { key: "crisprTherapy", title: "CRISPR-based therapeutic genome editing for inherited blood disorders", journal: "Nature Reviews Drug Discovery", year: "2025", doi: "10.1038/s41573-025-01236-y", url: "https://www.nature.com/articles/s41573-025-01236-y", focusEn: "Therapeutic genome editing of haematopoietic stem cells and the clinical translation of ex vivo editing.", focusFa: "ویرایش درمانی ژنوم سلول‌های بنیادی خون‌ساز و انتقال بالینی ویرایش برون‌تنی.", q1: "Q1 · 2025 · Drug Discovery / Medicine", q1Source: "https://www.scimagojr.com/journalsearch.php?q=20425&tip=sid" },
+  { key: "nextGenT", title: "Next-generation T cell immunotherapies engineered with CRISPR base and prime editing: challenges and opportunities", journal: "Nature Reviews Clinical Oncology", year: "2025", doi: "10.1038/s41571-025-01072-4", url: "https://www.nature.com/articles/s41571-025-01072-4", focusEn: "Base and prime editing strategies for next-generation T-cell therapies and their safety challenges.", focusFa: "راهبردهای ویرایش پایه و پرایم برای نسل بعدی درمان‌های سلول T و چالش‌های ایمنی آن.", q1: "Q1 · 2025 · Oncology", q1Source: "https://www.scimagojr.com/journalsearch.php?q=17700156734&tip=sid" },
 ];
 
 export default async function Academy({ params }: { params: Promise<{ lang: string }> }) {
@@ -94,7 +97,7 @@ export default async function Academy({ params }: { params: Promise<{ lang: stri
     </header>
     <section className="intel-stats">
       <div><span>{fa ? "مسیرهای آموزشی" : "Learning tracks"}</span><strong>06</strong></div>
-      <div><span>{fa ? "مقالات منتخب آغازین" : "Seed readings"}</span><strong>06</strong></div>
+      <div><span>{fa ? "مقالات منتخب آغازین" : "Seed readings"}</span><strong>09</strong></div>
       <div><span>{fa ? "رویکرد" : "Editorial standard"}</span><strong>{fa ? "شواهد‌محور" : "Evidence-led"}</strong></div>
     </section>
     <section className="sponsor-hero">
@@ -124,6 +127,7 @@ export default async function Academy({ params }: { params: Promise<{ lang: stri
         <h3><a href={paper.url} target="_blank" rel="noopener noreferrer">{paper.title} ↗</a></h3>
         <p>{fa ? paper.focusFa : paper.focusEn}</p>
         <p className="intel-sub">DOI: {paper.doi}</p>
+        {paper.q1 ? <p className="intel-record-meta"><span>{paper.q1}</span><a href={paper.q1Source} target="_blank" rel="noopener noreferrer">{fa ? "راستی‌آزمایی رتبه مجله" : "Verify journal quartile"} ↗</a></p> : <p className="intel-sub">{fa ? "رتبه Q1 برای سال و دسته موضوعی این مجله هنوز در این فهرست تأیید نشده است." : "Q1 status for this journal/year/category is not verified in this library."}</p>}
       </article>)}
     </section>
     <section className="sponsor-principles">
@@ -135,6 +139,6 @@ export default async function Academy({ params }: { params: Promise<{ lang: stri
         <li>{fa ? "PCELL متن کامل مقالات دارای حق نشر را بازنشر نمی‌کند؛ درس‌ها با بیان مستقل، ارجاع دقیق و پیوند به نسخه قانونی منتشر می‌شوند." : "PCELL will not republish copyrighted full texts; lessons use original explanations, precise citations and links to lawful article versions."}</li>
       </ul>
     </section>
-    <p className="intel-disclaimer">{fa ? "این آکادمی محتوای آموزشی و پژوهشی است و جایگزین آموزش عملی تحت نظارت، دستورالعمل‌های مرکز درمانی یا مشاوره پزشکی نیست. نسخه فعلی، چارچوب اولیه و کتابخانه آغازین است؛ برچسب Q1 تا زمان راستی‌آزمایی سال/دسته برای هر مجله نمایش داده نمی‌شود." : "This is educational and research content, not a substitute for supervised practical training, institutional SOPs or medical advice. This first release is a curriculum framework and seed library; Q1 labels are withheld until journal/year/category verification is complete."}</p>
+    <p className="intel-disclaimer">{fa ? "این آکادمی محتوای آموزشی و پژوهشی است و جایگزین آموزش عملی تحت نظارت، دستورالعمل‌های مرکز درمانی یا مشاوره پزشکی نیست. در این نسخه، برچسب Q1 فقط در مواردی نمایش داده می‌شود که سال و دسته موضوعی مجله در SCImago تأیید شده باشد؛ کیفیت هر مقاله جداگانه ارزیابی می‌شود." : "This is educational and research content, not a substitute for supervised practical training, institutional SOPs or medical advice. This release includes Q1 labels only where the journal/year/category is verified against SCImago; individual article quality is appraised separately."}</p>
   </main>;
 }
