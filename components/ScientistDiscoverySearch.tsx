@@ -66,7 +66,7 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
           <div className="intel-record-meta"><span>{fa ? "نمایه پژوهشی عمومی" : "Public scholarly profile"}</span><span>{author.source || "OpenAlex"}</span></div>
           <h3>{author.name}</h3>
           {author.institution && <p className="feed-source">{author.institution}</p>}
-          <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? "اثر مرتبط در ۱۲ مقاله اخیر بررسی‌شده" : "relevant works among 12 recent works checked"}</p>
+          <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? `اثر مرتبط در ${author.source === "PubMed" ? "۳۰" : "۱۲"} رکورد اخیر بررسی‌شده` : `relevant works among ${author.source === "PubMed" ? "up to 30 PubMed records" : "12 recent OpenAlex works"} checked`}</p>
           <div className="pipeline-meta">
             {author.works !== null && <span>{fa ? "کل آثار نمایه‌شده" : "Indexed works"}: <b>{number(author.works)}</b></span>}
             {author.citations !== null && <span>{fa ? "استنادها" : "Citations"}: <b>{number(author.citations)}</b></span>}
