@@ -2,7 +2,9 @@ name: Production mobile and accessibility QA
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - run/pcell-render-mobile-qa-20261218
   workflow_dispatch:
     inputs:
       base_url:
@@ -33,7 +35,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test real production viewports, accessibility and security
         env:
-          PCELL_BASE_URL: ${{ github.event.inputs.base_url || 'https://gcelltherapy.ir' }}
+          PCELL_BASE_URL: ${{ github.event.inputs.base_url || (github.ref == 'refs/heads/run/pcell-render-mobile-qa-20261218' && 'https://pcell.onrender.com') || 'https://gcelltherapy.ir' }}
         run: node tests/mobile-production-smoke.mjs
       - name: Upload viewport screenshots and QA report
         if: always()
