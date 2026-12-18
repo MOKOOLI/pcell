@@ -32,6 +32,7 @@ type Signal = {
 };
 type Investor = {
   investor_name: string;
+  lead_investor: boolean;
   mention_count: number;
   company_count: number;
   companies: string[];
@@ -85,6 +86,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
       sql`
         WITH mentions AS (
           SELECT substring(tag FROM length('investor-mention:')+1) AS investor_name,
+                 (n.tags @> ARRAY['lead-investor:' || substring(tag FROM length('investor-mention:')+1)]::text[]) AS lead_investor,
                  n.id,n.title_en,n.original_url,n.company,n.source_name,n.published_at
           FROM news_items n
           CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
@@ -99,7 +101,8 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
             AND (${query}='' OR substring(tag FROM length('investor-mention:')+1) ILIKE ${needle}
               OR COALESCE(n.company,'') ILIKE ${needle} OR n.title_en ILIKE ${needle})
         )
-        SELECT investor_name,COUNT(DISTINCT id)::int AS mention_count,
+        SELECT investor_name,BOOL_OR(lead_investor) AS lead_investor,
+          COUNT(DISTINCT id)::int AS mention_count,
           COUNT(DISTINCT company)::int AS company_count,
           COALESCE(ARRAY_AGG(DISTINCT company) FILTER (WHERE company IS NOT NULL),ARRAY[]::text[]) AS companies,
           MAX(published_at)::text AS latest_activity,
@@ -275,7 +278,7 @@ export default async function Investments({ params, searchParams }: {
     {investors.length === 0
       ? <div className="intel-empty">{fa ? "نام سرمایه‌گذاری در رکوردهای فعلی پیدا نشد. پس از همگام‌سازی FundingData یا ثبت شواهد جدید، این فهرست تکمیل می‌شود." : "No investor names were found in the current indexed records. This directory grows after FundingData syncs or new cited evidence is collected."}</div>
       : <div className="trial-intel-grid">{investors.map((investor) => <article className="intel-record" key={investor.investor_name}>
-          <div className="intel-record-meta"><span>{fa ? "سرمایه‌گذار نام‌برده‌شده" : "Named investor"}</span><span>{investor.mention_count} {fa ? "شاهد" : "mentions"}</span></div>
+          <div className="intel-record-meta"><span>{investor.lead_investor ? (fa ? "سرمایه‌گذار پیشرو در دور تأمین مالی" : "Lead investor in cited financing") : (fa ? "سرمایه‌گذار نام‌برده‌شده" : "Named investor")}</span><span>{investor.mention_count} {fa ? "شاهد" : "mentions"}</span></div>
           <h3><Link href={`/${lang}/investors/${investor.investor_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}>{investor.investor_name}</Link></h3>
           <div className="pipeline-meta">
             <span><b>{fa ? "شرکت‌ها:" : "Companies:"}</b> {investor.company_count}</span>

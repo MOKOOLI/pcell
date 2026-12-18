@@ -50,3 +50,30 @@ def test_explicit_company_description_still_qualifies_without_investor_contamina
     assert "tech:car-t" in result["tags"]
     assert "gene-editing" not in result["tags"]
     assert "tech:crispr" not in result["tags"]
+
+
+
+def test_seawolf_curated_investor_evidence_completes_names_and_qualifies_combined_round():
+    result = _round_record(_round(company="Seawolf Therapeutics"))
+    assert result is not None
+    assert "Seed + Series A (combined; split undisclosed)" in result["title_en"]
+    assert "across seed and Series A" in result["summary_en"]
+    assert "Curated investor evidence: https://www.businesswire.com/" in result["summary_en"]
+    expected = {
+        "Versant Ventures",
+        "MPM BioImpact",
+        "Novartis Venture Fund",
+        "Eli Lilly and Company",
+        "CRISPR Therapeutics AG",
+        "Sixty Degree Capital",
+        "Alexandria Venture Investments",
+        "Pathway to Cures",
+    }
+    investor_tags = {
+        tag.removeprefix("investor-mention:")
+        for tag in result["tags"]
+        if tag.startswith("investor-mention:")
+    }
+    assert expected.issubset(investor_tags)
+    assert "financing-stage:Seed + Series A (combined; split undisclosed)" in result["tags"]
+    assert "financing-stage:Series A" not in result["tags"]
