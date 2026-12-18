@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isCgtRelevantLiteratureWork } from "@/lib/cgt-relevance.mjs";
 import { discoverPubMedResearchers } from "@/lib/pubmed-researcher-discovery.mjs";
+import { aggregateEuropePmcResearchers, buildEuropePmcResearcherQuery } from "@/lib/europepmc-researcher-discovery.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +26,7 @@ export async function GET(req: NextRequest) {
   const query = (req.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
   if (query.length < 2) return NextResponse.json({ error: "Enter at least two characters." }, { status: 400 });
   const apiKey = process.env.OPENALEX_API_KEY?.trim();
-  if (!apiKey) {
-    try {
-      const authors = await discoverPubMedResearchers(query);
-      return NextResponse.json({ authors, source: "PubMed", discoveryMode: "free-fallback" }, {
-        headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" },
-      });
-    } catch {
-      return NextResponse.json({ error: "Researcher discovery is temporarily unavailable from PubMed." }, { status: 503 });
-    }
-  }
+  if (!apiKey) return freeFallbackResponse(query);
   try {
     const url = new URL("https://api.openalex.org/authors");
     url.searchParams.set("api_key", apiKey);
@@ -46,13 +38,7 @@ export async function GET(req: NextRequest) {
       signal: AbortSignal.timeout(10000),
       next: { revalidate: 1800 },
     });
-    if (response.status === 401 || response.status === 403) {
-      const authors = await discoverPubMedResearchers(query);
-      return NextResponse.json({ authors, source: "PubMed", discoveryMode: "free-fallback" }, {
-        headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" },
-      });
-    }
-    if (!response.ok) return NextResponse.json({ error: "Researcher discovery is temporarily unavailable." }, { status: 502 });
+    if (!response.ok) return freeFallbackResponse(query);
     const payload = await response.json() as { results?: OpenAlexAuthor[] };
     const candidates = (payload.results || []).filter((author) =>
       typeof author.id === "string" && /^https:\/\/openalex\.org\/A\d+$/.test(author.id)
@@ -93,17 +79,13 @@ export async function GET(req: NextRequest) {
       };
       } catch { return null; }
     }))).filter(Boolean);
-    return NextResponse.json({ authors, source: "OpenAlex" }, {
-      headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
-    });
-  } catch {
-    try {
-      const authors = await discoverPubMedResearchers(query);
-      return NextResponse.json({ authors, source: "PubMed", discoveryMode: "free-fallback" }, {
-        headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" },
+    if (authors.length) {
+      return NextResponse.json({ authors, source: "OpenAlex", discoveryMode: "bibliometric" }, {
+        headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
       });
-    } catch {
-      return NextResponse.json({ error: "Researcher discovery is temporarily unavailable from OpenAlex and PubMed." }, { status: 503 });
     }
+    return freeFallbackResponse(query);
+  } catch {
+    return freeFallbackResponse(query);
   }
 }
