@@ -70,7 +70,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         SELECT id,title_en,summary_en,original_url,source_name,published_at,company,tags
         FROM news_items
         WHERE status='published'
-          AND (tags && ARRAY['investment-lead','funding-award','event-type:grant-award','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
+          AND (tags && ARRAY['investment-lead','funding-award','event-type:grant-award','event-type:financing','event-type:merger_acquisition','event-type:partnership','event-type:licensing']::text[]
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%'))
           AND (
           COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
@@ -121,7 +121,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         FROM news_items n
         LEFT JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag ON TRUE
         WHERE n.status='published' AND company IS NOT NULL AND company<>''
-          AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
+          AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership','event-type:licensing']::text[]
             OR tag LIKE 'investor-mention:%')
           AND (
           COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
