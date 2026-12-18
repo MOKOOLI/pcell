@@ -20,7 +20,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
   }[value] ?? value);
 
   return (
-    <section className="story-evidence-panel" style={{ margin: "22px 0 28px", border: "1px solid rgba(88,224,194,.22)", borderRadius: 16, padding: 18, background: "linear-gradient(145deg,rgba(12,35,47,.96),rgba(8,20,31,.96))" }}>
+    <section className="story-evidence-panel" style={{ margin: "22px 0 28px", border: "1px solid rgba(88,224,194,.22)", borderRadius: 16, padding: 18, background: "#0c2330" }}>
       <div className="intel-section-head" style={{ marginBottom: 8 }}>
         <div>
           <p className="eyebrow">CROSS-SOURCE EVIDENCE</p>

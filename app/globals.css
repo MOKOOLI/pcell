@@ -577,9 +577,9 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .intel-table td a{color:#087f79}
 .sponsor-hero,.sponsor-card,.sponsor-principles,.source-status-card{background:#fff;border-color:#e3eaf0;box-shadow:0 5px 18px rgba(24,44,64,.035)}
 .sponsor-hero p,.sponsor-card p,.sponsor-principles li,.source-status-card p,.source-status-card time{color:#667789}
-.intel-wrap section[style] > div{background:#fff!important;border-color:#e3eaf0!important}
-.intel-wrap section[style] > div small,.intel-wrap section[style] > div span{color:#68798b!important}
-.intel-wrap section[style] > div strong{color:#087f79!important}
+.intel-wrap section[style]:not(.story-evidence-panel) > div{background:#fff!important;border-color:#e3eaf0!important}
+.intel-wrap section[style]:not(.story-evidence-panel) > div small,.intel-wrap section[style]:not(.story-evidence-panel) > div span{color:#68798b!important}
+.intel-wrap section[style]:not(.story-evidence-panel) > div strong{color:#087f79!important}
 .intel-wrap .intel-record [style*="color"]{color:#536477!important}
 
 /* Convert the data-heavy atlas and activity pulse to white surfaces */
@@ -1394,3 +1394,7 @@ section.story-evidence-panel>div{background:transparent!important;border-color:r
 .intel-wrap .story-evidence-panel .intel-section-head>span{color:#d5e4e9!important}
 .intel-wrap .story-evidence-panel .story-evidence-status{color:#aee8dc!important}
 .intel-wrap .pipeline-meta>span{color:#536879!important}
+
+/* Exclude the dark cross-source monitor from generic light-card rules; keep event platform labels readable. */
+section.story-evidence-panel{background:#0c2330!important;background-image:none!important}
+.intel-wrap section[style] .pipeline-meta>span{color:#536879!important}
