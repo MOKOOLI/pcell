@@ -155,6 +155,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
               OR
               (n.source_name ILIKE '%NIH RePORTER%' AND n.tags @> ARRAY['awarded-research-funding']::text[])
             )
+            AND concat_ws(' ', n.title_en, n.summary_en) ~* '(cell[- ]based therap|cell therap|cellular therap|adoptive cell therap|car[ -]?t|tcr[ -]?t|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cell therap|hematopoietic stem cell transplant|haematopoietic stem cell transplant|stem cell transplantation for (the )?treatment|dendritic cell vaccin|gene[- ]therap|genetic medicine|gene transfer therap|gene replacement therap|aav[- ](vector[- ])?gene therap|lentiviral vector gene therap|crispr.{0,80}(therap|treat)|(?:therap|treat).{0,80}crispr|gene editing.{0,80}(therap|treat|correct)|(?:therap|treat|correct).{0,80}gene editing|genome editing.{0,80}(therap|treat|correct)|(?:therap|treat|correct).{0,80}genome editing)'
         )
         SELECT funder_name,COUNT(DISTINCT id)::int AS record_count,
           MAX(fetched_at)::text AS latest_activity,
