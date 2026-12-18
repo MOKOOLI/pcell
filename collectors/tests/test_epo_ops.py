@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import pytest
+import unittest
 import epo_ops
 
 
@@ -50,7 +50,7 @@ def test_respects_bounded_retry_after_for_rate_limit():
 def test_does_not_retry_permanent_client_errors():
     session = Session([Response(401)])
     delays = []
-    with pytest.raises(RuntimeError, match="HTTP 401"):
+    with unittest.TestCase().assertRaisesRegex(RuntimeError, "HTTP 401"):
         epo_ops._search_response(session, 'ta="CAR-T"', "token", sleep=delays.append)
     assert session.calls == 1
     assert delays == []
@@ -59,7 +59,7 @@ def test_does_not_retry_permanent_client_errors():
 def test_fails_after_three_transient_responses():
     session = Session([Response(503), Response(502), Response(500)])
     delays = []
-    with pytest.raises(RuntimeError, match="HTTP 500"):
+    with unittest.TestCase().assertRaisesRegex(RuntimeError, "HTTP 500"):
         epo_ops._search_response(session, 'ta="CAR-T"', "token", sleep=delays.append)
     assert session.calls == 3
     assert delays == [2, 4]
