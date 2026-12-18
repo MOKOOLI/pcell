@@ -40,6 +40,11 @@ const modules = [
 ];
 const featured=["intelligence","pipeline","breakthroughs","academy","companies","safety","grants","events","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
+const sourceTypeLabel=(value:string,fa:boolean,labels:Record<string,string>)=>{
+ if(labels[value]) return labels[value];
+ if(value==="industry_news") return fa?"خبر صنعتی":"Industry news";
+ return value.replace(/[_-]+/g," ");
+};
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;if (!langs.includes(lang as Lang)) return {};
@@ -79,7 +84,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
   </section>
   <section className="feed-section"><div className="section-heading"><div><span className="section-overline">{fa?"تازه‌های پایگاه":"LATEST FROM THE INDEX"}</span><h2>{fa?"تازه‌ترین یافته‌ها":"Latest intelligence"}</h2><p>{fa?"آخرین رکوردهای ثبت‌شده در پایگاه داده":"Recently indexed records from connected sources."}</p></div><Link className="view-all" href={`/${l}/intelligence`}>{fa?"مشاهده همه":"View all"} ↗</Link></div>
    <div className="feed-filters"><Link className={!active?"filter-active":""} href={`/${l}`}>{fa?"همه":"All"}</Link>{types.map(k=><Link className={active===k?"filter-active":""} key={k} href={`/${l}?type=${k}`}>{labels[k]}</Link>)}</div>
-   {items.length===0?<div className="empty-feed">{L.empty}</div>:<div className="feed-grid">{items.slice(0,12).map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum0=fa&&i.summary_fa?i.summary_fa:i.summary_en;const sum=sum0?cleanSummary(sum0):sum0;return <article className="feed-card" key={i.id}><div className="feed-meta"><span>{labels[i.source_type]||i.source_type}</span><time>{fa?"ثبت در پایگاه: ":"Indexed: "}{i.fetched_at?fmt.format(new Date(i.fetched_at)):(fa?"نامشخص":"unknown")}{i.published_at?` · ${fa?"انتشار: ":"Published: "}${fmt.format(new Date(i.published_at))}`:""}</time></div><h3><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h3>{sum&&<p>{sum.length>220?sum.slice(0,220)+"…":sum}</p>}<div className="feed-source">{i.source_name||"PCELL INDEX"}{i.trial_phase&&<span>{i.trial_phase}</span>}</div></article>})}</div>}
+   {items.length===0?<div className="empty-feed">{L.empty}</div>:<div className="feed-grid">{items.slice(0,12).map(i=>{const title=fa&&i.title_fa?i.title_fa:i.title_en;const sum0=fa&&i.summary_fa?i.summary_fa:i.summary_en;const sum=sum0?cleanSummary(sum0):sum0;return <article className="feed-card" key={i.id}><div className="feed-meta"><span>{sourceTypeLabel(i.source_type,fa,labels)}</span><time>{fa?"ثبت در پایگاه: ":"Indexed: "}{i.fetched_at?fmt.format(new Date(i.fetched_at)):(fa?"نامشخص":"unknown")}{i.published_at?` · ${fa?"انتشار: ":"Published: "}${fmt.format(new Date(i.published_at))}`:""}</time></div><h3><a href={i.original_url} target="_blank" rel="noopener noreferrer">{title}</a></h3>{sum&&<p>{sum.length>220?sum.slice(0,220)+"…":sum}</p>}<div className="feed-source">{i.source_name||"PCELL INDEX"}{i.trial_phase&&<span>{i.trial_phase}</span>}</div></article>})}</div>}
   </section>
   <section className="partner-strip"><div><span className="section-overline">{fa?"همکاری با PCELL":"PARTNER WITH PCELL"}</span><h2>{fa?"به توسعه آینده سلول‌درمانی کمک کنید":"Support the future of cell therapy intelligence"}</h2><p>{fa?"برای اسپانسری، حمایت علمی یا تبلیغات هدفمند در پلتفرم با ما همکاری کنید.":"Reach a focused global audience across cell therapy research, clinical development and industry."}</p></div><div className="hero-actions"><Link href={`/${l}/newsletter`} className="primary-cta">{fa?"عضویت در خبرنامه":"Join the newsletter"} ↗</Link><Link href={`/${l}/sponsorship`} className="secondary-cta">{fa?"فرصت‌های همکاری":"Sponsorship opportunities"}</Link></div></section>
   <section className="partner-strip">
