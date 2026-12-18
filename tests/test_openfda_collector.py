@@ -31,13 +31,36 @@ class Session:
 
 
 class OpenFdaDrugsAtFdaTests(unittest.TestCase):
-    def test_searches_the_harmonized_openfda_brand_name_field(self):
+    def test_searches_live_drugsfda_product_brand_name_field_first(self):
         session = Session(Response({"results": []}))
         self.assertEqual(openfda._records_for_name(session, "KYMRIAH"), [])
         self.assertEqual(
             session.calls[0][1]["params"]["search"],
+            'products.brand_name:"KYMRIAH"',
+        )
+        self.assertEqual(
+            session.calls[1][1]["params"]["search"],
             'openfda.brand_name:"KYMRIAH"',
         )
+
+    def test_falls_back_to_harmonized_brand_name_when_product_field_has_no_match(self):
+        class SequenceSession:
+            def __init__(self):
+                self.calls = []
+                self.responses = [
+                    Response({"error": {"code": "NOT_FOUND"}}, status_code=404),
+                    Response({"results": [{"application_number": "125646"}]}),
+                ]
+
+            def get(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                return self.responses.pop(0)
+
+        session = SequenceSession()
+        rows = openfda._records_for_name(session, "KYMRIAH")
+        self.assertEqual(rows[0]["application_number"], "125646")
+        self.assertEqual(len(session.calls), 2)
+        self.assertEqual(session.calls[1][1]["params"]["search"], 'openfda.brand_name:"KYMRIAH"')
 
     def test_extracts_brand_name_from_openfda_section(self):
         payload = {
@@ -49,6 +72,7 @@ class OpenFdaDrugsAtFdaTests(unittest.TestCase):
                     "manufacturer_name": ["Novartis Pharmaceuticals Corporation"],
                 },
                 "products": [{
+                    "brand_name": "KYMRIAH",
                     "active_ingredients": [{"name": "tisagenlecleucel", "strength": "1"}],
                 }],
                 "submissions": [{

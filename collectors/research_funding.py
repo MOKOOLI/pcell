@@ -196,12 +196,15 @@ def _xml_element_to_value(element):
 def _parse_grist_payload(response):
     content_type = response.headers.get("Content-Type", "").lower()
     body = response.content or b""
-    if "json" in content_type or response.text.lstrip().startswith(("{", "[")):
+    response_text = response.text.lstrip()
+    if "html" in content_type or response_text.lower().startswith(("<!doctype html", "<html")):
+        raise ValueError("Europe PMC GRIST returned an HTML gateway page")
+    if "json" in content_type or response_text.startswith(("{", "[")):
         payload = response.json()
         if not isinstance(payload, (dict, list)):
             raise ValueError("Europe PMC GRIST returned an unsupported JSON payload")
         return payload
-    if "xml" in content_type or response.text.lstrip().startswith("<"):
+    if "xml" in content_type or response_text.startswith("<"):
         try:
             root = ET.fromstring(body or response.text)
         except ET.ParseError as exc:

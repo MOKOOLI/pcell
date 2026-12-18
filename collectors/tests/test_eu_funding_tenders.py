@@ -40,10 +40,15 @@ def test_rejects_expired_calls():
     assert collector._record(expired, now=datetime(2026, 12, 17, tzinfo=timezone.utc)) is None
 
 
-def test_rejects_non_official_source_urls():
+def test_untrusted_source_url_is_replaced_by_official_portal_link():
     unsafe = _result()
     unsafe["url"] = "https://example.com/funding-call"
-    assert collector._record(unsafe) is None
+    record = collector._record(unsafe, now=datetime(2026, 12, 17, tzinfo=timezone.utc))
+    assert record is not None
+    assert record["source_url"].startswith(
+        "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/"
+    )
+    assert "example.com" not in record["source_url"]
 
 
 def test_search_uses_public_multipart_api_and_bounded_page_size():
