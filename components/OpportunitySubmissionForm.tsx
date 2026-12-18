@@ -59,7 +59,7 @@ export default function OpportunitySubmissionForm({fa,defaultType="job",defaultO
    <label>{label("Persian summary (optional)","شرح فارسی (اختیاری)")}<textarea name="summaryFa" maxLength={5000} rows={3}/></label>
    <label style={{display:"flex",alignItems:"center",gap:10}}><input name="remote" type="checkbox"/>{label("Remote / international applications accepted","امکان همکاری دورکار / درخواست بین‌المللی")}</label>
    <label style={{display:"flex",alignItems:"flex-start",gap:10}}><input name="consent" type="checkbox" required/>{label("I confirm that I may share this information and agree to editorial review. My submitter email will not be published.","تأیید می‌کنم مجاز به اشتراک‌گذاری این اطلاعات هستم و با بررسی تحریریه موافقم. ایمیل ارسال‌کننده منتشر نمی‌شود.")}</label>
-   <input name="websiteTrap" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:"absolute",left:"-10000px",width:1,height:1}}/>
+   <input className="pcell-honeypot" name="websiteTrap" tabIndex={-1} autoComplete="off" aria-hidden="true"/>
    <div className="event-form-footer"><button type="submit" disabled={busy}>{busy?label("Submitting…","در حال ثبت…"):label("Submit for review","ارسال برای بررسی")}</button><span>{label("Submissions are private until an editor approves them.","پیشنهادها تا زمان تأیید تحریریه خصوصی می‌مانند.")}</span></div>
    {message&&<p className={error?"event-form-error":"event-form-success"} role="status">{message}</p>}
   </form>
