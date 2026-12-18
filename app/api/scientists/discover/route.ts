@@ -22,6 +22,58 @@ function reconstructAbstract(index?: Record<string, number[]> | null): string {
   return words.filter(Boolean).join(" ");
 }
 
+async function discoverFreeResearchers(query: string) {
+  try {
+    const search = buildEuropePmcResearcherQuery(query);
+    const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
+    url.searchParams.set("query", search.query);
+    url.searchParams.set("format", "json");
+    url.searchParams.set("resultType", "core");
+    url.searchParams.set("pageSize", "100");
+    url.searchParams.set("sort", "P_PDATE_D desc");
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "PCELL-Global-Cell-Gene-Therapy-Intelligence/1.0 (researcher discovery)",
+      },
+      signal: AbortSignal.timeout(15000),
+      next: { revalidate: 1800 },
+    });
+    if (!response.ok) throw new Error("Europe PMC researcher search unavailable");
+    const payload = await response.json() as {
+      resultList?: { result?: Array<Record<string, unknown>> };
+    };
+    const works = (payload.resultList?.result || []).filter((work) =>
+      isCgtRelevantLiteratureWork({
+        title: typeof work.title === "string" ? work.title : "",
+        abstract: typeof work.abstractText === "string" ? work.abstractText : "",
+      })
+    );
+    const authors = aggregateEuropePmcResearchers(works, search);
+    if (authors.length) {
+      return { authors, source: "Europe PMC", discoveryMode: "publication-evidence" };
+    }
+  } catch {
+    // Keep the existing PubMed path as a second free source.
+  }
+  const authors = await discoverPubMedResearchers(query);
+  return { authors, source: "PubMed", discoveryMode: "free-fallback" };
+}
+
+async function freeFallbackResponse(query: string) {
+  try {
+    const result = await discoverFreeResearchers(query);
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Researcher discovery is temporarily unavailable from Europe PMC and PubMed." },
+      { status: 503 }
+    );
+  }
+}
+
 export async function GET(req: NextRequest) {
   const query = (req.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
   if (query.length < 2) return NextResponse.json({ error: "Enter at least two characters." }, { status: 400 });
