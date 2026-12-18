@@ -140,13 +140,14 @@ def _upsert_opportunities(records):
         title=EXCLUDED.title, summary=EXCLUDED.summary, modalities=EXCLUDED.modalities,
         organization=EXCLUDED.organization, source_url=EXCLUDED.source_url,
         application_url=EXCLUDED.application_url, source_attribution=EXCLUDED.source_attribution,
-        status='pending_review', verified_at=NULL, updated_at=now()
-      WHERE (pcell_opportunities.opportunity_type, pcell_opportunities.title,
+        updated_at=now()
+      WHERE pcell_opportunities.status = 'pending_review'
+        AND (pcell_opportunities.opportunity_type, pcell_opportunities.title,
              pcell_opportunities.summary, pcell_opportunities.organization,
              pcell_opportunities.source_url)
-        IS DISTINCT FROM
-            (EXCLUDED.opportunity_type, EXCLUDED.title, EXCLUDED.summary,
-             EXCLUDED.organization, EXCLUDED.source_url)
+          IS DISTINCT FROM
+              (EXCLUDED.opportunity_type, EXCLUDED.title, EXCLUDED.summary,
+               EXCLUDED.organization, EXCLUDED.source_url)
       RETURNING (xmax = 0)
     """
     inserted = 0
