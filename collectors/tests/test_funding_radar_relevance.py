@@ -41,10 +41,10 @@ def test_seawolf_is_classified_from_curated_company_therapy_context_not_investor
 
 
 def test_explicit_company_description_still_qualifies_without_investor_contamination():
-    result = _round(
+    result = _round_record(_round(
         company="New Cell Therapeutics",
         description="Develops autologous CAR-T cell therapy for relapsed leukemia.",
-    )
+    ))
     assert result is not None
     assert "cell-therapy" in result["tags"]
     assert "tech:car-t" in result["tags"]
