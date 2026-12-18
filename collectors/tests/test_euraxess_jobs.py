@@ -34,7 +34,7 @@ class EURAXESSJobsTests(unittest.TestCase):
         self.assertEqual(records[0]["source_key"], "euraxess_jobs")
         self.assertEqual(records[0]["external_id"], "EURAXESS:484829")
         self.assertIsNone(records[0]["deadline"])
-        self.assertIn("pending_review", records[0]["source_attribution"])
+        self.assertIn("editorial verification", records[0]["source_attribution"])
         self.assertIn("Example University", records[0]["summary"])
 
     def test_rejects_non_euraxess_links(self):
