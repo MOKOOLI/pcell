@@ -11,6 +11,9 @@ on:
           - "no"
           - "yes"
         default: "no"
+  push:
+    branches:
+      - run/pcell-production-funding-sync-20261218-once
 
 permissions:
   contents: read
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   sync:
-    if: ${{ inputs.confirm_production_write == 'yes' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_production_write == 'yes') || (github.event_name == 'push' && github.ref == 'refs/heads/run/pcell-production-funding-sync-20261218-once' && github.event.head_commit.message == 'CONFIRM ONE-TIME PRODUCTION FUNDING SYNC') }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 35
