@@ -31,6 +31,30 @@ SEARCH_TERMS = (
 USER_AGENT = "PCELL-Global-Cell-Therapy-Intelligence/1.0 (public grant discovery)"
 MAX_DETAILS_PER_RUN = 100
 PAGE_SIZE = 100
+MAX_SEARCH_PAGES = 10
+
+
+def _search_start_record(completed_runs):
+    """Rotate through search result pages instead of re-fetching page zero forever."""
+    try:
+        run_count = max(0, int(completed_runs or 0))
+    except (TypeError, ValueError, OverflowError):
+        run_count = 0
+    # Earlier runs always queried page zero and did not persist an offset.
+    # Start the first post-fix run at page one when historical runs exist.
+    page_index = max(0, run_count - 1) % MAX_SEARCH_PAGES
+    return page_index * PAGE_SIZE
+
+
+def _next_search_start_record():
+    """Use provider-run history as a lightweight cursor; no schema migration needed."""
+    with conn() as db, db.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) FROM provider_runs WHERE provider = %s",
+            ("Grants.gov",),
+        )
+        row = cur.fetchone()
+    return _search_start_record(row[0] if row else 0)
 
 
 def _post(session, endpoint, payload):
@@ -48,7 +72,7 @@ def _post(session, endpoint, payload):
     return body.get("data") or {}
 
 
-def _search(session, keyword):
+def _search(session, keyword, start_record=0):
     payload = {
         "rows": PAGE_SIZE,
         "keyword": keyword,
@@ -58,7 +82,7 @@ def _search(session, keyword):
         "oppStatuses": "forecasted|posted",
         "aln": "",
         "fundingCategories": "",
-        "startRecordNum": 0,
+        "startRecordNum": max(0, int(start_record or 0)),
     }
     data = _post(session, "/search2", payload)
     hits = data.get("oppHits") or []
@@ -300,9 +324,10 @@ def run(session=requests):
     started = time.monotonic()
     discovered = {}
     failures = 0
+    start_record = _next_search_start_record()
     for term in SEARCH_TERMS:
         try:
-            hits = _search(session, term)
+            hits = _search(session, term, start_record=start_record)
             for hit in hits:
                 if isinstance(hit, dict) and hit.get("id"):
                     discovered[str(hit["id"])] = hit
@@ -344,7 +369,8 @@ def run(session=requests):
         error=error,
     )
     print(
-        f"grants_gov complete: {len(discovered)} unique search hits, "
+        f"grants_gov complete: {len(discovered)} unique search hits "
+        f"(search startRecordNum={start_record}), "
         f"{len(selected)} details checked, {len(records)} relevant records, "
         f"{inserted} news records inserted, {opportunity_inserted} new CGT opportunities, "
         f"{failures} search failures, {detail_failures} detail failures"
