@@ -1372,3 +1372,18 @@ section.story-evidence-panel>div{background:transparent!important;border-color:r
 .intel-wrap .intel-section-head>span{color:#536879}
 .intel-wrap .phase-strip b{color:#006d66}
 .intel-wrap .phase-strip span{color:#536879}
+
+
+/* Production browser QA: keep cross-source evidence colors on a guaranteed dark surface and improve light metadata contrast. */
+.intel-wrap .story-evidence-panel{
+  background:linear-gradient(145deg,#0c232f,#08141f)!important;
+  color:#eaf4f5!important;
+}
+.intel-wrap .story-evidence-panel .intel-section-head h2{color:#eaf4f5!important}
+.intel-wrap .story-evidence-panel .intel-section-head>span{color:#d5e4e9!important}
+.intel-wrap .story-evidence-panel article>div:first-child>span:last-child{
+  color:#155e52!important;
+  background:#e7f4ef!important;
+  border-color:#a8d1c2!important;
+}
+.intel-wrap .pipeline-meta span{color:#53687b!important}
