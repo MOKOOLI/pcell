@@ -62,7 +62,31 @@ try {
           bodyWidth: document.body.scrollWidth,
           height: document.documentElement.scrollHeight,
           dcl: performance.getEntriesByType("navigation")[0]?.domContentLoadedEventEnd ?? null,
+          overflowingElements: [...document.querySelectorAll("body *")].map(el => {
+            const rect = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return {
+              tag: el.tagName.toLowerCase(),
+              id: el.id || "",
+              className: typeof el.className === "string" ? el.className.slice(0, 160) : "",
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+              scrollWidth: el.scrollWidth,
+              clientWidth: el.clientWidth,
+              overflowX: style.overflowX,
+              text: (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\\s+/g, " ").slice(0, 90),
+            };
+          }).filter(el => el.right > window.innerWidth + 2 || el.left < -2 || el.width > window.innerWidth + 2)
+            .sort((a, b) => b.right - a.right).slice(0, 20),
         }));
+        const slug = route.path.replaceAll("/", "_").replace(/^_/, "") || "home";
+        await page.screenshot({
+          path: `artifacts/mobile-qa/${viewport.width}-${slug}.png`,
+          fullPage: false,
+        });
+        const reportEntry = { viewport: viewport.width, path: route.path, status: response.status(), ...metrics, pageErrors: [...pageErrors] };
+        report.push(reportEntry);
         assert.equal(response.status(), 200, `${url}: expected HTTP 200`);
         assert.ok(metrics.lang.toLowerCase().startsWith(route.lang), `${url}: wrong HTML lang ${metrics.lang}`);
         assert.ok(metrics.documentWidth <= viewport.width + 1,
@@ -83,12 +107,7 @@ try {
         });
         assert.equal(axe.critical, 0, `${url}: critical accessibility violations: ${JSON.stringify(axe.examples)}`);
 
-        const slug = route.path.replaceAll("/", "_").replace(/^_/, "") || "home";
-        await page.screenshot({
-          path: `artifacts/mobile-qa/${viewport.width}-${slug}.png`,
-          fullPage: true,
-        });
-        report.push({ viewport: viewport.width, path: route.path, status: response.status(), ...metrics, accessibility: axe, pageErrors: [...pageErrors] });
+        reportEntry.accessibility = axe;
         if (pageErrors.length) failures.push(`${url}: browser page errors: ${pageErrors.join(" | ")}`);
       } catch (error) {
         failures.push(`${viewport.width}px ${route.path}: ${error instanceof Error ? error.message : String(error)}`);
