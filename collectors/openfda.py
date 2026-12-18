@@ -34,7 +34,7 @@ def _date(value):
 def _records_for_name(session, name):
     response = session.get(
         BASE,
-        params={"search": f'products.brand_name:"{name}"', "limit": 10},
+        params={"search": f'openfda.brand_name:"{name}"', "limit": 10},
         timeout=TIMEOUT,
         headers={"Accept": "application/json", "User-Agent": "PCELL-Regulatory-Intelligence/1.0"},
     )
@@ -68,17 +68,20 @@ def run(session=requests):
     items = []
     for app, record in found.items():
         products = record.get("products") or []
+        openfda = record.get("openfda") or {}
         names = []
         ingredients = []
-        for product in products:
-            brand = clean(str(product.get("brand_name") or ""))
+        for brand_value in openfda.get("brand_name") or []:
+            brand = clean(str(brand_value or ""))
             if brand and brand not in names:
                 names.append(brand)
+        for product in products:
             for ingredient in product.get("active_ingredients") or []:
                 value = clean(str(ingredient.get("name") or ""))
                 if value and value not in ingredients:
                     ingredients.append(value)
-        sponsor = clean(str(record.get("sponsor_name") or "Not specified"))
+        sponsor_values = openfda.get("manufacturer_name") or []
+        sponsor = clean(str(record.get("sponsor_name") or (sponsor_values[0] if sponsor_values else "Not specified")))
         submissions = record.get("submissions") or []
         latest = max(
             (s for s in submissions if s.get("submission_status_date")),
