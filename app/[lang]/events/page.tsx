@@ -1,4 +1,4 @@
-import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
+import { cleanImportedText } from "@/lib/html-entities.mjs";
 import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,7 +56,7 @@ async function getEvents(): Promise<EventRecord[]> {
       ORDER BY published_at DESC NULLS LAST
       LIMIT 100
     `;
-    return (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, source_name: row.source_name ? decodeHtmlEntities(row.source_name) : null }));
+    return (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: cleanImportedText(row.title_en), summary_en: row.summary_en ? cleanImportedText(row.summary_en) : null, source_name: row.source_name ? cleanImportedText(row.source_name) : null }));
   } catch {
     return [];
   }
@@ -199,7 +199,7 @@ export default async function Events({ params, searchParams }: { params: Promise
       const online = event.event_format === "online";
       return <article className="intel-record" key={"community-" + event.id}>
         <div className="intel-record-meta"><span>{online ? (fa ? "نشست آنلاین" : "Online session") : event.event_format === "hybrid" ? (fa ? "حضوری و آنلاین" : "Hybrid event") : (fa ? "رویداد حضوری" : "In-person event")}</span><time>{eventDateLabel}</time></div>
-        <h3><Link href={`/${lang}/events/${event.id}`}>{event.title}</Link></h3><p>{event.description.slice(0,520)}</p>
+        <h3><Link href={`/${lang}/events/${event.id}`}>{event.title}</Link></h3><p>{cleanImportedText(event.description).slice(0,520)}</p>
         <div className="feed-source">{event.organizer}{event.country ? " · " + event.country : ""}{event.modalities?.length ? " · " + event.modalities.join(" / ") : ""}</div>
         <p style={{marginTop:14,display:"flex",gap:14,flexWrap:"wrap"}}>
           <a href={event.event_url} target="_blank" rel="noopener noreferrer">{fa ? "اطلاعات رسمی" : "Official details"} ↗</a>
