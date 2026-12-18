@@ -56,7 +56,7 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
       </div>
       <form className="scientist-discovery-form" onSubmit={search}>
         <input value={query} onChange={(event) => setQuery(event.target.value)} minLength={2} maxLength={100}
-          placeholder={fa ? "مثلاً پژوهشگر CAR-T یا نام دانشگاه" : "e.g. a CAR-T researcher or university"}
+          placeholder={fa ? "مثلاً Jennifer Doudna یا نام دانشگاه" : "e.g. Jennifer Doudna or Stanford University"}
           aria-label={fa ? "عبارت جست‌وجو" : "Search query"} />
         <button type="submit" disabled={busy || query.trim().length < 2}>{busy ? (fa ? "در حال جست‌وجو…" : "Searching…") : (fa ? "جست‌وجو" : "Search")}</button>
       </form>
