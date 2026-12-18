@@ -18,6 +18,12 @@ TRIAL_PATTERNS = (
     re.compile(r"\bNCT\d{8}\b", re.I),
     re.compile(r"\bIRCT\d{6,}\b", re.I),
 )
+DOI_PATTERN = re.compile(r"(?<![\w])10\.\d{4,9}/[^\s<>\"{}|\\^`\[\]?#]+", re.I)
+PMID_PATTERNS = (
+    re.compile(r"\bPMID\s*[:#]?\s*(\d{6,9})\b", re.I),
+    re.compile(r"pubmed\.ncbi\.nlm\.nih\.gov/(\d{6,9})(?:/|\b)", re.I),
+)
+PMCID_PATTERN = re.compile(r"\b(PMC\d{6,9})\b", re.I)
 MODALITIES = {
     "car-t": "CAR-T", "tcr-t": "TCR-T", "til": "TIL", "nk": "NK",
     "nkt": "NKT", "msc": "MSC", "ipsc": "iPSC", "hsc": "HSC",
@@ -76,6 +82,25 @@ def suggest_organization_alias_candidates(organizations):
     return candidates
 
 
+def _reference_entities(haystack):
+    """Extract only explicit stable publication identifiers, never inferred citations."""
+    found = []
+    for raw in DOI_PATTERN.findall(haystack):
+        doi = raw.rstrip(".,;:!?)]}").casefold()
+        if doi:
+            found.append(("publication_doi", doi, "doi_identifier", doi, "explicit-doi"))
+    for pattern in PMID_PATTERNS:
+        for raw in pattern.findall(haystack):
+            identifier = str(raw).strip()
+            if identifier:
+                found.append(("publication_pmid", identifier, "pmid_identifier", identifier, "explicit-pmid"))
+    for raw in PMCID_PATTERN.findall(haystack):
+        identifier = raw.upper()
+        found.append(("publication_pmcid", identifier, "pmcid_identifier", identifier, "explicit-pmcid"))
+    unique = {(item[0], normalize_key(item[1]), item[2], item[3]): item for item in found}
+    return list(unique.values())
+
+
 def extract_record_entities(row):
     """Return entity tuples grounded in explicit fields or existing taxonomy tags."""
     found = []
@@ -91,6 +116,13 @@ def extract_record_entities(row):
             evidence_field = "patent_publication_number" if publication_number else "patent_application_number"
             evidence_value = publication_number or application_number
             found.append(("patent", patent_id, evidence_field, evidence_value, "explicit-patent-identifier"))
+        if publication_number:
+            found.append(("patent_publication", publication_number, "patent_publication_number", publication_number, "explicit-patent-publication-number"))
+        if application_number:
+            found.append(("patent_application", application_number, "patent_application_number", application_number, "explicit-patent-application-number"))
+        family_id = (row.get("patent_family_id") or "").strip()
+        if family_id:
+            found.append(("patent_family", family_id, "patent_family_id", family_id, "explicit-patent-family-id"))
     else:
         org = (row.get("company") or "").strip()
         if org:
@@ -98,6 +130,7 @@ def extract_record_entities(row):
             found.append(("organization", org, field, org, "explicit-source-field"))
 
     haystack = " ".join(str(row.get(k) or "") for k in ("external_id", "original_url", "title_en", "summary_en"))
+    found.extend(_reference_entities(haystack))
     seen_trials = set()
     for pattern in TRIAL_PATTERNS:
         for match in pattern.findall(haystack):
@@ -146,7 +179,7 @@ def run():
             SELECT id, source_type, title_en, summary_en, original_url, company,
                    external_id, tags, conditions, interventions,
                    patent_application_number, patent_publication_number,
-                   patent_number, patent_applicant
+                   patent_number, patent_applicant, patent_family_id
             FROM news_items
             WHERE status='published'
             ORDER BY published_at DESC NULLS LAST, id DESC
