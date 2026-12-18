@@ -24,6 +24,38 @@ PMID_PATTERNS = (
     re.compile(r"pubmed\.ncbi\.nlm\.nih\.gov/(\d{6,9})(?:/|\b)", re.I),
 )
 PMCID_PATTERN = re.compile(r"\b(PMC\d{6,9})\b", re.I)
+# Curated antigens/targets frequently used in CGT. A symbol is linked only
+# when a CGT modality and an explicit target relationship occur nearby.
+MOLECULAR_TARGETS = (
+    ("CD19", ("CD19",)),
+    ("CD22", ("CD22",)),
+    ("MS4A1", ("CD20", "MS4A1")),
+    ("CD33", ("CD33",)),
+    ("IL3RA", ("CD123", "IL3RA")),
+    ("TNFRSF17", ("BCMA", "TNFRSF17")),
+    ("GPRC5D", ("GPRC5D",)),
+    ("CLDN18", ("CLDN18.2", "CLDN18")),
+    ("ERBB2", ("HER2", "ERBB2")),
+    ("EGFR", ("EGFR",)),
+    ("CD276", ("B7-H3", "B7 H3", "CD276")),
+    ("MSLN", ("MSLN", "mesothelin")),
+    ("TACSTD2", ("TROP2", "TACSTD2")),
+    ("FOLH1", ("PSMA", "FOLH1")),
+    ("CEACAM5", ("CEA", "CEACAM5")),
+    ("GD2", ("GD2",)),
+    ("MAGEA4", ("MAGE-A4", "MAGEA4")),
+    ("CTAG1B", ("NY-ESO-1", "CTAG1B")),
+    ("PRAME", ("PRAME",)),
+    ("WT1", ("WT1",)),
+)
+CGT_MODALITY_PATTERN = re.compile(
+    r"\b(?:CAR[\s-]?T|TCR[\s-]?T|CAR[\s-]?NK|engineered\s+T\s+cells?|T\s+cells?\s+(?:genetically\s+)?engineered|"
+    r"gene[-\s]modified\s+T\s+cells?|adoptive\s+cell\s+therapy|"
+    r"tumou?r[-\s]infiltrating\s+lymphocytes?|TIL\s+therapy)\b", re.I
+)
+TARGET_RELATION_PATTERN = re.compile(
+    r"\b(?:anti|target(?:s|ed|ing)?|directed|specific|recogniz(?:e|es|ing)|bind(?:s|ing)?)\b", re.I
+)
 MODALITIES = {
     "car-t": "CAR-T", "tcr-t": "TCR-T", "til": "TIL", "nk": "NK",
     "nkt": "NKT", "msc": "MSC", "ipsc": "iPSC", "hsc": "HSC",
@@ -101,6 +133,32 @@ def _reference_entities(haystack):
     return list(unique.values())
 
 
+def _molecular_target_entities(text):
+    """Link curated targets only with nearby CGT-modality and target-relation evidence."""
+    if not text:
+        return []
+    found = []
+    for canonical, aliases in MOLECULAR_TARGETS:
+        for alias in aliases:
+            pattern = re.compile(r"(?<![A-Z0-9])" + re.escape(alias) + r"(?![A-Z0-9])", re.I)
+            for match in pattern.finditer(text):
+                start, end = match.span()
+                window = text[max(0, start - 100):min(len(text), end + 100)]
+                left = text[max(0, start - 45):start]
+                right = text[end:min(len(text), end + 45)]
+                if CGT_MODALITY_PATTERN.search(window) and (
+                    TARGET_RELATION_PATTERN.search(left) or TARGET_RELATION_PATTERN.search(right)
+                ):
+                    found.append((
+                        "molecular_target", canonical, "target_context", match.group(0),
+                        "curated-target-with-CGT-context",
+                    ))
+                    break
+            if found and found[-1][1] == canonical:
+                break
+    return found
+
+
 def extract_record_entities(row):
     """Return entity tuples grounded in explicit fields or existing taxonomy tags."""
     found = []
@@ -135,6 +193,10 @@ def extract_record_entities(row):
     # false "about this publication" links.
     identifier_haystack = " ".join(str(row.get(k) or "") for k in ("external_id", "original_url"))
     found.extend(_reference_entities(identifier_haystack))
+    target_context = " ".join(str(row.get(k) or "") for k in ("title_en", "summary_en"))
+    for field in ("conditions", "interventions"):
+        target_context += " " + " ".join(str(value) for value in (row.get(field) or []))
+    found.extend(_molecular_target_entities(target_context))
     seen_trials = set()
     for pattern in TRIAL_PATTERNS:
         for match in pattern.findall(haystack):
