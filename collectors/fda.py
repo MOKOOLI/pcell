@@ -61,7 +61,7 @@ def run():
     if "apology_objects" in response.url or "abuse-detection-apology" in response.text.lower():
         print("FDA CBER: skipped; FDA edge protection returned an abuse-detection page.")
         return
-    if response.status_code in (403, 404, 429):
+    if response.status_code in (401, 403, 404, 429):
         print(f"FDA CBER: skipped; source temporarily unavailable (HTTP {response.status_code}).")
         return
     response.raise_for_status()
