@@ -13,7 +13,8 @@ type Author = {
   cgtEvidenceCount: number;
   cgtEvidenceTitle: string;
   cgtEvidenceYear: number | null;
-  source?: "OpenAlex" | "PubMed" | "Europe PMC";\n  profileUrl?: string;
+  source?: "OpenAlex" | "PubMed" | "Europe PMC";
+  profileUrl?: string;
 };
 
 export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
@@ -66,7 +67,7 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
           const source = author.source || "OpenAlex";
           const evidenceWindow = source === "Europe PMC" ? "up to 100 Europe PMC records" : source === "PubMed" ? "up to 30 PubMed records" : "12 recent OpenAlex works";
           return <article className="intel-record" key={author.id}>
-          <div className="intel-record-meta"><span>{fa ? "نمایه پژوهشی عمومی" : "Public scholarly profile"}</span><span>{author.source || "OpenAlex"}</span></div>
+          <div className="intel-record-meta"><span>{fa ? "سرنخ پژوهشی عمومی" : "Public research lead"}</span><span>{author.source || "OpenAlex"}</span></div>
           <h3>{author.name}</h3>
           {author.institution && <p className="feed-source">{author.institution}</p>}
           <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? "اثر مرتبط بررسی‌شده" : `relevant works among ${evidenceWindow} checked`}</p>
@@ -91,8 +92,8 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
         })}
       </div>}
       <p className="intel-disclaimer">{fa
-        ? "این نتایج از نمایه عمومی OpenAlex هستند و صرفاً سرنخ کشف پژوهشگرند؛ هر نتیجه دست‌کم یک اثر نمایه‌شده مرتبط با سلول‌درمانی یا ژن‌درمانی دارد و به‌معنای تأیید هویت یا وابستگی سازمانی نیست."
-        : "These public bibliometric records are discovery leads, not PCELL identity or affiliation endorsements. Each displayed researcher has at least one indexed CGT-related work."}</p>
+        ? "این نتایج سرنخ‌های پژوهشی از نمایه‌های عمومی هستند و به‌معنای تأیید هویت یا وابستگی سازمانی نیستند. انتشار پروفایل عمومی به بررسی و تأیید جداگانه نیاز دارد."
+        : "These public bibliographic records are discovery leads, not PCELL identity or affiliation endorsements. Institutional affiliation and public profiles require separate verification."}</p>
     </section>
   );
 }
