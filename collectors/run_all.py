@@ -139,7 +139,7 @@ module_names = (
     "clinicaltrials", "api_radar", "pubmed", "europepmc", "fda", "ema_article57", "openfda", "fda_recalls", "openfda_labels", "fda_purple_book", "health_canada", "health_canada_noc", "rss",
     "uspto", "epo_ops", "translate", "trial_monitor", "global_radar",
     "source_registry", "cordis", "research_funding", "story_verification", "entities", "editorial_queue",
-    "industry_radar", "official_events", "video_radar", "funding_radar", "grants_gov", "eu_funding_tenders", "openalex_awards", "daily_briefing",
+    "industry_radar", "official_events", "video_radar", "funding_radar", "grants_gov", "euraxess_jobs", "eu_funding_tenders", "openalex_awards", "daily_briefing",
 )
 modules = []
 for name in module_names:
