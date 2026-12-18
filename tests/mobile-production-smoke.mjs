@@ -29,7 +29,7 @@ async function openWithRetry(page, url) {
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20000 });
       if (response && response.status() >= 200 && response.status() < 400) return response;
       lastError = new Error(`HTTP ${response?.status() ?? "no response"} for ${url}`);
       // Authentication and route errors are deterministic; retrying them only
@@ -53,7 +53,7 @@ try {
       const url = baseUrl + route.path;
       try {
         const response = await openWithRetry(page, url);
-        await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => undefined);
+        await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
         const metrics = await page.evaluate(() => ({
           title: document.title,
           lang: document.documentElement.lang,
@@ -75,7 +75,7 @@ try {
               scrollWidth: el.scrollWidth,
               clientWidth: el.clientWidth,
               overflowX: style.overflowX,
-              text: (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\\s+/g, " ").slice(0, 90),
+              text: (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 90),
             };
           }).filter(el => el.right > window.innerWidth + 2 || el.left < -2 || el.width > window.innerWidth + 2)
             .sort((a, b) => b.right - a.right).slice(0, 20),
