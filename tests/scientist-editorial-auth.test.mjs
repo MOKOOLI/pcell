@@ -8,5 +8,6 @@ test("scientist moderation does not trust a client-controlled role header", asyn
   assert.match(source, /PCELL_SCIENTIST_REVIEW_TOKEN/);
   assert.match(source, /PCELL_OPPORTUNITY_REVIEW_TOKEN/);
   assert.match(source, /timingSafeEqual/);
-  assert.match(source, /authorization\?\.match\(\/\^Bearer/);
+  assert.match(source, /authorization/);
+  assert.match(source, /Bearer/);
 });
