@@ -21,11 +21,16 @@ SEARCH_TERMS = (
     "biotechnology", "biotech", "regenerative medicine", "advanced therapy", "ATMP",
     "AAV", "CRISPR", "genome editing", "base editing", "prime editing",
     "lentiviral vector", "adeno-associated virus",
+    "CAR-NK", "TCR-T", "NK cell therapy", "tumor-infiltrating lymphocyte",
+    "mesenchymal stromal cell", "induced pluripotent stem cell therapy",
+    "allogeneic cell therapy", "in vivo CAR-T", "engineered T cell",
+    "hematopoietic stem cell therapy",
 )
 CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo")
-# 16 round searches + 5 event searches, capped at 8 rows each = 168 rows/run.
-# Four to five weekly runs consume at most 640–800 rows/month on the Free plan.
-MAX_RECORDS_PER_ENDPOINT = 8
+# 26 modality-specific round searches + 5 event searches, capped at 5 rows each = 155 rows/run.
+# Four to five weekly runs consume at most 620–775 rows/month, below the 1,000-record Free-plan cap.
+# The 31 requests remain below the 100-request daily limit; no extra manual run is enabled.
+MAX_RECORDS_PER_ENDPOINT = 5
 
 # Company-level modality context is kept separate from investor names. This
 # curated exception is supported by the company's launch announcement and
