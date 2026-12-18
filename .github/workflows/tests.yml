@@ -26,4 +26,4 @@ jobs:
       - name: Compile collectors
         run: python -m compileall -q collectors
       - name: Run unit tests
-        run: python -m pytest -q tests collectors/tests
+        run: python -m pytest --import-mode=importlib -q tests collectors/tests
