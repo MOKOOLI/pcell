@@ -9,7 +9,7 @@ type Props = {
 export default function PatentTrialEvidencePanel({ links, available, lang }: Props) {
   const fa = lang === "fa";
   return (
-    <section style={{ margin: "20px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.5)" }}>
+    <section className="patent-trial-evidence-panel" style={{ margin: "20px 0 28px", border: "1px solid rgba(88,224,194,.2)", borderRadius: 14, padding: 16, background: "rgba(12,31,43,.5)" }}>
       <div className="intel-section-head" style={{ marginBottom: 8 }}>
         <div>
           <p className="eyebrow">PATENT ↔ CLINICAL TRIAL EVIDENCE</p>
