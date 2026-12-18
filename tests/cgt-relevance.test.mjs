@@ -13,7 +13,7 @@ test("accepts core cell and gene therapy modalities", () => {
 });
 
 test("normalizes explicit taxonomy tags but excludes adjacent non-therapy tags", () => {
-  for (const tag of ["tech:car-t", "tech:gene-therapy", "tech:aav-vector", "tech:cell-manufacturing", "tech:dendritic-cell", "tech:hsc", "tech:nk"]) {
+  for (const tag of ["tech:car-t", "tech:gene-therapy", "tech:aav-vector", "tech:cell-manufacturing", "tech:dendritic-cell", "tech:hsc", "tech:nk", "tech:til", "tech:msc", "tech:nkt"]) {
     assert.equal(isCgtRelevantText(tag), true, tag);
   }
   for (const tag of ["tech:organoid", "tech:stem-cell", "tech:exosome---ev"]) {
