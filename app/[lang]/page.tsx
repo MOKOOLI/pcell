@@ -38,7 +38,7 @@ const modules = [
  {href:"iran",en:"Iran industry intelligence",fa:"هوشمندی صنعت ایران",descEn:"Explore local organizations and Iran-linked trial signals",descFa:"بررسی سازمان‌های داخلی و سیگنال‌های مطالعات مرتبط با ایران",icon:"◎"},
  {href:"competitive-intelligence",en:"Competitive pipeline intelligence",fa:"هوشمندی رقابتی خط توسعه",descEn:"Compare modalities, companies and clinical milestones",descFa:"مقایسه فناوری‌ها، شرکت‌ها و نقاط عطف بالینی",icon:"◇"},
 ];
-const featured=["intelligence","pipeline","breakthroughs","academy","companies","safety","grants","events","briefing"];
+const featured=["intelligence","pipeline","breakthroughs","opportunities","investments","companies","grants","funding","scientists","events","safety","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
 const sourceTypeLabel=(value:string,fa:boolean,labels:Record<string,string>)=>{
  const normalized=value.replace(/\\_/g,"_");
