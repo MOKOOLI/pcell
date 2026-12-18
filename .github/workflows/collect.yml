@@ -33,7 +33,6 @@ jobs:
         env:
           PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
           PCELL_PREVIEW_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_MIGRATION_DATABASE_URL }}
-          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: |
           if [ -z "${PCELL_PREVIEW_DATABASE_URL:-}" ]; then
             echo "::error::PCELL_PREVIEW_DATABASE_URL is missing. Collection is blocked."
