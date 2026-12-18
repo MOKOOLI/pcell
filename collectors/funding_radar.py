@@ -27,6 +27,16 @@ CAPITAL_EVENT_TYPES = ("acquisition", "fund_close", "fund_filing", "grant", "ipo
 # Four to five weekly runs consume at most 640–800 rows/month on the Free plan.
 MAX_RECORDS_PER_ENDPOINT = 8
 
+# Company-level modality context is kept separate from investor names. This
+# curated exception is supported by the company's launch announcement and
+# independent CGT trade coverage; it must not imply CRISPR editing.
+CURATED_COMPANY_CGT_CONTEXT = {
+    "seawolf therapeutics": {
+        "context": "LNP-based DNA delivery of therapeutic transgenes; gene supplementation; non-viral genetic medicines",
+        "evidence_url": "https://www.fiercebiotech.com/biotech/dna-delivery-biotech-seawolf-surfaces-alongside-investors-novartis-lilly-and-partner-sanofi",
+    },
+}
+
 
 def _rows(payload):
     if isinstance(payload, list):
@@ -107,9 +117,10 @@ def _round_record(row):
     investor_names = list(dict.fromkeys(
         clean(str(name)) for name in (lead_investors + investors) if clean(str(name))
     ))
+    curated_context = CURATED_COMPANY_CGT_CONTEXT.get(company.casefold(), {})
     context = " ".join([
-        company, str(row.get("sector") or ""), " ".join(investor_names),
-        str(row.get("description") or ""),
+        company, str(row.get("sector") or ""),
+        str(row.get("description") or ""), str(curated_context.get("context") or ""),
     ])
     if not _relevant(context):
         return None
@@ -133,6 +144,8 @@ def _round_record(row):
         f"Company location: {geography}" if geography else None,
         f"Company description (cited): {description}" if description else None,
         f"Company website (cited): {website}" if website else None,
+        f"PCELL curated modality context: {curated_context['context']}" if curated_context else None,
+        f"Curated modality evidence: {curated_context['evidence_url']}" if curated_context else None,
         "Lead investors: " + ", ".join(map(str, lead_investors)) if lead_investors else None,
         "Investors named by the cited source: " + ", ".join(map(str, investors)) if investors else None,
         f"Other recorded corroborating publishers: {max(0, int(source_count) - 1)}" if source_count is not None else None,
@@ -147,6 +160,8 @@ def _round_record(row):
         "evidence-tier:" + source_evidence_tier(url, "industry_news", publisher),
         source_host_tag(url),
     ]
+    if curated_context:
+        tags.append("curated-cgt-company-context")
     if signal["relevant"]:
         tags += therapy_class_tags(signal["technologies"])
         tags += ["tech:" + name.lower().replace(" ", "-").replace("/", "-") for name in signal["technologies"]]
