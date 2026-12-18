@@ -33,6 +33,10 @@ CREDENTIAL_PROVIDER_MAP = {
     "openalex-awards": ("OpenAlex Awards",),
 }
 CREDENTIAL_ENV_REQUIREMENTS = {
+    "openalex": (
+        "OPENALEX_API_KEY",
+        "Requires a free verified OPENALEX_API_KEY; source is catalogued until a keyed API health check succeeds.",
+    ),
     "openalex-awards": (
         "OPENALEX_API_KEY",
         "Requires a free verified OPENALEX_API_KEY; source is catalogued until the key is configured and a real provider run succeeds.",
@@ -90,7 +94,7 @@ SOURCES = [
     {"key":"europepmc","name":"Europe PMC REST API","country":"Europe / Global","language":"en","kind":"literature","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:12345&format=json&pageSize=1","mode":"http"},
     {"key":"pubmed","name":"NCBI PubMed","country":"United States / Global","language":"en","kind":"literature","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cell+therapy&retmax=1&retmode=json","mode":"http"},
     {"key":"crossref","name":"Crossref REST API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.crossref.org/works?query=cell+therapy&rows=1","mode":"http"},
-    {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http"},
+    {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http","api_key_env":"OPENALEX_API_KEY"},
     {"key":"openalex-awards","name":"OpenAlex Awards API","country":"Global","language":"multi","kind":"funding-award-api","url":"https://api.openalex.org/awards?search=cell+therapy&per-page=1","mode":"credentialed_api","credential_reason":"Requires a free verified OPENALEX_API_KEY; remains catalogued until a successful provider run."},
     {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products","mode":"http"},
     {"key":"fda-purple-book","name":"FDA Purple Book — Licensed Biologics CSV","country":"United States","language":"en","kind":"regulatory-product-catalogue","url":"https://purplebooksearch.fda.gov/downloads","mode":"http"},
@@ -268,7 +272,14 @@ def run():
                     headers={**headers,"Referer":"https://ec.europa.eu/info/funding-tenders/opportunities/portal/","Origin":"https://ec.europa.eu"},
                 )
             else:
-                response = requests.get(s["url"], timeout=18, headers=headers)
+                api_key_params = {}
+                if s.get("api_key_env"):
+                    configured_key = os.getenv(s["api_key_env"], "").strip()
+                    if configured_key:
+                        api_key_params["api_key"] = configured_key
+                response = requests.get(
+                    s["url"], params=api_key_params or None, timeout=18, headers=headers
+                )
             status = response.status_code
             response.raise_for_status()
             if s["mode"] == "xlsx":
