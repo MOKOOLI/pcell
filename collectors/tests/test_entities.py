@@ -57,10 +57,19 @@ def test_patent_publication_application_and_family_ids_are_separate_link_keys():
     assert any(item[0] == "patent_family" and item[1] == "EPF-123456" for item in right)
 
 
-def test_no_gene_symbols_are_inferred_from_ordinary_prose():
+def test_no_gene_symbols_are_inferred_without_an_explicit_target_relationship():
+    found = _entities({
+        "source_type": "journal",
+        "title_en": "CAR T cells are being evaluated in leukemia",
+        "summary_en": "The study includes 10 patients and reports improved response.",
+    })
+    assert not any(kind in {"gene", "protein", "molecular_target"} for kind, *_ in found)
+
+
+def test_explicit_cgt_target_relationship_links_known_molecular_target():
     found = _entities({
         "source_type": "journal",
         "title_en": "CAR T cells target CD19 in leukemia",
         "summary_en": "The study includes 10 patients and reports improved response.",
     })
-    assert not any(kind in {"gene", "protein", "molecular_target"} for kind, *_ in found)
+    assert any(kind == "molecular_target" and name == "CD19" for kind, name, *_ in found)
