@@ -203,14 +203,11 @@ export default async function Investments({ params, searchParams }: {
   const date = (value: string | null) => value
     ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value))
     : null;
-  const fundingDataCredentialConfigured = Boolean(process.env.FUNDINGDATA_API_KEY?.trim());
   const readiness = fundingDataRun
     ? fundingDataRun.status === "success"
-      ? (fa ? "آخرین درخواست API موفق" : "Latest API request succeeded")
-      : (fa ? "آخرین درخواست API ناموفق" : "Latest API request failed")
-    : fundingDataCredentialConfigured
-      ? (fa ? "کلید تنظیم شده؛ اجرای API هنوز ثبت نشده" : "Key configured; no API attempt recorded")
-      : (fa ? "کلید FundingData تنظیم نشده" : "FundingData key not configured");
+      ? (fa ? "آخرین اجرای ثبت‌شده موفق" : "Latest recorded collector run succeeded")
+      : (fa ? "آخرین اجرای ثبت‌شده ناموفق" : "Latest recorded collector run failed")
+    : (fa ? "هنوز اجرای ثبت‌شده‌ای وجود ندارد" : "No FundingData collector attempt recorded");
 
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header">
@@ -250,8 +247,8 @@ export default async function Investments({ params, searchParams }: {
 
     <section className="intel-record" style={{ marginTop: 18 }}>
       <div className="intel-record-meta">
-        <b>{fa ? "سلامت اتصال FundingData" : "FundingData connection health"}</b>
-        <span>{fundingDataCredentialConfigured ? (fa ? "کلید در محیط تنظیم شده" : "Environment key configured") : (fa ? "کلید تنظیم نشده" : "Environment key not configured")}</span>
+        <b>{fa ? "سلامت اجرای گردآورنده FundingData" : "FundingData collector health"}</b>
+        <span>{readiness}</span>
       </div>
       {fundingDataRun ? <>
         <div className="pipeline-meta">
@@ -267,8 +264,8 @@ export default async function Investments({ params, searchParams }: {
         ? "هنوز تلاش API برای FundingData در جدول سلامت ثبت نشده است. وجود کلید به‌تنهایی اتصال موفق را ثابت نمی‌کند."
         : "No FundingData API attempt is recorded yet. A configured key alone does not prove a successful connection."}</p>}
       <p className="intel-disclaimer">{fa
-        ? "این وضعیت آخرین درخواست ثبت‌شده را نشان می‌دهد، نه تضمین کامل بودن همه دورهای تأمین مالی. سوابق FundingData باید با اطلاعیه ناشر اصلی تطبیق داده شوند."
-        : "This reflects the latest recorded request, not completeness of all financing rounds. FundingData records should be checked against the original publisher announcement."}</p>
+        ? "این وضعیت فقط آخرین اجرای ثبت‌شدهٔ گردآورنده را نشان می‌دهد، نه تضمین کامل بودن همه دورهای تأمین مالی. کلید API در محیط اجرای گردآورنده نگهداری می‌شود و برای وب‌سایت عمومی لازم نیست؛ سوابق FundingData باید با اطلاعیه ناشر اصلی تطبیق داده شوند."
+        : "This reports only the latest recorded collector run, not completeness of all financing rounds. The API key belongs in the collector environment, not the public web runtime; FundingData records should be checked against the original publisher announcement."}</p>
     </section>
 
     <div className="intel-section-head" style={{ marginTop: 32 }}>
