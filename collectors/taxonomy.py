@@ -25,12 +25,12 @@ TAXONOMY = {
     "Organoid": (r"organoids?",),
     "Cell manufacturing": (r"cell therap(y|ies) manufacturing", r"\bgmp\b.{0,35}cell", r"closed[- ]system cell processing"),
     # Gene therapy modalities and delivery technologies
-    "Gene therapy": (r"gene[- ]therap(y|ies)", r"genetic medicine"),
+    "Gene therapy": (r"gene[- ]therap(y|ies)", r"genetic medicine", r"therapeutic transgene", r"gene supplementation"),
     "AAV vector": (r"\baav\b", r"adeno[- ]associated virus"),
     "Lentiviral vector": (r"lentiviral vector", r"lentivirus"),
     "Retroviral vector": (r"retroviral vector", r"retrovirus vector"),
     "Adenoviral vector": (r"adenoviral vector", r"adenovirus vector"),
-    "Non-viral delivery": (r"non[- ]viral (gene )?(delivery|transfection)", r"nonviral (gene )?(delivery|transfection)"),
+    "Non-viral delivery": (r"non[- ]viral (gene )?(delivery|transfection)", r"nonviral (gene )?(delivery|transfection)", r"lnp[- ]based dna delivery", r"lipid nanoparticle[- ]based dna delivery"),
     "CRISPR": (r"\bcrispr(?:[- ]cas\d+)?\b",),
     "Base editing": (r"base editing", r"base editor"),
     "Prime editing": (r"prime editing", r"prime editor"),
@@ -69,7 +69,8 @@ CORE = re.compile(
     r"tumou?r infiltrating lymphocyte|\bipsc\b|\btregs?\b|regulatory t cells?|"
     r"gamma[- ]delta t cells?|\bγδ t cells?\b|dendritic cell vaccines?|"
     r"\bdc vaccines?\b|gene[- ]modified (?:[a-z0-9-]+ ){0,2}cells?|engineered immune cells?|"
-    r"gene[- ]therap(y|ies)|genetic medicine|genome editing|gene editing|"
+    r"gene[- ]therap(y|ies)|genetic medicine|therapeutic transgene|gene supplementation|"
+    r"lnp[- ]based dna delivery|lipid nanoparticle[- ]based dna delivery|genome editing|gene editing|"
     r"gene transfer|gene replacement|gene augmentation|gene silencing|"
     r"\bcrispr(?:[- ]cas\d+)?\b|\baav\b|adeno[- ]associated virus|"
     r"lentiviral vector|lentivirus|retroviral vector|retrovirus vector|"
@@ -87,7 +88,8 @@ DIRECT_CGT_EVIDENCE = re.compile(
     r"haematopoietic stem cell transplant|\\bhsc transplant\\b|\\bhsct\\b|"
     r"induced pluripotent stem cell[- ]derived therap|regulatory t cell therap|"
     r"dendritic cell vaccin|"
-    r"gene[- ]therap(y|ies)|genetic medicine|gene transfer|gene replacement|"
+    r"gene[- ]therap(y|ies)|genetic medicine|therapeutic transgene|gene supplementation|"
+    r"lnp[- ]based dna delivery|lipid nanoparticle[- ]based dna delivery|gene transfer|gene replacement|"
     r"gene augmentation|gene silencing|genome editing|gene editing|crispr|"
     r"\\baav\\b.{0,30}vector|adeno[- ]associated virus|lentiviral vector|"
     r"retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|"
@@ -111,7 +113,8 @@ DIRECT_THERAPEUTIC_CGT_EVIDENCE = re.compile(
     r"\bhsc transplant\b|\bhsct\b|stem cell transplantation for (?:the )?treatment|"
     r"regulatory t cell therap|dendritic cell vaccin|exosome therap|"
     r"extracellular vesicle therap|gene[- ]modified (?:immune )?cells? for|"
-    r"gene[- ]therap(?:y|ies)|thérapie génique|terapia génica|terapia genica|gentherapie|genetic medicine|gene transfer therap|"
+    r"gene[- ]therap(?:y|ies)|thérapie génique|terapia génica|terapia genica|gentherapie|genetic medicine|"
+    r"therapeutic transgene|gene supplementation|lnp[- ]based dna delivery|lipid nanoparticle[- ]based dna delivery|gene transfer therap|"
     r"gene replacement therap|gene augmentation therap|gene silencing therap|"
     r"aav[- ](?:vector[- ])?gene therap|lentiviral vector gene therap|"
     r"retroviral vector gene therap|adeno[- ]associated virus[- ]mediated gene therap|"
