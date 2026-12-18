@@ -130,7 +130,11 @@ def extract_record_entities(row):
             found.append(("organization", org, field, org, "explicit-source-field"))
 
     haystack = " ".join(str(row.get(k) or "") for k in ("external_id", "original_url", "title_en", "summary_en"))
-    found.extend(_reference_entities(haystack))
+    # DOI/PMID/PMCID identify the indexed record only when present in its own
+    # identifier or canonical URL. Do not turn citations inside abstracts into
+    # false "about this publication" links.
+    identifier_haystack = " ".join(str(row.get(k) or "") for k in ("external_id", "original_url"))
+    found.extend(_reference_entities(identifier_haystack))
     seen_trials = set()
     for pattern in TRIAL_PATTERNS:
         for match in pattern.findall(haystack):
