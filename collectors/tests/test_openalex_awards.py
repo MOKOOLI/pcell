@@ -125,5 +125,4 @@ def test_run_skips_cleanly_when_openalex_key_is_not_configured(monkeypatch):
         lambda: (_ for _ in ()).throw(AssertionError("API must not be called without a key")),
     )
     collector.run()
-    assert len(calls) == 1
-    assert calls[0][0][0:2] == ("OpenAlex Awards", "skipped")
+    assert calls == []
