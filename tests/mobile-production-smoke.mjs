@@ -97,7 +97,7 @@ try {
   }
 
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
-    const response = await fetch(baseUrl + path);
+    const response = await fetch(baseUrl + path, fetchOptions);
     assert.equal(response.status, 200, `${path}: expected HTTP 200`);
     const body = await response.text();
     if (path === "/robots.txt") assert.match(body, /sitemap:/i);
@@ -123,7 +123,7 @@ try {
   ];
   for (const path of protectedPaths) {
     for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
-      const response = await fetch(baseUrl + path, { headers, redirect: "manual" });
+      const response = await fetch(baseUrl + path, { ...fetchOptions, headers });
       assert.equal(response.status, 401,
         `${path}: expected a configured Basic Auth challenge for anonymous access, received ${response.status}`);
       assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
