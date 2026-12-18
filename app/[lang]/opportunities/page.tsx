@@ -14,7 +14,7 @@ type Opportunity = {
  id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
  modalities:string[]; organization:string|null; country:string|null; remote:boolean; project_stage:string|null;
  funding_amount:string|null; funding_currency:string|null; deadline:string|null; source_url:string|null;
- application_url:string|null; contact_email:string|null; source_attribution:string|null; featured:boolean; created_at:string;
+ application_url:string|null; contact_email:string|null; source_attribution:string|null; featured:boolean; created_at:string; verified_at:string|null;
 };
 const labels:Record<string,{en:string;fa:string}> = {
  job:{en:"Jobs & industry roles",fa:"فرصت‌های شغلی و صنعتی"},
@@ -66,7 +66,7 @@ async function loadOpportunities(type:string,q:string,country:string,remote:stri
   const needle=`%${q}%`;
   const countryNeedle=`%${country}%`;
   const remoteValue=remote==="true";
-  const rows=await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
+  const rows=await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount::text,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at,verified_at
     FROM pcell_opportunities
     WHERE status='published'
       AND (${type}='all' OR opportunity_type=${type})
@@ -140,6 +140,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
     <h3>{fa&&item.title_fa?item.title_fa:item.title}</h3>
     <p>{fa&&item.summary_fa?item.summary_fa:item.summary}</p>
     <p className="intel-sub">{[item.organization,item.country,item.remote?(fa?"دورکار / بین‌المللی":"Remote / international"):null,item.project_stage].filter(Boolean).join(" · ")}</p>
+    {item.verified_at&&<p className="intel-sub">{fa?"آخرین بررسی منبع توسط PCELL: ":"Source last verified by PCELL: "}{fmt.format(new Date(item.verified_at))}</p>}
     {item.source_attribution&&<p className="intel-sub">{item.source_attribution}</p>}
     <p className="intel-sub">{(item.modalities||[]).join(" · ")}{item.funding_amount? " · "+money(item.funding_amount,item.funding_currency):""}{item.deadline?" · "+(fa?"مهلت: ":"Deadline: ")+fmt.format(new Date(item.deadline)):""}</p>
     <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>{item.application_url&&<a href={item.application_url} target="_blank" rel="noopener noreferrer">{fa?"درخواست / جزئیات":"Apply / details"} ↗</a>}{item.source_url&&<a href={item.source_url} target="_blank" rel="noopener noreferrer">{fa?"منبع":"Source"} ↗</a>}{item.contact_email&&<a href={`mailto:${item.contact_email}`}>{fa?"تماس":"Contact"}</a>}</div>
@@ -148,7 +149,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
   <section style={{marginTop:30}}>
    <p className="eyebrow">GLOBAL DISCOVERY SOURCES · EXTERNAL LINKS</p>
    <h2>{fa?"منابع رسمی برای جست‌وجوی فرصت‌های جهانی":"Official global opportunity discovery sources"}</h2>
-   <p className="intel-sub">{fa?"این پیوندها درگاه‌های بیرونی برای کشف فرصت‌های شغلی و تحصیلی هستند و به‌معنای تأیید فرصت توسط PCELL نیستند. NIH RePORTER و Grants.gov در داشبوردهای تأمین مالی PCELL استفاده می‌شوند، اما این تابلو هنوز آگهی‌های شغلی و دکتری را خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط آن با CGT است.":"These external portals help users discover roles and academic opportunities; they are not PCELL-verified listings. NIH RePORTER and Grants.gov feed separate PCELL funding dashboards, but this board does not yet auto-import external job or PhD postings. Every submitted listing still requires source and CGT-relevance review."}</p>
+   <p className="intel-sub">{fa?"این پیوندها درگاه‌های بیرونی برای کشف فرصت‌های شغلی و تحصیلی هستند و به‌معنای تأیید فرصت توسط PCELL نیستند. NIH RePORTER و Grants.gov در داشبوردهای تأمین مالی PCELL استفاده می‌شوند، اما این تابلو هنوز آگهی‌های شغلی و دکتری را خودکار وارد نمی‌کند؛ انتشار هر پیشنهاد نیازمند بررسی منبع و ارتباط آن با CGT است.":"These external portals help users discover roles and academic opportunities. PCELL listings are selectively curated and manually checked against the original employer or funder source; automated job and PhD imports from these portals are not enabled yet. The latest source-verification date is shown on each listing."}</p>
    <div className="company-grid">{sources.map(source=><article className="intel-record" key={source.name}><h3>{source.name}</h3><p>{fa?source.descFa:source.descEn}</p><a href={source.url} target="_blank" rel="noopener noreferrer">{fa?"ورود به منبع رسمی":"Open official source"} ↗</a></article>)}</div>
   </section>
   <OpportunitySubmissionForm fa={fa} defaultType={selected==="all"?"job":selected} defaultOrganization={defaultOrganization}/>
