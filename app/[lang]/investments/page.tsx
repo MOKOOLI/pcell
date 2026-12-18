@@ -123,6 +123,7 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         WHERE n.status='published' AND company IS NOT NULL AND company<>''
           AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership','event-type:licensing']::text[]
             OR tag LIKE 'investor-mention:%')
+          AND NOT (tags @> ARRAY['event-type:grant-award']::text[])
           AND (
           COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
           OR concat_ws(' ', n.title_en, n.summary_en,
