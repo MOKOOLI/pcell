@@ -74,6 +74,14 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
           <p className="event-profile-links">
             <a href={author.id} target="_blank" rel="noopener noreferrer">OpenAlex ↗</a>
             {author.orcid && <a href={author.orcid} target="_blank" rel="noopener noreferrer">ORCID ↗</a>}
+            <a href={`/${fa ? "fa" : "en"}/scientists?${new URLSearchParams({
+              name: author.name,
+              institution: author.institution || "",
+              orcid: author.orcid || "",
+              researcherId: author.id,
+            }).toString()}#scientist-profile-form`}>
+              {fa ? "درخواست تأیید و ساخت پروفایل ↗" : "Request profile verification ↗"}
+            </a>
           </p>
         </article>)}
       </div>}
