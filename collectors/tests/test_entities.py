@@ -27,10 +27,13 @@ def test_pmid_and_pmcid_require_explicit_stable_identifiers():
     found = _entities({
         "source_type": "journal",
         "original_url": "https://pubmed.ncbi.nlm.nih.gov/38765432/",
-        "summary_en": "Full text available as PMC1234567. PMID: 38765432.",
+        "original_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1234567/",
+        "summary_en": "This abstract cites PMID: 12345678 and DOI 10.9999/unrelated-reference.",
     })
     assert any(item[0] == "publication_pmid" and item[1] == "38765432" for item in found)
     assert any(item[0] == "publication_pmcid" and item[1] == "PMC1234567" for item in found)
+    assert not any(item[0] == "publication_pmid" and item[1] == "12345678" for item in found)
+    assert not any(item[0] == "publication_doi" and item[1] == "10.9999/unrelated-reference" for item in found)
 
 
 def test_patent_publication_application_and_family_ids_are_separate_link_keys():
