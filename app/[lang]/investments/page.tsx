@@ -38,6 +38,12 @@ type Investor = {
   latest_activity: string | null;
   evidence: Array<{ title: string; url: string; company: string | null; source: string | null; published_at: string | null }>;
 };
+type Funder = {
+  funder_name: string;
+  award_count: number;
+  latest_activity: string | null;
+  evidence: Array<{ title: string; url: string; source: string | null; fetched_at: string | null }>;
+};
 type Company = {
   company: string;
   signal_count: number;
@@ -53,17 +59,17 @@ type FundingDataRun = {
   error: string | null;
 };
 
-async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
-  if (!process.env.DATABASE_URL) return { signals: [], investors: [], companies: [], fundingDataRun: null };
+async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
+  if (!process.env.DATABASE_URL) return { signals: [], investors: [], funders: [], companies: [], fundingDataRun: null };
   try {
     const sql = neon(process.env.DATABASE_URL);
     const needle = `%${query}%`;
-    const [signalsRaw, investorsRaw, companiesRaw] = await Promise.all([
+    const [signalsRaw, investorsRaw, companiesRaw, fundersRaw] = await Promise.all([
       sql`
         SELECT id,title_en,summary_en,original_url,source_name,published_at,company,tags
         FROM news_items
         WHERE status='published'
-          AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
+          AND (tags && ARRAY['investment-lead','funding-award','event-type:grant-award','event-type:financing','event-type:merger_acquisition','event-type:partnership']::text[]
             OR EXISTS (SELECT 1 FROM unnest(COALESCE(tags, ARRAY[]::text[])) tag WHERE tag LIKE 'investor-mention:%'))
           AND (
           COALESCE(news_items.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
@@ -123,9 +129,33 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
           AND (${query}='' OR company ILIKE ${needle} OR title_en ILIKE ${needle})
         GROUP BY company ORDER BY COUNT(DISTINCT id) DESC, company ASC LIMIT 24
       `,
+      sql`
+        WITH mentions AS (
+          SELECT substring(tag FROM length('funder-mention:')+1) AS funder_name,
+                 n.id,n.title_en,n.original_url,n.source_name,n.fetched_at
+          FROM news_items n
+          CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag
+          WHERE n.status='published'
+            AND n.tags @> ARRAY['funding-award']::text[]
+            AND tag LIKE 'funder-mention:%'
+            AND length(substring(tag FROM length('funder-mention:')+1))>1
+            AND (${query}='' OR substring(tag FROM length('funder-mention:')+1) ILIKE ${needle}
+              OR n.title_en ILIKE ${needle})
+        )
+        SELECT funder_name,COUNT(DISTINCT id)::int AS award_count,
+          MAX(fetched_at)::text AS latest_activity,
+          COALESCE(JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT(
+            'title',title_en,'url',original_url,'source',source_name,'fetched_at',fetched_at
+          )) FILTER (WHERE original_url IS NOT NULL),'[]'::jsonb) AS evidence
+        FROM mentions
+        GROUP BY funder_name
+        ORDER BY COUNT(DISTINCT id) DESC,funder_name ASC
+        LIMIT 24
+      `,
     ]);
     const signals = signalsRaw as unknown as Signal[];
     const investors = investorsRaw as unknown as Investor[];
+    const funders = fundersRaw as unknown as Funder[];
     const companies = companiesRaw as unknown as Company[];
     const runTable = await sql`SELECT to_regclass('public.provider_runs') IS NOT NULL AS available`;
     const fundingDataRun = runTable[0]?.available
@@ -137,9 +167,9 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
           LIMIT 1
         `) as FundingDataRun[])[0] ?? null
       : null;
-    return { signals, investors, companies, fundingDataRun };
+    return { signals, investors, funders, companies, fundingDataRun };
   } catch {
-    return { signals: [], investors: [], companies: [], fundingDataRun: null };
+    return { signals: [], investors: [], funders: [], companies: [], fundingDataRun: null };
   }
 }
 
@@ -152,7 +182,7 @@ export default async function Investments({ params, searchParams }: {
   const fa = lang === "fa";
   const sp = await searchParams;
   const query = (sp.q || "").trim().slice(0, 120);
-  const { signals, investors, companies, fundingDataRun } = await getInvestmentData(query);
+  const { signals, investors, funders, companies, fundingDataRun } = await getInvestmentData(query);
   const date = (value: string | null) => value
     ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value))
     : null;
