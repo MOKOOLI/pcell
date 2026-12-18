@@ -21,6 +21,12 @@ class GlobalTrialRegistryCatalogueTests(unittest.TestCase):
             self.assertEqual(sources[key]["mode"], "manual_only", key)
             self.assertTrue(sources[key].get("manual_reason"), key)
 
+    def test_euraxess_jobs_feed_is_catalogued_as_a_live_rss_source(self):
+        source = next(source for source in SOURCES if source["key"] == "euraxess-jobs-rss")
+        self.assertEqual(source["mode"], "rss")
+        self.assertEqual(source["kind"], "research-jobs-opportunities")
+        self.assertEqual(source["url"], "https://euraxess.ec.europa.eu/job-feed")
+
     def test_who_ictrp_is_not_misrepresented_as_a_primary_registry_api(self):
         source = next(source for source in SOURCES if source["key"] == "who-ictrp")
         self.assertEqual(source["mode"], "manual_only")
