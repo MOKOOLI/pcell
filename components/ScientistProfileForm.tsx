@@ -1,7 +1,8 @@
 "use client";
 import { FormEvent, useState } from "react";
 
-export default function ScientistProfileForm({fa}:{fa:boolean}) {
+type InitialProfile={name?:string;institution?:string;orcid?:string;researcherId?:string};
+export default function ScientistProfileForm({fa,initialProfile={}}:{fa:boolean;initialProfile?:InitialProfile}) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault(); const form=event.currentTarget; const data=new FormData(form); setBusy(true);setError("");setMessage("");
@@ -21,14 +22,14 @@ export default function ScientistProfileForm({fa}:{fa:boolean}) {
   <p className="intel-sub">{fa?"پروفایل‌ها ابتدا خصوصی و در وضعیت بررسی باقی می‌مانند. فقط پس از بررسی و تأیید علمی امکان نمایش عمومی دارند.":"Profiles remain private and pending review by default. Only verified profiles explicitly approved for public visibility can appear in the directory."}</p>
   <form className="event-submit-form" onSubmit={submit}>
    <div className="event-form-grid">
-    <label>{fa?"نام کامل":"Full name"}<input name="name" required minLength={2} maxLength={160}/></label>
+    <label>{fa?"نام کامل":"Full name"}<input name="name" required minLength={2} maxLength={160} defaultValue={initialProfile.name||""}/></label>
     <label>{fa?"ایمیل تماس":"Contact email"}<input name="email" type="email" required maxLength={254}/></label>
     <label>{fa?"عنوان تخصصی":"Professional headline"}<input name="headline" maxLength={200}/></label>
-    <label>{fa?"دانشگاه / سازمان":"Institution"}<input name="institution" maxLength={200}/></label>
+    <label>{fa?"دانشگاه / سازمان":"Institution"}<input name="institution" maxLength={200} defaultValue={initialProfile.institution||""}/></label>
     <label>{fa?"کشور":"Country"}<input name="country" maxLength={120}/></label>
-    <label>ORCID<input name="orcid" placeholder="0000-0000-0000-0000" maxLength={30}/></label>
+    <label>ORCID<input name="orcid" placeholder="0000-0000-0000-0000" maxLength={30} defaultValue={initialProfile.orcid||""}/></label>
     <label>{fa?"حوزه‌های تخصصی (با کاما جدا کنید)":"Expertise (comma-separated)"}<input name="expertise" placeholder="CAR-T, MSC, Gene editing"/></label>
-    <label>{fa?"شناسه پژوهشگر (Scopus / ResearcherID)":"Researcher ID (Scopus / ResearcherID)"}<input name="researcherId" maxLength={120}/></label>
+    <label>{fa?"شناسه پژوهشگر (OpenAlex / Scopus / ResearcherID)":"Researcher ID (OpenAlex / Scopus / ResearcherID)"}<input name="researcherId" maxLength={120} defaultValue={initialProfile.researcherId||""}/></label>
     <label>{fa?"وب‌سایت":"Website"}<input name="websiteUrl" type="url" placeholder="https://"/></label>
     <label>Google Scholar<input name="scholarUrl" type="url" placeholder="https://"/></label>
     <label>LinkedIn<input name="linkedinUrl" type="url" placeholder="https://"/></label>
