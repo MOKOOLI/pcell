@@ -68,6 +68,8 @@ class EURAXESSJobsTests(unittest.TestCase):
                 return False
             def cursor(self):
                 return self.cursor_value
+        Cursor.__enter__ = lambda self: self
+        Cursor.__exit__ = lambda self, *args: False
         connection = Connection()
         with patch.object(euraxess_jobs, "conn", return_value=connection):
             inserted = euraxess_jobs._upsert_opportunities([record, record])
@@ -91,3 +93,28 @@ class EURAXESSJobsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_feed_retries_transient_service_unavailable(self):
+        class Response:
+            text = FEED
+            status_code = 200
+            def raise_for_status(self):
+                return None
+        class Session:
+            def __init__(self):
+                self.calls = 0
+            def get(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    class Unavailable:
+                        status_code = 503
+                        def raise_for_status(self):
+                            raise euraxess_jobs.requests.HTTPError("503")
+                    return Unavailable()
+                return Response()
+        session = Session()
+        with patch.object(euraxess_jobs, "_upsert_opportunities", return_value=1), \
+             patch.object(euraxess_jobs, "record_provider_run"):
+            result = euraxess_jobs.run(session=session, sleep=lambda _: None)
+        self.assertEqual(session.calls, 2)
+        self.assertEqual(result["candidates"], 1)
