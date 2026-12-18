@@ -174,6 +174,44 @@ def _grist_record(g, query):
         "source_confidence": "primary_registry_record"}
 
 
+def _xml_element_to_value(element):
+    """Convert GRIST XML into the nested dict/list shape consumed by _grist_rows."""
+    children = list(element)
+    if not children:
+        return (element.text or "").strip()
+    result = {}
+    for child in children:
+        key = child.tag.rsplit("}", 1)[-1]
+        value = _xml_element_to_value(child)
+        if key in result:
+            if not isinstance(result[key], list):
+                result[key] = [result[key]]
+            result[key].append(value)
+        else:
+            result[key] = value
+    return result
+
+
+def _parse_grist_payload(response):
+    content_type = response.headers.get("Content-Type", "").lower()
+    body = response.content or b""
+    if "json" in content_type or response.text.lstrip().startswith(("{", "[")):
+        payload = response.json()
+        if not isinstance(payload, (dict, list)):
+            raise ValueError("Europe PMC GRIST returned an unsupported JSON payload")
+        return payload
+    if "xml" in content_type or response.text.lstrip().startswith("<"):
+        try:
+            root = ET.fromstring(body or response.text)
+        except ET.ParseError as exc:
+            raise ValueError("Europe PMC GRIST returned malformed XML") from exc
+        return {root.tag.rsplit("}", 1)[-1]: _xml_element_to_value(root)}
+    raise ValueError(
+        "Europe PMC GRIST returned unsupported content "
+        f"(HTTP {response.status_code}, Content-Type={content_type or 'unknown'})"
+    )
+
+
 def _grist_get_json(url, params, session=requests, sleep=time.sleep):
     """Retry transient HTTP and non-JSON gateway responses without exposing response bodies."""
     last_error = None
@@ -185,17 +223,7 @@ def _grist_get_json(url, params, session=requests, sleep=time.sleep):
             if response.status_code in (429, 500, 502, 503, 504):
                 response.raise_for_status()
             response.raise_for_status()
-            try:
-                payload = response.json()
-            except ValueError as exc:
-                content_type = response.headers.get("Content-Type", "unknown")
-                raise ValueError(
-                    "Europe PMC GRIST returned non-JSON content "
-                    f"(HTTP {response.status_code}, Content-Type={content_type})"
-                ) from exc
-            if not isinstance(payload, (dict, list)):
-                raise ValueError("Europe PMC GRIST returned an unsupported JSON payload")
-            return payload
+            return _parse_grist_payload(response)
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
             if attempt == 2:
