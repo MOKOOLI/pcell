@@ -13,7 +13,8 @@ type Author = {
   cgtEvidenceCount: number;
   cgtEvidenceTitle: string;
   cgtEvidenceYear: number | null;
-  source?: "OpenAlex" | "PubMed";
+  source?: "OpenAlex" | "PubMed" | "Europe PMC";
+  profileUrl?: string;
 };
 
 export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
@@ -46,16 +47,16 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
   return (
     <section className="scientist-discovery" aria-label={fa ? "جست‌وجوی پژوهشگران جهانی" : "Global researcher discovery"}>
       <div className="scientist-discovery-heading">
-        <div><p className="eyebrow">OPENALEX + PUBMED · GLOBAL RESEARCH GRAPH</p>
+        <div><p className="eyebrow">OPENALEX + EUROPE PMC + PUBMED · GLOBAL RESEARCH GRAPH</p>
           <h2>{fa ? "جست‌وجوی پژوهشگران در سراسر جهان" : "Discover researchers worldwide"}</h2>
           <p>{fa
-            ? "نام دانشمند یا دانشگاه را جست‌وجو کنید؛ اگر کلید OpenAlex تنظیم نباشد، جست‌وجوی رایگان PubMed به‌صورت خودکار فعال می‌شود. فقط نویسندگانی نمایش داده می‌شوند که عنوان آثارشان شواهد مرتبط با CGT داشته باشد."
-            : "Search a scientist or institution. OpenAlex is preferred when configured; otherwise a free PubMed fallback searches recent CGT-relevant publications."}</p>
+            ? "نام پژوهشگر یا مؤسسه را جست‌وجو کنید؛ در نبود دسترسی به OpenAlex، Europe PMC و سپس PubMed به‌صورت رایگان استفاده می‌شوند. نتایج فقط سرنخ پژوهشی هستند و وابستگی سازمانی نیازمند تأیید است."
+            : "Search a scientist or institution. OpenAlex is preferred when configured; Europe PMC and PubMed provide free evidence-based fallbacks."}</p>
         </div>
       </div>
       <form className="scientist-discovery-form" onSubmit={search}>
         <input value={query} onChange={(event) => setQuery(event.target.value)} minLength={2} maxLength={100}
-          placeholder={fa ? "مثلاً پژوهشگر CAR-T یا نام دانشگاه" : "e.g. a CAR-T researcher or university"}
+          placeholder={fa ? "مثلاً Jennifer Doudna یا نام دانشگاه" : "e.g. Jennifer Doudna or Stanford University"}
           aria-label={fa ? "عبارت جست‌وجو" : "Search query"} />
         <button type="submit" disabled={busy || query.trim().length < 2}>{busy ? (fa ? "در حال جست‌وجو…" : "Searching…") : (fa ? "جست‌وجو" : "Search")}</button>
       </form>
@@ -87,8 +88,8 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
         </article>)}
       </div>}
       <p className="intel-disclaimer">{fa
-        ? "این نتایج از نمایه عمومی OpenAlex هستند و صرفاً سرنخ کشف پژوهشگرند؛ هر نتیجه دست‌کم یک اثر نمایه‌شده مرتبط با سلول‌درمانی یا ژن‌درمانی دارد و به‌معنای تأیید هویت یا وابستگی سازمانی نیست."
-        : "These public bibliometric records are discovery leads, not PCELL identity or affiliation endorsements. Each displayed researcher has at least one indexed CGT-related work."}</p>
+        ? "این نتایج سرنخ‌های پژوهشی از نمایه‌های عمومی هستند و به‌معنای تأیید هویت یا وابستگی سازمانی نیستند. انتشار پروفایل عمومی به بررسی و تأیید جداگانه نیاز دارد."
+        : "These public bibliographic records are discovery leads, not PCELL identity or affiliation endorsements. Institutional affiliation and public profiles require separate verification."}</p>
     </section>
   );
 }
