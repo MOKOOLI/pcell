@@ -79,3 +79,23 @@ test("supports a single-word institution search through author affiliations", ()
   assert.equal(authors.length, 1);
   assert.equal(authors[0].name, "Alex Researcher");
 });
+
+test("reads Europe PMC's documented author-affiliation and raw ORCID fields", () => {
+  const search = buildEuropePmcResearcherQuery("Stanford University");
+  const authors = aggregateEuropePmcResearchers([{
+    title: "CAR-T cell therapy in relapsed leukemia",
+    abstractText: "Cell therapy outcomes in a clinical study.",
+    pubYear: "2026",
+    authorList: { author: [{
+      fullName: "Alex Researcher",
+      lastName: "Researcher",
+      authorId: { type: "ORCID", value: "0000-0002-1767-9318" },
+      authorAffiliationDetailsList: {
+        authorAffiliation: [{ affiliation: "Stanford University School of Medicine" }],
+      },
+    }] },
+  }], search);
+  assert.equal(authors.length, 1);
+  assert.equal(authors[0].institution, "Stanford University School of Medicine");
+  assert.equal(authors[0].orcid, "https://orcid.org/0000-0002-1767-9318");
+});
