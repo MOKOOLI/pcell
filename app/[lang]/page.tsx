@@ -38,7 +38,7 @@ const modules = [
  {href:"iran",en:"Iran industry intelligence",fa:"هوشمندی صنعت ایران",descEn:"Explore local organizations and Iran-linked trial signals",descFa:"بررسی سازمان‌های داخلی و سیگنال‌های مطالعات مرتبط با ایران",icon:"◎"},
  {href:"competitive-intelligence",en:"Competitive pipeline intelligence",fa:"هوشمندی رقابتی خط توسعه",descEn:"Compare modalities, companies and clinical milestones",descFa:"مقایسه فناوری‌ها، شرکت‌ها و نقاط عطف بالینی",icon:"◇"},
 ];
-const featured=["intelligence","pipeline","breakthroughs","academy","companies","safety","grants","events","briefing"];
+const featured=["intelligence","pipeline","breakthroughs","opportunities","investments","companies","grants","funding","scientists","events","safety","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
 const sourceTypeLabel=(value:string,fa:boolean,labels:Record<string,string>)=>{
  const normalized=value.replace(/\\_/g,"_");
@@ -76,8 +76,8 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <CellTherapyHero fa={fa} />
   </section>
   <section className="metrics-row" aria-label="Database overview">
-   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics ? indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US") : "—"}</b><small>{indexMetrics ? (fa?"رکورد گردآوری‌شده":"indexed records") : (fa?"آمار فعلاً در دسترس نیست":"metrics temporarily unavailable")}</small></div>
-   {types.map(k=><Link className={`metric-tile${count(k)===0?" is-soon":""}`} key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k)===null ? "—" : count(k)===0 ? (fa?"به‌زودی":"Coming soon") : count(k)!.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{indexMetrics ? (count(k)===0 ? "" : (fa?"رکورد":"records")) : (fa?"آمار در دسترس نیست":"metrics unavailable")}</small></Link>)}
+   <div className="metric-lead"><span>{fa?"پایگاه داده PCELL":"PCELL INDEX"}</span><b>{indexMetrics ? `${indexMetrics.sampled?"≥":""}${indexMetrics.total.toLocaleString(fa?"fa-IR":"en-US")}` : "—"}</b><small>{indexMetrics ? (indexMetrics.sampled ? (fa?"حداقل رکورد مرتبط؛ شمارش از نمونه ۱۰هزار رکورد":"at least · 10,000-record scan cap reached") : (fa?"رکورد مرتبط در پایگاه":"CGT-relevant indexed records")) : (fa?"آمار فعلاً در دسترس نیست":"metrics temporarily unavailable")}</small></div>
+   {types.map(k=><Link className={`metric-tile${count(k)===0?" is-soon":""}`} key={k} href={`/${l}?type=${k}`}><span>{labels[k]}</span><b>{count(k)===null ? "—" : indexMetrics?.sampled ? (count(k)===0 ? (fa?"در نمونه دیده نشد":"Not observed in sample") : `≥${count(k)!.toLocaleString(fa?"fa-IR":"en-US")}`) : count(k)===0 ? (fa?"به‌زودی":"Coming soon") : count(k)!.toLocaleString(fa?"fa-IR":"en-US")}</b><small>{indexMetrics ? (indexMetrics.sampled ? (fa?"حداقل در نمونه":"sample lower bound") : (count(k)===0 ? "" : (fa?"رکورد":"records"))) : (fa?"آمار در دسترس نیست":"metrics unavailable")}</small></Link>)}
   </section>
   <IntelligencePulse items={allItems} lang={l} asOf={new Date().toISOString()} />
   <section className="module-section"><div className="section-heading"><div><span className="section-overline">INTELLIGENCE WORKSPACE</span><h2>{fa?"از داده تا بینش":"Explore the intelligence workspace"}</h2><p>{fa?"ابزارهای اصلی برای رصد اکوسیستم سلول‌درمانی":"Purpose-built views to navigate the cell therapy ecosystem."}</p></div><Link className="view-all" href={`/${l}/intelligence`}>{fa?"همه ابزارها":"All tools"}</Link></div>

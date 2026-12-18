@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const db = readFileSync(new URL("../lib/db.ts", import.meta.url), "utf8");
+const home = readFileSync(new URL("../app/[lang]/page.tsx", import.meta.url), "utf8");
+
+test("homepage feed scans beyond an arbitrary four-times overfetch when relevance is sparse", () => {
+  assert.match(db, /const batchSize = 1000/);
+  assert.match(db, /const scanLimit = 10000/);
+  assert.match(db, /relevant\.push\(\.\.\.batch\.filter\(isCgtRelevantEvent\)\)/);
+});
+
+test("index and homepage relevance checks include structured clinical evidence", () => {
+  assert.match(db, /conditions,interventions/);
+  assert.match(home, /indexMetrics\.sampled/);
+});
+
+test("homepage does not present a capped index scan as an exact total", () => {
+  assert.match(db, /sampled: rows\.length === 10000/);
+  assert.match(home, /at least · 10,000-record scan cap reached/);
+  assert.match(home, /حداقل رکورد مرتبط/);
+  assert.match(home, /Not observed in sample/);
+  assert.match(home, /sample lower bound/);
+});

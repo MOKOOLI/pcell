@@ -7,11 +7,12 @@ export type Item = {
   summary_en: string | null; summary_fa: string | null;
   original_url: string; source_name: string | null; source_type: string;
   published_at: string | null; fetched_at: string | null; trial_phase: string | null; company: string | null; tags?: string[] | null;
+  conditions?: string[] | null; interventions?: string[] | null;
 };
 
-export type IndexMetrics = { total: number; byType: Record<string, number>; recent: number };
+export type IndexMetrics = { total: number; byType: Record<string, number>; recent: number; sampled: boolean };
 
-/** Count the complete published CGT-relevant index, not the bounded homepage feed. */
+/** Estimate the published CGT-relevant index from a bounded 10,000-record scan; expose when the scan reaches its cap. */
 export async function getIndexMetrics(): Promise<IndexMetrics | null> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -20,7 +21,7 @@ export async function getIndexMetrics(): Promise<IndexMetrics | null> {
   }
   try {
     const q = neon(databaseUrl);
-    const rows = await q`SELECT id, title_en, title_fa, summary_en, summary_fa, source_type, tags, published_at
+    const rows = await q`SELECT id, title_en, title_fa, summary_en, summary_fa, source_type, tags, conditions, interventions, published_at
       FROM news_items
       WHERE status='published'
         AND (published_at IS NULL OR published_at <= now() + interval '1 day')
@@ -33,7 +34,7 @@ export async function getIndexMetrics(): Promise<IndexMetrics | null> {
       byType[key] = (byType[key] || 0) + 1;
     }
     const recent = relevant.filter((row) => row.published_at && new Date(row.published_at).getTime() >= Date.now() - 30 * 24 * 60 * 60 * 1000).length;
-    return { total: relevant.length, byType, recent };
+    return { total: relevant.length, byType, recent, sampled: rows.length === 10000 };
   } catch (error) {
     console.error("[PCELL] Failed to load full-index metrics.", error instanceof Error ? error.name : "UnknownError");
     return null;
@@ -49,10 +50,24 @@ export async function getItems(type?: string, limit = 60): Promise<Item[]> {
 
   try {
     const q = neon(databaseUrl);
-    const rows = type
-      ? await q`SELECT * FROM news_items WHERE status='published' AND source_type=${type} AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY fetched_at DESC NULLS LAST, id DESC LIMIT ${Math.min(10000, Math.max(limit * 4, limit))}`
-      : await q`SELECT * FROM news_items WHERE status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day') ORDER BY fetched_at DESC NULLS LAST, id DESC LIMIT ${Math.min(10000, Math.max(limit * 4, limit))}`;
-    return (rows as Item[]).filter(isCgtRelevantEvent).slice(0, limit).map((row) => ({
+    const relevant: Item[] = [];
+    const batchSize = 1000;
+    const scanLimit = 10000;
+    for (let offset = 0; offset < scanLimit && relevant.length < limit; offset += batchSize) {
+      const rows = type
+        ? await q`SELECT id,title_en,title_fa,summary_en,summary_fa,original_url,source_name,source_type,published_at,fetched_at,trial_phase,company,tags,conditions,interventions
+            FROM news_items WHERE status='published' AND source_type=${type}
+              AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+            ORDER BY fetched_at DESC NULLS LAST, id DESC LIMIT ${batchSize} OFFSET ${offset}`
+        : await q`SELECT id,title_en,title_fa,summary_en,summary_fa,original_url,source_name,source_type,published_at,fetched_at,trial_phase,company,tags,conditions,interventions
+            FROM news_items WHERE status='published'
+              AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+            ORDER BY fetched_at DESC NULLS LAST, id DESC LIMIT ${batchSize} OFFSET ${offset}`;
+      const batch = rows as Item[];
+      relevant.push(...batch.filter(isCgtRelevantEvent));
+      if (batch.length < batchSize) break;
+    }
+    return relevant.slice(0, limit).map((row) => ({
       ...row,
       title_en: decodeHtmlEntities(row.title_en),
       title_fa: row.title_fa ? decodeHtmlEntities(row.title_fa) : null,
