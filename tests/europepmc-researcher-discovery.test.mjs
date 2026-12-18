@@ -99,3 +99,16 @@ test("reads Europe PMC's documented author-affiliation and raw ORCID fields", ()
   assert.equal(authors[0].institution, "Stanford University School of Medicine");
   assert.equal(authors[0].orcid, "https://orcid.org/0000-0002-1767-9318");
 });
+
+test("does not assign an institution when Europe PMC supplies no author-level affiliation", () => {
+  const search = buildEuropePmcResearcherQuery("Stanford University");
+  const authors = aggregateEuropePmcResearchers([{
+    title: "CAR-T cell therapy",
+    abstractText: "Cell therapy outcomes.",
+    authorList: { author: [
+      { fullName: "Alex Researcher", lastName: "Researcher" },
+      { fullName: "Jamie Scientist", lastName: "Scientist" },
+    ] },
+  }], search);
+  assert.deepEqual(authors, []);
+});
