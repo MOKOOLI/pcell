@@ -48,6 +48,17 @@ class TaxonomyTests(unittest.TestCase):
         self.assertIn("manufacturing", result["event_types"])
         self.assertFalse(result["breaking_candidate"])
 
+    def test_classifies_financing_partnership_merger_and_licensing_separately(self):
+        examples = {
+            "financing": "Company announces a $40 million Series A financing round",
+            "partnership": "Company announces a strategic collaboration agreement with a partner",
+            "merger_acquisition": "Company to acquire a gene therapy developer",
+            "licensing": "Company signs an exclusive licensing agreement",
+        }
+        for expected, text in examples.items():
+            with self.subTest(event=expected):
+                self.assertIn(expected, classify_events(text)["event_types"])
+
     def test_covers_modalities_missing_from_core_relevance_gate(self):
         examples = {
             "Treg": "Regulatory T cell therapy clinical study",
