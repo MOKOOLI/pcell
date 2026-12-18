@@ -11,6 +11,7 @@ const types = ["clinical_trial", "patent", "journal", "company", "news"] as cons
 const modules = [
  {href:"breakthroughs",en:"Latest CGT breakthroughs",fa:"آخرین دستاوردها و تحولات سلول‌درمانی و ژن‌درمانی",descEn:"Recent research, clinical progress, regulatory products and patents",descFa:"تازه‌ترین پژوهش‌ها، پیشرفت‌های بالینی، محصولات نظارتی و پتنت‌ها",icon:"✦"},
  {href:"opportunities",en:"Careers, academic & investment opportunities",fa:"فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری",descEn:"CGT jobs, PhD and postdoc roles, grants, partnerships and investable projects",descFa:"فرصت‌های شغلی، دکتری و پسادکتری، گرنت، همکاری و طرح‌های جذب سرمایه CGT",icon:"↗"},
+ {href:"academy",en:"PCELL Academy",fa:"آکادمی سل‌تراپی و ژن‌تراپی",descEn:"Evidence-led learning pathways based on peer-reviewed cell and gene therapy research",descFa:"مسیرهای آموزشی مبتنی بر مقالات داوری‌شده و شواهد معتبر سلول‌درمانی و ژن‌درمانی",icon:"✧"},
  {href:"api",en:"Developer hub & public API",fa:"مرکز توسعه‌دهندگان و API عمومی",descEn:"Explore documented read-only endpoints for PCELL intelligence",descFa:"استفاده از مسیرهای مستندشده و فقط‌خواندنی API هوشمندی PCELL",icon:"⌘"},
  {href:"diseases",en:"Disease intelligence",fa:"هوشمندی بیماری‌ها",descEn:"Explore disease-led links between molecular targets, evidence and clinical development",descFa:"کاوش ارتباط بیماری‌ها با اهداف مولکولی، شواهد و توسعه بالینی",icon:"✚"},
  {href:"atlas",en:"Global cell therapy atlas",fa:"اطلس جهانی سلول‌درمانی",descEn:"Explore trial sites across countries and phases",descFa:"کاوش مراکز مطالعات در کشورها و فازهای مختلف",icon:"◎"},
@@ -37,7 +38,7 @@ const modules = [
  {href:"iran",en:"Iran industry intelligence",fa:"هوشمندی صنعت ایران",descEn:"Explore local organizations and Iran-linked trial signals",descFa:"بررسی سازمان‌های داخلی و سیگنال‌های مطالعات مرتبط با ایران",icon:"◎"},
  {href:"competitive-intelligence",en:"Competitive pipeline intelligence",fa:"هوشمندی رقابتی خط توسعه",descEn:"Compare modalities, companies and clinical milestones",descFa:"مقایسه فناوری‌ها، شرکت‌ها و نقاط عطف بالینی",icon:"◇"},
 ];
-const featured=["intelligence","pipeline","breakthroughs","companies","safety","grants","events","briefing"];
+const featured=["intelligence","pipeline","breakthroughs","academy","companies","safety","grants","events","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
