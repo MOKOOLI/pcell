@@ -24,9 +24,9 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
       <div className="intel-section-head" style={{ marginBottom: 8 }}>
         <div>
           <p className="eyebrow">CROSS-SOURCE EVIDENCE</p>
-          <h2>{fa ? "هم‌سنجی شواهد بین منابع" : "Cross-source evidence monitor"}</h2>
+          <h2 style={{ color: "#eaf4f5", backgroundColor: "transparent" }}>{fa ? "هم‌سنجی شواهد بین منابع" : "Cross-source evidence monitor"}</h2>
         </div>
-        <span>{fa ? "۳۰ گروه تازه‌تر" : "Latest 30 candidate groups"}</span>
+        <span style={{ color: "#d5e4e9", backgroundColor: "transparent" }}>{fa ? "۳۰ گروه تازه‌تر" : "Latest 30 candidate groups"}</span>
       </div>
       <p style={{ color: "#91a8b5", fontSize: ".72rem", lineHeight: 1.8, margin: "0 0 14px" }}>
         {fa
@@ -44,7 +44,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
             return (
               <article key={group.candidate_key} style={{ border: "1px solid rgba(153,183,197,.14)", borderRadius: 12, padding: 13, background: "rgba(4,17,27,.35)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10, flexWrap: "wrap" }}>
-                  <h3 style={{ color: "#eaf4f5", fontSize: ".82rem", lineHeight: 1.65, margin: 0, flex: "1 1 280px" }}>{group.headline}</h3>
+                  <h3 style={{ color: "#173b4c", fontSize: ".82rem", lineHeight: 1.65, margin: 0, flex: "1 1 280px", backgroundColor: "transparent" }}>{group.headline}</h3>
                   <span className="story-evidence-status" style={{ border: "1px solid rgba(88,224,194,.28)", borderRadius: 18, padding: "4px 8px", color: "#aee8dc", fontSize: ".65rem", whiteSpace: "nowrap" }}>{fa ? status.fa : status.en}</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
