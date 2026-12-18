@@ -63,29 +63,34 @@ export default function ScientistDiscoverySearch({ fa }: { fa: boolean }) {
       {error && <p className="event-form-error" role="alert">{error}</p>}
       {searched && !busy && !error && authors.length === 0 && <p className="intel-empty">{fa ? "نتیجه‌ای پیدا نشد. عبارت دیگری را امتحان کنید." : "No researchers found. Try another query."}</p>}
       {authors.length > 0 && <div className="trial-intel-grid scientist-discovery-results">
-        {authors.map((author) => <article className="intel-record" key={author.id}>
-          <div className="intel-record-meta"><span>{fa ? "نمایه پژوهشی عمومی" : "Public scholarly profile"}</span><span>{author.source || "OpenAlex"}</span></div>
-          <h3>{author.name}</h3>
-          {author.institution && <p className="feed-source">{author.institution}</p>}
-          <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? `اثر مرتبط در ${author.source === "PubMed" ? "۳۰" : "۱۲"} رکورد اخیر بررسی‌شده` : `relevant works among ${author.source === "PubMed" ? "up to 30 PubMed records" : "12 recent OpenAlex works"} checked`}</p>
-          <div className="pipeline-meta">
-            {author.works !== null && <span>{fa ? "کل آثار نمایه‌شده" : "Indexed works"}: <b>{number(author.works)}</b></span>}
-            {author.citations !== null && <span>{fa ? "استنادها" : "Citations"}: <b>{number(author.citations)}</b></span>}
-            {author.hIndex !== null && <span>h-index: <b>{number(author.hIndex)}</b></span>}
-          </div>
-          <p className="event-profile-links">
-            <a href={author.id} target="_blank" rel="noopener noreferrer">{author.source === "PubMed" ? "PubMed ↗" : "OpenAlex ↗"}</a>
-            {author.orcid && <a href={author.orcid} target="_blank" rel="noopener noreferrer">ORCID ↗</a>}
-            <a href={`/${fa ? "fa" : "en"}/scientists?${new URLSearchParams({
-              name: author.name,
-              institution: author.institution || "",
-              orcid: author.orcid || "",
-              researcherId: author.id,
-            }).toString()}#scientist-profile-form`}>
-              {fa ? "درخواست تأیید و ساخت پروفایل ↗" : "Request profile verification ↗"}
-            </a>
-          </p>
-        </article>)}
+        {authors.map((author) => {
+          const source = author.source || "OpenAlex";
+          const evidenceWindow = source === "Europe PMC" ? "up to 100 Europe PMC records" : source === "PubMed" ? "up to 30 PubMed records" : "12 recent OpenAlex works";
+          const sourceUrl = author.profileUrl || author.id;
+          return <article className="intel-record" key={author.id}>
+            <div className="intel-record-meta"><span>{fa ? "سرنخ پژوهشی عمومی" : "Public research lead"}</span><span>{source}</span></div>
+            <h3>{author.name}</h3>
+            {author.institution && <p className="feed-source">{author.institution}</p>}
+            <p className="feed-source">{fa ? "شاهد CGT:" : "CGT evidence:"} {author.cgtEvidenceTitle}{author.cgtEvidenceYear ? " · " + author.cgtEvidenceYear : ""} · {number(author.cgtEvidenceCount)} {fa ? "اثر مرتبط بررسی‌شده" : `relevant works among ${evidenceWindow} checked`}</p>
+            <div className="pipeline-meta">
+              {author.works !== null && <span>{fa ? (source === "Europe PMC" ? "آثار مرتبط یافت‌شده" : "کل آثار نمایه‌شده") : (source === "Europe PMC" ? "Matched CGT works" : "Indexed works")}: <b>{number(author.works)}</b></span>}
+              {author.citations !== null && <span>{fa ? (source === "Europe PMC" ? "استناد آثار منطبق" : "استنادها") : (source === "Europe PMC" ? "Citations on matched works" : "Citations")}: <b>{number(author.citations)}</b></span>}
+              {author.hIndex !== null && <span>h-index: <b>{number(author.hIndex)}</b></span>}
+            </div>
+            <p className="event-profile-links">
+              <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{source === "Europe PMC" ? "Europe PMC ↗" : source === "PubMed" ? "PubMed ↗" : "OpenAlex ↗"}</a>
+              {author.orcid && <a href={author.orcid} target="_blank" rel="noopener noreferrer">ORCID ↗</a>}
+              <a href={`/${fa ? "fa" : "en"}/scientists?${new URLSearchParams({
+                name: author.name,
+                institution: author.institution || "",
+                orcid: author.orcid || "",
+                researcherId: author.id,
+              }).toString()}#scientist-profile-form`}>
+                {fa ? "درخواست تأیید و ساخت پروفایل ↗" : "Request profile verification ↗"}
+              </a>
+            </p>
+          </article>;
+        })}
       </div>}
       <p className="intel-disclaimer">{fa
         ? "این نتایج سرنخ‌های پژوهشی از نمایه‌های عمومی هستند و به‌معنای تأیید هویت یا وابستگی سازمانی نیستند. انتشار پروفایل عمومی به بررسی و تأیید جداگانه نیاز دارد."
