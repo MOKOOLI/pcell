@@ -65,3 +65,17 @@ test("strips query operators before building the public search expression", () =
   assert.doesNotMatch(result.query, /\*:\*/);
   assert.doesNotMatch(result.query, /AUTH:"Smith" OR \*:\*"/);
 });
+
+test("supports a single-word institution search through author affiliations", () => {
+  const search = buildEuropePmcResearcherQuery("Stanford");
+  const authors = aggregateEuropePmcResearchers([{
+    title: "CAR-T cell therapy in relapsed leukemia",
+    abstractText: "Cell therapy outcomes in a clinical study.",
+    pubYear: "2026",
+    authorList: { author: [
+      { fullName: "Alex Researcher", lastName: "Researcher", affiliation: "Stanford University School of Medicine" },
+    ] },
+  }], search);
+  assert.equal(authors.length, 1);
+  assert.equal(authors[0].name, "Alex Researcher");
+});
