@@ -112,25 +112,33 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         ORDER BY COUNT(DISTINCT id) DESC, investor_name ASC LIMIT 24
       `,
       sql`
-        SELECT company,COUNT(DISTINCT id)::int AS signal_count,
+        WITH company_rows AS (
+          SELECT n.id,n.title_en,n.original_url,n.source_name,n.published_at,n.tags,
+            n.summary_en,n.conditions,n.interventions,tag,
+            COALESCE(CASE WHEN tag LIKE 'company-mention:%'
+              THEN substring(tag FROM length('company-mention:')+1) END,n.company) AS company_name
+          FROM news_items n
+          LEFT JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag ON TRUE
+          WHERE n.status='published'
+        )
+        SELECT company_name AS company,COUNT(DISTINCT id)::int AS signal_count,
           COALESCE(ARRAY_AGG(DISTINCT substring(tag FROM length('investor-mention:')+1))
             FILTER (WHERE tag LIKE 'investor-mention:%'),ARRAY[]::text[]) AS investors,
           MAX(published_at)::text AS latest_activity,
           COALESCE(JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT('title',title_en,'url',original_url,'source',source_name,'published_at',published_at))
             FILTER (WHERE original_url IS NOT NULL),'[]'::jsonb) AS evidence
-        FROM news_items n
-        LEFT JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) tag ON TRUE
-        WHERE n.status='published' AND company IS NOT NULL AND company<>''
+        FROM company_rows n
+        WHERE company_name IS NOT NULL AND company_name<>''
           AND (tags && ARRAY['investment-lead','event-type:financing','event-type:merger_acquisition','event-type:partnership','event-type:licensing']::text[]
             OR tag LIKE 'investor-mention:%')
           AND (
-          COALESCE(n.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
-          OR concat_ws(' ', n.title_en, n.summary_en,
-            array_to_string(n.conditions, ' '), array_to_string(n.interventions, ' ')) ~*
+          COALESCE(tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+          OR concat_ws(' ', title_en, summary_en,
+            array_to_string(conditions, ' '), array_to_string(interventions, ' ')) ~*
             '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell|mesenchymal (stem|stromal) cell|hematopoietic stem cell|haematopoietic stem cell|induced pluripotent stem cell|regulatory t cell|dendritic cell vaccin|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|crispr|aav|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral gene delivery|base editing|prime editing|zinc finger nucleases?|talens?|سلول[\\s‌-]*درمانی|ژن[\\s‌-]*درمانی|ویرایش ژن|درمان ژنی)'
         )
-          AND (${query}='' OR company ILIKE ${needle} OR title_en ILIKE ${needle})
-        GROUP BY company ORDER BY COUNT(DISTINCT id) DESC, company ASC LIMIT 24
+          AND (${query}='' OR company_name ILIKE ${needle} OR title_en ILIKE ${needle})
+        GROUP BY company_name ORDER BY COUNT(DISTINCT id) DESC, company_name ASC LIMIT 24
       `,
       sql`
         WITH mentions AS (
