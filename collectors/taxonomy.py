@@ -82,18 +82,18 @@ NEGATIVE = re.compile(r"cell phone|cellular network|fuel cell|solar cell|cell bi
 
 DIRECT_CGT_EVIDENCE = re.compile(
     r"cell[- ]based therap|cell therap|cellular therap|adoptive cell|"
-    r"\\bcar[ -]?t\\b|\\btcr[ -]?t\\b|car[- ]nk|\\btils?\\b|tumou?r[- ]infiltrating lymphocyte|"
-    r"natural killer cell therap|\\bnkt cells?\\b|natural killer t cells?|gene[- ]modified cells?|engineered immune cells?|"
+    r"\bcar[ -]?t\b|\btcr[ -]?t\b|car[- ]nk|\btils?\b|tumou?r[- ]infiltrating lymphocyte|"
+    r"natural killer cell therap|\bnkt cells?\b|natural killer t cells?|gene[- ]modified cells?|engineered immune cells?|"
     r"mesenchymal (stem|stromal) cell|hematopoietic stem cell transplant|"
-    r"haematopoietic stem cell transplant|\\bhsc transplant\\b|\\bhsct\\b|"
+    r"haematopoietic stem cell transplant|\bhsc transplant\b|\bhsct\b|"
     r"induced pluripotent stem cell[- ]derived therap|regulatory t cell therap|"
     r"dendritic cell vaccin|"
     r"gene[- ]therap(y|ies)|genetic medicine|therapeutic transgene|gene supplementation|"
     r"lnp[- ]based dna delivery|lipid nanoparticle[- ]based dna delivery|gene transfer|gene replacement|"
     r"gene augmentation|gene silencing|genome editing|gene editing|crispr|"
-    r"\\baav\\b.{0,30}vector|adeno[- ]associated virus|lentiviral vector|"
+    r"\baav\b.{0,30}vector|adeno[- ]associated virus|lentiviral vector|"
     r"retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|"
-    r"base editing|prime editing|zinc finger nucleases?|\\btalens?\\b|"
+    r"base editing|prime editing|zinc finger nucleases?|\btalens?\b|"
     r"سلول[\s‌-]*درمانی|ژن[\s‌-]*درمانی|ویرایش ژن(?:وم)?|درمان ژنی",
     re.I,
 )
