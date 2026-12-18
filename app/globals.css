@@ -1372,3 +1372,10 @@ section.story-evidence-panel>div{background:transparent!important;border-color:r
 .intel-wrap .intel-section-head>span{color:#536879}
 .intel-wrap .phase-strip b{color:#006d66}
 .intel-wrap .phase-strip span{color:#536879}
+
+/* Keep the evidence monitor's dark surface explicit so WCAG tooling and users see the same contrast. */
+.intel-wrap .story-evidence-panel{background:#0c2330!important}
+.intel-wrap .story-evidence-panel .intel-section-head h2{color:#eaf4f5!important}
+.intel-wrap .story-evidence-panel .intel-section-head>span{color:#d5e4e9!important}
+.intel-wrap .story-evidence-panel .story-evidence-status{color:#aee8dc!important}
+.intel-wrap .pipeline-meta>span{color:#536879!important}
