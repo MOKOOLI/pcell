@@ -20,10 +20,10 @@ def test_funding_round_receives_gene_therapy_technology_tags():
 
 
 def test_fundingdata_free_tier_weekly_record_cap():
-    # 15 targeted round queries + 5 event queries, each capped at 8 rows.
-    assert len(funding_radar.SEARCH_TERMS) == 15
+    # 26 modality-specific round queries + 5 event queries, each capped at 5 rows.
+    assert len(funding_radar.SEARCH_TERMS) == 26
     assert len(funding_radar.CAPITAL_EVENT_TYPES) == 5
-    assert funding_radar.MAX_RECORDS_PER_ENDPOINT == 8
+    assert funding_radar.MAX_RECORDS_PER_ENDPOINT == 5
     assert funding_radar.MAX_RECORDS_PER_ENDPOINT * (
         len(funding_radar.SEARCH_TERMS) + len(funding_radar.CAPITAL_EVENT_TYPES)
-    ) == 160
+    ) == 155
