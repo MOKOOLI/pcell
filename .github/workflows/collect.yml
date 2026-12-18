@@ -48,6 +48,7 @@ jobs:
         env:
           PCELL_PREVIEW_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_DATABASE_URL }}
           PCELL_PREVIEW_MIGRATION_DATABASE_URL: ${{ secrets.PCELL_PREVIEW_MIGRATION_DATABASE_URL }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           CORDIS_API_KEY: ${{ secrets.CORDIS_API_KEY }}
           CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
           CORDIS_EXTRACTION_FILE: ${{ inputs.cordis_archive_path || (github.ref == 'refs/heads/data/cordis-import-ready-20261217' && 'data/cordis/raw/cordis-extraction.zip') || '' }}
@@ -58,3 +59,10 @@ jobs:
           DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
           LIBRETRANSLATE_URL: ${{ vars.LIBRETRANSLATE_URL }}
           LIBRETRANSLATE_API_KEY: ${{ secrets.LIBRETRANSLATE_API_KEY }}
+
+  preview-disabled:
+    if: vars.PCELL_PREVIEW_DB_ISOLATED != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain safe skip
+        run: echo "Preview collection skipped because PCELL_PREVIEW_DB_ISOLATED is not true. No database was accessed."

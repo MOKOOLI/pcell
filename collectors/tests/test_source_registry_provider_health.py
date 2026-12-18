@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from source_registry import SOURCES, _credentialed_provider_result, _fda_access_challenge, _http_failure_state
+from source_registry import CREDENTIAL_ENV_REQUIREMENTS, CREDENTIAL_PROVIDER_MAP, SOURCES, _credential_missing_reason, _credentialed_provider_result, _fda_access_challenge, _http_failure_state
 
 
 class FakeCursor:
@@ -53,6 +53,20 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         result = _credentialed_provider_result(cursor, "grants-gov-api")
         self.assertEqual(result[0], "unreachable")
         self.assertIn("timed out", result[3])
+
+    def test_openalex_awards_is_catalogued_until_a_verified_keyed_provider_run(self):
+        source = next(item for item in SOURCES if item["key"] == "openalex-awards")
+        self.assertEqual(source["mode"], "credentialed_api")
+        self.assertIn("OPENALEX_API_KEY", source["credential_reason"])
+        self.assertEqual(CREDENTIAL_PROVIDER_MAP["openalex-awards"], ("OpenAlex Awards",))
+        self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "openalex-awards"))
+        self.assertIn("OPENALEX_API_KEY", _credential_missing_reason("openalex-awards", {}))
+        self.assertIsNone(_credential_missing_reason("openalex-awards", {"OPENALEX_API_KEY": "verified-key"}))
+        works_source = next(item for item in SOURCES if item["key"] == "openalex")
+        self.assertEqual(works_source["api_key_env"], "OPENALEX_API_KEY")
+        self.assertIn("OPENALEX_API_KEY", _credential_missing_reason("openalex", {}))
+        self.assertIsNone(_credential_missing_reason("openalex", {"OPENALEX_API_KEY": "verified-key"}))
+        self.assertIsNone(_credential_missing_reason("fundingdata-api", {}))
 
     def test_manual_source_has_no_credentialed_provider_mapping(self):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))

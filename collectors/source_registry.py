@@ -6,6 +6,7 @@ return parseable RSS/Atom entries are marked connected.
 import feedparser
 import requests
 import json
+import os
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 from common import conn
@@ -31,6 +32,24 @@ CREDENTIAL_PROVIDER_MAP = {
     "grants-gov-api": ("Grants.gov",),
     "openalex-awards": ("OpenAlex Awards",),
 }
+CREDENTIAL_ENV_REQUIREMENTS = {
+    "openalex": (
+        "OPENALEX_API_KEY",
+        "Requires a free verified OPENALEX_API_KEY; source is catalogued until a keyed API health check succeeds.",
+    ),
+    "openalex-awards": (
+        "OPENALEX_API_KEY",
+        "Requires a free verified OPENALEX_API_KEY; source is catalogued until the key is configured and a real provider run succeeds.",
+    ),
+}
+
+
+def _credential_missing_reason(source_key, environ=None):
+    requirement = CREDENTIAL_ENV_REQUIREMENTS.get(source_key)
+    if not requirement:
+        return None
+    values = os.environ if environ is None else environ
+    return requirement[1] if not str(values.get(requirement[0], "")).strip() else None
 
 
 def _credentialed_provider_result(cur, source_key):
@@ -75,8 +94,8 @@ SOURCES = [
     {"key":"europepmc","name":"Europe PMC REST API","country":"Europe / Global","language":"en","kind":"literature","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:12345&format=json&pageSize=1","mode":"http"},
     {"key":"pubmed","name":"NCBI PubMed","country":"United States / Global","language":"en","kind":"literature","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cell+therapy&retmax=1&retmode=json","mode":"http"},
     {"key":"crossref","name":"Crossref REST API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.crossref.org/works?query=cell+therapy&rows=1","mode":"http"},
-    {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http"},
-    {"key":"openalex-awards","name":"OpenAlex Awards API","country":"Global","language":"multi","kind":"funding-award-api","url":"https://api.openalex.org/awards?search=cell+therapy&per-page=1","mode":"http"},
+    {"key":"openalex","name":"OpenAlex Works API","country":"Global","language":"multi","kind":"literature-metadata","url":"https://api.openalex.org/works?search=cell+therapy&per-page=1","mode":"http","api_key_env":"OPENALEX_API_KEY"},
+    {"key":"openalex-awards","name":"OpenAlex Awards API","country":"Global","language":"multi","kind":"funding-award-api","url":"https://api.openalex.org/awards?search=cell+therapy&per-page=1","mode":"credentialed_api","credential_reason":"Requires a free verified OPENALEX_API_KEY; remains catalogued until a successful provider run."},
     {"key":"fda-cber","name":"FDA CBER","country":"United States","language":"en","kind":"regulator","url":"https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/approved-cellular-and-gene-therapy-products","mode":"http"},
     {"key":"fda-purple-book","name":"FDA Purple Book — Licensed Biologics CSV","country":"United States","language":"en","kind":"regulatory-product-catalogue","url":"https://purplebooksearch.fda.gov/downloads","mode":"http"},
     {"key":"fda-openfda","name":"FDA openFDA Drugs@FDA API","country":"United States","language":"en","kind":"regulatory-api","url":"https://api.fda.gov/drug/drugsfda.json?limit=1","mode":"http"},
@@ -156,6 +175,20 @@ def run():
     checked = connected = 0
     for s in SOURCES:
         status, entries, error, state = None, 0, None, "unreachable"
+        credential_requirement = CREDENTIAL_ENV_REQUIREMENTS.get(s["key"])
+        missing_credential = _credential_missing_reason(s["key"])
+        if missing_credential:
+            error = missing_credential
+            with conn() as db, db.cursor() as cur:
+                cur.execute("""
+                  UPDATE intelligence_sources SET connection_status='catalogued',
+                    last_checked_at=now(), http_status=NULL, entries_seen=0,
+                    last_error=%s, updated_at=now()
+                  WHERE source_key=%s
+                """, (error, s["key"]))
+            checked += 1
+            print(f"source-health {s['key']}: catalogued; credential_missing={credential_requirement[0]}")
+            continue
         if s["key"] in CREDENTIAL_PROVIDER_MAP:
             with conn() as db, db.cursor() as cur:
                 provider_result = _credentialed_provider_result(cur, s["key"])
@@ -178,7 +211,7 @@ def run():
             error = (
                 s.get("manual_reason", "Manual source; automated ingestion is not enabled pending documented access terms")
                 if s["mode"] == "manual_only"
-                else "Credentialed API; no provider run recorded yet"
+                else s.get("credential_reason", "Credentialed API; no provider run recorded yet")
             )
             with conn() as db, db.cursor() as cur:
                 cur.execute("""
@@ -239,7 +272,14 @@ def run():
                     headers={**headers,"Referer":"https://ec.europa.eu/info/funding-tenders/opportunities/portal/","Origin":"https://ec.europa.eu"},
                 )
             else:
-                response = requests.get(s["url"], timeout=18, headers=headers)
+                api_key_params = {}
+                if s.get("api_key_env"):
+                    configured_key = os.getenv(s["api_key_env"], "").strip()
+                    if configured_key:
+                        api_key_params["api_key"] = configured_key
+                response = requests.get(
+                    s["url"], params=api_key_params or None, timeout=18, headers=headers
+                )
             status = response.status_code
             response.raise_for_status()
             if s["mode"] == "xlsx":

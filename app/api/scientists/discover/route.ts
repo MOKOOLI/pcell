@@ -23,8 +23,15 @@ function reconstructAbstract(index?: Record<string, number[]> | null): string {
 export async function GET(req: NextRequest) {
   const query = (req.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
   if (query.length < 2) return NextResponse.json({ error: "Enter at least two characters." }, { status: 400 });
+  const apiKey = process.env.OPENALEX_API_KEY?.trim();
+  if (!apiKey) {
+    return NextResponse.json({
+      error: "Researcher discovery requires a free verified OpenAlex API key. Configure OPENALEX_API_KEY in Vercel Production and redeploy.",
+    }, { status: 503 });
+  }
   try {
     const url = new URL("https://api.openalex.org/authors");
+    url.searchParams.set("api_key", apiKey);
     url.searchParams.set("search", query);
     url.searchParams.set("per-page", "10");
     url.searchParams.set("select", "id,display_name,orcid,works_count,cited_by_count,summary_stats,last_known_institutions");
@@ -33,6 +40,11 @@ export async function GET(req: NextRequest) {
       signal: AbortSignal.timeout(10000),
       next: { revalidate: 1800 },
     });
+    if (response.status === 401 || response.status === 403) {
+      return NextResponse.json({
+        error: "OpenAlex rejected the configured key. Check that OPENALEX_API_KEY is valid and activated.",
+      }, { status: 503 });
+    }
     if (!response.ok) return NextResponse.json({ error: "Researcher discovery is temporarily unavailable." }, { status: 502 });
     const payload = await response.json() as { results?: OpenAlexAuthor[] };
     const candidates = (payload.results || []).filter((author) =>
@@ -42,6 +54,7 @@ export async function GET(req: NextRequest) {
     const authors = (await Promise.all(candidates.map(async (author) => {
       try {
       const workUrl = new URL("https://api.openalex.org/works");
+      workUrl.searchParams.set("api_key", apiKey);
       workUrl.searchParams.set("filter", "authorships.author.id:" + author.id);
       workUrl.searchParams.set("per-page", "12");
       workUrl.searchParams.set("sort", "publication_date:desc");

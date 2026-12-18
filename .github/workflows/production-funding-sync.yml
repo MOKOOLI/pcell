@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - run/pcell-production-funding-sync-20261218-once
+      - run/pcell-production-funding-sync-20261218-retry
 
 permissions:
   contents: read
@@ -84,9 +85,11 @@ jobs:
           CORDIS_EXTRACTION_URL: ${{ secrets.CORDIS_EXTRACTION_URL }}
         run: python cordis.py
       - name: Sync OpenAlex CGT research awards and funders
+        continue-on-error: true
         working-directory: collectors
         env:
           DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python openalex_awards.py
       - name: Sync cited funding rounds and capital events (bounded manual quota)
         working-directory: collectors

@@ -102,10 +102,27 @@ def test_search_uses_bounded_page_size_and_selected_fields():
             return Response()
 
     session = Session()
-    rows = collector._search(session, "CAR-T")
+    rows = collector._search(session, "CAR-T", api_key="test-key")
     assert len(rows) == 1
     url, kwargs = session.call
     assert url.endswith("/awards")
     assert kwargs["params"]["per-page"] == collector.PAGE_SIZE
+    assert kwargs["params"]["api_key"] == "test-key"
     assert "funder_award_id" in kwargs["params"]["select"]
     assert kwargs["timeout"] == 25
+
+
+
+def test_run_skips_cleanly_when_openalex_key_is_not_configured(monkeypatch):
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
+    calls = []
+    monkeypatch.setattr(
+        collector, "record_provider_run",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+    monkeypatch.setattr(
+        collector.requests, "Session",
+        lambda: (_ for _ in ()).throw(AssertionError("API must not be called without a key")),
+    )
+    collector.run()
+    assert calls == []
