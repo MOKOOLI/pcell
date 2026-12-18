@@ -214,10 +214,8 @@ def _search(session, term, api_key=None):
 def run():
     api_key = os.getenv("OPENALEX_API_KEY", "").strip()
     if not api_key:
-        record_provider_run(
-            "OpenAlex Awards", "skipped", 0, 0, 0,
-            error="OPENALEX_API_KEY not configured; OpenAlex API requires a free verified API key",
-        )
+        # provider_runs.status only permits success/failed. Missing optional
+        # credentials are a catalogued/configuration state, not a failed run.
         print("openalex_awards: skipped; configure a free verified OPENALEX_API_KEY to enable this source")
         return
     session = requests.Session()
