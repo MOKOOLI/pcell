@@ -20,4 +20,6 @@ test("homepage does not present a capped index scan as an exact total", () => {
   assert.match(db, /sampled: rows\.length === 10000/);
   assert.match(home, /at least · 10,000-record scan cap reached/);
   assert.match(home, /حداقل رکورد مرتبط/);
+  assert.match(home, /Not observed in sample/);
+  assert.match(home, /sample lower bound/);
 });
