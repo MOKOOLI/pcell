@@ -45,3 +45,31 @@ jobs:
           path: artifacts/mobile-qa/
           if-no-files-found: warn
           retention-days: 14
+
+
+  render-mirror-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Install browser and accessibility test tools
+        run: |
+          npm install --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+      - name: Test current main deployment on Render mirror
+        env:
+          PCELL_BASE_URL: https://pcell.onrender.com
+          PCELL_SKIP_PRIVATE_AUTH_CHECKS: "1"
+        run: node tests/mobile-production-smoke.mjs
+      - name: Upload Render mirror screenshots and QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcell-render-mirror-mobile-qa
+          path: artifacts/mobile-qa/
+          if-no-files-found: warn
+          retention-days: 14
