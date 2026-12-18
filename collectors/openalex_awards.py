@@ -7,6 +7,7 @@ OpenAlex is an aggregator; records are retained as cited signals, not verified
 investment or funding recommendations.
 """
 from datetime import datetime, timezone
+import os
 import re
 import time
 from urllib.parse import urlparse
@@ -211,7 +212,7 @@ def _search(session, term, api_key=None):
 
 
 def run():
-    api_key = __import__("os").getenv("OPENALEX_API_KEY", "").strip()
+    api_key = os.getenv("OPENALEX_API_KEY", "").strip()
     if not api_key:
         record_provider_run(
             "OpenAlex Awards", "skipped", 0, 0, 0,
