@@ -72,3 +72,12 @@ This product uses the Grants.gov API but is not endorsed or certified by the U.S
 - Set `PCELL_OPPORTUNITY_REVIEW_TOKEN` to a long, unique secret in the Vercel environment used by the deployment. Never commit the real value to Git.
 - Open `/fa/editorial/opportunities` or `/en/editorial/opportunities`, enter the token and load the pending queue. The token is held in page memory only and is not persisted in browser storage.
 - Only token-authorized editors can see submitter contact details or approve/reject records. Public opportunity endpoints expose only published records.
+
+
+## Scientist profile verification
+
+- Public submissions are stored as private, pending profiles and are not indexed or shown in the public directory before editorial approval.
+- Set `PCELL_SCIENTIST_REVIEW_TOKEN` to a unique secret in Vercel Production. For backward compatibility, the review API can fall back to `PCELL_OPPORTUNITY_REVIEW_TOKEN`; a dedicated scientist token is recommended.
+- Open `/fa/editorial/scientists` or `/en/editorial/scientists`, enter the token and load the queue. The token is held in page memory only.
+- Approval makes the profile public and verified; rejection keeps it private. The moderation API requires a Bearer token and does not trust a client-supplied role header.
+- Verify identity and public research evidence before approval. An ORCID string or self-reported affiliation alone is not proof of identity.
