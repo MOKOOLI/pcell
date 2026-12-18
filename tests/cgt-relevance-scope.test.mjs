@@ -9,6 +9,7 @@ import {
 test("keeps direct cell and gene therapy modalities in scope", () => {
   assert.equal(isCgtRelevantText("CD19 CAR-T cell therapy in relapsed lymphoma"), true);
   assert.equal(isCgtRelevantText("AAV vector-mediated gene replacement therapy"), true);
+  assert.equal(isCgtRelevantText("In vivo gene replacement therapy for inherited disease"), true);
   assert.equal(isCgtRelevantText("CRISPR-edited autologous CD34+ cells for sickle cell disease"), true);
 });
 
@@ -16,6 +17,7 @@ test("does not treat generic platform biology as a therapy signal by itself", ()
   assert.equal(isCgtRelevantText("Single-cell atlas of induced pluripotent stem cells"), false);
   assert.equal(isCgtRelevantText("CRISPR-Cas9 screen identifies regulators in HEK293 cells"), false);
   assert.equal(isCgtRelevantText("Mesenchymal stromal cells regulate inflammatory signaling in vitro"), false);
+  assert.equal(isCgtRelevantText("A gene-transfer assay in cultured cells maps enhancer activity"), false);
 });
 
 test("retains explicit modality tags as direct CGT evidence", () => {
