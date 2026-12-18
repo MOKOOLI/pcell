@@ -79,6 +79,7 @@ class EURAXESSJobsTests(unittest.TestCase):
     def test_run_records_health_and_never_auto_publishes(self):
         class Response:
             text = FEED
+            status_code = 200
             def raise_for_status(self):
                 return None
         class Session:
@@ -90,9 +91,6 @@ class EURAXESSJobsTests(unittest.TestCase):
         self.assertEqual(result, {"seen": 2, "candidates": 1, "inserted": 1})
         self.assertEqual(health.call_args.args[0:2], ("EURAXESS Jobs RSS", "success"))
 
-
-if __name__ == "__main__":
-    unittest.main()
 
     def test_feed_retries_transient_service_unavailable(self):
         class Response:
@@ -118,3 +116,6 @@ if __name__ == "__main__":
             result = euraxess_jobs.run(session=session, sleep=lambda _: None)
         self.assertEqual(session.calls, 2)
         self.assertEqual(result["candidates"], 1)
+
+if __name__ == "__main__":
+    unittest.main()
