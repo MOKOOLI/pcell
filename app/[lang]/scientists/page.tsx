@@ -32,15 +32,21 @@ async function getProfiles():Promise<Profile[]>{
  catch(error){console.error("[PCELL] Scientist directory unavailable",error instanceof Error?error.name:"UnknownError");return [];}
 }
 
-export default async function Scientists({params}:{params:Promise<{lang:string}>}){
- const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const profiles=await getProfiles();
+export default async function Scientists({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{name?:string;institution?:string;orcid?:string;researcherId?:string}>}){
+ const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const sp=await searchParams;const profiles=await getProfiles();
+ const initialProfile={
+  name:(sp.name||"").trim().slice(0,160),
+  institution:(sp.institution||"").trim().slice(0,200),
+  orcid:(sp.orcid||"").trim().slice(0,30),
+  researcherId:(sp.researcherId||"").trim().slice(0,120),
+ };
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / SCIENTIFIC NETWORK</p><h1>{fa?"شبکه پژوهشگران":"Scientist Network"}</h1><p className="intel-sub">{fa?"دایرکتوری پژوهشگران، متخصصان و سخنرانان حوزه سلول‌درمانی و ژن‌درمانی؛ با نمایش پروفایل‌های تأییدشده.":"A directory of researchers, specialists and speakers in cell and gene therapy, showing verified public profiles."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/scientists`}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-stats"><div><span>{fa?"پروفایل‌های تأییدشده":"Verified public profiles"}</span><strong>{profiles.length}</strong></div><div><span>{fa?"حوزه تخصصی":"Focus"}</span><strong>{fa?"سلولی و ژنی":"Cell & gene"}</strong></div><div><span>{fa?"بررسی علمی":"Editorial review"}</span><strong>{fa?"الزامی":"Required"}</strong></div></section>
   <ScientistDiscoverySearch fa={fa}/>
   <div className="intel-section-head"><div><p className="eyebrow">VERIFIED PROFILES</p><h2>{fa?"پژوهشگران تأییدشده":"Verified researchers"}</h2></div></div>
   <ScientistDirectory profiles={profiles} fa={fa}/>
-  <ScientistProfileForm fa={fa}/>
+  <ScientistProfileForm fa={fa} initialProfile={initialProfile}/>
   <p className="intel-disclaimer">{fa?"ارسال درخواست به‌معنای انتشار عمومی نیست. اطلاعات تماس خصوصی باقی می‌ماند و نمایش عمومی فقط پس از بررسی و تأیید انجام می‌شود.":"Submitting a profile does not make it public. Contact details remain private; public display requires editorial verification and approval."}</p>
  </main>;
 }
