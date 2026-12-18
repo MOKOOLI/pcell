@@ -70,6 +70,25 @@ jobs:
               raise SystemExit("Production and Preview must use separate database roles")
           print("Production/Preview isolation and restricted runtime role passed; credentials were not printed.")
           PY
+      - name: Record Production evidence graph baseline
+        working-directory: collectors
+        env:
+          DATABASE_URL: ${{ secrets.PCELL_PRODUCTION_DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg2
+
+          with psycopg2.connect(os.environ["DATABASE_URL"]) as db, db.cursor() as cur:
+              for label, query in (
+                  ("published_stories", "SELECT count(*) FROM news_items WHERE status='published'"),
+                  ("evidence_groups_before", "SELECT count(*) FROM story_evidence_groups"),
+                  ("entities_before", "SELECT count(*) FROM intelligence_entities"),
+                  ("source_entity_links_before", "SELECT count(*) FROM story_entity_links"),
+              ):
+                  cur.execute(query)
+                  print(f"{label}: {cur.fetchone()[0]}")
+          PY
       - name: Rebuild time-bounded cross-source evidence groups
         working-directory: collectors
         env:
@@ -97,9 +116,8 @@ jobs:
                   ("evidence_groups", "story_evidence_groups"),
                   ("entities", "intelligence_entities"),
                   ("source_entity_links", "story_entity_links"),
-                  ("pending_alias_candidates", "entity_alias_candidates"),
+                  ("pending_alias_candidates", "SELECT count(*) FROM entity_alias_candidates WHERE review_status='pending_review'"),
               ):
-                  cur.execute(f"SELECT count(*) FROM {table}" if table != "news_items"
-                              else "SELECT count(*) FROM news_items WHERE status='published'")
+                  cur.execute(table if table.startswith("SELECT ") else f"SELECT count(*) FROM {table}")
                   print(f"{label}: {cur.fetchone()[0]}")
           PY
