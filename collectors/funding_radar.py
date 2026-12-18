@@ -236,12 +236,22 @@ def _get(path, params, session=requests):
     return response.json()
 
 
+def _should_run_today(today=None, manual=False):
+    """Allow the explicit, confirmed one-off workflow without changing weekly defaults."""
+    current = today or date.today()
+    return bool(manual) or current.weekday() == 0
+
+
 def run():
-    # The free API plan is metered by returned records. Run one bounded weekly
-    # sync (max 160 rows/cycle) rather than consuming the quota daily.
-    if date.today().weekday() != 0:
+    # The free API plan is metered by returned records. Normal collection is
+    # weekly; only the separately confirmed Production Funding Sync may opt in
+    # to one bounded manual run (max 168 API rows, still below the monthly cap).
+    manual_run = os.getenv("PCELL_FUNDINGDATA_MANUAL_RUN", "").strip() == "1"
+    if not _should_run_today(manual=manual_run):
         print("funding_radar: skipped; bounded weekly sync runs on Mondays (UTC runner)")
         return
+    if manual_run:
+        print("funding_radar: confirmed one-off manual sync; bounded request/record caps remain active")
     if not os.getenv("FUNDINGDATA_API_KEY", "").strip():
         record_provider_run(
             "FundingData", "failed", 0,
