@@ -15,12 +15,12 @@ permissions:
 
 concurrency:
   group: production-mobile-qa
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   browser-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

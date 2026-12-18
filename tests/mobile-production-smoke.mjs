@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
 const baseUrl = (process.env.PCELL_BASE_URL || "https://gcelltherapy.ir").replace(/\/+$/, "");
+const fetchOptions = { signal: AbortSignal.timeout(15000), redirect: "manual" };
 const viewports = [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -28,7 +29,7 @@ async function openWithRetry(page, url) {
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20000 });
       if (response && response.status() >= 200 && response.status() < 400) return response;
       lastError = new Error(`HTTP ${response?.status() ?? "no response"} for ${url}`);
       // Authentication and route errors are deterministic; retrying them only
@@ -52,7 +53,7 @@ try {
       const url = baseUrl + route.path;
       try {
         const response = await openWithRetry(page, url);
-        await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => undefined);
+        await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
         const metrics = await page.evaluate(() => ({
           title: document.title,
           lang: document.documentElement.lang,
@@ -61,7 +62,31 @@ try {
           bodyWidth: document.body.scrollWidth,
           height: document.documentElement.scrollHeight,
           dcl: performance.getEntriesByType("navigation")[0]?.domContentLoadedEventEnd ?? null,
+          overflowingElements: [...document.querySelectorAll("body *")].map(el => {
+            const rect = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return {
+              tag: el.tagName.toLowerCase(),
+              id: el.id || "",
+              className: typeof el.className === "string" ? el.className.slice(0, 160) : "",
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+              scrollWidth: el.scrollWidth,
+              clientWidth: el.clientWidth,
+              overflowX: style.overflowX,
+              text: (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 90),
+            };
+          }).filter(el => el.right > window.innerWidth + 2 || el.left < -2 || el.width > window.innerWidth + 2)
+            .sort((a, b) => b.right - a.right).slice(0, 20),
         }));
+        const slug = route.path.replaceAll("/", "_").replace(/^_/, "") || "home";
+        await page.screenshot({
+          path: `artifacts/mobile-qa/${viewport.width}-${slug}.png`,
+          fullPage: false,
+        });
+        const reportEntry = { viewport: viewport.width, path: route.path, status: response.status(), ...metrics, pageErrors: [...pageErrors] };
+        report.push(reportEntry);
         assert.equal(response.status(), 200, `${url}: expected HTTP 200`);
         assert.ok(metrics.lang.toLowerCase().startsWith(route.lang), `${url}: wrong HTML lang ${metrics.lang}`);
         assert.ok(metrics.documentWidth <= viewport.width + 1,
@@ -77,17 +102,12 @@ try {
             critical: result.violations.filter(x => x.impact === "critical").length,
             serious: result.violations.filter(x => x.impact === "serious").length,
             total: result.violations.length,
-            examples: result.violations.slice(0, 8).map(x => ({ id: x.id, impact: x.impact, description: x.description })),
+            examples: result.violations.slice(0, 8).map(x => ({ id: x.id, impact: x.impact, description: x.description, nodes: x.nodes.slice(0, 3).map(n => ({ target: n.target, html: n.html.slice(0, 280), failureSummary: n.failureSummary })) })),
           };
         });
         assert.equal(axe.critical, 0, `${url}: critical accessibility violations: ${JSON.stringify(axe.examples)}`);
 
-        const slug = route.path.replaceAll("/", "_").replace(/^_/, "") || "home";
-        await page.screenshot({
-          path: `artifacts/mobile-qa/${viewport.width}-${slug}.png`,
-          fullPage: true,
-        });
-        report.push({ viewport: viewport.width, path: route.path, status: response.status(), ...metrics, accessibility: axe, pageErrors: [...pageErrors] });
+        reportEntry.accessibility = axe;
         if (pageErrors.length) failures.push(`${url}: browser page errors: ${pageErrors.join(" | ")}`);
       } catch (error) {
         failures.push(`${viewport.width}px ${route.path}: ${error instanceof Error ? error.message : String(error)}`);
@@ -97,7 +117,7 @@ try {
   }
 
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
-    const response = await fetch(baseUrl + path);
+    const response = await fetch(baseUrl + path, fetchOptions);
     assert.equal(response.status, 200, `${path}: expected HTTP 200`);
     const body = await response.text();
     if (path === "/robots.txt") assert.match(body, /sitemap:/i);
@@ -123,7 +143,7 @@ try {
   ];
   for (const path of protectedPaths) {
     for (const headers of [{}, { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" }]) {
-      const response = await fetch(baseUrl + path, { headers, redirect: "manual" });
+      const response = await fetch(baseUrl + path, { ...fetchOptions, headers });
       assert.equal(response.status, 401,
         `${path}: expected a configured Basic Auth challenge for anonymous access, received ${response.status}`);
       assert.match(response.headers.get("www-authenticate") || "", /Basic/i,
@@ -131,6 +151,7 @@ try {
     }
   }
   const opportunityReview = await fetch(baseUrl + "/api/opportunities/review", {
+    ...fetchOptions,
     headers: { "x-pcell-editorial-role": "admin", "x-pcell-editorial-actor": "spoofed" },
   });
   assert.equal(opportunityReview.status, 401,
