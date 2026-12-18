@@ -34,7 +34,8 @@ PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-f
 
 - ClinicalTrials.gov API v2.
 - European Commission CORDIS Data Extraction API for EU-funded CGT project discovery. It supports the authenticated asynchronous API (`CORDIS_API_KEY`), a short-lived official S3 export URL (`CORDIS_EXTRACTION_URL`), or a repository-local ZIP supplied through the manual Preview workflow input (`CORDIS_EXTRACTION_FILE`).
-- NCBI PubMed E-utilities and Europe PMC REST.
+- NCBI PubMed E-utilities and Europe PMC REST, including the free Europe PMC researcher-discovery fallback.
+- EURAXESS official Jobs RSS (`https://euraxess.ec.europa.eu/job-feed`): direct-CGT-filtered job and doctoral discovery leads; all imported records remain pending editorial review until the original vacancy, eligibility and deadline are checked.
 - bioRxiv and medRxiv feeds/APIs.
 - Crossref and OpenAlex metadata discovery.
 - FDA CBER licensed cellular and gene-therapy product listing.
@@ -44,6 +45,11 @@ PCELL indexes direct evidence for **cell therapy and gene therapy only**. Cell-f
 - EPO Open Patent Services.
 - Curated regulator, society, research-centre, company and industry discovery feeds.
 - Trial snapshot monitoring and field-level change events.
+
+## Researcher and career discovery
+
+- EURAXESS Jobs RSS is a public official feed and does not require an API key. PCELL filters entries for direct cell/gene-therapy evidence, preserves the original listing URL and feed provenance, and stores discoveries in the opportunity editorial queue. It is not a complete global job index and does not automatically publish or independently verify eligibility, deadline, or employment terms.
+- Europe PMC and PubMed are free bibliographic fallback providers for researcher discovery. Results are publication-evidence leads, not identity, current-affiliation, or employment verification. OpenAlex remains the preferred bibliometric provider when configured and available.
 
 ## Credential-gated providers
 

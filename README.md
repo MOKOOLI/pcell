@@ -15,7 +15,8 @@ See [API_CATALOG.md](API_CATALOG.md) for the live routes, provider coverage, cre
 6. **PCELL Pro / enterprise** — sponsorship information is available. Paid subscriptions, organization workspaces, SSO, billing and entitlement enforcement require an identity and payment integration and are not enabled by the public information pages alone.
 
 ## Automated sources
-- PubMed and Europe PMC: biomedical literature and abstracts.
+- PubMed and Europe PMC: biomedical literature, abstracts and free researcher-discovery fallback.
+- EURAXESS official Jobs RSS: CGT-relevant research vacancies and doctoral leads, filtered by direct CGT evidence and held for editorial review before publication.
 - ClinicalTrials.gov API v2: study status, phase, enrollment, conditions, interventions, sponsor, dates, countries and results availability.
 - US FDA CBER: official list of licensed cellular and gene therapy products.
 - bioRxiv, medRxiv and selected news feeds: preprints and industry developments.
@@ -39,8 +40,8 @@ See [API_CATALOG.md](API_CATALOG.md) for the live routes, provider coverage, cre
 
 ## Scheduled collection
 - **Global News Radar** is configured to run daily at 03:17 UTC (`17 3 * * *`). GitHub scheduled workflows run from the repository's default branch. The job is gated by the repository variable `PCELL_PREVIEW_DB_ISOLATED == 'true'` and reads only the `PCELL_PREVIEW_DATABASE_URL` secret; it refuses to proceed when the Preview database configuration is missing.
-- **General collector workflow** (`.github/workflows/collect.yml`) supports manual dispatch only; it has no six-hour schedule.
-- **Read-only coverage audit** (`.github/workflows/coverage-audit.yml`) also supports manual dispatch only and verifies the approved Preview endpoint before running.
+- **General collector workflow** (`.github/workflows/collect.yml`) supports manual dispatch, collector/migration-triggered pushes to `main`, and a daily Preview refresh at 02:17 UTC (`17 2 * * *`). The Preview isolation gate and restricted database credentials remain mandatory.
+- **Read-only coverage audit** (`.github/workflows/coverage-audit.yml`) supports manual dispatch and verifies the approved Preview endpoint before running.
 - These safeguards are intended to prevent accidental Production writes. A configured schedule does not guarantee that a future run will succeed, and no collection is represented as active unless the required isolation variable and secret are configured.
 
 For local collection, set `DATABASE_URL` to the intended database connection string in your local environment.
