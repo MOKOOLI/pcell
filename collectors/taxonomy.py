@@ -172,7 +172,7 @@ EVENT_RULES = {
     "clinical-readout": re.compile(r"topline results|primary endpoint|met (the )?primary endpoint|failed (the )?primary endpoint|phase [123i]+ results|interim analysis|overall survival|complete remission", re.I),
     "financing-or-ma": re.compile(r"\b(funding|financing|raises? \$|series [abc]|acqui(sition|res)|merger|takeover|strategic partnership|licensing deal)\b", re.I),
     "financing": re.compile(r"\b(funding|financing|raises? \$|series [abc]|seed round|venture round|capital raise)\b", re.I),
-    "merger_acquisition": re.compile(r"\b(acqui(sition|res|red)|merger|takeover|buyout)\b", re.I),
+    "merger_acquisition": re.compile(r"\b(acqui(re|red|res|sition)|merger|takeover|buyout)\b", re.I),
     "partnership": re.compile(r"\b(strategic partnership|strategic collaboration|collaboration agreement|partnership with|joint venture|co-development|research collaboration)\b", re.I),
     "licensing": re.compile(r"\b(licens(e|ing) agreement|licensing deal|exclusive license|option agreement)\b", re.I),
     "manufacturing": re.compile(r"manufacturing (facility|site|capacity)|gmp facility|commercial manufacturing|scale[- ]up|technology transfer", re.I),
