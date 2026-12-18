@@ -77,6 +77,7 @@ def test_grist_retries_non_json_gateway_response():
                 b"<html>temporary gateway error</html>"
                 if not good else b'{"resultList":[{"Title":"CAR-T cell therapy award","Id":"G-1"}]}'
             )
+            self.text = self.content.decode("utf-8")
             self.good = good
 
         def raise_for_status(self):
