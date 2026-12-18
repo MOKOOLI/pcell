@@ -49,12 +49,12 @@ MOLECULAR_TARGETS = (
     ("WT1", ("WT1",)),
 )
 CGT_MODALITY_PATTERN = re.compile(
-    r"\\b(?:CAR[\\s-]?T|TCR[\\s-]?T|CAR[\\s-]?NK|engineered\\s+T\\s+cells?|"
-    r"gene[-\\s]modified\\s+T\\s+cells?|adoptive\\s+cell\\s+therapy|"
-    r"tumou?r[-\\s]infiltrating\\s+lymphocytes?|TIL\\s+therapy)\\b", re.I
+    r"\b(?:CAR[\s-]?T|TCR[\s-]?T|CAR[\s-]?NK|engineered\s+T\s+cells?|"
+    r"gene[-\s]modified\s+T\s+cells?|adoptive\s+cell\s+therapy|"
+    r"tumou?r[-\s]infiltrating\s+lymphocytes?|TIL\s+therapy)\\b", re.I
 )
 TARGET_RELATION_PATTERN = re.compile(
-    r"\\b(?:anti|target(?:s|ed|ing)?|directed|specific|recogniz(?:e|es|ing)|bind(?:s|ing)?)\\b", re.I
+    r"\b(?:anti|target(?:s|ed|ing)?|directed|specific|recogniz(?:e|es|ing)|bind(?:s|ing)?)\\b", re.I
 )
 MODALITIES = {
     "car-t": "CAR-T", "tcr-t": "TCR-T", "til": "TIL", "nk": "NK",
