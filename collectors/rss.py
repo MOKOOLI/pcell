@@ -118,6 +118,7 @@ def run():
                     tags.append(candidate_tag)
                 publisher_url = (e.get("source") or {}).get("href") or e.get("link")
                 if typ == "company":
+                    tags.append("company-mention:" + company)
                     tags.extend(_company_event_tags(title + " " + sm))
                 tags.append("evidence-tier:" + source_evidence_tier(publisher_url, typ, name))
                 tags.append(source_host_tag(publisher_url))
@@ -135,7 +136,7 @@ def run():
             continue
 
         # Database persistence errors remain fatal instead of being mislabeled as feed outages.
-        inserted = save(items)
+        inserted = save(items, update_existing=(typ == "company"))
         total += inserted
         record_provider_run(name, "success", time.monotonic() - started, seen, inserted)
         if d.bozo:
