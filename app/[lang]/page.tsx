@@ -41,9 +41,10 @@ const modules = [
 const featured=["intelligence","pipeline","breakthroughs","academy","companies","safety","grants","events","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
 const sourceTypeLabel=(value:string,fa:boolean,labels:Record<string,string>)=>{
- if(labels[value]) return labels[value];
- if(value==="industry_news") return fa?"خبر صنعتی":"Industry news";
- return value.replace(/[_-]+/g," ");
+ const normalized=value.replace(/\\_/g,"_");
+ if(labels[normalized]) return labels[normalized];
+ if(normalized==="industry_news") return fa?"خبر صنعتی":"Industry news";
+ return normalized.replace(/[_-]+/g," ");
 };
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
