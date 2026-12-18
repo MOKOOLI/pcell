@@ -14,7 +14,8 @@ test("corporate investment signal query keeps awarded grants out of deal signals
   assert.notEqual(end, -1);
   const signalQuery = investments.slice(firstSql, end);
   assert.match(signalQuery, /AND NOT \(COALESCE\(tags, ARRAY\[\]::text\[\]\) @> ARRAY\['event-type:grant-award'\]::text\[\]\)/);
-  assert.doesNotMatch(signalQuery, /ARRAY\[[^\]]*event-type:grant-award[^\]]*\]::text\[\]/);
+  const allowList = signalQuery.match(/tags && ARRAY\[([^\]]*)\]::text\[\]/)?.[1] || "";
+  assert.doesNotMatch(allowList, /event-type:grant-award|funding-award/);
 });
 
 test("investor mentions sourced from grant-award records are excluded", () => {
