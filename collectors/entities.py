@@ -49,7 +49,7 @@ MOLECULAR_TARGETS = (
     ("WT1", ("WT1",)),
 )
 CGT_MODALITY_PATTERN = re.compile(
-    r"\b(?:CAR[\s-]?T|TCR[\s-]?T|CAR[\s-]?NK|engineered\s+T\s+cells?|"
+    r"\b(?:CAR[\s-]?T|TCR[\s-]?T|CAR[\s-]?NK|engineered\s+T\s+cells?|T\s+cells?\s+(?:genetically\s+)?engineered|"
     r"gene[-\s]modified\s+T\s+cells?|adoptive\s+cell\s+therapy|"
     r"tumou?r[-\s]infiltrating\s+lymphocytes?|TIL\s+therapy)\b", re.I
 )
