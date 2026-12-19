@@ -48,8 +48,8 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
       </div>
       <p style={{ color: "#91a8b5", fontSize: ".72rem", lineHeight: 1.8, margin: "0 0 14px" }}>
         {fa
-          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس نام دامنه انجام می‌شود؛ متفاوت‌بودن دامنه‌ها استقلال تحریریه یا گزارش را ثابت نمی‌کند. این بخش فقط هم‌پوشانی منابع را نشان می‌دهد، نه راستی‌آزمایی معنایی یا صحت خبر."
-          : "Similar headlines are grouped as candidates. Publisher counts use distinct hostnames; separate domains do not prove independent reporting. These labels describe source overlap only, not semantic fact-checking or proof that a claim is true."}
+          ? "خبرهای دارای عنوان مشابه در گروه‌های کاندیدا کنار هم قرار می‌گیرند. شمارش ناشرها بر اساس نام دامنه انجام می‌شود؛ متفاوت‌بودن دامنه‌ها استقلال تحریریه یا گزارش را ثابت نمی‌کند. سطح منبع (رسمی، پژوهشی یا رسانه‌ای) بر پایه قواعد دامنه و نوع منبع، یک برچسب طبقه‌بندی است و به‌معنای ارزیابی کیفیت یا تأیید محتوا نیست. انتسابی که فقط از فراداده Google News آمده باشد، شاهد مستقل شمرده نمی‌شود. این بخش ابزار مرور شواهد است، نه راستی‌آزمایی معنایی یا اثبات صحت خبر."
+          : "Similar headlines are grouped as candidates. Publisher counts use distinct hostnames; separate domains do not prove independent reporting. Source tiers (primary, research, or media) are rule-based classifications of the observed domain and source type, not ratings of quality or proof of accuracy. Attribution available only through Google News metadata is not counted as independent evidence. This panel supports evidence review; it does not perform semantic fact-checking or establish that a claim is true."}
       </p>
       {!available ? (
         <p role="status" style={{ color: "#e6bd83", fontSize: ".76rem" }}>{fa ? "جدول شواهد هنوز در دسترس نیست؛ پس از اجرای Migration و Collector داده‌ها نمایش داده می‌شوند." : "The evidence table is not available yet. Groups appear after the migration and collector have run."}</p>
