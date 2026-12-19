@@ -5,6 +5,15 @@ type Props = { groups: StoryEvidenceGroup[]; available: boolean; lang: "fa" | "e
 export default function StoryEvidencePanel({ groups, available, lang }: Props) {
   const fa = lang === "fa";
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
+  const refreshedLabel = (value: string) => {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return fa ? "زمان به‌روزرسانی نامشخص" : "Refresh time unavailable";
+    return new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    }).format(date);
+  };
   const labels: Record<string, { fa: string; en: string }> = {
     "multi-source-unverified": { fa: "چندمنبعی؛ تأییدنشده", en: "Multi-source · unverified" },
     "single-source": { fa: "تک‌منبعی", en: "Single source" },
@@ -49,6 +58,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 10 }}>
                   <span style={{ color: "#dce9ed", fontSize: ".68rem" }}>{number.format(group.distinct_sources)} {fa ? "دامنه ناشر" : "publisher domains"}</span>
+                  <span style={{ color: "#8199a6", fontSize: ".66rem" }}>· {fa ? "آخرین نوسازی گروه (UTC):" : "Group refreshed (UTC):"} {refreshedLabel(group.refreshed_at)}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {number.format(group.evidence_count)} {fa ? "رکورد" : "records"}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "رسمی" : "Primary"}: {number.format(group.primary_count)}</span>
                   <span style={{ color: "#8199a6", fontSize: ".68rem" }}>· {fa ? "پژوهشی" : "Research"}: {number.format(group.research_count)}</span>
