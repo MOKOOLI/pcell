@@ -69,6 +69,7 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertIn("FUNDINGDATA_API_KEY", _credential_missing_reason("fundingdata-api", {}))
         self.assertIsNone(_credential_missing_reason("fundingdata-api", {"FUNDINGDATA_API_KEY": "configured"}))
         self.assertIn("EPO_OPS_CONSUMER_KEY", _credential_missing_reason("epo-ops", {}))
+        self.assertIsNotNone(_credential_missing_reason("epo-ops", {"EPO_OPS_CONSUMER_KEY": "key"}))
         self.assertIsNone(_credential_missing_reason("epo-ops", {"EPO_OPS_CONSUMER_KEY": "key", "EPO_OPS_CONSUMER_SECRET": "secret"}))
 
     def test_uspto_health_uses_real_collector_runs(self):
