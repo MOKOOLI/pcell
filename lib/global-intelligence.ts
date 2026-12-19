@@ -10,7 +10,7 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
  try{
   const q=sql();const needle=`%${term.trim()}%`;
   const rows=await q`
-   SELECT id,external_id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,
+   SELECT id,to_jsonb(news_items)->>'external_id' AS external_id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,
     to_jsonb(news_items)->>'patent_application_number' AS patent_application_number,
     to_jsonb(news_items)->>'patent_publication_number' AS patent_publication_number,
     to_jsonb(news_items)->>'patent_number' AS patent_number,
