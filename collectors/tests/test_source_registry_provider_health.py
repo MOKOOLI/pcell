@@ -68,6 +68,13 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertIsNone(_credential_missing_reason("openalex", {"OPENALEX_API_KEY": "verified-key"}))
         self.assertIsNone(_credential_missing_reason("fundingdata-api", {}))
 
+    def test_cordis_health_uses_real_collector_runs(self):
+        self.assertEqual(CREDENTIAL_PROVIDER_MAP["cordis-project-api"], ("CORDIS",))
+        cursor = FakeCursor(("success", "2026-12-19T08:00:00Z", 12, None))
+        result = _credentialed_provider_result(cursor, "cordis-project-api")
+        self.assertEqual(result[0], "connected")
+        self.assertEqual(result[2], 12)
+
     def test_manual_source_has_no_credentialed_provider_mapping(self):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))
 
