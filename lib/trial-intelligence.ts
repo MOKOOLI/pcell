@@ -14,6 +14,7 @@ export type TrialRecord = {
   primary_completion_date_raw: string | null; primary_outcomes: TrialOutcome[];
   secondary_outcomes: TrialOutcome[]; collaborators: TrialCollaborator[];
   published_at: string | null;
+  registry_fallback?: boolean;
 };
 export type TrialChange = { field_name: string; old_value: unknown; new_value: unknown; detected_at: string };
 
@@ -67,6 +68,57 @@ async function loadTrialSearch(query: string, limit: number, outcomeTerm: string
   return (trials as unknown as TrialRecord[]).map(decodeTrialRecord);
 }
 
+type RegistryStudy = { protocolSection?: Record<string, any> };
+
+async function loadClinicalTrialsRegistryRecord(nctId: string): Promise<TrialRecord | null> {
+  const response = await fetch(`https://clinicaltrials.gov/api/v2/studies/${nctId}`, {
+    headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" },
+    next: { revalidate: 3600 },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`ClinicalTrials.gov HTTP ${response.status}`);
+  const payload = await response.json() as RegistryStudy;
+  const protocol = payload.protocolSection || {};
+  const identification = protocol.identificationModule || {};
+  const description = protocol.descriptionModule || {};
+  const status = protocol.statusModule || {};
+  const design = protocol.designModule || {};
+  const enrollment = design.enrollmentInfo || {};
+  const sponsor = protocol.sponsorCollaboratorsModule || {};
+  const outcomes = protocol.outcomesModule || {};
+  if (identification.nctId !== nctId || typeof identification.briefTitle !== "string") return null;
+  const mapOutcomes = (items: any[] | undefined): TrialOutcome[] => (Array.isArray(items) ? items : []).map((item) => ({
+    measure: typeof item.measure === "string" ? item.measure : "Not reported",
+    description: typeof item.description === "string" ? item.description : undefined,
+    timeFrame: typeof item.timeFrame === "string" ? item.timeFrame : undefined,
+  }));
+  const collaborators = Array.isArray(sponsor.collaborators)
+    ? sponsor.collaborators.flatMap((item: any) => typeof item.name === "string" ? [{ name: item.name, class: item.class }] : [])
+    : [];
+  return decodeTrialRecord({
+    id: 0,
+    external_id: nctId,
+    title_en: identification.briefTitle,
+    summary_en: typeof description.briefSummary === "string" ? description.briefSummary : null,
+    original_url: `https://clinicaltrials.gov/study/${nctId}`,
+    company: typeof sponsor.leadSponsor?.name === "string" ? sponsor.leadSponsor.name : null,
+    trial_phase: Array.isArray(design.phases) ? design.phases.join(", ") : null,
+    trial_status: typeof status.overallStatus === "string" ? status.overallStatus : null,
+    study_type: typeof design.studyType === "string" ? design.studyType : null,
+    enrollment_count: typeof enrollment.count === "number" ? enrollment.count : null,
+    enrollment_type: typeof enrollment.type === "string" ? enrollment.type : null,
+    start_date_raw: status.startDateStruct?.date || null,
+    completion_date_raw: status.completionDateStruct?.date || null,
+    primary_completion_date_raw: status.primaryCompletionDateStruct?.date || null,
+    primary_outcomes: mapOutcomes(outcomes.primaryOutcomes),
+    secondary_outcomes: mapOutcomes(outcomes.secondaryOutcomes),
+    collaborators,
+    published_at: status.lastUpdatePostDateStruct?.date || status.studyFirstPostDateStruct?.date || null,
+    registry_fallback: true,
+  });
+}
+
 async function loadTrialByNct(nctId: string) {
   if (!databaseUrl()) throw new Error("PCELL_TRIAL_DATABASE_NOT_CONFIGURED");
   const sql = neon(databaseUrl()!);
@@ -113,25 +165,39 @@ export async function searchTrialIntelligence(
   outcomeQuery = "",
   outcomeScope: "all" | "primary" | "secondary" = "all",
 ) {
-  if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 40));
-  const normalizedNct = /^NCT\d{8}$/.test(nctId) ? nctId : "";
+  const normalizedNct = /^NCT\\d{8}$/.test(nctId) ? nctId : "";
   const normalizedQuery = query.trim().slice(0, 120);
   const outcomeTerm = outcomeQuery.trim().slice(0, 120);
   const scope = outcomeScope === "primary" || outcomeScope === "secondary" ? outcomeScope : "all";
-  try {
-    if (normalizedNct) {
-      // A failed cached read is surfaced as unavailable. Do not immediately repeat
-      // the same Neon query: quota/availability failures would double the DB load.
-      const result = await cachedTrialByNct(normalizedNct);
-      return {
-        available: true,
-        changesAvailable: result.changesAvailable,
-        trials: result.trials,
-        changes: result.changes,
-      };
-    }
 
+  if (normalizedNct) {
+    if (databaseUrl()) {
+      try {
+        const result = await cachedTrialByNct(normalizedNct);
+        if (result.trials[0]) {
+          return { available: true, changesAvailable: result.changesAvailable, trials: result.trials, changes: result.changes };
+        }
+      } catch (error) {
+        console.error("[PCELL] Cached trial detail unavailable; trying the public registry.", error instanceof Error ? error.name : "UnknownError");
+      }
+    }
+    try {
+      const registryTrial = await loadClinicalTrialsRegistryRecord(normalizedNct);
+      return {
+        available: Boolean(registryTrial),
+        changesAvailable: false,
+        trials: registryTrial ? [registryTrial] : [] as TrialRecord[],
+        changes: [] as TrialChange[],
+      };
+    } catch (error) {
+      console.error("[PCELL] ClinicalTrials.gov fallback unavailable.", error instanceof Error ? error.name : "UnknownError");
+      return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+    }
+  }
+
+  if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+  try {
     const trials = await cachedTrialSearch(normalizedQuery, safeLimit, outcomeTerm, scope);
     return { available: true, changesAvailable: true, trials, changes: [] as TrialChange[] };
   } catch (error) {
