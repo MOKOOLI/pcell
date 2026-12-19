@@ -2,7 +2,7 @@ import { getGrantOpportunities } from "@/lib/grants";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { neon } from "@neondatabase/serverless";
 import { unstable_cache } from "next/cache";
-import { classifyStoredGrantAvailability } from "@/lib/funding-provider-utils.mjs";
+import { classifyStoredGrantAvailability, fundingProviderFailure } from "@/lib/funding-provider-utils.mjs";
 
 type NihProject = {
   appl_id?: number;
@@ -355,10 +355,10 @@ export async function getFundingIntelligence(query = "", status = "all"): Promis
             message: "Stored Grants.gov records could not be queried." },
       nihReporter: nihResult.status === "fulfilled"
         ? { status: "available", returned: nih.items.length, total: nih.total }
-        : { status: "error", returned: 0, message: nihResult.reason instanceof Error ? nihResult.reason.message : "Request failed" },
+        : fundingProviderFailure("nihReporter"),
       europePmcGrist: epmcResult.status === "fulfilled"
         ? { status: "available", returned: epmc.items.length, total: epmc.total }
-        : { status: "error", returned: 0, message: epmcResult.reason instanceof Error ? epmcResult.reason.message : "Request failed" },
+        : fundingProviderFailure("europePmcGrist"),
       indexedGlobalAndIranianAwards: stored.available
         ? { status: "available", returned: stored.items.length }
         : { status: "unavailable", returned: 0 },
