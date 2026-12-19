@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { EntityGraphRow } from "@/lib/intelligence";
+import RecordIdentifiers from "@/components/RecordIdentifiers";
 
 type Props = { rows: EntityGraphRow[]; available: boolean; lang: "fa" | "en" };
 
@@ -103,6 +104,7 @@ export default function EntityGraphPanel({ rows, available, lang }: Props) {
                         {record.confidence ? " · " + (fa ? "مبنای پیوند: " : "Linking basis: ") + record.confidence : ""}
                         {record.external_id ? " · ID: " + record.external_id : ""}
                       </div>
+                      <RecordIdentifiers title={record.title} url={record.url} externalId={record.external_id} lang={lang} />
                     </div>
                   ))}
                   {item.record_count > 5 && <span style={{ color: "#8199a6", fontSize: ".61rem" }}>{fa ? "نمایش ۵ رکورد از " : "Showing 5 records of "}{number.format(item.record_count)}</span>}
