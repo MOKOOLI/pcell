@@ -23,7 +23,7 @@ function summarizeRunOutcomes(rows: any[]) {
     unsuccessful: unsuccessful.length,
     other: rows.length - successful.length - unsuccessful.length,
     statuses,
-    lastSuccessfulAt: successfulTimestamps.at(-1) || null,
+    lastSuccessfulAt: successfulTimestamps[successfulTimestamps.length - 1] || null,
   };
 }
 
