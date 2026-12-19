@@ -13,7 +13,7 @@ export type Item = {
 
 export type IndexMetrics = { total: number; byType: Record<string, number>; recent: number; sampled: boolean };
 
-/** Estimate the published CGT-relevant index from a bounded 10,000-record scan; expose when the scan reaches its cap. */
+/** Fetch a broad SQL candidate superset, then apply the canonical JS relevance classifier. The SQL gate reduces egress without making final inclusion decisions. */
 async function loadIndexMetrics(): Promise<IndexMetrics | null> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -26,6 +26,23 @@ async function loadIndexMetrics(): Promise<IndexMetrics | null> {
       FROM news_items
       WHERE status='published'
         AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+        AND (
+        COALESCE(tags, ARRAY[]::text[]) && ARRAY[
+          'tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc',
+          'tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell',
+          'tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy',
+          'tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector',
+          'tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr',
+          'tech:base-editing','tech:prime-editing','tech:genome-editing',
+          'tech:gene-replacement','tech:gene-silencing'
+        ]::text[]
+        OR concat_ws(' ',
+          title_en, title_fa, summary_en, summary_fa,
+          array_to_string(conditions, ' '),
+          array_to_string(interventions, ' '),
+          array_to_string(tags, ' ')
+        ) ~* '(cell[- ]based therap|cellular therap|cell therap|car[- ]?t|chimeric antigen receptor|tcr[- ]?t|t cell receptor|tumou?r infiltrating lymphocyte|natural killer|mesenchymal|msc.{0,45}(therap|transplant|clinical|patient|trial|treatment)|hematopoietic|haematopoietic|hsct|hspc|induced pluripotent|ipsc|regulatory t cell|tregs?|dendritic cell vaccin|gamma[- ]delta|gene[- ]therap|genetic medicine|crispr|base editing|prime editing|aav|adeno[- ]associated virus|lentiviral|retroviral|adenoviral vector|gene[- ]modified|engineered immune cell|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|zinc finger nuclease|talens?|non[- ]viral gene|cell therapy manufacturing|gmp.{0,35}cell therap|سلول[[:space:]‌-]*درمانی|سلول[[:space:]‌-]*بنیادی|ژن[[:space:]‌-]*درمانی|ویرایش ژن|درمان ژنی|کار[[:space:]‌-]*تی)'
+      )
       ORDER BY fetched_at DESC NULLS LAST, id DESC
       LIMIT 10000`;
     const relevant = (rows as any[]).filter(isCgtRelevantEvent);
@@ -59,10 +76,44 @@ async function loadItemsWithStatus(type?: string, limit = 60): Promise<{ items: 
         ? await q`SELECT id,title_en,title_fa,summary_en,summary_fa,original_url,source_name,source_type,published_at,fetched_at,trial_phase,company,tags,conditions,interventions
             FROM news_items WHERE status='published' AND source_type=${type}
               AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+              AND (
+        COALESCE(tags, ARRAY[]::text[]) && ARRAY[
+          'tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc',
+          'tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell',
+          'tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy',
+          'tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector',
+          'tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr',
+          'tech:base-editing','tech:prime-editing','tech:genome-editing',
+          'tech:gene-replacement','tech:gene-silencing'
+        ]::text[]
+        OR concat_ws(' ',
+          title_en, title_fa, summary_en, summary_fa,
+          array_to_string(conditions, ' '),
+          array_to_string(interventions, ' '),
+          array_to_string(tags, ' ')
+        ) ~* '(cell[- ]based therap|cellular therap|cell therap|car[- ]?t|chimeric antigen receptor|tcr[- ]?t|t cell receptor|tumou?r infiltrating lymphocyte|natural killer|mesenchymal|hematopoietic|haematopoietic|hsct|hspc|induced pluripotent|ipsc|regulatory t cell|tregs?|dendritic cell vaccin|gamma[- ]delta|gene[- ]therap|genetic medicine|crispr|base editing|prime editing|aav|adeno[- ]associated virus|lentiviral|retroviral|adenoviral vector|gene[- ]modified|engineered immune cell|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|zinc finger nuclease|talens?|non[- ]viral gene|cell therapy manufacturing|gmp.{0,35}cell therap|سلول[[:space:]‌-]*درمانی|ژن[[:space:]‌-]*درمانی|ویرایش ژن|درمان ژنی|کار[[:space:]‌-]*تی)'
+      )
             ORDER BY fetched_at DESC NULLS LAST, id DESC LIMIT ${batchSize} OFFSET ${offset}`
         : await q`SELECT id,title_en,title_fa,summary_en,summary_fa,original_url,source_name,source_type,published_at,fetched_at,trial_phase,company,tags,conditions,interventions
             FROM news_items WHERE status='published'
               AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+              AND (
+        COALESCE(tags, ARRAY[]::text[]) && ARRAY[
+          'tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc',
+          'tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell',
+          'tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy',
+          'tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector',
+          'tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr',
+          'tech:base-editing','tech:prime-editing','tech:genome-editing',
+          'tech:gene-replacement','tech:gene-silencing'
+        ]::text[]
+        OR concat_ws(' ',
+          title_en, title_fa, summary_en, summary_fa,
+          array_to_string(conditions, ' '),
+          array_to_string(interventions, ' '),
+          array_to_string(tags, ' ')
+        ) ~* '(cell[- ]based therap|cellular therap|cell therap|car[- ]?t|chimeric antigen receptor|tcr[- ]?t|t cell receptor|tumou?r infiltrating lymphocyte|natural killer|mesenchymal|hematopoietic|haematopoietic|hsct|hspc|induced pluripotent|ipsc|regulatory t cell|tregs?|dendritic cell vaccin|gamma[- ]delta|gene[- ]therap|genetic medicine|crispr|base editing|prime editing|aav|adeno[- ]associated virus|lentiviral|retroviral|adenoviral vector|gene[- ]modified|engineered immune cell|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|zinc finger nuclease|talens?|non[- ]viral gene|cell therapy manufacturing|gmp.{0,35}cell therap|سلول[[:space:]‌-]*درمانی|ژن[[:space:]‌-]*درمانی|ویرایش ژن|درمان ژنی|کار[[:space:]‌-]*تی)'
+      )
             ORDER BY fetched_at DESC NULLS LAST, id DESC LIMIT ${batchSize} OFFSET ${offset}`;
       const batch = rows as Item[];
       relevant.push(...batch.filter(isCgtRelevantEvent));
