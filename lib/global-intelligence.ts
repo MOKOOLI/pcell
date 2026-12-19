@@ -6,7 +6,7 @@ import { unstable_cache } from "next/cache";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
 export type IntelResult={id:number;external_id?:string|null;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null;application_country?:string|null;publication_country?:string|null;patent_country?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
-export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
+async function loadSearchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
   const q=sql();const needle=`%${term.trim()}%`;
   const rows=await q`
@@ -39,7 +39,20 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
    AND (${phase}='all' OR COALESCE(trial_phase,'Not specified')=${phase})
    ORDER BY published_at DESC NULLS LAST LIMIT ${Math.min(500, limit * 4)}
   `;return (rows as IntelResult[]).filter(isCgtRelevantEvent).slice(0,limit).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
- }catch{return []}
+ }catch{throw new Error("PCELL_SEARCH_INTELLIGENCE_UNAVAILABLE")}
+}
+const cachedSearchIntelligence=unstable_cache(
+ async(term:string,type:string,phase:string,limit:number)=>loadSearchIntelligence(term,type,phase,limit),
+ ["pcell-search-intelligence-v1"],
+ {revalidate:60},
+);
+export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
+ const normalizedTerm=term.trim().slice(0,160);
+ const normalizedType=type.trim().slice(0,40)||"all";
+ const normalizedPhase=phase.trim().slice(0,40)||"all";
+ const safeLimit=Math.min(100,Math.max(1,Number.isFinite(limit)?Math.floor(limit):100));
+ try{return await cachedSearchIntelligence(normalizedTerm,normalizedType,normalizedPhase,safeLimit)}
+ catch{return []}
 }
 async function loadCompetitorLandscape():Promise<Competitor[]>{
  try{
