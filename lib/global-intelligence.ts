@@ -60,7 +60,7 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
 }
 export async function getIntelOverview(){
  const metrics = await getIndexMetrics();
- if (!metrics) return { total: 0, trials: 0, patents: 0, research: 0, companies: 0, recent: 0 };
+ if (!metrics) return { total: "—", trials: "—", patents: "—", research: "—", companies: "—", recent: "—", available: false };
  return {
   total: metrics.total,
   trials: metrics.byType.clinical_trial || 0,
@@ -68,6 +68,7 @@ export async function getIntelOverview(){
   research: (metrics.byType.journal || 0) + (metrics.byType.research || 0) + (metrics.byType.preprint || 0),
   companies: metrics.byType.company || 0,
   recent: metrics.recent,
+  available: true,
  };
 }
 
