@@ -2,6 +2,7 @@ import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
+import { unstable_cache } from "next/cache";
 import { langs, Lang } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -60,8 +61,8 @@ type FundingDataRun = {
   error: string | null;
 };
 
-async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
-  if (!process.env.DATABASE_URL) return { signals: [], investors: [], funders: [], companies: [], fundingDataRun: null };
+async function loadInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
+  if (!process.env.DATABASE_URL) throw new Error("PCELL_INVESTMENT_DATABASE_UNAVAILABLE");
   try {
     const sql = neon(process.env.DATABASE_URL);
     const needle = `%${query}%`;
@@ -189,6 +190,20 @@ async function getInvestmentData(query: string): Promise<{ signals: Signal[]; in
         `) as FundingDataRun[])[0] ?? null
       : null;
     return { signals, investors, funders, companies, fundingDataRun };
+  } catch (error) {
+    throw error;
+  }
+}
+
+const cachedInvestmentData = unstable_cache(
+  async (query: string) => loadInvestmentData(query),
+  ["pcell-investment-intelligence-v1"],
+  { revalidate: 120 },
+);
+
+async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
+  try {
+    return await cachedInvestmentData(query.trim().slice(0, 160));
   } catch {
     return { signals: [], investors: [], funders: [], companies: [], fundingDataRun: null };
   }
