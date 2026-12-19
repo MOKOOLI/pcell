@@ -216,6 +216,41 @@ def save(items, update_existing=False):
                         )
                     )
         returned = psycopg2.extras.execute_values(cur, sql, rows, fetch=True)
+        # Persist collaborator organization candidates only after the parent
+        # ClinicalTrials.gov record exists. Preserve human review decisions on
+        # conflict; never create or merge canonical intelligence_entities here.
+        for item in trial_items:
+            candidates = item.get("collaborator_entity_candidates")
+            if not isinstance(candidates, list) or not candidates:
+                continue
+            cur.execute("SELECT id FROM news_items WHERE original_url=%s LIMIT 1", (item["original_url"],))
+            parent = cur.fetchone()
+            if not parent:
+                continue
+            for candidate in candidates[:200]:
+                if not isinstance(candidate, dict) or not candidate.get("match_key"):
+                    continue
+                cur.execute(
+                    "INSERT INTO trial_collaborator_entity_candidates "
+                    "(news_item_id, entity_key, canonical_name_candidate, match_key, "
+                    "source_name, source_record_id, evidence_field, registry_class, confidence) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (news_item_id, match_key) DO UPDATE SET "
+                    "entity_key=EXCLUDED.entity_key, "
+                    "canonical_name_candidate=EXCLUDED.canonical_name_candidate, "
+                    "source_name=EXCLUDED.source_name, "
+                    "source_record_id=EXCLUDED.source_record_id, "
+                    "evidence_field=EXCLUDED.evidence_field, "
+                    "registry_class=EXCLUDED.registry_class, "
+                    "confidence=EXCLUDED.confidence, updated_at=now()",
+                    (
+                        parent[0], candidate.get("entity_key"),
+                        candidate.get("canonical_name_candidate"), candidate.get("match_key"),
+                        candidate.get("source_name"), candidate.get("source_record_id"),
+                        candidate.get("evidence_field"), candidate.get("registry_class"),
+                        candidate.get("confidence"),
+                    )
+                )
         written = len(returned)
         inserted = sum(1 for row in returned if row and row[0] is True)
         updated = written - inserted
