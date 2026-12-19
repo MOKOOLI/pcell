@@ -133,9 +133,9 @@ def run():
                 for field in kinds:
                     cur.execute("""
                       INSERT INTO trial_field_change_events
-                        (external_id,original_url,company,source_name,field_name,old_value,new_value)
-                      VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb)
-                    """, (nct, url, sponsor, "ClinicalTrials.gov", field,
+                        (external_id,original_url,company,source_name,field_name,event_category,old_value,new_value)
+                      VALUES (%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb)
+                    """, (nct, url, sponsor, "ClinicalTrials.gov", field, change_category(field),
                           canonical(previous.get(field)), canonical(payload.get(field))))
                 cur.execute("""
                   UPDATE trial_snapshots SET fingerprint=%s,title=%s,summary=%s,
