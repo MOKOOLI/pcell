@@ -1,4 +1,5 @@
 import type { PatentTrialEvidenceLink } from "@/lib/intelligence";
+import RecordIdentifiers from "@/components/RecordIdentifiers";
 
 type Props = {
   links: PatentTrialEvidenceLink[];
@@ -38,12 +39,14 @@ export default function PatentTrialEvidencePanel({ links, available, lang }: Pro
                 <span style={{ color: "#58e0c2", fontSize: ".62rem" }}>{fa ? "پتنت" : "PATENT"}</span>
                 <div><a href={link.patent_url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".76rem", textDecoration: "none" }}>{link.patent_title}</a></div>
                 <small style={{ color: "#8199a6" }}>{link.patent_source || "Patent source"}{link.patent_external_id ? " · " + link.patent_external_id : ""}</small>
+                <RecordIdentifiers title={link.patent_title} url={link.patent_url} externalId={link.patent_external_id} lang={lang} />
               </div>
               <div style={{ color: "#58e0c2", fontSize: ".68rem" }}>↕ {link.evidence_value} · {fa ? "شناسه مشترک صریح" : "Explicit shared identifier"} · {link.evidence_field}</div>
               <div>
                 <span style={{ color: "#58e0c2", fontSize: ".62rem" }}>{fa ? "کارآزمایی بالینی" : "CLINICAL TRIAL"}</span>
                 <div><a href={link.trial_url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".76rem", textDecoration: "none" }}>{link.trial_title}</a></div>
                 <small style={{ color: "#8199a6" }}>{link.trial_external_id}{link.trial_phase ? " · " + link.trial_phase : ""}{link.trial_status ? " · " + link.trial_status : ""}</small>
+                <RecordIdentifiers title={link.trial_title} url={link.trial_url} externalId={link.trial_external_id} lang={lang} />
               </div>
             </article>
           ))}
