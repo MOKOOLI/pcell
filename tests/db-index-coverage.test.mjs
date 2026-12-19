@@ -32,3 +32,12 @@ test("database outage is not represented as an empty index", () => {
   assert.match(home, /This does not mean records were deleted or the index is empty/);
   assert.match(home, /داده‌ها حذف نشده‌اند/);
 });
+
+test("homepage and index reads narrow the transferred SQL candidate set before applying canonical relevance", () => {
+  assert.equal((db.match(/concat_ws\(' '/g) || []).length, 3);
+  assert.equal((db.match(/COALESCE\(tags, ARRAY\[\]::text\[\]\) && ARRAY\[/g) || []).length, 3);
+  assert.match(db, /mesenchymal\|msc\.\{0,45\}/);
+  assert.match(db, /سلول\[\[:space:\]‌-\]\*بنیادی/);
+  assert.match(db, /batch\.filter\(isCgtRelevantEvent\)/);
+  assert.match(db, /rows as any\[\]\)\.filter\(isCgtRelevantEvent\)/);
+});
