@@ -110,7 +110,7 @@ def collaborator_entity_candidates(nct_id, collaborators):
         # Normalize Unicode and whitespace for stable matching, but preserve
         # legal suffixes and the original display name to avoid false merges.
         normalized = unicodedata.normalize("NFKC", name).casefold()
-        normalized = re.sub(r"[^\\w]+", " ", normalized, flags=re.UNICODE)
+        normalized = re.sub(r"[^\w]+", " ", normalized, flags=re.UNICODE)
         match_key = " ".join(normalized.split())
         if len(match_key) < 3 or match_key in seen:
             continue
