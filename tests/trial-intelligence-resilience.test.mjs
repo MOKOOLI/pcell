@@ -45,6 +45,10 @@ test("trial search falls back to the official registry when Neon is unavailable"
   assert.match(source, /changesAvailable: false/);
 });
 
+test("registry study mapper validates standard NCT identifiers", () => {
+  assert.match(source, /!\/\^NCT\\d\{8\}\$\/\.test\(nctId\)/);
+});
+
 test("registry search keeps the default query scoped to cell and gene therapy", () => {
   assert.match(source, /cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell/);
   assert.match(source, /LastUpdatePostDate:desc/);
