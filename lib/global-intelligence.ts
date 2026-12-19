@@ -115,7 +115,7 @@ async function loadSourceHealthSummary(): Promise<SourceHealthSummary> {
 
 
 // Cache successful source-health reads for 15 minutes. Never cache an outage as an all-zero result.
-export const getSourceHealthSummary = unstable_cache(
+const cachedSourceHealthSummary = unstable_cache(
  async () => {
   const result = await loadSourceHealthSummary();
   if (!result.available) throw new Error("PCELL_SOURCE_HEALTH_UNAVAILABLE");
@@ -124,6 +124,16 @@ export const getSourceHealthSummary = unstable_cache(
  ["pcell-source-health-v1"],
  { revalidate: 900 },
 );
+
+
+
+export async function getSourceHealthSummary(): Promise<SourceHealthSummary> {
+ try {
+  return await cachedSourceHealthSummary();
+ } catch {
+  return { total: 0, connected: 0, reachable: 0, catalogued: 0, unreachable: 0, stale: 0, latestCheck: null, available: false };
+ }
+}
 
 
 export type TechnologyFreshness = {
@@ -207,7 +217,7 @@ async function loadTechnologyFreshness(): Promise<TechnologyFreshness[]> {
 
 
 // Keep the technology matrix warm without caching a database outage as zero activity.
-export const getTechnologyFreshness = unstable_cache(
+const cachedTechnologyFreshness = unstable_cache(
  async () => {
   const result = await loadTechnologyFreshness();
   if (!result.some((item) => item.available)) throw new Error("PCELL_TECHNOLOGY_FRESHNESS_UNAVAILABLE");
@@ -216,6 +226,19 @@ export const getTechnologyFreshness = unstable_cache(
  ["pcell-technology-freshness-v1"],
  { revalidate: 900 },
 );
+
+
+
+export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
+ try {
+  return await cachedTechnologyFreshness();
+ } catch {
+  return [
+   "CAR-T","TCR-T","TIL","NK","MSC","HSC / HSCT","iPSC","Treg","Gene therapy",
+   "AAV vectors","Lentiviral vectors","Genome editing","CRISPR","Base editing","Prime editing",
+  ].map((technology) => ({ technology, records: 0, last7Days: 0, last30Days: 0, latestRecord: null, available: false }));
+ }
+}
 
 
 export type OpportunitySignal = {
@@ -321,7 +344,7 @@ async function loadOpportunitySignals(): Promise<OpportunitySignal[]> {
 
 
 // Cache only successful opportunity-signal aggregates; unavailable states must remain retryable.
-export const getOpportunitySignals = unstable_cache(
+const cachedOpportunitySignals = unstable_cache(
  async () => {
   const result = await loadOpportunitySignals();
   if (!result.some((item) => item.available)) throw new Error("PCELL_OPPORTUNITY_SIGNALS_UNAVAILABLE");
@@ -330,6 +353,20 @@ export const getOpportunitySignals = unstable_cache(
  ["pcell-opportunity-signals-v1"],
  { revalidate: 900 },
 );
+
+
+
+export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
+ try {
+  return await cachedOpportunitySignals();
+ } catch {
+  return [
+   "Financing & investment","Investors named in rounds","Partnership & licensing",
+   "Mergers & acquisitions","Regulatory developments","Clinical milestones",
+   "Manufacturing & scale-up","Patent activity","Conferences & events",
+  ].map((category) => ({ category, records: 0, last30Days: 0, latestRecord: null, available: false }));
+ }
+}
 
 
 export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
