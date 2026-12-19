@@ -28,12 +28,17 @@ def _fda_access_challenge(response):
 
 CREDENTIAL_PROVIDER_MAP = {
     "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
+    "uspto-odp": ("USPTO ODP merged ingestion",),
     "cordis-project-api": ("CORDIS",),
     "fundingdata-api": ("FundingData",),
     "grants-gov-api": ("Grants.gov",),
     "openalex-awards": ("OpenAlex Awards",),
 }
 CREDENTIAL_ENV_REQUIREMENTS = {
+    "uspto-odp": (
+        "USPTO_ODP_API_KEY",
+        "Requires USPTO_ODP_API_KEY; remains catalogued until a credentialed provider run succeeds.",
+    ),
     "openalex": (
         "OPENALEX_API_KEY",
         "Requires a free verified OPENALEX_API_KEY; source is catalogued until a keyed API health check succeeds.",
@@ -139,6 +144,7 @@ SOURCES = [
     {"key":"google-news-insf-biotech-funding","name":"INSF — Biotechnology & Stem Cell Funding","country":"Iran","language":"fa/en","kind":"grant-discovery","url":"https://insf.org/fa","mode":"http"},
     {"key":"wipo-patentscope","name":"WIPO PATENTSCOPE (manual search only)","country":"Global","language":"multi","kind":"patents","url":"https://patentscope.wipo.int/","mode":"manual_only"},
     {"key":"epo-ops","name":"EPO Open Patent Services (credentialed API)","country":"Europe / Global","language":"en","kind":"patents","url":"https://ops.epo.org/3.2/rest-services/published-data/search/biblio","mode":"credentialed_api"},
+    {"key":"uspto-odp","name":"USPTO Open Data Portal (credentialed API)","country":"United States","language":"en","kind":"patents","url":"https://api.uspto.gov/api/v1/patent/applications/search","mode":"credentialed_api","credential_reason":"Requires USPTO_ODP_API_KEY; remains catalogued until a credentialed provider run succeeds."},
     {"key":"asgct-events","name":"ASGCT Official Events Calendar","country":"United States / Global","language":"en","kind":"official-events","url":"https://www.asgct.org/events","mode":"http"},
     {"key":"isct-events","name":"ISCT Official Events Calendar","country":"Global","language":"en","kind":"official-events","url":"https://www.isctglobal.org/education/upcoming-events1","mode":"http"},
     {"key":"esgct-events","name":"ESGCT Official Events Calendar","country":"Europe / Global","language":"en","kind":"official-events","url":"https://www.esgct.eu/","mode":"http"},
