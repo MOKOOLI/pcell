@@ -1,5 +1,5 @@
 import type { CompanyTrialChangeEvent } from "@/lib/intelligence";
-import { classifyTrialChangeEvent } from "@/lib/company-intelligence-utils.mjs";
+import { classifyTrialChangeEvent, groupTrialChangeFields } from "@/lib/company-intelligence-utils.mjs";
 
 type Props = {
   events: CompanyTrialChangeEvent[];
@@ -21,6 +21,20 @@ const fieldLabels: Record<string, [string, string]> = {
   interventions: ["مداخلات", "Interventions"],
   countries: ["کشورها", "Countries"],
   results_available: ["نتایج در دسترس", "Results available"],
+};
+
+const categoryLabels: Record<string, [string, string]> = {
+  status: ["وضعیت مطالعه", "Study status"],
+  enrollment: ["جذب نمونه", "Enrollment"],
+  timeline: ["زمان‌بندی", "Timeline"],
+  outcomes: ["شاخص‌های پیامد", "Outcome measures"],
+  collaboration: ["همکاران", "Collaborators"],
+  interventions: ["مداخلات", "Interventions"],
+  geography: ["موقعیت جغرافیایی", "Geography"],
+  results_availability: ["دسترسی به نتایج", "Results availability"],
+  trial_design: ["طراحی مطالعه", "Study design"],
+  record_metadata: ["فراداده رکورد", "Record metadata"],
+  other: ["سایر تغییرات", "Other changes"],
 };
 
 function displayValue(value: unknown, empty: string) {
@@ -67,6 +81,7 @@ export default function CompanyChangeFeed({ events, available, lang }: Props) {
           }).map((event) => {
             const classification = classifyTrialChangeEvent(event);
             const fields: string[] = classification.fields as string[];
+            const groupedFields = groupTrialChangeFields(fields);
             return (
               <li key={event.id} className="intel-record">
                 <div className="intel-record-meta">
@@ -79,13 +94,18 @@ export default function CompanyChangeFeed({ events, available, lang }: Props) {
                     : classification.label}
                 </p>
                 <h3><a href={event.source_url} target="_blank" rel="noopener noreferrer">{event.title}</a></h3>
-                {fields.map((field) => (
-                  <div key={field} style={{ borderTop: "1px solid rgba(120,170,190,.14)", paddingTop: 9, marginTop: 9 }}>
-                    <strong style={{ color: "#b8d2d7", fontSize: ".8rem" }}>{fieldLabels[field]?.[fa ? 0 : 1] ?? field.replaceAll("_", " ")}</strong>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginTop: 6 }}>
-                      <div><span className="intel-disclaimer">{fa ? "مقدار قبلی" : "Previous value"}</span><p style={{ overflowWrap: "anywhere", margin: "4px 0" }}>{displayValue(event.previous_data?.[field], empty)}</p></div>
-                      <div><span className="intel-disclaimer">{fa ? "مقدار جدید" : "New value"}</span><p style={{ overflowWrap: "anywhere", margin: "4px 0" }}>{displayValue(event.current_data?.[field], empty)}</p></div>
-                    </div>
+                {Object.entries(groupedFields).map(([category, categoryFields]) => (
+                  <div key={category} style={{ marginTop: 12 }}>
+                    <p className="eyebrow">{categoryLabels[category]?.[fa ? 0 : 1] ?? category.replaceAll("_", " ")}</p>
+                    {(categoryFields as string[]).map((field) => (
+                      <div key={field} style={{ borderTop: "1px solid rgba(120,170,190,.14)", paddingTop: 9, marginTop: 9 }}>
+                        <strong style={{ color: "#b8d2d7", fontSize: ".8rem" }}>{fieldLabels[field]?.[fa ? 0 : 1] ?? field.replaceAll("_", " ")}</strong>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginTop: 6 }}>
+                          <div><span className="intel-disclaimer">{fa ? "مقدار قبلی" : "Previous value"}</span><p style={{ overflowWrap: "anywhere", margin: "4px 0" }}>{displayValue(event.previous_data?.[field], empty)}</p></div>
+                          <div><span className="intel-disclaimer">{fa ? "مقدار جدید" : "New value"}</span><p style={{ overflowWrap: "anywhere", margin: "4px 0" }}>{displayValue(event.current_data?.[field], empty)}</p></div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ))}
                 <a href={event.source_url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده رکورد در ClinicalTrials.gov" : "View record on ClinicalTrials.gov"} ↗</a>
