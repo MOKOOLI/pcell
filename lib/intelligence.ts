@@ -3,6 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { buildPotentialPatentTrialCandidates } from "@/lib/patent-trial-linking.mjs";
 import { unstable_cache } from "next/cache";
+import { searchClinicalTrialsRegistryFallback } from "@/lib/trial-intelligence";
 
 const sql = () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
@@ -263,6 +264,45 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
     return await cachedGetPipelineStudies();
   } catch {
     return [];
+  }
+}
+
+export type PipelineStudiesResult = {
+  studies: PipelineStudy[];
+  available: boolean;
+  registryFallback: boolean;
+};
+
+export async function getPipelineStudiesWithStatus(): Promise<PipelineStudiesResult> {
+  try {
+    return { studies: await cachedGetPipelineStudies(), available: true, registryFallback: false };
+  } catch {
+    try {
+      const trials = await searchClinicalTrialsRegistryFallback("", 100);
+      const studies: PipelineStudy[] = trials.map((trial) => ({
+        id: trial.id,
+        title_en: trial.title_en,
+        summary_en: trial.summary_en,
+        original_url: trial.original_url,
+        company: trial.company,
+        trial_phase: trial.trial_phase,
+        published_at: trial.published_at,
+        source_type: "clinical_trial",
+        source_name: "ClinicalTrials.gov",
+        tags: [],
+        external_id: trial.external_id,
+        trial_status: trial.trial_status,
+        study_type: trial.study_type,
+        enrollment_count: trial.enrollment_count,
+        start_date: trial.start_date_raw,
+        completion_date: trial.completion_date_raw,
+        source_confidence: "registry_record",
+      }));
+      return { studies, available: true, registryFallback: true };
+    } catch (error) {
+      console.error("[PCELL] Pipeline registry fallback unavailable.", error instanceof Error ? error.name : "UnknownError");
+      return { studies: [], available: false, registryFallback: false };
+    }
   }
 }
 
