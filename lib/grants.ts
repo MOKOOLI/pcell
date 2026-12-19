@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
+import { classifySourceHealthError } from "@/lib/source-health-errors.mjs";
 
 export type GrantOpportunity = {
   id: number;
@@ -15,7 +16,7 @@ export type GrantOpportunity = {
 
 export async function getGrantOpportunities(query = "", status = "all", limit = 100) {
   const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) return { available: false, grants: [] as GrantOpportunity[] };
+  if (!databaseUrl) return { available: false, errorCode: "database_not_configured", message: "Database is not configured.", grants: [] as GrantOpportunity[] };
   try {
     const sql = neon(databaseUrl);
     const term = `%${query.slice(0, 120)}%`;
@@ -24,9 +25,10 @@ export async function getGrantOpportunities(query = "", status = "all", limit = 
       ? await sql`SELECT id, external_id, title_en, summary_en, original_url, source_name, published_at, tags, source_confidence FROM news_items WHERE status='published' AND source_name='Grants.gov' AND source_type='industry_news' AND tags @> ARRAY[${tag}]::text[] AND (title_en ILIKE ${term} OR COALESCE(summary_en,'') ILIKE ${term}) ORDER BY published_at DESC NULLS LAST, id DESC LIMIT ${Math.min(500, limit * 4)}`
       : await sql`SELECT id, external_id, title_en, summary_en, original_url, source_name, published_at, tags, source_confidence FROM news_items WHERE status='published' AND source_name='Grants.gov' AND source_type='industry_news' AND (title_en ILIKE ${term} OR COALESCE(summary_en,'') ILIKE ${term}) ORDER BY published_at DESC NULLS LAST, id DESC LIMIT ${Math.min(500, limit * 4)}`;
     const relevant = (grants as unknown as GrantOpportunity[]).filter((grant) => isCgtRelevantText([grant.title_en, grant.summary_en || "", ...(grant.tags || [])].join(" ")));
-    return { available: true, grants: relevant.slice(0, limit) };
+    return { available: true, errorCode: null, message: null, grants: relevant.slice(0, limit) };
   } catch (error) {
-    console.error("[PCELL] Grants.gov query failed:", error instanceof Error ? error.name : "UnknownError");
-    return { available: false, grants: [] as GrantOpportunity[] };
+    const diagnostic = classifySourceHealthError(error);
+    console.error("[PCELL] Grants.gov query failed:", diagnostic.code);
+    return { available: false, errorCode: diagnostic.code, message: diagnostic.message, grants: [] as GrantOpportunity[] };
   }
 }
