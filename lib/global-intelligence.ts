@@ -41,7 +41,7 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
   `;return (rows as IntelResult[]).filter(isCgtRelevantEvent).slice(0,limit).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
  }catch{return []}
 }
-export async function getCompetitorLandscape():Promise<Competitor[]>{
+async function loadCompetitorLandscape():Promise<Competitor[]>{
  try{
   const rows=await sql()`
    SELECT company,COUNT(*)::int records,
@@ -57,7 +57,15 @@ export async function getCompetitorLandscape():Promise<Competitor[]>{
   )
    GROUP BY company ORDER BY COUNT(*) DESC,MAX(published_at) DESC NULLS LAST LIMIT 30
   `;return rows as Competitor[];
- }catch{return []}
+ }catch{throw new Error("PCELL_COMPETITOR_LANDSCAPE_UNAVAILABLE")}
+}
+const cachedCompetitorLandscape = unstable_cache(
+ async () => loadCompetitorLandscape(),
+ ["pcell-competitor-landscape-v1"],
+ { revalidate: 900 },
+);
+export async function getCompetitorLandscape(): Promise<Competitor[]> {
+ try { return await cachedCompetitorLandscape(); } catch { return []; }
 }
 export async function getIntelOverview(){
  const metrics = await getIndexMetrics();
@@ -369,7 +377,7 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
 }
 
 
-export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
+async function loadOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
  const allowed = new Set(["financing","investors","conference","partnership","merger_acquisition","regulatory","clinical_milestone","manufacturing","patent"]);
  if (!allowed.has(eventKey)) return [];
  const explicitEventTag = ({
@@ -402,6 +410,16 @@ export async function getOpportunitySignalRecords(eventKey: string): Promise<Int
   `;
   return (rows as IntelResult[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
  } catch {
-  return [];
+  throw new Error("PCELL_OPPORTUNITY_SIGNAL_RECORDS_UNAVAILABLE");
  }
+}
+
+const cachedOpportunitySignalRecords = unstable_cache(
+ async (eventKey: string) => loadOpportunitySignalRecords(eventKey),
+ ["pcell-opportunity-signal-records-v1"],
+ { revalidate: 900 },
+);
+
+export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
+ try { return await cachedOpportunitySignalRecords(eventKey); } catch { return []; }
 }
