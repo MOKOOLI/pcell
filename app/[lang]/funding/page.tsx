@@ -27,7 +27,7 @@ export default async function Funding({ params, searchParams }: {
   const data = await getFundingIntelligence(query);
   const locale = fa ? "fa-IR" : "en-US";
   const date = (value: string | null) => value ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value)) : null;
-  const statusLabel = (status: string) => status === "available" ? (fa ? "متصل" : "Connected") : status === "error" ? (fa ? "خطا" : "Error") : (fa ? "در دسترس نیست" : "Unavailable");
+  const statusLabel = (status: string, key: string) => status === "available" ? ((key === "grantsGov" || key === "indexedGlobalAndIranianAwards") ? (fa ? "پرس‌وجوی داده‌های ایندکس‌شده موفق" : "Indexed-record query succeeded") : (fa ? "درخواست منبع موفق" : "Provider request succeeded")) : status === "error" ? (fa ? "خطا" : "Error") : (fa ? "در دسترس نیست" : "Unavailable");
 
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
     <header className="intel-header">
@@ -56,10 +56,10 @@ export default async function Funding({ params, searchParams }: {
     </section>
 
     <section className="intel-record" style={{ marginTop: 18 }}>
-      <div className="intel-record-meta"><b>{fa ? "وضعیت اتصال منابع" : "Provider connectivity"}</b><time>{date(data.retrievedAt)}</time></div>
+      <div className="intel-record-meta"><b>{fa ? "وضعیت پرس‌وجو و دسترسی به داده" : "Source query and data availability"}</b><time>{date(data.retrievedAt)}</time></div>
       <div className="pipeline-meta">
         {Object.entries(data.providers).map(([key, provider]) => <span key={key}>
-          <b>{key === "grantsGov" ? "Grants.gov" : key === "nihReporter" ? "NIH RePORTER" : key === "europePmcGrist" ? "Europe PMC GRIST" : "CORDIS / INSF / indexed global awards"}:</b> {statusLabel(provider.status)}
+          <b>{key === "grantsGov" ? "Grants.gov" : key === "nihReporter" ? "NIH RePORTER" : key === "europePmcGrist" ? "Europe PMC GRIST" : "CORDIS / INSF / indexed global awards"}:</b> {statusLabel(provider.status, key)}
           {"returned" in provider ? ` · ${provider.returned} ${fa ? "رکورد" : "records"}` : ""}
           {provider.message ? <small style={{display:"block",marginTop:4,maxWidth:560}}>{provider.message}</small> : null}
           {provider.errorCode ? <small style={{display:"block",opacity:.75}}>{fa ? "کد تشخیصی:" : "Diagnostic code:"} {provider.errorCode}</small> : null}
