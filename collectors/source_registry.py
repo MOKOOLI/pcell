@@ -35,6 +35,14 @@ CREDENTIAL_PROVIDER_MAP = {
     "openalex-awards": ("OpenAlex Awards",),
 }
 CREDENTIAL_ENV_REQUIREMENTS = {
+    "epo-ops": (
+        ("EPO_OPS_CONSUMER_KEY", "EPO_OPS_CONSUMER_SECRET"),
+        "Requires EPO_OPS_CONSUMER_KEY and EPO_OPS_CONSUMER_SECRET; remains catalogued until a credentialed provider run succeeds.",
+    ),
+    "fundingdata-api": (
+        "FUNDINGDATA_API_KEY",
+        "Requires FUNDINGDATA_API_KEY; remains catalogued until a successful provider run is recorded.",
+    ),
     "uspto-odp": (
         "USPTO_ODP_API_KEY",
         "Requires USPTO_ODP_API_KEY; remains catalogued until a credentialed provider run succeeds.",
@@ -55,7 +63,9 @@ def _credential_missing_reason(source_key, environ=None):
     if not requirement:
         return None
     values = os.environ if environ is None else environ
-    return requirement[1] if not str(values.get(requirement[0], "")).strip() else None
+    required_envs = requirement[0] if isinstance(requirement[0], (tuple, list)) else (requirement[0],)
+    missing = [name for name in required_envs if not str(values.get(name, "")).strip()]
+    return requirement[1] if missing else None
 
 
 def _credentialed_provider_result(cur, source_key):
