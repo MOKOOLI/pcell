@@ -17,6 +17,8 @@ type InvestorEvidence = {
 type InvestorProfile = {
   investor_name: string;
   mention_count: number;
+  lead_investor_record_count: number;
+  lead_investor: boolean;
   company_count: number;
   companies: string[];
   latest_activity: string | null;
@@ -36,7 +38,8 @@ async function getInvestorProfile(slug: string): Promise<InvestorProfile | null>
         SELECT
           substring(tag FROM length('investor-mention:') + 1) AS investor_name,
           n.id, n.title_en, n.summary_en, n.original_url, n.company,
-          n.source_name, n.published_at
+          n.source_name, n.published_at,
+          (n.tags @> ARRAY['lead-investor:' || substring(tag FROM length('investor-mention:') + 1)]::text[]) AS lead_investor
         FROM news_items n
         CROSS JOIN LATERAL unnest(COALESCE(n.tags, ARRAY[]::text[])) AS tag
         WHERE n.status = 'published'
@@ -57,6 +60,8 @@ async function getInvestorProfile(slug: string): Promise<InvestorProfile | null>
         SELECT
           investor_name,
           COUNT(DISTINCT id)::int AS mention_count,
+          COUNT(DISTINCT id) FILTER (WHERE lead_investor)::int AS lead_investor_record_count,
+          BOOL_OR(lead_investor) AS lead_investor,
           COUNT(DISTINCT company)::int AS company_count,
           COALESCE(ARRAY_AGG(DISTINCT company) FILTER (WHERE company IS NOT NULL), ARRAY[]::text[]) AS companies,
           MAX(published_at)::text AS latest_activity
@@ -73,6 +78,8 @@ async function getInvestorProfile(slug: string): Promise<InvestorProfile | null>
       SELECT
         summary.investor_name,
         summary.mention_count,
+        summary.lead_investor_record_count,
+        summary.lead_investor,
         summary.company_count,
         summary.companies,
         summary.latest_activity,
@@ -155,6 +162,7 @@ export default async function InvestorDetail({ params }: { params: Promise<{ lan
       <section className="intel-stats">
         <div><span>{fa ? "رکوردهای دارای اشاره" : "Records mentioning investor"}</span><strong>{investor.mention_count}</strong></div>
         <div><span>{fa ? "شرکت‌های مرتبط در رکوردها" : "Companies in cited records"}</span><strong>{investor.company_count}</strong></div>
+        <div><span>{fa ? "رکوردهای دارای برچسب سرمایه‌گذار پیشرو" : "Records explicitly tagging lead investor"}</span><strong>{investor.lead_investor_record_count}</strong></div>
         <div><span>{fa ? "آخرین مشاهده" : "Latest observed"}</span><strong>{date(investor.latest_activity) || "—"}</strong></div>
         <div><span>{fa ? "شواهد قابل بازبینی" : "Reviewable evidence links"}</span><strong>{investor.evidence.length}</strong></div>
       </section>
@@ -186,8 +194,8 @@ export default async function InvestorDetail({ params }: { params: Promise<{ lan
         : <div className="intel-empty">{fa ? "پیوند شواهدی برای این نمایه در دسترس نیست." : "No source links are available for this profile."}</div>}
 
       <p className="intel-disclaimer" style={{ marginTop: 28 }}>{fa
-        ? "تعداد اشاره‌ها معادل تعداد سرمایه‌گذاری قطعی نیست. نام سرمایه‌گذار ممکن است در خبر، فهرست مشارکت‌کنندگان، صندوق، یا زمینه دیگری آمده باشد. نقش، تاریخ، مبلغ، وضعیت معامله و ارتباط با شرکت را فقط از منبع اصلی بررسی کنید."
-        : "Mention counts are not confirmed deal counts. An investor name may appear in a news item, participant list, fund reference or another context. Verify role, date, amount, deal status and company relationship in the original source."}</p>
+        ? "برچسب سرمایه‌گذار پیشرو فقط زمانی نمایش داده می‌شود که رکورد منبع این نقش را صریحاً برچسب‌گذاری کرده باشد؛ این برچسب همچنان نیازمند بررسی اطلاعیه اصلی است. تعداد اشاره‌ها معادل تعداد سرمایه‌گذاری قطعی نیست. نام سرمایه‌گذار ممکن است در خبر، فهرست مشارکت‌کنندگان، صندوق، یا زمینه دیگری آمده باشد. نقش، تاریخ، مبلغ، وضعیت معامله و ارتباط با شرکت را فقط از منبع اصلی بررسی کنید."
+        : "A lead-investor label is shown only when the indexed source record explicitly carries that role tag; it still requires verification against the original announcement. Mention counts are not confirmed deal counts. An investor name may appear in a news item, participant list, fund reference or another context. Verify role, date, amount, deal status and company relationship in the original source."}</p>
     </main>
   );
 }
