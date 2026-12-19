@@ -29,6 +29,29 @@ def changed_fields(previous, current):
     return [field for field in FIELDS if previous.get(field) != current.get(field)]
 
 
+def change_category(field):
+    """Map a tracked registry field to a stable, non-clinical event category."""
+    categories = {
+        "status": {"status"},
+        "enrollment": {"enrollment_count", "enrollment_type"},
+        "timeline": {
+            "start_date", "start_date_raw", "completion_date", "completion_date_raw",
+            "primary_completion_date", "primary_completion_date_raw",
+        },
+        "outcomes": {"primary_outcomes", "secondary_outcomes"},
+        "collaboration": {"collaborators"},
+        "interventions": {"interventions"},
+        "geography": {"countries"},
+        "results_availability": {"results_available"},
+        "trial_design": {"phase", "study_type", "conditions"},
+        "record_metadata": {"title", "summary", "sponsor"},
+    }
+    for category, fields in categories.items():
+        if field in fields:
+            return category
+    return "other"
+
+
 def run():
     with conn() as db, db.cursor() as cur:
         cur.execute("""
