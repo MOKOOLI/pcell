@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getOpenTargetsTarget } from "@/lib/open-targets";
+import ClinicalTrialsDiscovery from "@/components/ClinicalTrialsDiscovery";
 
 export const revalidate = 21600;
 
@@ -77,7 +78,7 @@ export default async function TargetIntelligencePage({
                 {target.associatedDiseases.rows.map((row) => (
                   <tr key={row.disease.id} style={{ borderBottom: "1px solid #1b3544" }}>
                     <td style={{ padding: 12 }}>
-                      <strong>{row.disease.name}</strong>
+                      <Link href={`/${lang}/diseases/${encodeURIComponent(row.disease.id)}`} style={{ color: "#8ce8d7", textDecoration: "none", fontWeight: 700 }}>{row.disease.name}</Link>
                       <small style={{ display: "block", color: "#7895a3", marginTop: 4 }}>{row.disease.id}</small>
                     </td>
                     <td style={{ padding: 12, color: "#69ddc6", fontVariantNumeric: "tabular-nums" }}>{score(row.score)}</td>
@@ -89,6 +90,14 @@ export default async function TargetIntelligencePage({
               </tbody>
             </table>
           </div>
+        </section>
+
+        <ClinicalTrialsDiscovery term={target.approvedSymbol} field="intervention" lang={lang} />
+
+        <section style={{ background: "#0c1d2b", border: "1px solid #203b4b", borderRadius: 18, padding: "clamp(16px,3vw,28px)", marginTop: 18 }}>
+          <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{fa ? "پرونده ژن در PCELL" : "Gene record in PCELL"}</h2>
+          <p style={{ color: "#a9c1cb", lineHeight: 1.8 }}>{fa ? "پیوند بر اساس نماد تأییدشده هدف است و به‌تنهایی هم‌ارزی شناسه‌ها یا ارتباط علّی را اثبات نمی‌کند." : "This link uses the approved target symbol and does not by itself establish identifier equivalence or causality."}</p>
+          <Link href={`/${lang}/genes/${encodeURIComponent(target.approvedSymbol)}`} style={{ display: "inline-block", color: "#07131f", background: "#69ddc6", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>{fa ? "مشاهده پرونده ژن ↗" : "Open gene intelligence ↗"}</Link>
         </section>
 
         <footer style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, marginTop: 24, color: "#7895a3", fontSize: 12 }}>
