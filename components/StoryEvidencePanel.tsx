@@ -56,7 +56,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                 </div>
                 {group.conflict_flags?.length ? (
                   <div style={{ marginTop: 11, border: "1px solid rgba(238,176,100,.32)", borderRadius: 9, padding: 10, background: "rgba(105,66,24,.13)" }}>
-                    <strong style={{ color: "#f0c58f", fontSize: ".7rem" }}>{fa ? "تعارض احتمالی در روایت منابع" : "Potential narrative divergence"} · {number.format(group.conflict_flags.length)}</strong>
+                    <strong style={{ color: "#f0c58f", fontSize: ".7rem" }}>{fa ? "پرچم‌های نیازمند بررسی شواهد" : "Evidence review flags"} · {number.format(group.conflict_flags.length)}</strong>
                     {group.conflict_flags.map((conflict, index) => (
                       <div key={conflict.type + index} style={{ marginTop: 7, color: "#c7d4d9", fontSize: ".68rem", lineHeight: 1.65 }}>
                         {conflict.type === "possible_syndication" ? (
