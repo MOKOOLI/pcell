@@ -236,3 +236,54 @@
 
 .home-inst .pulse-kpis span,.home-inst .pulse-chart-head small,.home-inst .pulse-side-title span,.home-inst .pulse-latest-head span,.home-inst .pulse-chart-head>span,.home-inst .pulse-bar-value{color:#536879!important}
 .home-inst .pulse-asof b{color:#243d50!important}
+
+
+/* Persian typography system — Vazirmatn Variable.
+   Keep the change scoped to Persian document rendering and the institutional homepage.
+   Preserve intentional Latin wordmark tracking and all existing component geometry. */
+html[lang="fa"] body {
+  font-family: "Vazirmatn Variable", "Vazirmatn", Tahoma, sans-serif;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  letter-spacing: normal;
+}
+html[lang="fa"] body :where(h1,h2,h3,h4,h5,h6,p,li,label,button,input,select,textarea,a,small,strong,span,td,th) {
+  font-family: inherit;
+  font-synthesis: none;
+}
+html[lang="fa"] body :where(h1,h2,h3,h4,h5,h6) {
+  letter-spacing: normal;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+html[lang="fa"] body :where(p,li,label,button,input,select,textarea,td,th) {
+  letter-spacing: normal;
+  line-height: 1.85;
+}
+html[lang="fa"] body :where(input,select,textarea,button) {
+  font-weight: 500;
+}
+html[lang="fa"] body :where(input,select,textarea)::placeholder {
+  font-family: inherit;
+  opacity: .72;
+}
+html[lang="fa"] .home-inst .hero-copy h1 {
+  line-height: 1.7;
+  letter-spacing: normal;
+  font-weight: 800;
+}
+html[lang="fa"] .home-inst .section-heading h2,
+html[lang="fa"] .home-inst .pulse-heading h2,
+html[lang="fa"] .home-inst .module-card h3,
+html[lang="fa"] .home-inst .feed-card h3 {
+  letter-spacing: normal;
+  line-height: 1.75;
+}
+html[lang="fa"] .home-inst .hero-copy > p,
+html[lang="fa"] .home-inst .section-heading p,
+html[lang="fa"] .home-inst .module-card p,
+html[lang="fa"] .home-inst .feed-card > p {
+  line-height: 2;
+}
