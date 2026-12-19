@@ -8,6 +8,36 @@ from trial_monitor import canonical, fingerprint
 from common import trial_field_changes, should_record_trial_changes
 
 
+class TrialChangeTaxonomyTests(unittest.TestCase):
+    def test_tracked_fields_map_to_stable_explainable_categories(self):
+        from trial_monitor import change_category
+        expected = {
+            "status": "status",
+            "enrollment_count": "enrollment",
+            "enrollment_type": "enrollment",
+            "start_date": "timeline",
+            "primary_completion_date_raw": "timeline",
+            "primary_outcomes": "outcomes",
+            "secondary_outcomes": "outcomes",
+            "collaborators": "collaboration",
+            "interventions": "interventions",
+            "countries": "geography",
+            "results_available": "results_availability",
+            "phase": "trial_design",
+            "study_type": "trial_design",
+            "conditions": "trial_design",
+            "sponsor": "record_metadata",
+            "title": "record_metadata",
+        }
+        for field, category in expected.items():
+            with self.subTest(field=field):
+                self.assertEqual(change_category(field), category)
+
+    def test_unknown_fields_fall_back_to_other(self):
+        from trial_monitor import change_category
+        self.assertEqual(change_category("unrecognized_provider_field"), "other")
+
+
 class TrialFingerprintTests(unittest.TestCase):
     def test_key_order_does_not_change_fingerprint(self):
         self.assertEqual(
