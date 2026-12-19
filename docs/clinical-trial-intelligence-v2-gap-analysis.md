@@ -45,6 +45,14 @@
 - Candidate records remain unresolved by default. This does not create canonical entities, approve aliases, or merge organizations.
 - Persistence is gated by `PCELL_TRIAL_COLLABORATOR_CANDIDATES_ENABLED=true`; leave unset/false until the migration is applied and verified in isolated Preview. The migration and persistence path are not live-verified while Neon quota access is blocked.
 
+## Derived trial-change taxonomy added
+
+- Each normalized field-level change now receives a stable category: status, enrollment, timeline, outcomes, collaboration, interventions, geography, results availability, trial design, or record metadata.
+- The category is stored on the field-level event row and indexed for category-oriented queries.
+- Legacy `trial_change_events` records and their `change_type` semantics remain unchanged.
+- Categories describe registry-record changes only. They are not clinical efficacy, safety, or quality judgments.
+- The additive migration is `20261219_02_trial_change_event_categories.sql`; live application and event backfill are not verified while Neon quota access is blocked.
+
 ## Remaining verified gaps
 
 | Area | Current state | Remaining work |
