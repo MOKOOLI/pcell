@@ -39,3 +39,11 @@ test("normalizes NCT separators and de-duplicates repeated references", () => {
   });
   assert.deepEqual(result.ncts, ["NCT01234567"]);
 });
+
+test("reads an explicit PMID stored in the source external ID field", () => {
+  const result = extractExplicitRecordIdentifiers({
+    title: "Indexed source record",
+    externalId: "PMID: 7654321",
+  });
+  assert.deepEqual(result.pmids, ["7654321"]);
+});
