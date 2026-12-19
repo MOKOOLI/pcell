@@ -6,12 +6,13 @@ are never fabricated into publication-number URLs.
 """
 import os
 import re
+import time
 from datetime import date
+
 import requests
 
 from common import save, clean
 from provider_health import record_provider_run
-import time
 
 API = "https://api.uspto.gov/api/v1/patent/applications/search"
 TERMS = (
