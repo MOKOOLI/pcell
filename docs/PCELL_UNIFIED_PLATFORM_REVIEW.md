@@ -14,13 +14,13 @@ PCELL should be operated as one connected cell and gene therapy intelligence wor
 | Global overview and cross-domain search | `/[lang]/intelligence`, `/[lang]/cgt` | Search and overview foundation exists; breadth depends on indexed records and DB availability. |
 | Clinical trials and international registries | `/atlas`, `/pipeline`, `/registries`, `/trial-intelligence`, `/alerts` | ClinicalTrials.gov-backed core; international registry cataloguing must not be confused with ingestion. |
 | Scientific literature and evidence | `/literature`, `/evidence`, `/breakthroughs` | Europe PMC/OpenAlex/Crossref discovery and evidence-link foundations; discovery is not critical appraisal. |
-| Gene, target, protein, pathway and structure | `/genes`, `/targets`, `/proteins`, `/pathways`, `/structures`, `/molecular` | NCBI Gene/Open Targets/UniProt/Reactome and structural context; biological association is not clinical validation. |
-| Disease intelligence | `/diseases` | Disease discovery and linked evidence; no diagnostic or treatment recommendation. |
+| Gene, target, protein, pathway and structure | `/molecular` hub; detail routes `/genes/[geneSymbol]`, `/targets/[ensemblId]`, `/proteins/[geneSymbol]`, `/pathways/[geneSymbol]`, `/structures/[geneSymbol]` | NCBI Gene/Open Targets/UniProt/Reactome and structural context; the working entry point is the molecular hub, not nonexistent category index pages. Biological association is not clinical validation. |
+| Disease intelligence | `/diseases` | Disease-area discovery and links to existing molecular and clinical workspaces; no diagnostic or treatment recommendation. |
 | Gene delivery and modalities | `/delivery`, `/molecular`, `/pipeline` | Indexed-record classification; modality and vector labels require conservative normalization and review. |
 | Products and regulatory decisions | `/products`, `/safety` | Selected FDA/EMA/other regulator sources; jurisdiction and source coverage vary. |
 | Safety intelligence | `/safety` | Regulatory and indexed safety signals; not a comprehensive pharmacovigilance database. |
 | Companies and therapeutic pipelines | `/companies`, `/competitive-intelligence`, `/products` | Public-evidence profiles and trial-linked pipeline; entity links and product ownership need provenance. |
-| Investors, funding and transactions | `/investors`, `/investments`, `/funding` | Public investor/deal/funding evidence; leads are not verified mandates or completed transactions. |
+| Investors, funding and transactions | `/investors` (canonical redirect to `/investments`), `/investments`, `/funding` | Public investor/deal/funding evidence; leads are not verified mandates or completed transactions. |
 | Grants and opportunities | `/grants`, `/opportunities` | Historical awards must remain distinct from open calls; eligibility and deadlines require source validation. |
 | Patents and technology transfer | `/patents`, `/intelligence?type=patent`, `/collaborations` | USPTO/EPO ingestion is credential- and run-dependent; patent discovery is not legal novelty or FTO advice. |
 | Manufacturing, GMP and CMC | `/manufacturing` | Indexed signals only; not a GMP audit, facility qualification or validated CDMO directory. |
