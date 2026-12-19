@@ -47,7 +47,7 @@ export async function searchTrialIntelligence(
 ) {
   if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 40));
-  const normalizedNct = /^NCT\\d{8}$/.test(nctId) ? nctId : "";
+  const normalizedNct = /^NCT\d{8}$/.test(nctId) ? nctId : "";
   const outcomeTerm = outcomeQuery.trim().slice(0, 120);
   const scope = outcomeScope === "primary" || outcomeScope === "secondary" ? outcomeScope : "all";
   try {
@@ -70,19 +70,26 @@ export async function searchTrialIntelligence(
 
     const term = `%${query.slice(0, 120)}%`;
     const outcomeLike = `%${outcomeTerm}%`;
-    const outcomePredicate = scope === "primary"
-      ? sql`EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(primary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike})`
-      : scope === "secondary"
-        ? sql`EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(secondary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike})`
-        : sql`(EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(primary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike}) OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(secondary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike}))`;
-    const base = sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND (published_at IS NULL OR published_at <= now() + interval '1 day')`;
-    const trials = query && outcomeTerm
-      ? await sql`${base} AND (title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}) AND ${outcomePredicate} ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`
-      : query
-        ? await sql`${base} AND (title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term}) ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`
-        : outcomeTerm
-          ? await sql`${base} AND ${outcomePredicate} ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`
-          : await sql`${base} ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`;
+    const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at
+      FROM news_items
+      WHERE source_type='clinical_trial' AND status='published'
+        AND (published_at IS NULL OR published_at <= now() + interval '1 day')
+        AND (${query.trim() === ""} OR title_en ILIKE ${term} OR company ILIKE ${term} OR external_id ILIKE ${term})
+        AND (${outcomeTerm === ""} OR CASE
+          WHEN ${scope} = 'primary' THEN EXISTS (
+            SELECT 1 FROM jsonb_array_elements(COALESCE(primary_outcomes, '[]'::jsonb)) AS outcome
+            WHERE outcome->>'measure' ILIKE ${outcomeLike}
+          )
+          WHEN ${scope} = 'secondary' THEN EXISTS (
+            SELECT 1 FROM jsonb_array_elements(COALESCE(secondary_outcomes, '[]'::jsonb)) AS outcome
+            WHERE outcome->>'measure' ILIKE ${outcomeLike}
+          )
+          ELSE (
+            EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(primary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike})
+            OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(secondary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike})
+          )
+        END)
+      ORDER BY published_at DESC NULLS LAST LIMIT ${safeLimit}`;
     return { available: true, changesAvailable: true, trials: (trials as unknown as TrialRecord[]).map(decodeTrialRecord), changes: [] as TrialChange[] };
   } catch (error) {
     console.error("[PCELL] Trial intelligence query failed:", error instanceof Error ? error.name : "UnknownError");
