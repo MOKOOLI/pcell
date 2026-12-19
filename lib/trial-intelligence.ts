@@ -14,6 +14,9 @@ export type TrialRecord = {
   primary_completion_date_raw: string | null; primary_outcomes: TrialOutcome[];
   secondary_outcomes: TrialOutcome[]; collaborators: TrialCollaborator[];
   published_at: string | null;
+  countries?: string[];
+  conditions?: string[];
+  interventions?: string[];
   registry_fallback?: boolean;
 };
 export type TrialChange = { field_name: string; old_value: unknown; new_value: unknown; detected_at: string };
@@ -88,10 +91,16 @@ function mapRegistryStudy(study: RegistryStudy, expectedNct?: string): TrialReco
   const sponsor = recordAt(protocol, "sponsorCollaboratorsModule");
   const leadSponsor = recordAt(sponsor, "leadSponsor");
   const outcomes = recordAt(protocol, "outcomesModule");
+  const locations = recordAt(protocol, "contactsLocationsModule");
+  const conditionsModule = recordAt(protocol, "conditionsModule");
+  const armsModule = recordAt(protocol, "armsInterventionsModule");
   const nctId = stringAt(identification, "nctId");
   const title = stringAt(identification, "briefTitle");
   if (!nctId || !/^NCT\d{8}$/.test(nctId) || (expectedNct && nctId !== expectedNct) || !title) return null;
   const phases = design.phases;
+  const countries = Array.isArray(locations.locations) ? locations.locations.flatMap((entry: unknown) => { const country = stringAt(asRecord(entry), "country"); return country ? [country] : []; }) : [];
+  const conditions = Array.isArray(conditionsModule.conditions) ? conditionsModule.conditions.filter((value): value is string => typeof value === "string") : [];
+  const interventions = Array.isArray(armsModule.interventions) ? armsModule.interventions.flatMap((entry: unknown) => { const name = stringAt(asRecord(entry), "name"); return name ? [name] : []; }) : [];
   const collaborators = Array.isArray(sponsor.collaborators) ? sponsor.collaborators.flatMap((entry: unknown) => { const item = asRecord(entry); const name = stringAt(item, "name"); return name ? [{ name, class: stringAt(item, "class") || undefined }] : []; }) : [];
   return decodeTrialRecord({
     id: 0, external_id: nctId, title_en: title, summary_en: stringAt(description, "briefSummary"),
@@ -101,6 +110,7 @@ function mapRegistryStudy(study: RegistryStudy, expectedNct?: string): TrialReco
     enrollment_count: typeof enrollment.count === "number" ? enrollment.count : null, enrollment_type: stringAt(enrollment, "type"),
     start_date_raw: dateAt(status, "startDateStruct"), completion_date_raw: dateAt(status, "completionDateStruct"), primary_completion_date_raw: dateAt(status, "primaryCompletionDateStruct"),
     primary_outcomes: mapRegistryOutcomes(outcomes.primaryOutcomes), secondary_outcomes: mapRegistryOutcomes(outcomes.secondaryOutcomes), collaborators,
+    countries, conditions, interventions,
     published_at: dateAt(status, "lastUpdatePostDateStruct") || dateAt(status, "studyFirstPostDateStruct"), registry_fallback: true,
   });
 }
@@ -110,9 +120,11 @@ async function loadClinicalTrialsRegistryRecord(nctId: string): Promise<TrialRec
   if (!response.ok) throw new Error(`ClinicalTrials.gov HTTP ${response.status}`);
   return mapRegistryStudy(await response.json() as RegistryStudy, nctId);
 }
-export async function searchClinicalTrialsRegistryFallback(query = "", limit = 100): Promise<TrialRecord[]> {
+export async function searchClinicalTrialsRegistryFallback(query = "", limit = 100, location = ""): Promise<TrialRecord[]> {
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 100));
+  const safeLocation = location.trim().slice(0, 80);
   const params = new URLSearchParams({ format: "json", pageSize: String(safeLimit), sort: "LastUpdatePostDate:desc", "query.term": query || "cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell" });
+  if (safeLocation) params.set("query.locn", safeLocation);
   const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" }, next: { revalidate: 1800 }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`ClinicalTrials.gov search HTTP ${response.status}`);
   const payload = await response.json() as { studies?: unknown };
