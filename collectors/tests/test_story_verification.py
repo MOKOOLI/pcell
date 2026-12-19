@@ -156,3 +156,51 @@ def test_aggregator_copy_does_not_create_conflict_or_syndication_flags():
     )
     assert detect_potential_conflicts([aggregator, publisher]) == []
     assert detect_possible_syndication([aggregator, publisher]) == []
+
+
+def test_unknown_tier_remains_visible_but_is_not_independent_evidence():
+    unknown = _record(
+        "CAR-T development update",
+        "https://unclassified.example/story",
+        tags=["publisher-host:unclassified.example", "evidence-tier:unknown"],
+    )
+    primary = _record(
+        "Official CAR-T development update",
+        "https://agency.example/story",
+        tags=["publisher-host:agency.example", "evidence-tier:primary"],
+    )
+    result = summarize_group([unknown, primary])
+    assert result["distinct_sources"] == 1
+    assert result["primary_count"] == 1
+    assert result["verification_status"] == "single-source"
+    assert {item["evidence_tier"] for item in result["evidence"]} == {"unknown", "primary"}
+
+
+def test_unknown_only_group_remains_unverified():
+    unknown = _record(
+        "CAR-T development update",
+        "https://unclassified.example/story",
+        tags=["publisher-host:unclassified.example", "evidence-tier:unknown"],
+    )
+    result = summarize_group([unknown])
+    assert result["distinct_sources"] == 0
+    assert result["verification_status"] == "unverified"
+    assert result["evidence"][0]["evidence_tier"] == "unknown"
+
+
+def test_unknown_tier_does_not_create_conflict_or_syndication_flags():
+    summary = "The company announced a detailed clinical update with substantial factual description. " * 3
+    unknown = _record(
+        "The trial met its primary endpoint",
+        "https://unclassified.example/story",
+        summary_en=summary,
+        tags=["publisher-host:unclassified.example", "evidence-tier:unknown"],
+    )
+    publisher = _record(
+        "The trial failed to meet its primary endpoint",
+        "https://publisher.example/story",
+        summary_en=summary,
+        tags=["publisher-host:publisher.example", "evidence-tier:secondary"],
+    )
+    assert detect_potential_conflicts([unknown, publisher]) == []
+    assert detect_possible_syndication([unknown, publisher]) == []
