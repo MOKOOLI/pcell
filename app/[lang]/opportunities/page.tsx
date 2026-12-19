@@ -5,12 +5,13 @@ import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import OpportunitySubmissionForm from "@/components/OpportunitySubmissionForm";
+import { OPPORTUNITY_MODALITIES, normalizeOpportunityModality } from "@/lib/opportunity-filter-utils.mjs";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
 const types = ["all","job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"] as const;
-const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC","iPSC","Treg","Dendritic cell","Gene therapy","AAV","Lentiviral vector","CRISPR","Exosome/EV"] as const;
+const modalities = OPPORTUNITY_MODALITIES;
 type Opportunity = {
  id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
  modalities:string[]; organization:string|null; country:string|null; remote:boolean; project_stage:string|null;
@@ -104,7 +105,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
  const q=(sp.q||"").trim().slice(0,120);const country=(sp.country||"").trim().slice(0,120);
- const modality=modalities.find(value=>value.toLowerCase()===(sp.modality||"").trim().toLowerCase())||"";
+ const modality=normalizeOpportunityModality(sp.modality);
  const remote=["all","true","false"].includes(sp.remote||"")?(sp.remote||"all"):"all";
  const deadlineMode=sp.deadline==="all"?"all":"active";
  const defaultOrganization=(sp.organization||"").trim().slice(0,200);
@@ -144,7 +145,7 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <label>{fa?"نوع حضور":"Work mode"}<select name="remote" defaultValue={remote}><option value="all">{fa?"همه":"All"}</option><option value="true">{fa?"دورکار / بین‌المللی":"Remote / international"}</option><option value="false">{fa?"حضوری / ترکیبی":"On-site / hybrid"}</option></select></label>
    <label>{fa?"وضعیت مهلت":"Deadline"}<select name="deadline" defaultValue={deadlineMode}><option value="active">{fa?"مهلت باز یا نامشخص":"Open or unspecified"}</option><option value="all">{fa?"همراه با مهلت‌های گذشته":"Include expired"}</option></select></label>
    <button type="submit">{fa?"اعمال فیلتر":"Apply filters"}</button>
-   <Link className="intel-lang" href={categoryHref(selected)}>{fa?"پاک‌کردن جست‌وجو":"Clear filters"}</Link>
+   <Link className="intel-lang" href={`/${lang}/opportunities${selected!=="all"?`?type=${selected}`:""}`}>{fa?"پاک‌کردن فیلترها":"Clear filters"}</Link>
   </form>
   <section style={{marginTop:24}}>
    <div className="intel-section-head"><div><p className="eyebrow">CURATED OPPORTUNITY BOARD</p><h2>{fa?"فرصت‌های ثبت‌شده در PCELL":"PCELL opportunity board"}</h2></div></div>
