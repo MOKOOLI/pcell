@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getIranPipelineStudies } from "@/lib/intelligence";
+import { getIranPipelineStudiesWithStatus } from "@/lib/intelligence";
 import IranOpportunityRadar from "@/components/IranOpportunityRadar";
 import IranIndustryRegistry from "@/components/IranIndustryRegistry";
 import IranBuyerDueDiligence from "@/components/IranBuyerDueDiligence";
@@ -15,7 +15,8 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
-  const studies = await getIranPipelineStudies();
+  const result = await getIranPipelineStudiesWithStatus();
+  const studies = result.studies;
   const active = new Set(["RECRUITING", "NOT_YET_RECRUITING", "ACTIVE_NOT_RECRUITING", "ENROLLING_BY_INVITATION"]);
   const activeCount = studies.filter(s => s.trial_status && active.has(s.trial_status.toUpperCase())).length;
   const sponsors = [...new Set(studies.map(s => s.company?.trim()).filter((v): v is string => Boolean(v)))].sort((a,b)=>a.localeCompare(b));
@@ -47,6 +48,9 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/iran`}>{fa ? "English" : "فارسی"}</Link>
     </header>
+
+    {result.registryFallback ? <p className="intel-disclaimer">{fa ? "نمایش موقت از ClinicalTrials.gov؛ پایگاه داخلی PCELL در دسترس نیست. داده‌ها فقط خواندنی‌اند و ممکن است با نمایه داخلی تفاوت داشته باشند." : "Temporary read-only results from ClinicalTrials.gov; the PCELL database is unavailable. Registry results may differ from the locally indexed view."}</p> : null}
+    {!result.available ? <p className="intel-disclaimer">{fa ? "در حال حاضر نه پایگاه داخلی PCELL و نه منبع جایگزین ثبت کارآزمایی در دسترس نیستند؛ صفر بودن شمارنده‌ها به معنی نبود مطالعه نیست." : "Neither the PCELL database nor the public registry fallback is currently available; zero counts do not mean that no studies exist."}</p> : null}
 
     <section className="intel-stats">
       <div><span>{fa ? "مطالعات دارای محل اجرا در ایران" : "Studies with an Iran site"}</span><strong>{nf.format(studies.length)}</strong></div>
@@ -90,7 +94,7 @@ export default async function IranIntelligence({ params }: { params: Promise<{ l
         <div className="company-metrics"><span><b>{nf.format(rows.length)}</b>{fa ? " مطالعه" : " studies"}</span><span><b>{nf.format(rows.filter(s=>s.trial_status && active.has(s.trial_status.toUpperCase())).length)}</b>{fa ? " فعال/در حال جذب" : " active/recruiting"}</span></div>
         <p className="company-latest">{rows.slice(0,2).map(s=>s.title_en).join(" · ")}</p>
       </article>;
-    })}</section> : <div className="intel-empty">{fa ? "هنوز مطالعه‌ای با محل اجرای ایران در پایگاه ایندکس نشده است. پس از اجرای گردآورنده اختصاصی ایران، این بخش به‌روزرسانی می‌شود." : "No Iran-located cell-therapy studies are indexed yet. This panel updates after the dedicated Iran collector pass runs."}</div>}
+    })}</section> : <div className="intel-empty">{!result.available ? (fa ? "داده‌ها موقتاً در دسترس نیستند؛ لطفاً بعداً دوباره بررسی کنید." : "Study data is temporarily unavailable; please check again later.") : (fa ? "در جست‌وجوی فعلی رکوردی با محل اجرای ایران یافت نشد." : "No Iran-located records were returned by the current registry search.")}</div>}
 
     <section className="intel-section-head">
       <div><p className="eyebrow">SOURCE-LINKED RECORDS</p><h2>{fa ? "مطالعات بالینی ایران" : "Iran-based clinical studies"}</h2></div>
