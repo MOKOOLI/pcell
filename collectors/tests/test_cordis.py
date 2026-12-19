@@ -59,7 +59,8 @@ class CordisCollectorTests(unittest.TestCase):
         args = telemetry.call_args.args
         self.assertEqual(args[0], "CORDIS")
         self.assertEqual(args[1], "failed")
-        self.assertIn("invalid archive", args[5])
+        self.assertIn("CORDIS extraction/import failed", args[5])
+        self.assertNotIn("invalid archive", args[5])
 
     def test_missing_credentials_skip_without_false_success(self):
         with patch.dict(os.environ, {}, clear=True), \
