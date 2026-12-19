@@ -84,6 +84,53 @@ def extract_collaborators(sponsor_module):
     return result[:200]
 
 
+
+def collaborator_entity_candidates(nct_id, collaborators):
+    """Build deterministic, review-only organization candidates from registry collaborators.
+
+    This intentionally does not merge entities or assert that similarly named
+    organizations are the same legal entity. The registry name and NCT ID are
+    retained as provenance for a later human-reviewed persistence step.
+    """
+    nct = normalize_nct_id(nct_id)
+    if not nct or not isinstance(collaborators, list):
+        return []
+
+    import hashlib
+    import unicodedata
+
+    result, seen = [], set()
+    for item in collaborators[:200]:
+        if not isinstance(item, dict):
+            continue
+        raw_name = item.get("name")
+        name = clean(raw_name) if isinstance(raw_name, str) else ""
+        if not name:
+            continue
+        # Normalize Unicode and whitespace for stable matching, but preserve
+        # legal suffixes and the original display name to avoid false merges.
+        normalized = unicodedata.normalize("NFKC", name).casefold()
+        normalized = re.sub(r"[^\w]+", " ", normalized, flags=re.UNICODE)
+        match_key = " ".join(normalized.split())
+        if len(match_key) < 3 or match_key in seen:
+            continue
+        seen.add(match_key)
+        digest = hashlib.sha256(match_key.encode("utf-8")).hexdigest()[:24]
+        registry_class = clean(item.get("class")) if isinstance(item.get("class"), str) else ""
+        result.append({
+            "entity_key": f"org_candidate_{digest}",
+            "entity_type": "organization_candidate",
+            "canonical_name_candidate": name[:500],
+            "match_key": match_key[:500],
+            "source_name": "ClinicalTrials.gov",
+            "source_record_id": nct,
+            "evidence_field": "sponsorCollaboratorsModule.collaborators",
+            "registry_class": registry_class[:120] or None,
+            "confidence": "registry_named_collaborator",
+            "review_status": "unresolved",
+        })
+    return result
+
 def extract_last_update_date(status):
     """Read the current API v2 status field for the last posted update."""
     if not isinstance(status, dict):
