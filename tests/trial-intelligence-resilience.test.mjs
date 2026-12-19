@@ -13,7 +13,8 @@ test("trial detail preserves the trial record when change-history lookup fails",
 
 test("trial detail does not repeat a failed cached Neon read with an immediate direct query", () => {
   const searchFunction = source.slice(source.indexOf("export async function searchTrialIntelligence"));
-  assert.match(searchFunction, /A failed cached read is surfaced as unavailable/);
+  assert.match(searchFunction, /Cached trial detail unavailable; trying the public registry/);
+  assert.match(searchFunction, /loadClinicalTrialsRegistryRecord\(normalizedNct\)/);
   assert.doesNotMatch(searchFunction, /retrying trial-only read/);
   assert.doesNotMatch(searchFunction, /const sql = neon\(/);
 });
