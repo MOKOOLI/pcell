@@ -3,6 +3,9 @@ from datetime import datetime, timezone
 from collectors.story_verification import (
     _stable_identifiers,
     build_story_evidence_groups,
+    summarize_group,
+    detect_potential_conflicts,
+    detect_possible_syndication,
 )
 
 
@@ -104,3 +107,52 @@ def test_duplicate_url_does_not_count_as_independent_evidence():
     )
     groups = build_story_evidence_groups([first, duplicate])
     assert not any(item["candidate_key"] == "stable-id:doi:10.1000/same.paper" for item in groups)
+
+
+
+def test_aggregator_domain_is_visible_but_not_counted_as_independent_evidence():
+    aggregator = _record(
+        "CAR-T trial update",
+        "https://aggregator.example/story",
+        tags=["publisher-host:aggregator.example", "evidence-tier:aggregator"],
+    )
+    primary = _record(
+        "Official CAR-T trial update",
+        "https://agency.example/story",
+        tags=["publisher-host:agency.example", "evidence-tier:primary"],
+    )
+    result = summarize_group([aggregator, primary])
+    assert result["distinct_sources"] == 1
+    assert result["primary_count"] == 1
+    assert result["verification_status"] == "single-source"
+    assert {item["evidence_tier"] for item in result["evidence"]} == {"aggregator", "primary"}
+
+
+def test_aggregator_only_group_remains_unverified():
+    aggregator = _record(
+        "CAR-T trial update",
+        "https://aggregator.example/story",
+        tags=["publisher-host:aggregator.example", "evidence-tier:aggregator"],
+    )
+    result = summarize_group([aggregator])
+    assert result["distinct_sources"] == 0
+    assert result["verification_status"] == "unverified"
+    assert result["evidence"][0]["evidence_tier"] == "aggregator"
+
+
+def test_aggregator_copy_does_not_create_conflict_or_syndication_flags():
+    summary = "The company announced a detailed clinical update with substantial factual description. " * 3
+    aggregator = _record(
+        "The trial met its primary endpoint",
+        "https://aggregator.example/story",
+        summary_en=summary,
+        tags=["publisher-host:aggregator.example", "evidence-tier:aggregator"],
+    )
+    publisher = _record(
+        "The trial failed to meet its primary endpoint",
+        "https://publisher.example/story",
+        summary_en=summary,
+        tags=["publisher-host:publisher.example", "evidence-tier:secondary"],
+    )
+    assert detect_potential_conflicts([aggregator, publisher]) == []
+    assert detect_possible_syndication([aggregator, publisher]) == []
