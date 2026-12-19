@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getCompanyProfilesWithStatus, getCompanySignals, getCompanyTrialStudies, getCompanyTrialChanges } from "@/lib/intelligence";
+import { getCompanyProfilesWithStatus, getCompanySignalsWithStatus, getCompanyTrialStudiesWithStatus, getCompanyTrialChanges } from "@/lib/intelligence";
 import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
 import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
@@ -34,15 +34,18 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  // Keep non-Latin company names in the slug; ASCII-only normalization made Persian names unreachable.
  const company=companies.find(c=>c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
- const [signals, pipelineTrials, trialChanges]=await Promise.all([
-  getCompanySignals(company.company, company.entity_key),
-  getCompanyTrialStudies(company.company, company.entity_key),
+ const [signalsFeed, trialsFeed, trialChanges]=await Promise.all([
+  getCompanySignalsWithStatus(company.company, company.entity_key),
+  getCompanyTrialStudiesWithStatus(company.company, company.entity_key),
   getCompanyTrialChanges(company.company, company.entity_key),
  ]);
+ const signals=signalsFeed.records;
+ const pipelineTrials=trialsFeed.records;
  const sourceTypes=[...new Set(signals.map(s=>s.source_type).filter((v):v is string=>Boolean(v)))];
  const verifiedSourceCount=signals.filter(s=>Boolean(s.source_name)).length;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}/companies`}>← {fa?"همه شرکت‌ها":"All companies"}</Link><p className="eyebrow">CELL & GENE THERAPY COMPANY INTELLIGENCE</p><h1>{company.company}</h1><p className="intel-sub">{fa?"نمای یکپارچه شواهد سلول‌درمانی و ژن‌درمانی از منابع عمومی، همراه با منشأ و نوع هر رکورد":"Cell- and gene-therapy evidence with visible provenance and record classification."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/companies/${encodeURIComponent(slug)}`}>{fa?"English":"فارسی"}</Link></header>
+  {!signalsFeed.available || !trialsFeed.available ? <section className="intel-record" role="status" style={{marginTop:18}}><h2>{fa?"بخشی از داده‌های شرکت موقتاً در دسترس نیست":"Some company data is temporarily unavailable"}</h2><p>{fa?"پایگاه داده برای دریافت سیگنال‌ها یا کارآزمایی‌ها پاسخ‌گو نیست. فهرست خالی در این وضعیت به معنی نبود شواهد نیست.":"The database did not respond for one or more evidence feeds. Empty results in this state do not mean that no evidence exists."}</p></section> : null}
   <section className="intel-record" style={{marginTop:18}}><h2>{fa?"همکاری با این شرکت":"Partner with this company"}</h2><p>{fa?"اگر شرکت یا تیم شما برای همکاری پژوهشی، صنعتی، توسعه بالینی یا جذب سرمایه در حوزه سلول‌درمانی/ژن‌درمانی آماده است، پیشنهاد ساختاریافته ثبت کنید.":"If your organization is interested in research, industry, clinical-development or investment collaboration in cell/gene therapy, submit a structured proposal."}</p><Link href={`/${lang}/opportunities?type=partnership&organization=${encodeURIComponent(company.company)}#submit-opportunity`}>{fa?"ثبت پیشنهاد همکاری با این شرکت":"Submit a partnership proposal with this company"} →</Link></section>
   <section className="intel-stats"><div><span>{fa?"کل رکوردها":"Total records"}</span><strong>{company.total_signals}</strong></div><div><span>{fa?"کارآزمایی‌ها":"Clinical trials"}</span><strong>{company.trials}</strong></div><div><span>{fa?"سیگنال‌های نظارتی":"Regulatory signals"}</span><strong>{company.regulatory}</strong></div><div><span>{fa?"رکوردهای پتنت":"Patent records"}</span><strong>{company.patents}</strong></div></section>
 
@@ -69,7 +72,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
   <CompanyDossier company={company} signals={signals} trials={pipelineTrials} lang={lang as "fa" | "en"} />
 
   <div className="intel-section-head"><div><p className="eyebrow">EVIDENCE FEED</p><h2>{fa?"سوابق و سیگنال‌ها":"Company-linked records"}</h2></div><span>{signals.length} {fa?"رکورد":"records"}</span></div>
-  {signals.length===0?<div className="intel-empty">{fa?"رکوردی موجود نیست.":"No indexed records."}</div>:<CompanyEvidenceFeed signals={signals} lang={lang as "fa" | "en"} />}
+  {!signalsFeed.available ? <div className="intel-empty">{fa?"سیگنال‌ها به دلیل اختلال منبع قابل بررسی نیستند.":"Signals cannot be checked because the source is unavailable."}</div> : signals.length===0 ? <div className="intel-empty">{fa?"رکوردی موجود نیست.":"No indexed records."}</div> : <CompanyEvidenceFeed signals={signals} lang={lang as "fa" | "en"} />}
   <p className="intel-disclaimer">{fa?"منشأ و نوع منبع برای ارزیابی قابلیت ردیابی نمایش داده می‌شود؛ وجود نام شرکت در رکورد، به‌تنهایی اثبات‌کننده مالکیت محصول، رابطه علّی، کیفیت شواهد یا موفقیت بالینی نیست. برای تصمیم‌گیری، منبع اصلی هر رکورد را بازبینی کنید.":"Source provenance is shown to support traceability. A company name in a record does not by itself prove product ownership, a causal relationship, evidence quality or clinical success. Review the original source before making decisions."}</p>
  </main>;
 }
