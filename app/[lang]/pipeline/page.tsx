@@ -63,7 +63,7 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
   </div>
   <div className="phase-strip">{phaseNames.map(([phase,count])=><div key={phase}><b>{count}</b><span>{phase}</span></div>)}</div>
   <div className="intel-section-head"><div><p className="eyebrow">CLINICALTRIALS.GOV</p><h2>{fa?"مطالعات فهرست‌شده":"Indexed studies"}</h2></div><span>{fa?"حداکثر ۱۰۰ رکورد از فید گردآوری‌شده":"First 100 records shown; counts cover all indexed records"}</span></div>
-  {studies.length===0?<div className="intel-empty">{fa?"مطالعه‌ای در این دسته یافت نشد.":"No studies found in this category."}</div>:studies.map(s=><article className="intel-record" key={s.id}>
+  {studies.length===0?<div className="intel-empty">{fa?"مطالعه‌ای در این دسته یافت نشد.":"No studies found in this category."}</div>:studies.map(s=><article className="intel-record" key={s.external_id || s.id}>
    <div className="intel-record-meta"><span>{s.relevance==="direct"?labels.direct:s.relevance==="associated"?labels.associated:labels.peripheral}</span>{s.published_at&&<time>{fmt.format(new Date(s.published_at))}</time>}</div>
    <h3><a href={s.original_url} target="_blank" rel="noopener noreferrer">{s.title_en}</a></h3>
    <p>{s.company||(fa?"حامی مالی در منبع مشخص نشده":"Sponsor not specified")} · {s.trial_phase||"Phase not specified"}</p>
