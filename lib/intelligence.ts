@@ -690,7 +690,7 @@ export type PatentTrialCandidateFeed = {
  * Candidate matches are separate from explicit NCT references. They require
  * both a shared curated molecular target and a shared CGT modality.
  */
-export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
+async function loadPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
   try {
     const rows = await sql()`SELECT
         id, source_type, status, external_id, original_url, source_name,
@@ -716,6 +716,24 @@ export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFe
     return { links: ranked.slice(0, 200), available: true, truncated };
   } catch (error) {
     console.error("[PCELL] Failed to load candidate patent-trial relationships", error instanceof Error ? error.name : "UnknownError");
+    return { links: [], available: false, truncated: false };
+  }
+}
+
+const cachedPatentTrialCandidates = unstable_cache(
+  async () => {
+    const result = await loadPatentTrialCandidates();
+    if (!result.available) throw new Error("PCELL_PATENT_TRIAL_CANDIDATES_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-patent-trial-candidates-v1"],
+  { revalidate: 900 },
+);
+
+export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
+  try {
+    return await cachedPatentTrialCandidates();
+  } catch {
     return { links: [], available: false, truncated: false };
   }
 }
