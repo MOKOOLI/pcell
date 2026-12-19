@@ -108,6 +108,17 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
   }
 }
 
+export type CompanyProfilesFeed = { companies: CompanyProfile[]; available: boolean };
+
+/** Preserve the distinction between a successful empty directory and a database failure. */
+export async function getCompanyProfilesWithStatus(): Promise<CompanyProfilesFeed> {
+  try {
+    return { companies: await cachedGetCompanyProfiles(), available: true };
+  } catch {
+    return { companies: [], available: false };
+  }
+}
+
 async function loadGetCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
   if (entityKey) {
     try {

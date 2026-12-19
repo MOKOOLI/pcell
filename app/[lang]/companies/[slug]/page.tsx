@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getCompanyProfiles, getCompanySignals, getCompanyTrialStudies, getCompanyTrialChanges } from "@/lib/intelligence";
+import { getCompanyProfilesWithStatus, getCompanySignals, getCompanyTrialStudies, getCompanyTrialChanges } from "@/lib/intelligence";
 import CompanyEvidenceFeed from "@/components/CompanyEvidenceFeed";
 import CompanyDossier from "@/components/CompanyDossier";
 import CompanyPipelineSnapshot from "@/components/CompanyPipelineSnapshot";
@@ -27,7 +27,10 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) notFound();
  const fa=lang==="fa";
- const companies=await getCompanyProfiles();
+ const {companies,available}=await getCompanyProfilesWithStatus();
+ if(!available) return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
+  <header className="intel-header"><div><Link className="back-link" href={`/${lang}/companies`}>← {fa?"همه شرکت‌ها":"All companies"}</Link><p className="eyebrow">CELL & GENE THERAPY COMPANY INTELLIGENCE</p><h1>{fa?"نمایه شرکت موقتاً در دسترس نیست":"Company profile temporarily unavailable"}</h1><p className="intel-sub">{fa?"پایگاه داده پاسخ‌گو نیست؛ نمی‌توان مشخص کرد این شرکت در فهرست وجود دارد یا خیر. این وضعیت به معنی حذف شرکت یا نبود شواهد نیست.":"The database is unavailable, so this profile cannot be checked. This does not mean the company or its evidence is absent."}</p></div></header>
+ </main>;
  // Keep non-Latin company names in the slug; ASCII-only normalization made Persian names unreachable.
  const company=companies.find(c=>c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
