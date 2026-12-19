@@ -71,12 +71,25 @@ async function loadTrialByNct(nctId: string) {
   if (!databaseUrl()) throw new Error("PCELL_TRIAL_DATABASE_NOT_CONFIGURED");
   const sql = neon(databaseUrl()!);
   const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND external_id=${nctId} AND (published_at IS NULL OR published_at <= now() + interval '1 day') LIMIT 1`;
-  const changes = trials.length
-    ? await sql`SELECT field_name, old_value, new_value, detected_at FROM trial_field_change_events WHERE external_id=${nctId} ORDER BY detected_at DESC LIMIT 100`
-    : [];
+
+  // Trial details and change history are independent capabilities. If the history
+  // table is temporarily unavailable, preserve the successfully loaded trial and
+  // report history as unavailable rather than discarding the detail page.
+  let changes: unknown[] = [];
+  let changesAvailable = true;
+  if (trials.length) {
+    try {
+      changes = await sql`SELECT field_name, old_value, new_value, detected_at FROM trial_field_change_events WHERE external_id=${nctId} ORDER BY detected_at DESC LIMIT 100`;
+    } catch (error) {
+      changesAvailable = false;
+      console.error("[PCELL] Trial change history unavailable.", error instanceof Error ? error.name : "UnknownError");
+    }
+  }
+
   return {
     trials: (trials as unknown as TrialRecord[]).map(decodeTrialRecord),
     changes: (changes as unknown as TrialChange[]).map((row) => ({ ...row, field_name: decodeHtmlEntities(row.field_name) })),
+    changesAvailable,
   };
 }
 
@@ -108,21 +121,15 @@ export async function searchTrialIntelligence(
   const scope = outcomeScope === "primary" || outcomeScope === "secondary" ? outcomeScope : "all";
   try {
     if (normalizedNct) {
-      try {
-        const result = await cachedTrialByNct(normalizedNct);
-        return { available: true, changesAvailable: true, trials: result.trials, changes: result.changes };
-      } catch (cacheError) {
-        // A failed history read must not be cached as a successful empty history.
-        console.error("[PCELL] Cached trial history unavailable; retrying trial-only read:", cacheError instanceof Error ? cacheError.name : "UnknownError");
-        const sql = neon(databaseUrl()!);
-        const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at FROM news_items WHERE source_type='clinical_trial' AND status='published' AND external_id=${normalizedNct} AND (published_at IS NULL OR published_at <= now() + interval '1 day') LIMIT 1`;
-        return {
-          available: true,
-          changesAvailable: false,
-          trials: (trials as unknown as TrialRecord[]).map(decodeTrialRecord),
-          changes: [] as TrialChange[],
-        };
-      }
+      // A failed cached read is surfaced as unavailable. Do not immediately repeat
+      // the same Neon query: quota/availability failures would double the DB load.
+      const result = await cachedTrialByNct(normalizedNct);
+      return {
+        available: true,
+        changesAvailable: result.changesAvailable,
+        trials: result.trials,
+        changes: result.changes,
+      };
     }
 
     const trials = await cachedTrialSearch(normalizedQuery, safeLimit, outcomeTerm, scope);
