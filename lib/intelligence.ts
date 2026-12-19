@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { buildPotentialPatentTrialCandidates } from "@/lib/patent-trial-linking.mjs";
+import { unstable_cache } from "next/cache";
 
 const sql = () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
@@ -448,7 +449,7 @@ export type StoryEvidenceGroup = {
 };
 export type StoryEvidenceFeed = { groups: StoryEvidenceGroup[]; available: boolean };
 
-export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
+async function loadStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
   try {
     const rows = await sql()(`
       SELECT candidate_key, headline, evidence_count, distinct_sources,
@@ -462,6 +463,26 @@ export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
     return { groups, available: true };
   } catch (error) {
     console.error("[PCELL] Failed to load cross-source evidence groups", error);
+    return { groups: [], available: false };
+  }
+}
+
+
+
+const cachedStoryEvidenceGroups = unstable_cache(
+  async () => {
+    const result = await loadStoryEvidenceGroups();
+    if (!result.available) throw new Error("PCELL_STORY_EVIDENCE_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-story-evidence-groups-v1"],
+  { revalidate: 900 },
+);
+
+export async function getStoryEvidenceGroups(): Promise<StoryEvidenceFeed> {
+  try {
+    return await cachedStoryEvidenceGroups();
+  } catch {
     return { groups: [], available: false };
   }
 }
@@ -489,7 +510,7 @@ export type EntityGraphRow = {
 
 export type EntityGraphFeed = { rows: EntityGraphRow[]; available: boolean };
 
-export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
+async function loadEntityGraphSummary(): Promise<EntityGraphFeed> {
   try {
     const rows = await sql()`
       SELECT e.entity_key, e.entity_type, e.canonical_name,
@@ -525,6 +546,26 @@ export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
 }
 
 
+
+const cachedEntityGraphSummary = unstable_cache(
+  async () => {
+    const result = await loadEntityGraphSummary();
+    if (!result.available) throw new Error("PCELL_ENTITY_GRAPH_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-entity-graph-summary-v1"],
+  { revalidate: 900 },
+);
+
+export async function getEntityGraphSummary(): Promise<EntityGraphFeed> {
+  try {
+    return await cachedEntityGraphSummary();
+  } catch {
+    return { rows: [], available: false };
+  }
+}
+
+
 export type PatentTrialEvidenceLink = {
   patent_id: number;
   patent_title: string;
@@ -550,7 +591,7 @@ export type PatentTrialEvidenceFeed = {
  * Only joins a patent to a trial when the patent record itself explicitly
  * contains the exact ClinicalTrials.gov NCT identifier.
  */
-export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidenceFeed> {
+async function loadPatentTrialEvidenceLinks(): Promise<PatentTrialEvidenceFeed> {
   try {
     const rows = await sql()`
       WITH patent_references AS (
@@ -649,7 +690,7 @@ export type PatentTrialCandidateFeed = {
  * Candidate matches are separate from explicit NCT references. They require
  * both a shared curated molecular target and a shared CGT modality.
  */
-export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
+async function loadPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
   try {
     const rows = await sql()`SELECT
         id, source_type, status, external_id, original_url, source_name,
@@ -678,3 +719,41 @@ export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFe
     return { links: [], available: false, truncated: false };
   }
 }
+
+const cachedPatentTrialCandidates = unstable_cache(
+  async () => {
+    const result = await loadPatentTrialCandidates();
+    if (!result.available) throw new Error("PCELL_PATENT_TRIAL_CANDIDATES_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-patent-trial-candidates-v1"],
+  { revalidate: 900 },
+);
+
+export async function getPatentTrialCandidates(): Promise<PatentTrialCandidateFeed> {
+  try {
+    return await cachedPatentTrialCandidates();
+  } catch {
+    return { links: [], available: false, truncated: false };
+  }
+}
+
+
+const cachedPatentTrialEvidenceLinks = unstable_cache(
+  async () => {
+    const result = await loadPatentTrialEvidenceLinks();
+    if (!result.available) throw new Error("PCELL_PATENT_TRIAL_EVIDENCE_UNAVAILABLE");
+    return result;
+  },
+  ["pcell-patent-trial-evidence-v1"],
+  { revalidate: 900 },
+);
+
+export async function getPatentTrialEvidenceLinks(): Promise<PatentTrialEvidenceFeed> {
+  try {
+    return await cachedPatentTrialEvidenceLinks();
+  } catch {
+    return { links: [], available: false };
+  }
+}
+
