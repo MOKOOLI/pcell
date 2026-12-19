@@ -90,7 +90,7 @@ function mapRegistryStudy(study: RegistryStudy, expectedNct?: string): TrialReco
   const outcomes = recordAt(protocol, "outcomesModule");
   const nctId = stringAt(identification, "nctId");
   const title = stringAt(identification, "briefTitle");
-  if (!nctId || !/^NCT\\d{8}$/.test(nctId) || (expectedNct && nctId !== expectedNct) || !title) return null;
+  if (!nctId || !/^NCT\d{8}$/.test(nctId) || (expectedNct && nctId !== expectedNct) || !title) return null;
   const phases = design.phases;
   const collaborators = Array.isArray(sponsor.collaborators) ? sponsor.collaborators.flatMap((entry: unknown) => { const item = asRecord(entry); const name = stringAt(item, "name"); return name ? [{ name, class: stringAt(item, "class") || undefined }] : []; }) : [];
   return decodeTrialRecord({
