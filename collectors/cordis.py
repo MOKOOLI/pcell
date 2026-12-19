@@ -416,7 +416,7 @@ def run(session=requests, sleep=time.sleep):
     except Exception as exc:
         _record_health(
             "failed", time.monotonic() - started,
-            error=f"{type(exc).__name__}: {str(exc)[:800]}",
+            error=f"{type(exc).__name__}: CORDIS extraction/import failed",
         )
         raise
 
