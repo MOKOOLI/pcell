@@ -295,3 +295,32 @@ test("recognizes the existing tech taxonomy as explicit modality evidence", () =
   assert.deepEqual(result.matches.map((item) => item.technology), ["CAR-T", "NK"]);
   assert.ok(result.matches.every((item) => item.evidence === "explicit_tag" && !item.reviewRequired));
 });
+
+
+import { groupTrialChangeFields } from "../lib/company-intelligence-utils.mjs";
+
+test("groups trial change fields into explainable clinical intelligence categories", () => {
+  const groups = groupTrialChangeFields([
+    "status", "enrollment_count", "completion_date", "primary_outcomes",
+    "collaborators", "interventions", "countries", "results_available",
+    "phase", "sponsor", "unexpected_field",
+  ]);
+  assert.deepEqual(groups, {
+    status: ["status"],
+    enrollment: ["enrollment_count"],
+    timeline: ["completion_date"],
+    outcomes: ["primary_outcomes"],
+    collaboration: ["collaborators"],
+    interventions: ["interventions"],
+    geography: ["countries"],
+    results_availability: ["results_available"],
+    trial_design: ["phase"],
+    record_metadata: ["sponsor"],
+    other: ["unexpected_field"],
+  });
+});
+
+test("groups raw date fields and ignores empty or malformed field names", () => {
+  const groups = groupTrialChangeFields(["start_date_raw", "", null, "primary_completion_date_raw"]);
+  assert.deepEqual(groups, { timeline: ["start_date_raw", "primary_completion_date_raw"] });
+});
