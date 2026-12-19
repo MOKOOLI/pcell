@@ -4,13 +4,13 @@ import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 import { unstable_cache } from "next/cache";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
-export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null;application_country?:string|null;publication_country?:string|null;patent_country?:string|null};
+export type IntelResult={id:number;external_id?:string|null;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null;application_country?:string|null;publication_country?:string|null;patent_country?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
 export async function searchIntelligence(term:string,type:string,phase:string,limit=100):Promise<IntelResult[]>{
  try{
   const q=sql();const needle=`%${term.trim()}%`;
   const rows=await q`
-   SELECT id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,
+   SELECT id,external_id,title_en,summary_en,original_url,source_name,source_type,company,trial_phase,published_at,tags,
     to_jsonb(news_items)->>'patent_application_number' AS patent_application_number,
     to_jsonb(news_items)->>'patent_publication_number' AS patent_publication_number,
     to_jsonb(news_items)->>'patent_number' AS patent_number,
