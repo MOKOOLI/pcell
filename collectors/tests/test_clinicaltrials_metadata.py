@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from clinicaltrials import extract_outcomes, extract_collaborators, extract_last_update_date
+from clinicaltrials import extract_outcomes, extract_collaborators, extract_last_update_date, collaborator_entity_candidates
 from common import trial_field_changes
 
 
@@ -110,6 +110,45 @@ class ClinicalTrialMetadataTests(unittest.TestCase):
         )
         self.assertEqual(
             extract_collaborators({"collaborators": [{"name": 123, "class": []}]}),
+            [],
+        )
+
+
+    def test_collaborator_candidates_are_deterministic_and_keep_registry_provenance(self):
+        collaborators = [
+            {"name": "  Example   Research Institute ", "class": "OTHER"},
+            {"name": "example research institute", "class": "OTHER"},
+            {"name": "Example BioTherapeutics, Inc.", "class": "INDUSTRY"},
+        ]
+        first = collaborator_entity_candidates("NCT01234567", collaborators)
+        second = collaborator_entity_candidates("nct01234567", collaborators)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 2)
+        self.assertEqual(first[0]["canonical_name_candidate"], "Example Research Institute")
+        self.assertEqual(first[0]["source_record_id"], "NCT01234567")
+        self.assertEqual(first[0]["evidence_field"], "sponsorCollaboratorsModule.collaborators")
+        self.assertEqual(first[0]["confidence"], "registry_named_collaborator")
+        self.assertEqual(first[0]["review_status"], "unresolved")
+        self.assertEqual(first[1]["registry_class"], "INDUSTRY")
+        self.assertTrue(first[0]["entity_key"].startswith("org_candidate_"))
+
+    def test_collaborator_candidates_do_not_strip_legal_suffixes_or_merge_similar_names(self):
+        candidates = collaborator_entity_candidates("NCT00000001", [
+            {"name": "Acme Therapeutics, Inc.", "class": "INDUSTRY"},
+            {"name": "Acme Therapeutics Ltd.", "class": "INDUSTRY"},
+        ])
+        self.assertEqual(len(candidates), 2)
+        self.assertNotEqual(candidates[0]["entity_key"], candidates[1]["entity_key"])
+        self.assertIn("inc", candidates[0]["match_key"])
+        self.assertIn("ltd", candidates[1]["match_key"])
+
+    def test_collaborator_candidates_reject_invalid_ids_and_malformed_rows(self):
+        self.assertEqual(collaborator_entity_candidates("not-an-nct", [{"name": "Institute"}]), [])
+        self.assertEqual(collaborator_entity_candidates("NCT00000001", None), [])
+        self.assertEqual(
+            collaborator_entity_candidates("NCT00000001", [
+                None, {"name": 123}, {"name": "  "}, {"name": "AB"}
+            ]),
             [],
         )
 
