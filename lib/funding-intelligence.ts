@@ -154,6 +154,14 @@ async function fetchNihAwards(query: string): Promise<{ items: FundingItem[]; to
   return { items: relevantItems, total: relevantItems.length };
 }
 
+// Cache successful NIH RePORTER responses for one hour. Errors are thrown by the
+// loader and therefore are not persisted as empty results during provider outages.
+const cachedNihAwards = unstable_cache(
+  async (query: string) => fetchNihAwards(query),
+  ["pcell-nih-reporter-awards-v1"],
+  { revalidate: 3600 },
+);
+
 async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem[]; total: number }> {
   const endpoint = `https://www.ebi.ac.uk/europepmc/GristAPI/rest/get/query=${encodeURIComponent(query)}&resultType=core&format=json`;
   const response = await fetch(endpoint, {
@@ -303,7 +311,7 @@ export async function getFundingIntelligence(query = "", status = "all"): Promis
   }
   const q = normalizedQuery;
   const grantsPromise = getGrantOpportunities(q, status, 30);
-  const nihPromise = fetchNihAwards(q);
+  const nihPromise = cachedNihAwards(q);
   const epmcPromise = fetchEuropePmcAwards(q);
   const storedPromise = fetchStoredAwardRecords(q);
   const [grantsResult, nihResult, epmcResult, storedResult] = await Promise.allSettled([
