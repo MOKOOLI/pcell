@@ -1,6 +1,7 @@
 import { getGrantOpportunities } from "@/lib/grants";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { neon } from "@neondatabase/serverless";
+import { classifyStoredGrantAvailability } from "@/lib/funding-provider-utils.mjs";
 
 type NihProject = {
   appl_id?: number;
@@ -336,14 +337,10 @@ export async function getFundingIntelligence(query = "", status = "all"): Promis
     openOpportunities,
     awardedGrants: [...awardedById.values()],
     providers: {
-      grantsGov: grantsResult.status === "fulfilled" && grantsResult.value.available
-        ? { status: "available", returned: openOpportunities.length }
-        : grantsResult.status === "fulfilled" && grantsResult.value.errorCode
-          ? { status: grantsResult.value.errorCode === "database_not_configured" ? "unavailable" : "error",
-              returned: 0, errorCode: grantsResult.value.errorCode,
-              message: grantsResult.value.message || "Stored Grants.gov records could not be queried." }
-          : { status: "error", returned: 0, errorCode: "provider_request_failed",
-              message: "Stored Grants.gov records could not be queried." },
+      grantsGov: grantsResult.status === "fulfilled"
+        ? classifyStoredGrantAvailability(grantsResult.value, openOpportunities.length)
+        : { status: "error", returned: 0, errorCode: "provider_request_failed",
+            message: "Stored Grants.gov records could not be queried." },
       nihReporter: nihResult.status === "fulfilled"
         ? { status: "available", returned: nih.items.length, total: nih.total }
         : { status: "error", returned: 0, message: nihResult.reason instanceof Error ? nihResult.reason.message : "Request failed" },
