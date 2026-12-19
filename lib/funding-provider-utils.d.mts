@@ -1,1 +1,1 @@
-export function classifyStoredGrantAvailability(result: unknown): { status: "available" | "unavailable" | "error"; returned: number; errorCode?: string; message?: string };
+export function classifyStoredGrantAvailability(result: unknown, returned?: number): { status: "available" | "unavailable" | "error"; returned: number; errorCode?: string; message?: string };
