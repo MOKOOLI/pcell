@@ -17,7 +17,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
     unknown: fa ? "سطح نامشخص" : "Unknown tier",
     aggregator: fa ? "تجمیع‌گر خبر" : "News aggregator",
     attributed: fa ? "انتساب‌شده توسط تجمیع‌گر؛ تأییدنشده" : "Aggregator-attributed · unverified",
-  }[value] ?? value);
+  }[value] ?? (fa ? "سطح منبع نامشخص" : "Unclassified source tier"));
 
   return (
     <section className="story-evidence-panel" style={{ margin: "22px 0 28px", border: "1px solid rgba(88,224,194,.22)", borderRadius: 16, padding: 18, background: "#0c2330" }}>
@@ -64,10 +64,15 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                             <b>{fa ? "احتمال بازنشر یا متن مشترک" : "Possible syndication / shared copy"}</b>: {(conflict.hosts || []).join(" · ")}
                             <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "خلاصه‌های طولانی یکسان در چند دامنه دیده شده‌اند؛ این فقط سرنخ بررسی است و منشأ مشترک را اثبات نمی‌کند." : "Identical substantial summaries appear across domains; this is a review lead, not proof of common origin."}</div>
                           </>
+                        ) : conflict.type === "phrase_divergence" ? (
+                          <>
+                            <b>{conflict.label || (fa ? "تفاوت واژگانی احتمالی" : "Possible phrase divergence")}</b>: {conflict.source_a?.host} ({conflict.side_a}) ↔ {conflict.source_b?.host} ({conflict.side_b})
+                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                          </>
                         ) : (
                           <>
-                            <b>{conflict.label || conflict.type}</b>: {conflict.source_a?.host} ({conflict.side_a}) ↔ {conflict.source_b?.host} ({conflict.side_b})
-                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "هشدار واژگانی؛ زمینه و متن کامل باید بررسی شود." : "Phrase-level alert; full context must be reviewed."}</div>
+                            <b>{fa ? "پرچم شواهد طبقه‌بندی‌نشده" : "Unclassified evidence flag"}</b>
+                            <div style={{ color: "#91a8b5", fontSize: ".63rem" }}>{fa ? "نوع این هشدار در نسخه فعلی رابط شناخته‌شده نیست؛ برای جلوگیری از تفسیر نادرست، جزئیات آن نمایش داده نمی‌شود." : "This flag type is not recognized by the current interface, so its details are withheld to avoid an unsupported interpretation."}</div>
                           </>
                         )}
                       </div>
