@@ -2,6 +2,7 @@ import { getIndexMetrics } from "@/lib/db";
 import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
+import { unstable_cache } from "next/cache";
 const sql=()=>{if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return neon(process.env.DATABASE_URL)};
 export type IntelResult={id:number;title_en:string;summary_en:string|null;original_url:string;source_name:string|null;source_type:string;company:string|null;trial_phase:string|null;published_at:string|null;tags:string[];source_confidence?:string|null;patent_application_number?:string|null;patent_publication_number?:string|null;patent_number?:string|null;patent_filing_date?:string|null;patent_grant_date?:string|null;patent_publication_date?:string|null;patent_family_id?:string|null;patent_family_source?:string|null;patent_family_type?:string|null;application_country?:string|null;publication_country?:string|null;patent_country?:string|null};
 export type Competitor={company:string;records:number;trials:number;patents:number;research:number;latest:string|null;};
@@ -82,7 +83,7 @@ export type SourceHealthSummary = {
  latestCheck: string | null;
  available: boolean;
 };
-export async function getSourceHealthSummary(): Promise<SourceHealthSummary> {
+async function loadSourceHealthSummary(): Promise<SourceHealthSummary> {
  const empty: SourceHealthSummary = {
   total: 0, connected: 0, reachable: 0, catalogued: 0,
   unreachable: 0, stale: 0, latestCheck: null, available: false,
@@ -112,6 +113,19 @@ export async function getSourceHealthSummary(): Promise<SourceHealthSummary> {
  }
 }
 
+
+// Cache successful source-health reads for 15 minutes. Never cache an outage as an all-zero result.
+export const getSourceHealthSummary = unstable_cache(
+ async () => {
+  const result = await loadSourceHealthSummary();
+  if (!result.available) throw new Error("PCELL_SOURCE_HEALTH_UNAVAILABLE");
+  return result;
+ },
+ ["pcell-source-health-v1"],
+ { revalidate: 900 },
+);
+
+
 export type TechnologyFreshness = {
  technology: string;
  records: number;
@@ -120,7 +134,7 @@ export type TechnologyFreshness = {
  latestRecord: string | null;
  available: boolean;
 };
-export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
+async function loadTechnologyFreshness(): Promise<TechnologyFreshness[]> {
  const technologies = [
   ["CAR-T", "tech:car-t"],
   ["TCR-T", "tech:tcr-t"],
@@ -191,6 +205,19 @@ export async function getTechnologyFreshness(): Promise<TechnologyFreshness[]> {
  }
 }
 
+
+// Keep the technology matrix warm without caching a database outage as zero activity.
+export const getTechnologyFreshness = unstable_cache(
+ async () => {
+  const result = await loadTechnologyFreshness();
+  if (!result.some((item) => item.available)) throw new Error("PCELL_TECHNOLOGY_FRESHNESS_UNAVAILABLE");
+  return result;
+ },
+ ["pcell-technology-freshness-v1"],
+ { revalidate: 900 },
+);
+
+
 export type OpportunitySignal = {
  category: string;
  records: number;
@@ -198,7 +225,7 @@ export type OpportunitySignal = {
  latestRecord: string | null;
  available: boolean;
 };
-export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
+async function loadOpportunitySignals(): Promise<OpportunitySignal[]> {
  const categories = [
   ["Financing & investment", "financing"],
   ["Investors named in rounds", "investors"],
@@ -290,6 +317,19 @@ export async function getOpportunitySignals(): Promise<OpportunitySignal[]> {
   return empty;
  }
 }
+
+
+
+// Cache only successful opportunity-signal aggregates; unavailable states must remain retryable.
+export const getOpportunitySignals = unstable_cache(
+ async () => {
+  const result = await loadOpportunitySignals();
+  if (!result.some((item) => item.available)) throw new Error("PCELL_OPPORTUNITY_SIGNALS_UNAVAILABLE");
+  return result;
+ },
+ ["pcell-opportunity-signals-v1"],
+ { revalidate: 900 },
+);
 
 
 export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
