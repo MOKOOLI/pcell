@@ -12,7 +12,8 @@ test("trial detail preserves the trial record when change-history lookup fails",
 });
 
 test("trial detail does not repeat a failed cached Neon read with an immediate direct query", () => {
-  assert.match(source, /A failed cached read is surfaced as unavailable/);
-  assert.doesNotMatch(source, /retrying trial-only read/);
-  assert.doesNotMatch(source, /const sql = neon\(databaseUrl\(\)!\);\s*const trials = await sql/);
+  const searchFunction = source.slice(source.indexOf("export async function searchTrialIntelligence"));
+  assert.match(searchFunction, /A failed cached read is surfaced as unavailable/);
+  assert.doesNotMatch(searchFunction, /retrying trial-only read/);
+  assert.doesNotMatch(searchFunction, /const sql = neon\(/);
 });
