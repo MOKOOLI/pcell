@@ -92,7 +92,7 @@ def detect_possible_syndication(records):
     fingerprints = {}
     for row in records:
         host, tier = _source(row)
-        if host in ("", "unknown", "news.google.com") or tier in ("attributed", "aggregator"):
+        if host in ("", "unknown", "news.google.com") or tier not in {"primary", "research", "secondary"}:
             continue
         summary = re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", (row.get("summary_en") or "").casefold())).strip()
         if len(summary) < 80:
