@@ -68,57 +68,61 @@ async function loadTrialSearch(query: string, limit: number, outcomeTerm: string
   return (trials as unknown as TrialRecord[]).map(decodeTrialRecord);
 }
 
-type RegistryStudy = { protocolSection?: Record<string, any> };
-
-async function loadClinicalTrialsRegistryRecord(nctId: string): Promise<TrialRecord | null> {
-  const response = await fetch(`https://clinicaltrials.gov/api/v2/studies/${nctId}`, {
-    headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" },
-    next: { revalidate: 3600 },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`ClinicalTrials.gov HTTP ${response.status}`);
-  const payload = await response.json() as RegistryStudy;
-  const protocol = payload.protocolSection || {};
-  const identification = protocol.identificationModule || {};
-  const description = protocol.descriptionModule || {};
-  const status = protocol.statusModule || {};
-  const design = protocol.designModule || {};
-  const enrollment = design.enrollmentInfo || {};
-  const sponsor = protocol.sponsorCollaboratorsModule || {};
-  const outcomes = protocol.outcomesModule || {};
-  if (identification.nctId !== nctId || typeof identification.briefTitle !== "string") return null;
-  const mapOutcomes = (items: any[] | undefined): TrialOutcome[] => (Array.isArray(items) ? items : []).map((item) => ({
-    measure: typeof item.measure === "string" ? item.measure : "Not reported",
-    description: typeof item.description === "string" ? item.description : undefined,
-    timeFrame: typeof item.timeFrame === "string" ? item.timeFrame : undefined,
-  }));
-  const collaborators = Array.isArray(sponsor.collaborators)
-    ? sponsor.collaborators.flatMap((item: any) => typeof item.name === "string" ? [{ name: item.name, class: item.class }] : [])
-    : [];
+type RegistryStudy = { protocolSection?: unknown };
+type RegistryRecord = Record<string, unknown>;
+function asRecord(value: unknown): RegistryRecord { return value && typeof value === "object" && !Array.isArray(value) ? value as RegistryRecord : {}; }
+function recordAt(source: RegistryRecord, key: string): RegistryRecord { return asRecord(source[key]); }
+function stringAt(source: RegistryRecord, key: string): string | null { return typeof source[key] === "string" ? source[key] as string : null; }
+function dateAt(source: RegistryRecord, key: string): string | null { return stringAt(recordAt(source, key), "date"); }
+function mapRegistryOutcomes(value: unknown): TrialOutcome[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((entry: unknown) => { const item = asRecord(entry); return { measure: stringAt(item, "measure") || "Not reported", description: stringAt(item, "description") || undefined, timeFrame: stringAt(item, "timeFrame") || undefined }; });
+}
+function mapRegistryStudy(study: RegistryStudy, expectedNct?: string): TrialRecord | null {
+  const protocol = asRecord(study.protocolSection);
+  const identification = recordAt(protocol, "identificationModule");
+  const description = recordAt(protocol, "descriptionModule");
+  const status = recordAt(protocol, "statusModule");
+  const design = recordAt(protocol, "designModule");
+  const enrollment = recordAt(design, "enrollmentInfo");
+  const sponsor = recordAt(protocol, "sponsorCollaboratorsModule");
+  const leadSponsor = recordAt(sponsor, "leadSponsor");
+  const outcomes = recordAt(protocol, "outcomesModule");
+  const nctId = stringAt(identification, "nctId");
+  const title = stringAt(identification, "briefTitle");
+  if (!nctId || !/^NCT\d{8}$/.test(nctId) || (expectedNct && nctId !== expectedNct) || !title) return null;
+  const phases = design.phases;
+  const collaborators = Array.isArray(sponsor.collaborators) ? sponsor.collaborators.flatMap((entry: unknown) => { const item = asRecord(entry); const name = stringAt(item, "name"); return name ? [{ name, class: stringAt(item, "class") || undefined }] : []; }) : [];
   return decodeTrialRecord({
-    id: 0,
-    external_id: nctId,
-    title_en: identification.briefTitle,
-    summary_en: typeof description.briefSummary === "string" ? description.briefSummary : null,
-    original_url: `https://clinicaltrials.gov/study/${nctId}`,
-    company: typeof sponsor.leadSponsor?.name === "string" ? sponsor.leadSponsor.name : null,
-    trial_phase: Array.isArray(design.phases) ? design.phases.join(", ") : null,
-    trial_status: typeof status.overallStatus === "string" ? status.overallStatus : null,
-    study_type: typeof design.studyType === "string" ? design.studyType : null,
-    enrollment_count: typeof enrollment.count === "number" ? enrollment.count : null,
-    enrollment_type: typeof enrollment.type === "string" ? enrollment.type : null,
-    start_date_raw: status.startDateStruct?.date || null,
-    completion_date_raw: status.completionDateStruct?.date || null,
-    primary_completion_date_raw: status.primaryCompletionDateStruct?.date || null,
-    primary_outcomes: mapOutcomes(outcomes.primaryOutcomes),
-    secondary_outcomes: mapOutcomes(outcomes.secondaryOutcomes),
-    collaborators,
-    published_at: status.lastUpdatePostDateStruct?.date || status.studyFirstPostDateStruct?.date || null,
-    registry_fallback: true,
+    id: 0, external_id: nctId, title_en: title, summary_en: stringAt(description, "briefSummary"),
+    original_url: `https://clinicaltrials.gov/study/${nctId}`, company: stringAt(leadSponsor, "name"),
+    trial_phase: Array.isArray(phases) ? phases.filter((phase): phase is string => typeof phase === "string").join(", ") || null : null,
+    trial_status: stringAt(status, "overallStatus"), study_type: stringAt(design, "studyType"),
+    enrollment_count: typeof enrollment.count === "number" ? enrollment.count : null, enrollment_type: stringAt(enrollment, "type"),
+    start_date_raw: dateAt(status, "startDateStruct"), completion_date_raw: dateAt(status, "completionDateStruct"), primary_completion_date_raw: dateAt(status, "primaryCompletionDateStruct"),
+    primary_outcomes: mapRegistryOutcomes(outcomes.primaryOutcomes), secondary_outcomes: mapRegistryOutcomes(outcomes.secondaryOutcomes), collaborators,
+    published_at: dateAt(status, "lastUpdatePostDateStruct") || dateAt(status, "studyFirstPostDateStruct"), registry_fallback: true,
   });
 }
-
+async function loadClinicalTrialsRegistryRecord(nctId: string): Promise<TrialRecord | null> {
+  const response = await fetch(`https://clinicaltrials.gov/api/v2/studies/${nctId}`, { headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" }, next: { revalidate: 3600 }, signal: AbortSignal.timeout(12000) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`ClinicalTrials.gov HTTP ${response.status}`);
+  return mapRegistryStudy(await response.json() as RegistryStudy, nctId);
+}
+async function loadClinicalTrialsRegistrySearch(query: string, limit: number, outcomeTerm: string, scope: "all" | "primary" | "secondary"): Promise<TrialRecord[]> {
+  const params = new URLSearchParams({ format: "json", pageSize: String(Math.min(100, Math.max(1, limit))), sort: "LastUpdatePostDate:desc", "query.term": query || "cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell" });
+  const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" }, next: { revalidate: 1800 }, signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`ClinicalTrials.gov search HTTP ${response.status}`);
+  const payload = await response.json() as { studies?: unknown };
+  const studies = Array.isArray(payload.studies) ? payload.studies : [];
+  const normalizedOutcome = outcomeTerm.toLocaleLowerCase();
+  return studies.map((study: unknown) => mapRegistryStudy(asRecord(study))).filter((trial): trial is TrialRecord => Boolean(trial)).filter((trial) => {
+    if (!normalizedOutcome) return true;
+    const outcomes = scope === "primary" ? trial.primary_outcomes : scope === "secondary" ? trial.secondary_outcomes : [...trial.primary_outcomes, ...trial.secondary_outcomes];
+    return outcomes.some((outcome) => outcome.measure.toLocaleLowerCase().includes(normalizedOutcome));
+  }).slice(0, limit);
+}
 async function loadTrialByNct(nctId: string) {
   if (!databaseUrl()) throw new Error("PCELL_TRIAL_DATABASE_NOT_CONFIGURED");
   const sql = neon(databaseUrl()!);
@@ -196,12 +200,19 @@ export async function searchTrialIntelligence(
     }
   }
 
-  if (!databaseUrl()) return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
+  if (databaseUrl()) {
+    try {
+      const trials = await cachedTrialSearch(normalizedQuery, safeLimit, outcomeTerm, scope);
+      return { available: true, changesAvailable: true, trials, changes: [] as TrialChange[] };
+    } catch (error) {
+      console.error("[PCELL] Trial intelligence search unavailable; trying the public registry.", error instanceof Error ? error.name : "UnknownError");
+    }
+  }
   try {
-    const trials = await cachedTrialSearch(normalizedQuery, safeLimit, outcomeTerm, scope);
-    return { available: true, changesAvailable: true, trials, changes: [] as TrialChange[] };
+    const trials = await loadClinicalTrialsRegistrySearch(normalizedQuery, safeLimit, outcomeTerm, scope);
+    return { available: true, changesAvailable: false, trials, changes: [] as TrialChange[] };
   } catch (error) {
-    console.error("[PCELL] Trial intelligence query failed:", error instanceof Error ? error.name : "UnknownError");
+    console.error("[PCELL] ClinicalTrials.gov search fallback unavailable.", error instanceof Error ? error.name : "UnknownError");
     return { available: false, changesAvailable: false, trials: [] as TrialRecord[], changes: [] as TrialChange[] };
   }
 }
