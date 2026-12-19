@@ -7,23 +7,28 @@ export const dynamic = "force-dynamic";
 function summarizeRunOutcomes(rows: any[]) {
   const statuses = rows.reduce((counts: Record<string, number>, row: any) => {
     const status = String(row.status || "unknown").toLowerCase();
-    counts[status] = (counts[status] || 0) + 1;
+    counts[status] = (counts[status] || 0) + Number(row.count || 0);
     return counts;
   }, {});
-  const successful = rows.filter((row: any) => String(row.status || "").toLowerCase() === "success");
-  const unsuccessful = rows.filter((row: any) => ["failed", "failure", "error"].includes(String(row.status || "").toLowerCase()));
+  const total = Object.values(statuses).reduce((sum, count) => sum + count, 0);
+  const successful = statuses.success || 0;
+  const unsuccessful = (statuses.failed || 0) + (statuses.failure || 0) + (statuses.error || 0);
   const successfulTimestamps = rows
-    .map((row: any) => row.last_success_at || (String(row.status || "").toLowerCase() === "success" ? row.finished_at : null))
+    .map((row: any) => row.last_success_at)
     .filter((value: any) => value && Number.isFinite(new Date(value).getTime()))
     .map((value: any) => new Date(value).toISOString())
     .sort();
+  const lastSuccessfulAt = successfulTimestamps.length
+    ? successfulTimestamps[successfulTimestamps.length - 1]
+    : null;
   return {
-    total: rows.length,
-    successful: successful.length,
-    unsuccessful: unsuccessful.length,
-    other: rows.length - successful.length - unsuccessful.length,
+    windowDays: 30,
+    total,
+    successful,
+    unsuccessful,
+    other: total - successful - unsuccessful,
     statuses,
-    lastSuccessfulAt: successfulTimestamps[successfulTimestamps.length - 1] || null,
+    lastSuccessfulAt,
   };
 }
 
@@ -48,7 +53,7 @@ export async function GET() {
     const providerRunsInitialized = Boolean(providerTable[0]?.available);
     const collectorRunsInitialized = Boolean(collectorTable[0]?.available);
 
-    const [sources, providers, collectors] = await Promise.all([
+    const [sources, providers, collectors, providerOutcomeRows, collectorOutcomeRows] = await Promise.all([
       registryInitialized
         ? sql`SELECT source_key, name, country, source_kind, access_mode,
             connection_status, last_checked_at, last_success_at, http_status,
@@ -77,6 +82,20 @@ export async function GET() {
           FROM collector_runs c
           ORDER BY c.module, c.finished_at DESC`
         : Promise.resolve([]),
+      providerRunsInitialized
+        ? sql`SELECT status, COUNT(*)::int AS count,
+            MAX(finished_at) FILTER (WHERE status = 'success') AS last_success_at
+          FROM provider_runs
+          WHERE finished_at >= now() - interval '30 days'
+          GROUP BY status`
+        : Promise.resolve([]),
+      collectorRunsInitialized
+        ? sql`SELECT status, COUNT(*)::int AS count,
+            MAX(finished_at) FILTER (WHERE status = 'success') AS last_success_at
+          FROM collector_runs
+          WHERE finished_at >= now() - interval '30 days'
+          GROUP BY status`
+        : Promise.resolve([]),
     ]);
 
     const counts = {
@@ -90,8 +109,9 @@ export async function GET() {
     };
 
     const runOutcomes = {
-      providers: summarizeRunOutcomes(providers),
-      collectors: summarizeRunOutcomes(collectors),
+      windowDays: 30,
+      providers: summarizeRunOutcomes(providerOutcomeRows),
+      collectors: summarizeRunOutcomes(collectorOutcomeRows),
     };
 
     return NextResponse.json({
