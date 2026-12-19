@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { classifySourceHealthError } from "@/lib/source-health-errors.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,7 @@ export async function GET() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     return NextResponse.json(
-      { available: false, registryInitialized: false, sources: [], error: "Database is not configured." },
+      { available: false, dataState: "unknown", errorCode: "database_not_configured", retryable: false, registryInitialized: false, sources: [], error: "Database is not configured." },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -77,9 +78,18 @@ export async function GET() {
       retrievedAt: new Date().toISOString(),
       interpretation: "Catalogued means listed but not automatically probed; reachable means the endpoint responded; connected means a feed was parsed. Credentialed APIs are not connected until valid credentials and a successful collector run are confirmed.",
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
-  } catch {
+  } catch (error) {
+    const diagnostic = classifySourceHealthError(error);
     return NextResponse.json(
-      { available: false, registryInitialized: false, sources: [], error: "Source health data is not available yet." },
+      {
+        available: false,
+        dataState: "unknown",
+        errorCode: diagnostic.code,
+        retryable: diagnostic.retryable,
+        registryInitialized: false,
+        sources: [],
+        error: diagnostic.message,
+      },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
