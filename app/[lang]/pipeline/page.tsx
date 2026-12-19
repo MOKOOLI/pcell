@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getPipelineStudies } from "@/lib/intelligence";
+import { getPipelineStudiesWithStatus } from "@/lib/intelligence";
 
 export const revalidate = 600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
@@ -30,7 +30,8 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const fa=lang==="fa";
  const query=await searchParams;
  const selected=["direct","associated","peripheral"].includes(query.relevance||"")?query.relevance as Relevance:"relevant";
- const allStudies=await getPipelineStudies();
+ const pipelineResult=await getPipelineStudiesWithStatus();
+ const allStudies=pipelineResult.studies;
  const classified=allStudies.map(study=>({...study,relevance:classifyRelevance(study.title_en,study.summary_en)}));
  const relevant=classified.filter(s=>s.relevance!=="peripheral");
  const filteredStudies=selected==="relevant"?relevant:classified.filter(s=>s.relevance===selected);
@@ -43,6 +44,8 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const phaseNames=Array.from(phases.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / PIPELINE INTELLIGENCE</p><h1>{fa?"رصد خط توسعه بالینی":"Clinical Development Pipeline"}</h1><p className="intel-sub">{fa?"مطالعات ClinicalTrials.gov بر اساس ارتباط شواهد با سلول‌درمانی دسته‌بندی شده‌اند؛ مطالعات مستقیم از مطالعات مرتبط با پیوند و موارد پیرامونی تفکیک می‌شوند.":"ClinicalTrials.gov records are relevance-classified to distinguish direct cell-therapy studies from transplant-associated and peripheral records."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/pipeline`}>{fa?"English":"فارسی"}</Link></header>
+  {!pipelineResult.available&&<p className="intel-disclaimer" role="status">{fa?"داده خط توسعه بالینی فعلاً در دسترس نیست؛ این وضعیت به معنی صفر بودن مطالعات جهانی نیست.":"Pipeline data is temporarily unavailable; this does not mean there are no global studies."}</p>}
+  {pipelineResult.registryFallback&&<p className="intel-disclaimer" role="status">{fa?"به‌دلیل اختلال پایگاه داده PCELL، رکوردهای زیر مستقیماً از ClinicalTrials.gov دریافت شده‌اند؛ برچسب‌گذاری و فیلترهای اختصاصی PCELL در این حالت محدود است.":"PCELL database access is unavailable. These records are served directly from ClinicalTrials.gov; PCELL-specific tagging and filters are limited in this mode."}</p>}
   <section className="intel-stats"><div><span>{fa?"کل مطالعات مرتبط ایندکس‌شده":"Relevant indexed records (complete query)"}</span><strong>{relevant.length}</strong></div><div><span>{fa?"سلول‌درمانی مستقیم":"Direct cell therapy"}</span><strong>{counts.direct}</strong></div><div><span>{fa?"مرتبط با پیوند":"Transplant-associated"}</span><strong>{counts.associated}</strong></div></section>
   <div className="pipeline-relevance" aria-label={fa?"فیلتر ارتباط":"Relevance filter"}>
    <form method="get" className="briefing-filters">
