@@ -50,7 +50,7 @@ export async function searchIntelligence(term:string,type:string,phase:string,li
  const normalizedTerm=term.trim().slice(0,160);
  const normalizedType=type.trim().slice(0,40)||"all";
  const normalizedPhase=phase.trim().slice(0,40)||"all";
- const safeLimit=Math.min(100,Math.max(1,Number.isFinite(limit)?Math.floor(limit):100));
+ const safeLimit=Math.min(500,Math.max(1,Number.isFinite(limit)?Math.floor(limit):100));
  try{return await cachedSearchIntelligence(normalizedTerm,normalizedType,normalizedPhase,safeLimit)}
  catch{return []}
 }
