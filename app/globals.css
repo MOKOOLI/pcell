@@ -1530,3 +1530,19 @@ section.story-evidence-panel,
   line-height: 1.7;
   color: #765f32;
 }
+
+
+/* RTL mobile intelligence tables: keep the scroll origin inside the viewport. */
+@media (max-width: 768px) {
+  .intel-wrap[dir="rtl"] .intel-table-wrap {
+    direction: ltr;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+  }
+  .intel-wrap[dir="rtl"] .intel-table-wrap > .intel-table {
+    direction: rtl;
+    margin-inline-start: 0;
+    margin-inline-end: 0;
+  }
+}
