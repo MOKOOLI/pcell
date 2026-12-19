@@ -63,7 +63,7 @@ def detect_potential_conflicts(records):
     seen = []
     for row in records:
         host, tier = _source(row)
-        if host in ("", "unknown", "news.google.com") or tier in ("attributed", "aggregator"):
+        if host in ("", "unknown", "news.google.com") or tier not in {"primary", "research", "secondary"}:
             continue
         text = " ".join((row.get("title_en") or "", row.get("summary_en") or ""))
         for code, label, positive, negative in RULES:
@@ -125,14 +125,14 @@ def summarize_group(records):
         # Keep the strongest available evidence for each publisher domain.
         # An aggregator attribution must never mask a direct publisher record
         # merely because it appeared first in the input batch.
-        rank = {"primary": 4, "research": 3, "secondary": 2, "unknown": 1, "aggregator": 0, "attributed": -1}
+        rank = {"primary": 4, "research": 3, "secondary": 2, "unknown": 0, "aggregator": -1, "attributed": -2}
         current = publishers.get(host)
         if current is None or rank.get(tier, 0) > rank.get(current["evidence_tier"], 0):
             publishers[host] = item
     values = list(publishers.values())
-    # Aggregator-provided publisher metadata remains visible as an attribution lead,
-    # but cannot increase the independent publisher count or verification status.
-    independent_values = [x for x in values if x["evidence_tier"] not in ("attributed", "aggregator")]
+    # Aggregator and unknown-tier records remain visible for provenance, but only
+    # explicitly classified primary, research, and secondary sources count as evidence.
+    independent_values = [x for x in values if x["evidence_tier"] in {"primary", "research", "secondary"}]
     primary = sum(x["evidence_tier"] == "primary" for x in independent_values)
     research = sum(x["evidence_tier"] == "research" for x in independent_values)
     secondary = sum(x["evidence_tier"] == "secondary" for x in independent_values)
