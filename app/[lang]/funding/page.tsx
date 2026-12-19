@@ -61,6 +61,8 @@ export default async function Funding({ params, searchParams }: {
         {Object.entries(data.providers).map(([key, provider]) => <span key={key}>
           <b>{key === "grantsGov" ? "Grants.gov" : key === "nihReporter" ? "NIH RePORTER" : key === "europePmcGrist" ? "Europe PMC GRIST" : "CORDIS / INSF / indexed global awards"}:</b> {statusLabel(provider.status)}
           {"returned" in provider ? ` · ${provider.returned} ${fa ? "رکورد" : "records"}` : ""}
+          {provider.message ? <small style={{display:"block",marginTop:4,maxWidth:560}}>{provider.message}</small> : null}
+          {provider.errorCode ? <small style={{display:"block",opacity:.75}}>{fa ? "کد تشخیصی:" : "Diagnostic code:"} {provider.errorCode}</small> : null}
         </span>)}
       </div>
     </section>
