@@ -41,7 +41,15 @@ export default function PatentTrialEvidencePanel({ links, available, lang }: Pro
                 <small style={{ color: "#8199a6" }}>{link.patent_source || "Patent source"}{link.patent_external_id ? " · " + link.patent_external_id : ""}</small>
                 <RecordIdentifiers title={link.patent_title} url={link.patent_url} externalId={link.patent_external_id} lang={lang} />
               </div>
-              <div style={{ color: "#58e0c2", fontSize: ".68rem" }}>↕ {link.evidence_value} · {fa ? "شناسه مشترک صریح" : "Explicit shared identifier"} · {link.evidence_field}</div>
+              <div role="group" aria-label={fa ? "جزئیات تطبیق شواهد" : "Evidence match details"} style={{ borderInlineStart: "2px solid rgba(88,224,194,.55)", padding: "7px 10px", background: "rgba(5,20,29,.42)", borderRadius: 7, display: "grid", gap: 4 }}>
+                <span style={{ color: "#58e0c2", fontSize: ".63rem" }}>{fa ? "مبنای تطبیق صریح" : "EXPLICIT MATCH BASIS"}</span>
+                <span style={{ color: "#d2e4e9", fontSize: ".68rem", overflowWrap: "anywhere" }}>
+                  {fa ? "شناسه مشترک: " : "Shared identifier: "}<strong>{link.evidence_value}</strong>
+                </span>
+                <span style={{ color: "#91a8b5", fontSize: ".64rem", overflowWrap: "anywhere" }}>
+                  {fa ? "محل یافتن شناسه: " : "Identifier found in field: "}{link.evidence_field || (fa ? "نامشخص" : "Not reported")}
+                </span>
+              </div>
               <div>
                 <span style={{ color: "#58e0c2", fontSize: ".62rem" }}>{fa ? "کارآزمایی بالینی" : "CLINICAL TRIAL"}</span>
                 <div><a href={link.trial_url} target="_blank" rel="noopener noreferrer" style={{ color: "#d2e4e9", fontSize: ".76rem", textDecoration: "none" }}>{link.trial_title}</a></div>
