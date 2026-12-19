@@ -13,7 +13,23 @@ test("trial detail preserves the trial record when change-history lookup fails",
 
 test("trial detail does not repeat a failed cached Neon read with an immediate direct query", () => {
   const searchFunction = source.slice(source.indexOf("export async function searchTrialIntelligence"));
-  assert.match(searchFunction, /A failed cached read is surfaced as unavailable/);
+  assert.match(searchFunction, /Cached trial detail unavailable; trying the public registry/);
+  assert.match(searchFunction, /loadClinicalTrialsRegistryRecord\(normalizedNct\)/);
   assert.doesNotMatch(searchFunction, /retrying trial-only read/);
   assert.doesNotMatch(searchFunction, /const sql = neon\(/);
+});
+
+
+test("NCT detail falls back to the public ClinicalTrials.gov record when Neon is unavailable", () => {
+  assert.match(source, /loadClinicalTrialsRegistryRecord/);
+  assert.match(source, /https:\/\/clinicaltrials\.gov\/api\/v2\/studies/);
+  assert.match(source, /registry_fallback: true/);
+  assert.match(source, /Cached trial detail unavailable; trying the public registry/);
+  assert.match(source, /changesAvailable: false/);
+});
+
+test("registry fallback labels its provenance on the bilingual detail page", () => {
+  const page = readFileSync(new URL("../app/[lang]/trial-intelligence/[nctId]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /registryFallback/);
+  assert.match(page, /directly from ClinicalTrials\.gov/);
 });

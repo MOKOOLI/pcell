@@ -13,7 +13,7 @@ async function loadTrial(lang: string, nctId: string) {
   if (!langs.includes(lang as Lang) || !/^NCT\d{8}$/i.test(nctId)) return null;
   const result = await searchTrialIntelligence("", nctId.toUpperCase());
   if (!result.available || !result.trials[0]) return null;
-  return { trial: result.trials[0], changes: result.changes, changesAvailable: result.changesAvailable };
+  return { trial: result.trials[0], changes: result.changes, changesAvailable: result.changesAvailable, registryFallback: Boolean(result.trials[0].registry_fallback) };
 }
 
 export async function generateMetadata({ params }: PageProps) {
@@ -79,6 +79,7 @@ export default async function TrialDetailPage({ params }: PageProps) {
         <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/trial-intelligence/${trial.external_id.toUpperCase()}`}>{fa ? "English" : "فارسی"}</Link>
       </header>
 
+      {record.registryFallback && <p className="intel-disclaimer">{fa ? "اطلاعات این مطالعه مستقیماً از ClinicalTrials.gov دریافت شده است؛ تاریخچه تغییرات داخلی PCELL در این حالت در دسترس نیست." : "This study record is being served directly from ClinicalTrials.gov. PCELL's internal change history is unavailable in this fallback mode."}</p>}
       <section className="intel-record">
         <div className="intel-record-meta"><span>{trial.external_id}</span><span>{trial.trial_status || "—"}</span></div>
         <h2>{trial.title_en}</h2>
