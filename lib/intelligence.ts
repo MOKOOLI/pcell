@@ -336,11 +336,31 @@ const cachedGetIranPipelineStudies = unstable_cache(
   { revalidate: 300 },
 );
 
-export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
+export type IranPipelineStudiesResult = { studies: PipelineStudy[]; available: boolean; registryFallback: boolean };
+
+export async function getIranPipelineStudiesWithStatus(): Promise<IranPipelineStudiesResult> {
   try {
-    return await cachedGetIranPipelineStudies();
+    return { studies: await cachedGetIranPipelineStudies(), available: true, registryFallback: false };
   } catch {
-    return [];
+    try {
+      const trials = await searchClinicalTrialsRegistryFallback("", 100, "Iran");
+      const studies: PipelineStudy[] = trials
+        .filter((trial) => (trial.countries || []).some((country) => country.trim().toLocaleLowerCase() === "iran"))
+        .map((trial) => ({
+          id: trial.id, title_en: trial.title_en, summary_en: trial.summary_en,
+          original_url: trial.original_url, company: trial.company, trial_phase: trial.trial_phase,
+          published_at: trial.published_at, source_type: "clinical_trial", source_name: "ClinicalTrials.gov",
+          tags: [], external_id: trial.external_id, trial_status: trial.trial_status,
+          study_type: trial.study_type, enrollment_count: trial.enrollment_count,
+          start_date: trial.start_date_raw, completion_date: trial.completion_date_raw,
+          conditions: trial.conditions || [], interventions: trial.interventions || [],
+          countries: trial.countries || [], source_confidence: "registry_record",
+        }));
+      return { studies, available: true, registryFallback: true };
+    } catch (error) {
+      console.error("[PCELL] Iran pipeline registry fallback unavailable.", error instanceof Error ? error.name : "UnknownError");
+      return { studies: [], available: false, registryFallback: false };
+    }
   }
 }
 
