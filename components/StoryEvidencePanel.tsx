@@ -14,6 +14,15 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
       timeZone: "UTC",
     }).format(date);
   };
+  const publicationLabel = (value: string | null) => {
+    if (!value) return fa ? "تاریخ انتشار ثبت نشده" : "Publication date unavailable";
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return fa ? "تاریخ انتشار نامعتبر" : "Invalid publication date";
+    return new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    }).format(date);
+  };
   const labels: Record<string, { fa: string; en: string }> = {
     "multi-source-unverified": { fa: "چندمنبعی؛ تأییدنشده", en: "Multi-source · unverified" },
     "single-source": { fa: "تک‌منبعی", en: "Single source" },
@@ -95,7 +104,7 @@ export default function StoryEvidencePanel({ groups, available, lang }: Props) {
                     {group.evidence.map((item, index) => (
                       <div key={item.publisher_host + ":" + index} style={{ borderTop: "1px solid rgba(153,183,197,.1)", paddingTop: 7 }}>
                         {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host} ↗</a> : <span style={{ color: "#d8e8ec", fontSize: ".72rem" }}>{item.title || item.source || item.publisher_host}</span>}{item.publisher_url ? <a href={item.publisher_url} target="_blank" rel="noopener noreferrer" style={{ color: "#78d8c6", fontSize: ".65rem", marginInlineStart: 8 }}>{fa ? "وب‌سایت ناشر ↗" : "Publisher website ↗"}</a> : null}
-                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)}{item.url?.includes("news.google.com") ? (fa ? " · لینک واسط کشف خبر" : " · Google News discovery URL") : (fa ? " · نشانی رکورد منبع" : " · source record URL")}</div>
+                        <div style={{ color: "#8199a6", fontSize: ".64rem", marginTop: 3 }}>{item.publisher_host} · {tier(item.evidence_tier)} · {fa ? "تاریخ انتشار منبع (UTC):" : "Source publication date (UTC):"} {publicationLabel(item.published_at)}{item.url?.includes("news.google.com") ? (fa ? " · لینک واسط کشف خبر" : " · Google News discovery URL") : (fa ? " · نشانی رکورد منبع" : " · source record URL")}</div>
                       </div>
                     ))}
                   </div>
