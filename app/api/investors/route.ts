@@ -64,7 +64,11 @@ export async function GET(request: NextRequest) {
             PARTITION BY investor_name
             ORDER BY published_at DESC NULLS LAST, id DESC
           ) AS evidence_rank
-        FROM mentions
+        FROM (
+          SELECT DISTINCT ON (investor_name, id) *
+          FROM mentions
+          ORDER BY investor_name, id, published_at DESC NULLS LAST
+        ) AS unique_mentions
       )
       SELECT
         investor_name,
