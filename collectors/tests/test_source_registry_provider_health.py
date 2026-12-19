@@ -66,7 +66,10 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertEqual(works_source["api_key_env"], "OPENALEX_API_KEY")
         self.assertIn("OPENALEX_API_KEY", _credential_missing_reason("openalex", {}))
         self.assertIsNone(_credential_missing_reason("openalex", {"OPENALEX_API_KEY": "verified-key"}))
-        self.assertIsNone(_credential_missing_reason("fundingdata-api", {}))
+        self.assertIn("FUNDINGDATA_API_KEY", _credential_missing_reason("fundingdata-api", {}))
+        self.assertIsNone(_credential_missing_reason("fundingdata-api", {"FUNDINGDATA_API_KEY": "configured"}))
+        self.assertIn("EPO_OPS_CONSUMER_KEY", _credential_missing_reason("epo-ops", {}))
+        self.assertIsNone(_credential_missing_reason("epo-ops", {"EPO_OPS_CONSUMER_KEY": "key", "EPO_OPS_CONSUMER_SECRET": "secret"}))
 
     def test_uspto_health_uses_real_collector_runs(self):
         self.assertEqual(CREDENTIAL_PROVIDER_MAP["uspto-odp"], ("USPTO ODP merged ingestion",))
