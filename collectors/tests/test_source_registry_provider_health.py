@@ -68,6 +68,15 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertIsNone(_credential_missing_reason("openalex", {"OPENALEX_API_KEY": "verified-key"}))
         self.assertIsNone(_credential_missing_reason("fundingdata-api", {}))
 
+    def test_uspto_health_uses_real_collector_runs(self):
+        self.assertEqual(CREDENTIAL_PROVIDER_MAP["uspto-odp"], ("USPTO ODP merged ingestion",))
+        cursor = FakeCursor(("success", "2026-12-19T08:00:00Z", 8, None))
+        result = _credentialed_provider_result(cursor, "uspto-odp")
+        self.assertEqual(result[0], "connected")
+        self.assertEqual(result[2], 8)
+        self.assertIn("USPTO_ODP_API_KEY", _credential_missing_reason("uspto-odp", {}))
+        self.assertIsNone(_credential_missing_reason("uspto-odp", {"USPTO_ODP_API_KEY": "configured"}))
+
     def test_cordis_health_uses_real_collector_runs(self):
         self.assertEqual(CREDENTIAL_PROVIDER_MAP["cordis-project-api"], ("CORDIS",))
         cursor = FakeCursor(("success", "2026-12-19T08:00:00Z", 12, None))
