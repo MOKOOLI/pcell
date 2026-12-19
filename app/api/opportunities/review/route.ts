@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { readLimitedRequestBody } from "@/lib/read-limited-request-body.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -50,10 +51,22 @@ export async function PATCH(req: NextRequest) {
   if (auth !== "ok") return accessResponse(auth);
   if (!req.headers.get("origin") || req.headers.get("origin") !== req.nextUrl.origin)
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
-  if (Number(req.headers.get("content-length") || "0") > 6000)
-    return NextResponse.json({ error: "Review request is too large." }, { status: 413 });
   try {
-    const body: unknown = await req.json();
+    let rawBody: string;
+    try {
+      rawBody = await readLimitedRequestBody(req, 6000);
+    } catch (error) {
+      if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") {
+        return NextResponse.json({ error: "Review request is too large." }, { status: 413 });
+      }
+      throw error;
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON review action." }, { status: 400 });
+    }
     if (!body || typeof body !== "object" || Array.isArray(body))
       return NextResponse.json({ error: "Invalid review action." }, { status: 400 });
     const value = body as Record<string, unknown>;
