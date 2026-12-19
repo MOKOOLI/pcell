@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
+import { normalizeOpportunityModality } from "@/lib/opportunity-filter-utils.mjs";
 
 export const dynamic = "force-dynamic";
 const TYPES = new Set(["job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"]);
@@ -18,16 +19,33 @@ export async function GET(req: NextRequest) {
   if (!process.env.DATABASE_URL) return NextResponse.json({ opportunities: [], databaseConfigured: false });
   try {
     const sql = neon(process.env.DATABASE_URL);
-    const type = req.nextUrl.searchParams.get("type") || "";
-    const rows = type && TYPES.has(type)
-      ? await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
-          FROM pcell_opportunities WHERE status='published' AND opportunity_type=${type}
-          AND (deadline IS NULL OR deadline >= now() - interval '30 days')
-          ORDER BY featured DESC, deadline ASC NULLS LAST, created_at DESC LIMIT 100`
-      : await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
-          FROM pcell_opportunities WHERE status='published'
-          AND (deadline IS NULL OR deadline >= now() - interval '30 days')
-          ORDER BY featured DESC, deadline ASC NULLS LAST, created_at DESC LIMIT 100`;
+    const params = req.nextUrl.searchParams;
+    const requestedType = params.get("type") || "";
+    const type = requestedType === "all" || TYPES.has(requestedType) ? requestedType : "";
+    const q = (params.get("q") || "").trim().slice(0, 120);
+    const country = (params.get("country") || "").trim().slice(0, 120);
+    const modality = normalizeOpportunityModality(params.get("modality"));
+    const remote = ["all", "true", "false"].includes(params.get("remote") || "")
+      ? (params.get("remote") || "all") : "all";
+    const deadline = params.get("deadline") === "all" ? "all" : "active";
+    const needle = `%${q}%`;
+    const countryNeedle = `%${country}%`;
+    const remoteValue = remote === "true";
+    const rows = await sql`SELECT id,opportunity_type,title,title_fa,summary,summary_fa,modalities,organization,country,remote,project_stage,funding_amount,funding_currency,deadline,source_url,application_url,contact_email,source_attribution,featured,created_at
+      FROM pcell_opportunities
+      WHERE status='published'
+        AND (${type}='' OR ${type}='all' OR opportunity_type=${type})
+        AND (${deadline}='all' OR deadline IS NULL OR deadline >= now() - interval '30 days')
+        AND (${q}='' OR title ILIKE ${needle} OR COALESCE(summary,'') ILIKE ${needle}
+          OR COALESCE(organization,'') ILIKE ${needle}
+          OR EXISTS (SELECT 1 FROM unnest(COALESCE(modalities,ARRAY[]::text[])) search_modality WHERE search_modality ILIKE ${needle}))
+        AND (${country}='' OR COALESCE(country,'') ILIKE ${countryNeedle})
+        AND (${remote}='all' OR remote=${remoteValue})
+        AND (${modality}='' OR EXISTS (
+          SELECT 1 FROM unnest(COALESCE(modalities,ARRAY[]::text[])) listed_modality
+          WHERE lower(listed_modality)=lower(${modality})
+        ))
+      ORDER BY featured DESC, deadline ASC NULLS LAST, created_at DESC LIMIT 100`;
     const opportunities = rows.filter((row) => isCgtRelevantText([
       row.title, row.title_fa, row.summary, row.summary_fa,
       Array.isArray(row.modalities) ? row.modalities.join(" ") : "",

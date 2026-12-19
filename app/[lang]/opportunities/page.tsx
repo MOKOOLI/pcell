@@ -5,11 +5,13 @@ import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import OpportunitySubmissionForm from "@/components/OpportunitySubmissionForm";
+import { OPPORTUNITY_MODALITIES, normalizeOpportunityModality } from "@/lib/opportunity-filter-utils.mjs";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
 const types = ["all","job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"] as const;
+const modalities = OPPORTUNITY_MODALITIES;
 type Opportunity = {
  id:number; opportunity_type:string; title:string; title_fa:string|null; summary:string; summary_fa:string|null;
  modalities:string[]; organization:string|null; country:string|null; remote:boolean; project_stage:string|null;
@@ -59,7 +61,7 @@ const sources = [
  {name:"NIH RePORTER API",url:"https://api.reporter.nih.gov/",descEn:"Official APIs for funded research projects and publication search.",descFa:"APIهای رسمی برای پروژه‌های تأمین‌مالی‌شده و جست‌وجوی مقالات."},
 ];
 
-async function loadOpportunities(type:string,q:string,country:string,remote:string,deadlineMode:string):Promise<{items:Opportunity[];available:boolean}> {
+async function loadOpportunities(type:string,q:string,country:string,remote:string,deadlineMode:string,modality:string):Promise<{items:Opportunity[];available:boolean}> {
  if(!process.env.DATABASE_URL) return {items:[],available:false};
  try {
   const sql=neon(process.env.DATABASE_URL);
@@ -76,6 +78,10 @@ async function loadOpportunities(type:string,q:string,country:string,remote:stri
         OR EXISTS (SELECT 1 FROM unnest(COALESCE(modalities,ARRAY[]::text[])) modality WHERE modality ILIKE ${needle}))
       AND (${country}='' OR COALESCE(country,'') ILIKE ${countryNeedle})
       AND (${remote}='all' OR remote=${remoteValue})
+      AND (${modality}='' OR EXISTS (
+        SELECT 1 FROM unnest(COALESCE(modalities,ARRAY[]::text[])) listed_modality
+        WHERE lower(listed_modality)=lower(${modality})
+      ))
     ORDER BY featured DESC,deadline ASC NULLS LAST,created_at DESC
     LIMIT 100`;
   return {items:rows.filter((row)=>isCgtRelevantText([row.title,row.title_fa,row.summary,row.summary_fa,(row.modalities||[]).join(" ")].filter(Boolean).join(" "))) as Opportunity[],available:true};
@@ -95,15 +101,16 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   });
 }
 
-export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string;q?:string;country?:string;remote?:string;deadline?:string}>}) {
+export default async function Opportunities({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<{type?:string;organization?:string;q?:string;country?:string;remote?:string;deadline?:string;modality?:string}>}) {
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();
  const fa=lang==="fa";const sp=await searchParams;const selected=types.includes((sp.type||"all") as typeof types[number])?(sp.type||"all"):"all";
  const q=(sp.q||"").trim().slice(0,120);const country=(sp.country||"").trim().slice(0,120);
+ const modality=normalizeOpportunityModality(sp.modality);
  const remote=["all","true","false"].includes(sp.remote||"")?(sp.remote||"all"):"all";
  const deadlineMode=sp.deadline==="all"?"all":"active";
  const defaultOrganization=(sp.organization||"").trim().slice(0,200);
- const {items,available}=await loadOpportunities(selected,q,country,remote,deadlineMode);
- const categoryHref=(type:string)=>{const p=new URLSearchParams();if(type!=="all")p.set("type",type);if(q)p.set("q",q);if(country)p.set("country",country);if(remote!=="all")p.set("remote",remote);if(deadlineMode!=="active")p.set("deadline",deadlineMode);const suffix=p.toString();return `/${lang}/opportunities${suffix?`?${suffix}`:""}`;};
+ const {items,available}=await loadOpportunities(selected,q,country,remote,deadlineMode,modality);
+ const categoryHref=(type:string)=>{const p=new URLSearchParams();if(type!=="all")p.set("type",type);if(q)p.set("q",q);if(country)p.set("country",country);if(modality)p.set("modality",modality);if(remote!=="all")p.set("remote",remote);if(deadlineMode!=="active")p.set("deadline",deadlineMode);const suffix=p.toString();return `/${lang}/opportunities${suffix?`?${suffix}`:""}`;};
  const fmt=new Intl.DateTimeFormat(fa?"fa-IR":"en-US",{dateStyle:"medium"});
  const money=(amount:string|null,currency:string|null)=>amount?new Intl.NumberFormat(fa?"fa-IR":"en-US",{style:"currency",currency:currency||"USD",maximumFractionDigits:0}).format(Number(amount)):null;
  const typeLabel=(type:string)=>labels[type]?.[fa?"fa":"en"]||type;
@@ -134,10 +141,11 @@ export default async function Opportunities({params,searchParams}:{params:Promis
    <input type="hidden" name="type" value={selected}/>
    <label>{fa?"جست‌وجوی عنوان، سازمان یا فناوری":"Search title, organization or modality"}<input name="q" value={q} maxLength={120} placeholder={fa?"مثلاً CAR-T، MSC یا Postdoc":"e.g. CAR-T, MSC or Postdoc"}/></label>
    <label>{fa?"کشور / منطقه":"Country / region"}<input name="country" value={country} maxLength={120} placeholder={fa?"مثلاً Germany یا Canada":"e.g. Germany or Canada"}/></label>
+   <label>{fa?"فناوری درمانی":"Therapeutic modality"}<select name="modality" defaultValue={modality}><option value="">{fa?"همه فناوری‌ها":"All modalities"}</option>{modalities.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
    <label>{fa?"نوع حضور":"Work mode"}<select name="remote" defaultValue={remote}><option value="all">{fa?"همه":"All"}</option><option value="true">{fa?"دورکار / بین‌المللی":"Remote / international"}</option><option value="false">{fa?"حضوری / ترکیبی":"On-site / hybrid"}</option></select></label>
    <label>{fa?"وضعیت مهلت":"Deadline"}<select name="deadline" defaultValue={deadlineMode}><option value="active">{fa?"مهلت باز یا نامشخص":"Open or unspecified"}</option><option value="all">{fa?"همراه با مهلت‌های گذشته":"Include expired"}</option></select></label>
    <button type="submit">{fa?"اعمال فیلتر":"Apply filters"}</button>
-   <Link className="intel-lang" href={categoryHref(selected)}>{fa?"پاک‌کردن جست‌وجو":"Clear filters"}</Link>
+   <Link className="intel-lang" href={`/${lang}/opportunities${selected!=="all"?`?type=${selected}`:""}`}>{fa?"پاک‌کردن فیلترها":"Clear filters"}</Link>
   </form>
   <section style={{marginTop:24}}>
    <div className="intel-section-head"><div><p className="eyebrow">CURATED OPPORTUNITY BOARD</p><h2>{fa?"فرصت‌های ثبت‌شده در PCELL":"PCELL opportunity board"}</h2></div></div>
