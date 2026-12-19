@@ -28,6 +28,7 @@ def _fda_access_challenge(response):
 
 CREDENTIAL_PROVIDER_MAP = {
     "epo-ops": ("EPO OPS merged ingestion", "EPO OPS OAuth token"),
+    "cordis-project-api": ("CORDIS",),
     "fundingdata-api": ("FundingData",),
     "grants-gov-api": ("Grants.gov",),
     "openalex-awards": ("OpenAlex Awards",),

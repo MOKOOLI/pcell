@@ -16,6 +16,7 @@ from urllib.parse import quote, urlencode, urljoin, urlparse
 import requests
 
 from common import clean, save, source_host_tag
+from provider_health import record_provider_run
 from taxonomy import classify, is_direct_therapeutic_cgt_evidence, therapy_class_tags
 
 BASE_URL = "https://cordis.europa.eu"
@@ -350,52 +351,74 @@ def _project_record(project):
     }
 
 
+def _record_health(status, duration_seconds, records_seen=0, records_inserted=0, error=None):
+    """Persist CORDIS provider telemetry without hiding the collection outcome."""
+    try:
+        record_provider_run(
+            "CORDIS", status, duration_seconds, records_seen,
+            records_inserted, error,
+        )
+    except Exception as exc:
+        print(f"CORDIS telemetry warning: {type(exc).__name__}: {str(exc)[:200]}")
+
+
 def run(session=requests, sleep=time.sleep):
     # Prefer an explicitly supplied official signed export URL, then a local
     # repository archive, and finally the authenticated CORDIS API workflow.
     # Signed URLs are secrets and are never logged.
+    started = time.monotonic()
     extraction_url = os.getenv("CORDIS_EXTRACTION_URL", "").strip()
     extraction_file = os.getenv("CORDIS_EXTRACTION_FILE", "").strip()
     api_key = os.getenv("CORDIS_API_KEY", "").strip()
     raw = None
-    if extraction_url:
-        destination = _validate_extraction_url(extraction_url)
-        print("cordis: downloading user-authorized CORDIS data extraction")
-    elif extraction_file:
-        raw, archive_sha256 = _read_local_extraction(extraction_file)
-        print(f"cordis: reading repository archive (sha256={archive_sha256})")
-    else:
-        if not api_key:
-            print("cordis: skipped; configure CORDIS_EXTRACTION_URL, CORDIS_EXTRACTION_FILE or CORDIS_API_KEY")
-            return
-        try:
-            task_id = _submit(session, api_key)
-        except RuntimeError as exc:
-            if _is_extraction_quota_error(exc):
-                # CORDIS enforces a small per-profile queue. Do not turn a
-                # provider quota window into a failed global collector run.
-                print("cordis: deferred; CORDIS extraction quota is full; retry after an existing extraction expires")
-                return
-            raise
-        print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
-        destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
+    if not extraction_url and not extraction_file and not api_key:
+        print("cordis: skipped; configure CORDIS_EXTRACTION_URL, CORDIS_EXTRACTION_FILE or CORDIS_API_KEY")
+        return
+    try:
+        if extraction_url:
+            destination = _validate_extraction_url(extraction_url)
+            print("cordis: downloading user-authorized CORDIS data extraction")
+        elif extraction_file:
+            raw, archive_sha256 = _read_local_extraction(extraction_file)
+            print(f"cordis: reading repository archive (sha256={archive_sha256})")
+        else:
+            try:
+                task_id = _submit(session, api_key)
+            except RuntimeError as exc:
+                if _is_extraction_quota_error(exc):
+                    print("cordis: deferred; CORDIS extraction quota is full; retry after an existing extraction expires")
+                    return
+                raise
+            print(f"cordis: extraction submitted (task {task_id}); waiting for completion")
+            destination = _wait_for_file(session, api_key, task_id, sleep=sleep)
 
-    if raw is None:
-        response = session.get(
-            destination, timeout=120,
-            headers={"User-Agent": USER_AGENT},
+        if raw is None:
+            response = session.get(
+                destination, timeout=120,
+                headers={"User-Agent": USER_AGENT},
+            )
+            response.raise_for_status()
+            raw = response.content
+
+        projects = _json_records(raw)
+        records = [_project_record(project) for project in projects]
+        records = [record for record in records if record]
+        inserted = save(records)
+        _record_health(
+            "success", time.monotonic() - started,
+            records_seen=len(projects), records_inserted=inserted,
         )
-        response.raise_for_status()
-        raw = response.content
-
-    projects = _json_records(raw)
-    records = [_project_record(project) for project in projects]
-    records = [record for record in records if record]
-    inserted = save(records)
-    print(
-        f"cordis complete: {len(projects)} projects downloaded, "
-        f"{len(records)} relevant cell/gene therapy projects, {inserted} inserted"
-    )
+        print(
+            f"cordis complete: {len(projects)} projects downloaded, "
+            f"{len(records)} relevant cell/gene therapy projects, {inserted} inserted"
+        )
+        return inserted
+    except Exception as exc:
+        _record_health(
+            "failed", time.monotonic() - started,
+            error=f"{type(exc).__name__}: CORDIS extraction/import failed",
+        )
+        raise
 
 
 if __name__ == "__main__":

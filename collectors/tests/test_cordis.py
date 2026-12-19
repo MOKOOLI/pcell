@@ -1,17 +1,19 @@
 """Tests for the CORDIS Data Extraction API collector."""
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 import requests
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cordis import _get_json, _json_records, _project_record, _read_local_extraction
+from cordis import _get_json, _json_records, _project_record, _read_local_extraction, run
 
 
 class CordisCollectorTests(unittest.TestCase):
@@ -33,6 +35,38 @@ class CordisCollectorTests(unittest.TestCase):
             },
             "categories": []
         }
+
+
+    def test_successful_import_records_provider_health(self):
+        raw = json.dumps([self.project]).encode("utf-8")
+        with patch.dict(os.environ, {"CORDIS_EXTRACTION_FILE": "fixture.zip"}, clear=True), \
+             patch("cordis._read_local_extraction", return_value=(raw, "a" * 64)), \
+             patch("cordis.save", return_value=1), \
+             patch("cordis.record_provider_run") as telemetry:
+            self.assertEqual(run(), 1)
+        args = telemetry.call_args.args
+        self.assertEqual(args[0], "CORDIS")
+        self.assertEqual(args[1], "success")
+        self.assertEqual(args[3], 1)
+        self.assertEqual(args[4], 1)
+
+    def test_failed_import_records_provider_failure_without_masking_error(self):
+        with patch.dict(os.environ, {"CORDIS_EXTRACTION_FILE": "fixture.zip"}, clear=True), \
+             patch("cordis._read_local_extraction", side_effect=ValueError("invalid archive")), \
+             patch("cordis.record_provider_run") as telemetry:
+            with self.assertRaisesRegex(ValueError, "invalid archive"):
+                run()
+        args = telemetry.call_args.args
+        self.assertEqual(args[0], "CORDIS")
+        self.assertEqual(args[1], "failed")
+        self.assertIn("CORDIS extraction/import failed", args[5])
+        self.assertNotIn("invalid archive", args[5])
+
+    def test_missing_credentials_skip_without_false_success(self):
+        with patch.dict(os.environ, {}, clear=True), \
+             patch("cordis.record_provider_run") as telemetry:
+            self.assertIsNone(run())
+        telemetry.assert_not_called()
 
     def test_maps_relevant_project_to_cited_record(self):
         record = _project_record(self.project)
