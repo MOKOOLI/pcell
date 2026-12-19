@@ -36,7 +36,7 @@ test("registry fallback labels its provenance on the bilingual detail page", () 
 
 
 test("trial search falls back to the official registry when Neon is unavailable", () => {
-  assert.match(source, /loadClinicalTrialsRegistrySearch/);
+  assert.match(source, /searchClinicalTrialsRegistryFallback/);
   assert.ok(source.includes("https://clinicaltrials.gov/api/v2/studies?"));
   assert.match(source, /Trial intelligence search unavailable; trying the public registry/);
   assert.match(source, /registry_fallback: true/);
