@@ -33,7 +33,7 @@ export async function findRegistryTrialMatches(term: string, field: "condition" 
     const status = protocol.statusModule || {};
     const design = protocol.designModule || {};
     const nctId = identification.nctId;
-    if (typeof nctId !== "string" || !/^NCT\\d{8}$/.test(nctId)) return [];
+    if (typeof nctId !== "string" || !/^NCT\d{8}$/.test(nctId)) return [];
     return [{
       nctId,
       title: typeof identification.briefTitle === "string" ? identification.briefTitle : nctId,
