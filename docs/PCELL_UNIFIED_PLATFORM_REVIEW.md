@@ -13,7 +13,7 @@ PCELL should be operated as one connected cell and gene therapy intelligence wor
 |---|---|---|
 | Global overview and cross-domain search | `/[lang]/intelligence`, `/[lang]/cgt` | Search and overview foundation exists; breadth depends on indexed records and DB availability. |
 | Clinical trials and international registries | `/atlas`, `/pipeline`, `/registries`, `/trial-intelligence`, `/alerts` | ClinicalTrials.gov-backed core; international registry cataloguing must not be confused with ingestion. |
-| Scientific literature and evidence | `/literature`, `/evidence`, `/breakthroughs` | Europe PMC/OpenAlex/Crossref discovery and evidence-link foundations; discovery is not critical appraisal. |
+| Scientific literature, evidence and education | `/literature`, `/evidence`, `/breakthroughs`, `/academy` | Europe PMC/OpenAlex/Crossref discovery and evidence-link foundations; discovery is not critical appraisal. |
 | Gene, target, protein, pathway and structure | `/molecular` hub; detail routes `/genes/[geneSymbol]`, `/targets/[ensemblId]`, `/proteins/[geneSymbol]`, `/pathways/[geneSymbol]`, `/structures/[geneSymbol]` | NCBI Gene/Open Targets/UniProt/Reactome and structural context; the working entry point is the molecular hub, not nonexistent category index pages. Biological association is not clinical validation. |
 | Disease intelligence | `/diseases` | Disease-area discovery and links to existing molecular and clinical workspaces; no diagnostic or treatment recommendation. |
 | Gene delivery and modalities | `/delivery`, `/molecular`, `/pipeline` | Indexed-record classification; modality and vector labels require conservative normalization and review. |
