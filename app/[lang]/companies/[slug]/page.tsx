@@ -62,16 +62,18 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
    </div>
   </section>
 
-  <CompanyPipelineSnapshot trials={pipelineTrials} lang={lang as "fa" | "en"} />
-  <CompanyInterventionLandscape trials={pipelineTrials} lang={lang as "fa" | "en"} />
+  {trialsFeed.available ? <>
+   <CompanyPipelineSnapshot trials={pipelineTrials} lang={lang as "fa" | "en"} />
+   <CompanyInterventionLandscape trials={pipelineTrials} lang={lang as "fa" | "en"} />
+  </> : null}
 
-  <CompanyTimeline signals={signals} lang={lang as "fa" | "en"} />
+  {signalsFeed.available ? <CompanyTimeline signals={signals} lang={lang as "fa" | "en"} /> : null}
 
   <CompanyChangeFeed events={trialChanges.events} available={trialChanges.available} lang={lang as "fa" | "en"} />
 
-  <CompanyDossier company={company} signals={signals} trials={pipelineTrials} lang={lang as "fa" | "en"} />
+  {signalsFeed.available && trialsFeed.available ? <CompanyDossier company={company} signals={signals} trials={pipelineTrials} lang={lang as "fa" | "en"} /> : null}
 
-  <div className="intel-section-head"><div><p className="eyebrow">EVIDENCE FEED</p><h2>{fa?"سوابق و سیگنال‌ها":"Company-linked records"}</h2></div><span>{signals.length} {fa?"رکورد":"records"}</span></div>
+  <div className="intel-section-head"><div><p className="eyebrow">EVIDENCE FEED</p><h2>{fa?"سوابق و سیگنال‌ها":"Company-linked records"}</h2></div><span>{signalsFeed.available ? signals.length : "—"} {fa?"رکورد":"records"}</span></div>
   {!signalsFeed.available ? <div className="intel-empty">{fa?"سیگنال‌ها به دلیل اختلال منبع قابل بررسی نیستند.":"Signals cannot be checked because the source is unavailable."}</div> : signals.length===0 ? <div className="intel-empty">{fa?"رکوردی موجود نیست.":"No indexed records."}</div> : <CompanyEvidenceFeed signals={signals} lang={lang as "fa" | "en"} />}
   <p className="intel-disclaimer">{fa?"منشأ و نوع منبع برای ارزیابی قابلیت ردیابی نمایش داده می‌شود؛ وجود نام شرکت در رکورد، به‌تنهایی اثبات‌کننده مالکیت محصول، رابطه علّی، کیفیت شواهد یا موفقیت بالینی نیست. برای تصمیم‌گیری، منبع اصلی هر رکورد را بازبینی کنید.":"Source provenance is shown to support traceability. A company name in a record does not by itself prove product ownership, a causal relationship, evidence quality or clinical success. Review the original source before making decisions."}</p>
  </main>;
