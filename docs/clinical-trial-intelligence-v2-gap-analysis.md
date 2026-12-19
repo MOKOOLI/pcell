@@ -1,77 +1,69 @@
 # Clinical Trial Intelligence v2 — repository gap analysis
 
-**Reviewed against:** `main` at 2026-12-11  
+**Reviewed against:** `main` at 2026-12-19  
 **Related contract:** `docs/clinical-trial-intelligence-v2.md`  
-**Scope:** read-only code review; no database or Production changes.
+**Scope:** read-only code review and unit-test hardening; no database or Production changes.
 
 ## Existing implementation confirmed
 
 ### Collector — `collectors/clinicaltrials.py`
 
-- Calls ClinicalTrials.gov API v2.
-- Uses pagination with a 10-page cap and page size 100.
-- Runs a global search and a separate Iran-location search, merging records by NCT ID.
-- Normalizes NCT IDs and registry dates.
-- Extracts status, study type, phase, enrollment count, start/completion dates, conditions, interventions, countries, results-section presence, and lead sponsor.
-- Filters broad search results through the existing technology taxonomy before indexing.
-- Stores source confidence as `primary_registry`.
-- Records provider telemetry and surfaces partial provider failures.
+- Calls ClinicalTrials.gov API v2 with bounded pagination (10 pages, 100 studies per page).
+- Runs a global search and a dedicated Iran-location search, merging results by canonical NCT ID.
+- Normalizes partial registry dates without inventing day/month precision.
+- Extracts trial status, study type, phase, enrollment count and enrollment type, start/completion/primary-completion dates (raw and normalized), conditions, interventions, countries and results-section presence.
+- Extracts bounded primary/secondary outcome measures with description and time frame, plus deduplicated collaborator names and registry-reported classes.
+- Filters broad results through the PCELL CGT taxonomy and records provider telemetry and partial provider failures.
 
 ### Snapshot monitor — `collectors/trial_monitor.py`
 
 - Builds deterministic JSON snapshots and SHA-256 fingerprints.
-- Creates a baseline for new studies.
-- Upgrades legacy snapshots with null `snapshot_data` without emitting false change events.
-- Compares a fixed field list and stores a before/after event when the snapshot changes.
-- Updates `last_seen_at` when no change is observed.
+- Tracks enrollment semantics, all three timeline fields, structured outcomes and collaborators as well as core trial metadata.
+- Creates baselines for new studies and upgrades older snapshots missing newly tracked fields without emitting false change events.
+- Compares the tracked field set and records both legacy snapshot events and normalized field-level events.
+- Updates `last_seen_at` when no tracked field changes.
 
 ### Upsert/event path — `collectors/common.py`
 
-- Refreshes existing clinical-trial rows conservatively.
-- Avoids replacing known values with blank text, nulls, or empty arrays.
-- Emits field-level changes for a separate event table during upsert.
+- Refreshes existing trial rows conservatively and does not replace known values with blank text, nulls or empty arrays.
+- Emits field-level changes only when an existing row is actually being refreshed.
+- Normalizes date/list values for deterministic comparison; empty optional outcome/collaborator arrays do not create false deletion events.
 - Canonicalizes source URLs before conflict handling.
 
-### Database — `collectors/migrations.py`
+### Tests and schema
 
-- Adds structured trial fields to `news_items`.
-- Maintains snapshot and change-event tables/indexes.
-- Includes a field-level event table for trial updates.
+- `collectors/tests/test_clinicaltrials_metadata.py` covers outcomes, collaborators, bounds, malformed provider payloads and false-deletion protection.
+- `tests/test_trial_monitor.py` covers deterministic fingerprints and field-level event semantics; this review adds explicit snapshot-upgrade and structured-field regression cases.
+- `collectors/migrations.py` and the ordered SQL migrations remain the schema authority.
 
-## Verified gaps against the v2 contract
+## Remaining verified gaps
 
-| Area | Current state | Required work |
+| Area | Current state | Remaining work |
 |---|---|---|
-| Enrollment semantics | Count is stored; enrollment type is included only in display summary | Persist anticipated/actual type as a structured field and compare only like-for-like values |
-| Timeline | Start and completion dates are stored | Add primary completion date and preserve registry date precision |
-| Outcomes | Not extracted into structured fields | Extract primary and secondary outcome measures with bounded text |
-| Collaborators | Lead sponsor is stored | Preserve source-reported collaborator names separately |
-| Snapshot comparison | Existing monitor compares a fixed field set | Extend snapshot fields only after additive schema mapping |
-| Event taxonomy | Existing events identify changed field names | Add deterministic event categories while retaining exact field names |
-| Modality tags | Existing taxonomy classifier supplies technology tags | Preserve original intervention text and tag-rule/version metadata |
-| Signal layer | Raw changes are recorded | Add explainable derived indicators linked to event IDs; no composite efficacy score |
-| Failure behavior | Provider failures are recorded; previous values are conservatively retained | Add explicit tests proving failed/partial fetches never erase the last successful snapshot |
+| Enrollment and timeline | Structured values and raw precision are extracted and tracked | Add UI filters/labels that distinguish anticipated vs actual enrollment and partial dates consistently |
+| Outcomes | Primary/secondary measures, descriptions and time frames are stored | Add outcome-focused filters and evidence-aware comparison; do not treat registry outcomes as proof of efficacy |
+| Collaborators | Names and registry classes are stored and tracked | Resolve organizations to canonical entity IDs with reviewable provenance |
+| Change taxonomy | Exact changed fields are recorded | Add stable derived event categories while preserving existing field names and historical event compatibility |
+| Signal layer | Raw changes are available | Add explainable indicators linked to event IDs; do not create an opaque efficacy score |
+| Failure behavior | Provider failures are recorded and conservative upserts retain prior values | Add integration tests for partial API failure against an isolated Preview database |
+| Production evidence | Code, tests and deployment can be inspected independently | Confirm live schema, row counts, recent collector runs and representative records only after Neon access is restored |
 
-## Important compatibility notes
+## Safety and compatibility constraints
 
-1. The collector is called `clinicaltrials`, not `clinical_trials`.
-2. The current schema is managed by `collectors/migrations.py`; no Prisma schema was found at the conventional path.
-3. `collectors/run_all.py` runs both `clinicaltrials` and `trial_monitor` as separate modules.
-4. The general collector workflow is manual-dispatch only and is gated behind the explicit Preview-isolation repository variable and Preview database secret.
-5. Do not enable a scheduled Production write as part of this feature.
-6. Do not interpret a missing registry field as evidence that the event did not occur.
-7. Do not change existing event semantics or remove legacy fields without a compatibility migration.
+1. The collector module is named `clinicaltrials`; `collectors/run_all.py` also runs `trial_monitor` separately.
+2. Do not interpret a missing registry field as proof that an event did not occur.
+3. Do not convert a registry outcome into a clinical efficacy conclusion.
+4. Do not remove legacy event fields or change historical event semantics without an additive compatibility plan.
+5. Do not run migrations or collectors against Production while database quota access is blocked or Production credentials/role separation are unverified.
+6. Preview testing must remain isolated and use only its dedicated credentials.
 
-## Recommended implementation order
+## Next implementation sequence
 
-1. Add tests first for date precision, enrollment type, outcomes, collaborator normalization, and snapshot diff behavior.
-2. Add additive nullable columns / JSON fields through the existing migration mechanism.
-3. Extend collector extraction and the conservative upsert allowlist together.
-4. Extend snapshot payload and field comparison in lockstep with the schema.
-5. Add event category mapping as a derived attribute; preserve existing field-level records.
-6. Add read-only API/UI timeline views and filters.
-7. Run all collector and security tests against an isolated Preview database only.
+1. Add outcome-focused read-only UI filters and stable change-category labels.
+2. Add entity-resolution candidates for trial collaborators, with human review before canonical linking.
+3. Add isolated Preview integration tests for provider partial failures, idempotent upserts and snapshot upgrades.
+4. After Neon access returns, verify schema migration state and representative records before any Production collector activation.
 
-## Current verification boundary
+## Verification boundary
 
-This review confirms repository code and workflow configuration only. It does not prove that GitHub Actions secrets/variables are configured, that a Preview collection has run successfully, that the live database contains every expected field, or that the latest code is deployed to Production.
+This document and its unit tests describe repository behavior only. They do not prove that GitHub environment secrets/variables are configured, that the live database contains every expected field, that the current collector has run successfully, or that Production ingestion is active.
