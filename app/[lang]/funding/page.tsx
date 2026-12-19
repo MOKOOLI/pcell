@@ -52,7 +52,7 @@ export default async function Funding({ params, searchParams }: {
     <section className="intel-stats">
       <div><span>{fa ? "فرصت‌های باز ایندکس‌شده" : "Indexed open opportunities"}</span><strong>{data.openOpportunities.length}</strong></div>
       <div><span>{fa ? "سوابق گرنت اعطاشده" : "Awarded-grant records"}</span><strong>{data.awardedGrants.length}</strong></div>
-      <div><span>{fa ? "منابع قابل استفاده" : "Available providers"}</span><strong>{Object.values(data.providers).filter((provider) => provider.status === "available").length}/{Object.keys(data.providers).length}</strong></div>
+      <div><span>{fa ? "پرس‌وجوهای موفق منابع" : "Successful source queries"}</span><strong>{Object.values(data.providers).filter((provider) => provider.status === "available").length}/{Object.keys(data.providers).length}</strong></div>
     </section>
 
     <section className="intel-record" style={{ marginTop: 18 }}>
