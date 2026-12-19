@@ -40,7 +40,8 @@ test("trial search falls back to the official registry when Neon is unavailable"
   assert.ok(source.includes("https://clinicaltrials.gov/api/v2/studies?"));
   assert.match(source, /Trial intelligence search unavailable; trying the public registry/);
   assert.match(source, /registry_fallback: true/);
-  assert.match(source, /registryFallback/);
+  const page = readFileSync(new URL("../app/[lang]/trial-intelligence/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /registryFallback/);
   assert.match(source, /changesAvailable: false/);
 });
 
