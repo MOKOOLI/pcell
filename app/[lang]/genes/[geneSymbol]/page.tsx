@@ -115,6 +115,16 @@ export default async function GeneIntelligencePage({
           </div>
         </section>
 
+        <section style={section}>
+          <h2 style={{ fontSize: 20, margin: "0 0 8px" }}>{fa ? "کاوش شواهد مرتبط" : "Explore related evidence"}</h2>
+          <p style={{ color: "#a9c1cb", margin: "0 0 14px", lineHeight: 1.8 }}>
+            {fa ? "این پیوند جست‌وجوی واژگانی در ادبیات علمی است و به‌تنهایی رابطه علّی یا درمانی را اثبات نمی‌کند." : "This is a lexical literature search; a match alone does not establish a causal or therapeutic relationship."}
+          </p>
+          <Link href={`/${lang}/literature?q=${encodeURIComponent(gene.symbol)}`} style={{ color: "#07131f", background: "#69ddc6", padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
+            {fa ? "جست‌وجوی مقالات درباره ژن ↗" : "Search literature for this gene ↗"}
+          </Link>
+        </section>
+
         <section style={{ ...section, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
           <div style={{ flex: "1 1 260px" }}>
             <h2 style={{ fontSize: 20, margin: "0 0 6px" }}>{fa ? "پیوند به هوش پروتئین" : "Continue to protein intelligence"}</h2>
