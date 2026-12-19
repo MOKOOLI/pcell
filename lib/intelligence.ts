@@ -172,12 +172,19 @@ const cachedGetCompanySignals = unstable_cache(
   { revalidate: 300 },
 );
 
-export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+export type CompanyRecordsFeed = { records: PipelineStudy[]; available: boolean };
+
+export async function getCompanySignalsWithStatus(company: string, entityKey?: string | null): Promise<CompanyRecordsFeed> {
   try {
-    return await cachedGetCompanySignals(company, entityKey);
+    return { records: await cachedGetCompanySignals(company, entityKey), available: true };
   } catch {
-    return [];
+    return { records: [], available: false };
   }
+}
+
+export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  const result = await getCompanySignalsWithStatus(company, entityKey);
+  return result.records;
 }
 
 async function loadGetCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
@@ -236,12 +243,17 @@ const cachedGetCompanyTrialStudies = unstable_cache(
   { revalidate: 300 },
 );
 
-export async function getCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+export async function getCompanyTrialStudiesWithStatus(company: string, entityKey?: string | null): Promise<CompanyRecordsFeed> {
   try {
-    return await cachedGetCompanyTrialStudies(company, entityKey);
+    return { records: await cachedGetCompanyTrialStudies(company, entityKey), available: true };
   } catch {
-    return [];
+    return { records: [], available: false };
   }
+}
+
+export async function getCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  const result = await getCompanyTrialStudiesWithStatus(company, entityKey);
+  return result.records;
 }
 
 async function loadGetPipelineStudies(): Promise<PipelineStudy[]> {
