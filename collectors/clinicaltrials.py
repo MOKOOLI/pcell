@@ -280,7 +280,9 @@ def run():
             "completion_date": completion, "completion_date_raw": completion_raw,
             "primary_completion_date": primary_completion, "primary_completion_date_raw": primary_completion_raw,
             "primary_outcomes": primary_outcomes, "secondary_outcomes": secondary_outcomes,
-            "collaborators": collaborators, "conditions": conditions, "interventions": interventions,
+            "collaborators": collaborators,
+            "collaborator_entity_candidates": collaborator_entity_candidates(nct, collaborators),
+            "conditions": conditions, "interventions": interventions,
             "countries": countries, "results_available": results_available,
             "source_confidence": "primary_registry",
         })
