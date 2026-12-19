@@ -36,7 +36,16 @@
 - `tests/test_trial_monitor.py` covers deterministic fingerprints and field-level event semantics; this review adds explicit snapshot-upgrade and structured-field regression cases.
 - `collectors/migrations.py` and the ordered SQL migrations remain the schema authority.
 
-## New offline implementation in this branch\n\n- `collaborator_entity_candidates` derives deterministic organization-candidate keys from ClinicalTrials.gov collaborator names.\n- Each candidate retains the NCT identifier, registry field path, registry class, original display name, match key, and an explicitly unresolved review status.\n- Matching normalizes Unicode, case, punctuation, and whitespace only. It deliberately preserves legal suffixes, so `Inc.` and `Ltd.` names are not silently merged.\n- Candidate confidence describes the source evidence (`registry_named_collaborator`); it is not proof of legal identity or an approved entity link.\n- This is an offline extraction layer only. It does not write to Neon, create canonical entities, or alter trial records. Persistence is deferred until the schema and isolated Preview database can be verified.\n\n## Remaining verified gaps
+## New offline implementation in this branch\n\n- `collaborator_entity_candidates` derives deterministic organization-candidate keys from ClinicalTrials.gov collaborator names.\n- Each candidate retains the NCT identifier, registry field path, registry class, original display name, match key, and an explicitly unresolved review status.\n- Matching normalizes Unicode, case, punctuation, and whitespace only. It deliberately preserves legal suffixes, so `Inc.` and `Ltd.` names are not silently merged.\n- Candidate confidence describes the source evidence (`registry_named_collaborator`); it is not proof of legal identity or an approved entity link.\n- This is an offline extraction layer only. It does not write to Neon, create canonical entities, or alter trial records. Persistence is deferred until the schema and isolated Preview database can be verified.\n\n## Collaborator candidate persistence added in this branch
+
+- ClinicalTrials.gov ingestion now attaches deterministic collaborator candidates to each accepted trial record.
+- `save()` persists candidates in the additive `trial_collaborator_entity_candidates` table after the parent `news_items` row is available, in the same database transaction.
+- Candidate refreshes are idempotent by `(news_item_id, match_key)` and update source evidence fields without resetting a human review decision.
+- The migration is a new file (`20261219_01`); previously released migrations remain immutable.
+- Candidate records remain unresolved by default. This does not create canonical entities, approve aliases, or merge organizations.
+- The migration and persistence path are not live-verified while Neon quota access is blocked; do not activate the collector until the migration is applied and verified in the isolated Preview database.
+
+## Remaining verified gaps
 
 | Area | Current state | Remaining work |
 |---|---|---|
