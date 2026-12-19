@@ -32,7 +32,7 @@ export type EvidenceCompany = {
   company: string; record_count: number; evidence_types: string[]; latest_at: string | null;
 };
 
-export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
+async function loadGetCompanyProfiles(): Promise<CompanyProfile[]> {
   // Prefer source-linked organization entities when the entity schema is available.
   try {
     const linked = await sql()`
@@ -88,10 +88,26 @@ export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
       GROUP BY company ORDER BY COUNT(*) DESC, MAX(published_at) DESC NULLS LAST LIMIT 100
     `;
     return rows as CompanyProfile[];
-  } catch { return []; }
+  } catch { throw new Error("PCELL_GETCOMPANYPROFILES_UNAVAILABLE"); }
 }
 
-export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+
+
+const cachedGetCompanyProfiles = unstable_cache(
+  async () => loadGetCompanyProfiles(),
+  ["pcell-get-company-profiles-v1"],
+  { revalidate: 300 },
+);
+
+export async function getCompanyProfiles(): Promise<CompanyProfile[]> {
+  try {
+    return await cachedGetCompanyProfiles();
+  } catch {
+    return [];
+  }
+}
+
+async function loadGetCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
   if (entityKey) {
     try {
       const linked = await sql()`
@@ -133,10 +149,26 @@ export async function getCompanySignals(company: string, entityKey?: string | nu
       ORDER BY published_at DESC NULLS LAST LIMIT 100
     `;
     return rows as PipelineStudy[];
-  } catch { return []; }
+  } catch { throw new Error("PCELL_GETCOMPANYSIGNALS_UNAVAILABLE"); }
 }
 
-export async function getCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+
+
+const cachedGetCompanySignals = unstable_cache(
+  async (company: string, entityKey?: string | null) => loadGetCompanySignals(company, entityKey),
+  ["pcell-get-company-signals-v1"],
+  { revalidate: 300 },
+);
+
+export async function getCompanySignals(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  try {
+    return await cachedGetCompanySignals(company, entityKey);
+  } catch {
+    return [];
+  }
+}
+
+async function loadGetCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
   if (entityKey) {
     try {
       const linked = await sql()`
@@ -181,10 +213,26 @@ export async function getCompanyTrialStudies(company: string, entityKey?: string
       ORDER BY published_at DESC NULLS LAST, id DESC LIMIT 200
     `;
     return rows as PipelineStudy[];
-  } catch { return []; }
+  } catch { throw new Error("PCELL_GETCOMPANYTRIALSTUDIES_UNAVAILABLE"); }
 }
 
-export async function getPipelineStudies(): Promise<PipelineStudy[]> {
+
+
+const cachedGetCompanyTrialStudies = unstable_cache(
+  async (company: string, entityKey?: string | null) => loadGetCompanyTrialStudies(company, entityKey),
+  ["pcell-get-company-trial-studies-v1"],
+  { revalidate: 300 },
+);
+
+export async function getCompanyTrialStudies(company: string, entityKey?: string | null): Promise<PipelineStudy[]> {
+  try {
+    return await cachedGetCompanyTrialStudies(company, entityKey);
+  } catch {
+    return [];
+  }
+}
+
+async function loadGetPipelineStudies(): Promise<PipelineStudy[]> {
   try {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
@@ -199,10 +247,26 @@ export async function getPipelineStudies(): Promise<PipelineStudy[]> {
       ORDER BY published_at DESC NULLS LAST, id DESC
     `;
     return (rows as PipelineStudy[]).map((row) => ({ ...row, title_en: decodeHtmlEntities(row.title_en), summary_en: row.summary_en ? decodeHtmlEntities(row.summary_en) : null, company: row.company ? decodeHtmlEntities(row.company) : null }));
-  } catch { return []; }
+  } catch { throw new Error("PCELL_GETPIPELINESTUDIES_UNAVAILABLE"); }
 }
 
-export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
+
+
+const cachedGetPipelineStudies = unstable_cache(
+  async () => loadGetPipelineStudies(),
+  ["pcell-get-pipeline-studies-v1"],
+  { revalidate: 120 },
+);
+
+export async function getPipelineStudies(): Promise<PipelineStudy[]> {
+  try {
+    return await cachedGetPipelineStudies();
+  } catch {
+    return [];
+  }
+}
+
+async function loadGetIranPipelineStudies(): Promise<PipelineStudy[]> {
   try {
     const rows = await sql()`
       SELECT id, title_en, summary_en, original_url, company, trial_phase, published_at,
@@ -221,7 +285,23 @@ export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
       LIMIT 1000
     `;
     return rows as PipelineStudy[];
-  } catch { return []; }
+  } catch { throw new Error("PCELL_GETIRANPIPELINESTUDIES_UNAVAILABLE"); }
+}
+
+
+
+const cachedGetIranPipelineStudies = unstable_cache(
+  async () => loadGetIranPipelineStudies(),
+  ["pcell-get-iran-pipeline-studies-v1"],
+  { revalidate: 300 },
+);
+
+export async function getIranPipelineStudies(): Promise<PipelineStudy[]> {
+  try {
+    return await cachedGetIranPipelineStudies();
+  } catch {
+    return [];
+  }
 }
 
 export type TrialChangeEvent = {
