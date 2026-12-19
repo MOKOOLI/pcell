@@ -57,6 +57,14 @@ export async function GET(request: NextRequest) {
             OR n.title_en ILIKE ${needle}
             OR COALESCE(n.company, '') ILIKE ${needle}
           )
+      ),
+      ranked_mentions AS (
+        SELECT *,
+          ROW_NUMBER() OVER (
+            PARTITION BY investor_name
+            ORDER BY published_at DESC NULLS LAST, id DESC
+          ) AS evidence_rank
+        FROM mentions
       )
       SELECT
         investor_name,
@@ -67,16 +75,17 @@ export async function GET(request: NextRequest) {
           ARRAY[]::text[]
         ) AS companies,
         COALESCE(
-          JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT(
+          JSONB_AGG(JSONB_BUILD_OBJECT(
             'title', title_en,
             'url', original_url,
             'company', company,
             'source', source_name,
             'published_at', published_at
-          )) FILTER (WHERE original_url IS NOT NULL),
+          ) ORDER BY published_at DESC NULLS LAST, id DESC)
+          FILTER (WHERE original_url IS NOT NULL AND evidence_rank <= 5),
           '[]'::jsonb
         ) AS evidence
-      FROM mentions
+      FROM ranked_mentions
       GROUP BY investor_name
       ORDER BY COUNT(DISTINCT id) DESC, investor_name ASC
       LIMIT ${limit}
