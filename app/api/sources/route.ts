@@ -13,12 +13,14 @@ function summarizeRunOutcomes(rows: any[]) {
   const total = Object.values(statuses).reduce((sum, count) => sum + count, 0);
   const successful = statuses.success || 0;
   const unsuccessful = (statuses.failed || 0) + (statuses.failure || 0) + (statuses.error || 0);
-  const lastSuccessfulAt = rows
+  const successfulTimestamps = rows
     .map((row: any) => row.last_success_at)
     .filter((value: any) => value && Number.isFinite(new Date(value).getTime()))
     .map((value: any) => new Date(value).toISOString())
-    .sort()
-    .at(-1) || null;
+    .sort();
+  const lastSuccessfulAt = successfulTimestamps.length
+    ? successfulTimestamps[successfulTimestamps.length - 1]
+    : null;
   return {
     windowDays: 30,
     total,
