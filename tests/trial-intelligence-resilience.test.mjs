@@ -33,3 +33,18 @@ test("registry fallback labels its provenance on the bilingual detail page", () 
   assert.match(page, /registryFallback/);
   assert.match(page, /directly from ClinicalTrials\.gov/);
 });
+
+
+test("trial search falls back to the official registry when Neon is unavailable", () => {
+  assert.match(source, /loadClinicalTrialsRegistrySearch/);
+  assert.match(source, /clinicaltrials\\.gov\\/api\\/v2\\/studies\?/);
+  assert.match(source, /Trial intelligence search unavailable; trying the public registry/);
+  assert.match(source, /registry_fallback: true/);
+  assert.match(source, /registryFallback/);
+  assert.match(source, /changesAvailable: false/);
+});
+
+test("registry search keeps the default query scoped to cell and gene therapy", () => {
+  assert.match(source, /cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell/);
+  assert.match(source, /LastUpdatePostDate:desc/);
+});
