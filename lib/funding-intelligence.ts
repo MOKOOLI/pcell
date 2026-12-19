@@ -1,6 +1,7 @@
 import { getGrantOpportunities } from "@/lib/grants";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { neon } from "@neondatabase/serverless";
+import { unstable_cache } from "next/cache";
 import { classifyStoredGrantAvailability } from "@/lib/funding-provider-utils.mjs";
 
 type NihProject = {
@@ -193,58 +194,69 @@ async function fetchEuropePmcAwards(query: string): Promise<{ items: FundingItem
 }
 
 
+async function loadStoredAwardRecords(query: string): Promise<FundingItem[]> {
+  if (!process.env.DATABASE_URL) throw new Error("PCELL_FUNDING_DATABASE_NOT_CONFIGURED");
+  const sql = neon(process.env.DATABASE_URL);
+  const term = `%${query.slice(0, 120)}%`;
+  const rows = await sql`
+    SELECT id,external_id,title_en,summary_en,original_url,source_name,company,published_at,tags
+    FROM news_items
+    WHERE status='published' AND source_type='industry_news'
+      AND tags && ARRAY['funding-radar','awarded-research-funding','eu-funded-research']::text[]
+      AND (
+        source_name ILIKE '%CORDIS%'
+        OR source_name ILIKE '%INSF%'
+        OR source_name ILIKE '%NIH RePORTER%'
+        OR source_name ILIKE '%Europe PMC GRIST%'
+      )
+      AND (
+        title_en ILIKE ${term}
+        OR COALESCE(summary_en,'') ILIKE ${term}
+        OR COALESCE(company,'') ILIKE ${term}
+        OR ${query.trim()}=''
+      )
+    ORDER BY published_at DESC NULLS LAST, id DESC
+    LIMIT 60
+  `;
+  return rows.flatMap((row): FundingItem[] => {
+    const sourceUrl = String(row.original_url || "");
+    if (!(sourceUrl.startsWith("https://") || sourceUrl.startsWith("http://"))) return [];
+    const source = clean(row.source_name) || "PCELL indexed funding source";
+    const externalId = clean(row.external_id);
+    return [{
+      id: `stored:${externalId || row.id}`,
+      title: clean(row.title_en) || "Untitled awarded funding record",
+      summary: clean(row.summary_en),
+      source,
+      sourceUrl,
+      recordType: "awarded_grant",
+      funder: source,
+      institution: clean(row.company),
+      investigator: null,
+      amount: null,
+      currency: null,
+      startDate: clean(row.published_at),
+      endDate: null,
+      fiscalYear: null,
+      status: source.toLowerCase().includes("cordis") ? "EU-funded project record"
+        : source.toLowerCase().includes("insf") ? "Iranian funding record"
+        : "Awarded / indexed funding record",
+    }];
+  }).filter((item) => isCgtRelevantText([item.title, item.summary || ""].join(" ")));
+}
+
+const cachedStoredAwardRecords = unstable_cache(
+  async (query: string) => loadStoredAwardRecords(query),
+  ["pcell-indexed-funding-awards-v1"],
+  { revalidate: 300 },
+);
+
 async function fetchStoredAwardRecords(query: string): Promise<{ items: FundingItem[]; available: boolean }> {
   if (!process.env.DATABASE_URL) return { items: [], available: false };
   try {
-    const sql = neon(process.env.DATABASE_URL);
-    const term = `%${query.slice(0, 120)}%`;
-    const rows = await sql`
-      SELECT id,external_id,title_en,summary_en,original_url,source_name,company,published_at,tags
-      FROM news_items
-      WHERE status='published' AND source_type='industry_news'
-        AND tags && ARRAY['funding-radar','awarded-research-funding','eu-funded-research']::text[]
-        AND (
-          source_name ILIKE '%CORDIS%'
-          OR source_name ILIKE '%INSF%'
-          OR source_name ILIKE '%NIH RePORTER%'
-          OR source_name ILIKE '%Europe PMC GRIST%'
-        )
-        AND (
-          title_en ILIKE ${term}
-          OR COALESCE(summary_en,'') ILIKE ${term}
-          OR COALESCE(company,'') ILIKE ${term}
-          OR ${query.trim()}=''
-        )
-      ORDER BY published_at DESC NULLS LAST, id DESC
-      LIMIT 60
-    `;
-    const items = rows.flatMap((row): FundingItem[] => {
-      const sourceUrl = String(row.original_url || "");
-      if (!(sourceUrl.startsWith("https://") || sourceUrl.startsWith("http://"))) return [];
-      const source = clean(row.source_name) || "PCELL indexed funding source";
-      const externalId = clean(row.external_id);
-      return [{
-        id: `stored:${externalId || row.id}`,
-        title: clean(row.title_en) || "Untitled awarded funding record",
-        summary: clean(row.summary_en),
-        source,
-        sourceUrl,
-        recordType: "awarded_grant",
-        funder: source,
-        institution: clean(row.company),
-        investigator: null,
-        amount: null,
-        currency: null,
-        startDate: clean(row.published_at),
-        endDate: null,
-        fiscalYear: null,
-        status: source.toLowerCase().includes("cordis") ? "EU-funded project record"
-          : source.toLowerCase().includes("insf") ? "Iranian funding record"
-          : "Awarded / indexed funding record",
-      }];
-    });
-    return { items: items.filter((item) => isCgtRelevantText([item.title, item.summary || ""].join(" "))), available: true };
-  } catch {
+    return { items: await cachedStoredAwardRecords(query.slice(0, 120)), available: true };
+  } catch (error) {
+    console.error("[PCELL] Indexed funding query failed:", error instanceof Error ? error.name : "UnknownError");
     return { items: [], available: false };
   }
 }
