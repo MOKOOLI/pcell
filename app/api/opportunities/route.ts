@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
+import { normalizeOpportunityModality } from "@/lib/opportunity-filter-utils.mjs";
 
 export const dynamic = "force-dynamic";
 const TYPES = new Set(["job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"]);
-const MODALITIES = new Set(["CAR-T","TCR-T","TIL","NK","MSC","HSC","iPSC","Treg","Dendritic cell","Gene therapy","AAV","Lentiviral vector","CRISPR","Exosome/EV"]);
 
 function safeHttps(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -24,8 +24,7 @@ export async function GET(req: NextRequest) {
     const type = requestedType === "all" || TYPES.has(requestedType) ? requestedType : "";
     const q = (params.get("q") || "").trim().slice(0, 120);
     const country = (params.get("country") || "").trim().slice(0, 120);
-    const requestedModality = (params.get("modality") || "").trim();
-    const modality = [...MODALITIES].find((value) => value.toLowerCase() === requestedModality.toLowerCase()) || "";
+    const modality = normalizeOpportunityModality(params.get("modality"));
     const remote = ["all", "true", "false"].includes(params.get("remote") || "")
       ? (params.get("remote") || "all") : "all";
     const deadline = params.get("deadline") === "all" ? "all" : "active";
