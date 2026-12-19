@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
-import { normalizeOpportunityModality } from "@/lib/opportunity-filter-utils.mjs";
+import { normalizeOpportunityModality, normalizeSubmittedOpportunityModalities } from "@/lib/opportunity-filter-utils.mjs";
 
 export const dynamic = "force-dynamic";
 const TYPES = new Set(["job","internship","phd","postdoc","scholarship","grant","investment_project","partnership","collaboration","training"]);
@@ -76,9 +76,7 @@ export async function POST(req: NextRequest) {
     const summary = typeof v.summary === "string" ? v.summary.trim().slice(0,5000) : "";
     const titleFa = typeof v.titleFa === "string" ? v.titleFa.trim().slice(0,240) : null;
     const summaryFa = typeof v.summaryFa === "string" ? v.summaryFa.trim().slice(0,5000) : null;
-    const modalities = Array.isArray(v.modalities)
-      ? v.modalities.filter((x): x is string => typeof x === "string").map(x => x.trim().slice(0,80)).filter(Boolean).slice(0,12)
-      : [];
+    const modalities = normalizeSubmittedOpportunityModalities(v.modalities);
     const organization = typeof v.organization === "string" ? v.organization.trim().slice(0,200) : null;
     const country = typeof v.country === "string" ? v.country.trim().slice(0,120) : null;
     const remote = v.remote === true;
