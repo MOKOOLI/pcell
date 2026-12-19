@@ -4,6 +4,29 @@ import { classifySourceHealthError } from "@/lib/source-health-errors.mjs";
 
 export const dynamic = "force-dynamic";
 
+function summarizeRunOutcomes(rows: any[]) {
+  const statuses = rows.reduce((counts: Record<string, number>, row: any) => {
+    const status = String(row.status || "unknown").toLowerCase();
+    counts[status] = (counts[status] || 0) + 1;
+    return counts;
+  }, {});
+  const successful = rows.filter((row: any) => String(row.status || "").toLowerCase() === "success");
+  const unsuccessful = rows.filter((row: any) => ["failed", "failure", "error"].includes(String(row.status || "").toLowerCase()));
+  const successfulTimestamps = rows
+    .map((row: any) => row.last_success_at || (String(row.status || "").toLowerCase() === "success" ? row.finished_at : null))
+    .filter((value: any) => value && Number.isFinite(new Date(value).getTime()))
+    .map((value: any) => new Date(value).toISOString())
+    .sort();
+  return {
+    total: rows.length,
+    successful: successful.length,
+    unsuccessful: unsuccessful.length,
+    other: rows.length - successful.length - unsuccessful.length,
+    statuses,
+    lastSuccessfulAt: successfulTimestamps[successfulTimestamps.length - 1] || null,
+  };
+}
+
 export async function GET() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -66,12 +89,18 @@ export async function GET() {
       collectorsWithRuns: collectors.length,
     };
 
+    const runOutcomes = {
+      providers: summarizeRunOutcomes(providers),
+      collectors: summarizeRunOutcomes(collectors),
+    };
+
     return NextResponse.json({
       available: true,
       registryInitialized,
       providerRunsInitialized,
       collectorRunsInitialized,
       counts,
+      runOutcomes,
       sources,
       providers,
       collectors,
