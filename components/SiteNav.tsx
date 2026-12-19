@@ -22,6 +22,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["breakthroughs", fa ? "آخرین دستاوردها و تحولات CGT" : "Latest CGT breakthroughs"],
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
+        ["academy", fa ? "آکادمی و مسیرهای آموزشی" : "Academy & learning paths"],
         ["molecular", fa ? "هوشمندی مولکولی و اهداف درمانی" : "Molecular & target intelligence"],
         ["diseases", fa ? "اطلس بیماری‌ها" : "Disease atlas"],
         ["delivery", fa ? "فناوری‌های انتقال ژن" : "Gene delivery technologies"],
