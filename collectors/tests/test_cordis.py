@@ -133,6 +133,50 @@ class CordisCollectorTests(unittest.TestCase):
         self.assertIn("Invalid key", str(context.exception))
         self.assertNotIn("secret-token", str(context.exception))
 
+    def test_http_200_provider_rejection_includes_nested_diagnostic_and_redacts_key(self):
+        class Response:
+            status_code = 200
+            headers = {"Content-Type": "application/json"}
+            text = '{"status": false, "payload": {"errorMessage": "Invalid API key secret-token"}}'
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"status": False, "payload": {"errorMessage": "Invalid API key secret-token"}}
+
+        class Session:
+            def get(self, *args, **kwargs):
+                return Response()
+
+        with self.assertRaises(RuntimeError) as context:
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "secret-token"})
+        self.assertIn("HTTP 200", str(context.exception))
+        self.assertIn("Invalid API key", str(context.exception))
+        self.assertNotIn("secret-token", str(context.exception))
+
+    def test_http_200_rejection_without_known_error_fields_includes_redacted_body(self):
+        class Response:
+            status_code = 200
+            headers = {"Content-Type": "application/json"}
+            text = '{"status": false, "message": "Request rejected for secret-token"}'
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"status": False, "unexpected": "provider response"}
+
+        class Session:
+            def get(self, *args, **kwargs):
+                return Response()
+
+        with self.assertRaises(RuntimeError) as context:
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "secret-token"})
+        self.assertIn("status=False", str(context.exception))
+        self.assertIn("[REDACTED]", str(context.exception))
+        self.assertNotIn("secret-token", str(context.exception))
+
     def test_http_error_does_not_leak_api_key_from_request_url(self):
         class Response:
             status_code = 403
