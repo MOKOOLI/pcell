@@ -43,7 +43,7 @@
 - Candidate refreshes are idempotent by `(news_item_id, match_key)` and update source evidence fields without resetting a human review decision.
 - The migration is a new file (`20261219_01`); previously released migrations remain immutable.
 - Candidate records remain unresolved by default. This does not create canonical entities, approve aliases, or merge organizations.
-- The migration and persistence path are not live-verified while Neon quota access is blocked; do not activate the collector until the migration is applied and verified in the isolated Preview database.
+- Persistence is gated by `PCELL_TRIAL_COLLABORATOR_CANDIDATES_ENABLED=true`; leave unset/false until the migration is applied and verified in isolated Preview. The migration and persistence path are not live-verified while Neon quota access is blocked.
 
 ## Remaining verified gaps
 
