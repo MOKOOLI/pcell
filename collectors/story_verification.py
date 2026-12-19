@@ -63,7 +63,7 @@ def detect_potential_conflicts(records):
     seen = []
     for row in records:
         host, tier = _source(row)
-        if host in ("", "unknown", "news.google.com") or tier == "attributed":
+        if host in ("", "unknown", "news.google.com") or tier in ("attributed", "aggregator"):
             continue
         text = " ".join((row.get("title_en") or "", row.get("summary_en") or ""))
         for code, label, positive, negative in RULES:
@@ -92,7 +92,7 @@ def detect_possible_syndication(records):
     fingerprints = {}
     for row in records:
         host, tier = _source(row)
-        if host in ("", "unknown", "news.google.com") or tier == "attributed":
+        if host in ("", "unknown", "news.google.com") or tier in ("attributed", "aggregator"):
             continue
         summary = re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", (row.get("summary_en") or "").casefold())).strip()
         if len(summary) < 80:
@@ -132,7 +132,7 @@ def summarize_group(records):
     values = list(publishers.values())
     # Aggregator-provided publisher metadata remains visible as an attribution lead,
     # but cannot increase the independent publisher count or verification status.
-    independent_values = [x for x in values if x["evidence_tier"] != "attributed"]
+    independent_values = [x for x in values if x["evidence_tier"] not in ("attributed", "aggregator")]
     primary = sum(x["evidence_tier"] == "primary" for x in independent_values)
     research = sum(x["evidence_tier"] == "research" for x in independent_values)
     secondary = sum(x["evidence_tier"] == "secondary" for x in independent_values)
