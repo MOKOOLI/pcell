@@ -10,6 +10,8 @@ from datetime import date
 import requests
 
 from common import save, clean
+from provider_health import record_provider_run
+import time
 
 API = "https://api.uspto.gov/api/v1/patent/applications/search"
 TERMS = (
@@ -153,15 +155,32 @@ def parse_records(payload):
     return items
 
 
+def _record_health(provider, status, duration_seconds, records_seen=0,
+                   records_inserted=0, error=None):
+    """Persist USPTO telemetry without allowing diagnostics to mask collection."""
+    try:
+        record_provider_run(
+            provider, status, duration_seconds, records_seen,
+            records_inserted, error,
+        )
+    except Exception as exc:
+        print(f"USPTO telemetry warning ({provider}): {type(exc).__name__}: {str(exc)[:200]}")
+
+
 def run(session=requests):
     key = os.getenv("USPTO_ODP_API_KEY")
     if not key:
         print("USPTO ODP: skipped (USPTO_ODP_API_KEY not configured)")
         return 0
 
+    started = time.monotonic()
     items_by_application = {}
     failures = 0
+    successful_queries = 0
+    records_seen = 0
     for term in TERMS:
+        query_started = time.monotonic()
+        query_records = 0
         try:
             response = session.post(
                 API,
@@ -173,13 +192,42 @@ def run(session=requests):
                 timeout=60,
             )
             response.raise_for_status()
-            for item in parse_records(response.json()):
+            parsed = parse_records(response.json())
+            query_records = len(parsed)
+            records_seen += query_records
+            successful_queries += 1
+            for item in parsed:
                 items_by_application[item["patent_application_number"]] = item
+            _record_health(
+                f"USPTO ODP {term}"[:120], "success",
+                time.monotonic() - query_started, records_seen=query_records,
+            )
         except Exception as exc:
             failures += 1
+            _record_health(
+                f"USPTO ODP {term}"[:120], "failed",
+                time.monotonic() - query_started, records_seen=query_records,
+                error=f"{type(exc).__name__}: USPTO query failed",
+            )
             print(f"USPTO query failed ({term}): {type(exc).__name__}: {str(exc)[:250]}")
 
-    inserted = save(list(items_by_application.values()))
+    try:
+        inserted = save(list(items_by_application.values()))
+    except Exception as exc:
+        _record_health(
+            "USPTO ODP merged ingestion", "failed",
+            time.monotonic() - started, records_seen=records_seen,
+            error=f"{type(exc).__name__}: USPTO record persistence failed",
+        )
+        raise
+
+    aggregate_status = "success" if successful_queries else "failed"
+    _record_health(
+        "USPTO ODP merged ingestion", aggregate_status,
+        time.monotonic() - started, records_seen=records_seen,
+        records_inserted=inserted,
+        error=f"{failures}/{len(TERMS)} queries failed" if failures else None,
+    )
     print(
         f"USPTO ODP: {inserted} records inserted from "
         f"{len(items_by_application)} unique applications; "
