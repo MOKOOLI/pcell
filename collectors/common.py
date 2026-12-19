@@ -220,6 +220,9 @@ def save(items, update_existing=False):
         # ClinicalTrials.gov record exists. Preserve human review decisions on
         # conflict; never create or merge canonical intelligence_entities here.
         for item in trial_items:
+            # Enable only after the additive migration is applied and verified.
+            if os.getenv("PCELL_TRIAL_COLLABORATOR_CANDIDATES_ENABLED", "").lower() != "true":
+                continue
             candidates = item.get("collaborator_entity_candidates")
             if not isinstance(candidates, list) or not candidates:
                 continue
