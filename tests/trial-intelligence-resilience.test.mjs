@@ -53,3 +53,13 @@ test("registry search keeps the default query scoped to cell and gene therapy", 
   assert.match(source, /cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell/);
   assert.match(source, /LastUpdatePostDate:desc/);
 });
+
+
+test("pipeline page falls back directly to ClinicalTrials.gov when indexed Neon data is unavailable", () => {
+  const intelligence = readFileSync(new URL("../lib/intelligence.ts", import.meta.url), "utf8");
+  const pipeline = readFileSync(new URL("../app/[lang]/pipeline/page.tsx", import.meta.url), "utf8");
+  assert.match(intelligence, /searchClinicalTrialsRegistryFallback\("", 100\)/);
+  assert.match(intelligence, /getPipelineStudiesWithStatus/);
+  assert.match(pipeline, /pipelineResult\.registryFallback/);
+  assert.match(pipeline, /directly from ClinicalTrials\.gov/);
+});
