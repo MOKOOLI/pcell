@@ -75,7 +75,7 @@ class CredentialedSourceHealthTests(unittest.TestCase):
         self.assertEqual(result[0], "connected")
         self.assertEqual(result[2], 12)
 
-    def test_manual_source_has_no_credentialed_provider_mapping(self):
+    def test_cordis_without_provider_run_remains_unresolved(self):
         self.assertIsNone(_credentialed_provider_result(FakeCursor(None), "cordis-project-api"))
 
     def test_rate_limit_is_reachable_not_unreachable(self):
