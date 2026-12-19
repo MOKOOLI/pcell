@@ -343,10 +343,12 @@ export async function getFundingIntelligence(query = "", status = "all"): Promis
             message: "Stored Grants.gov records could not be queried." },
       nihReporter: nihResult.status === "fulfilled"
         ? { status: "available", returned: nih.items.length, total: nih.total }
-        : { status: "error", returned: 0, message: nihResult.reason instanceof Error ? nihResult.reason.message : "Request failed" },
+        : { status: "error", returned: 0, errorCode: "provider_request_failed",
+            message: "NIH RePORTER could not complete this request. Retry later or consult the provider directly." },
       europePmcGrist: epmcResult.status === "fulfilled"
         ? { status: "available", returned: epmc.items.length, total: epmc.total }
-        : { status: "error", returned: 0, message: epmcResult.reason instanceof Error ? epmcResult.reason.message : "Request failed" },
+        : { status: "error", returned: 0, errorCode: "provider_request_failed",
+            message: "Europe PMC GRIST could not complete this request. Retry later or consult the provider directly." },
       indexedGlobalAndIranianAwards: stored.available
         ? { status: "available", returned: stored.items.length }
         : { status: "unavailable", returned: 0 },
