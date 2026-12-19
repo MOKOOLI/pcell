@@ -36,7 +36,7 @@
 - `tests/test_trial_monitor.py` covers deterministic fingerprints and field-level event semantics; this review adds explicit snapshot-upgrade and structured-field regression cases.
 - `collectors/migrations.py` and the ordered SQL migrations remain the schema authority.
 
-## Remaining verified gaps
+## New offline implementation in this branch\n\n- `collaborator_entity_candidates` derives deterministic organization-candidate keys from ClinicalTrials.gov collaborator names.\n- Each candidate retains the NCT identifier, registry field path, registry class, original display name, match key, and an explicitly unresolved review status.\n- Matching normalizes Unicode, case, punctuation, and whitespace only. It deliberately preserves legal suffixes, so `Inc.` and `Ltd.` names are not silently merged.\n- Candidate confidence describes the source evidence (`registry_named_collaborator`); it is not proof of legal identity or an approved entity link.\n- This is an offline extraction layer only. It does not write to Neon, create canonical entities, or alter trial records. Persistence is deferred until the schema and isolated Preview database can be verified.\n\n## Remaining verified gaps
 
 | Area | Current state | Remaining work |
 |---|---|---|
