@@ -35,6 +35,14 @@ CREDENTIAL_PROVIDER_MAP = {
     "openalex-awards": ("OpenAlex Awards",),
 }
 CREDENTIAL_ENV_REQUIREMENTS = {
+    "epo-ops": (
+        "EPO_OPS_CONSUMER_KEY",
+        "Requires EPO_OPS_CONSUMER_KEY and EPO_OPS_CONSUMER_SECRET; remains catalogued until a credentialed provider run succeeds.",
+    ),
+    "fundingdata-api": (
+        "FUNDINGDATA_API_KEY",
+        "Requires FUNDINGDATA_API_KEY; remains catalogued until a successful provider run is recorded.",
+    ),
     "uspto-odp": (
         "USPTO_ODP_API_KEY",
         "Requires USPTO_ODP_API_KEY; remains catalogued until a credentialed provider run succeeds.",
