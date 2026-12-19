@@ -110,18 +110,14 @@ async function loadClinicalTrialsRegistryRecord(nctId: string): Promise<TrialRec
   if (!response.ok) throw new Error(`ClinicalTrials.gov HTTP ${response.status}`);
   return mapRegistryStudy(await response.json() as RegistryStudy, nctId);
 }
-async function loadClinicalTrialsRegistrySearch(query: string, limit: number, outcomeTerm: string, scope: "all" | "primary" | "secondary"): Promise<TrialRecord[]> {
-  const params = new URLSearchParams({ format: "json", pageSize: String(Math.min(100, Math.max(1, limit))), sort: "LastUpdatePostDate:desc", "query.term": query || "cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell" });
+export async function searchClinicalTrialsRegistryFallback(query = "", limit = 100): Promise<TrialRecord[]> {
+  const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 100));
+  const params = new URLSearchParams({ format: "json", pageSize: String(safeLimit), sort: "LastUpdatePostDate:desc", "query.term": query || "cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell" });
   const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" }, next: { revalidate: 1800 }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`ClinicalTrials.gov search HTTP ${response.status}`);
   const payload = await response.json() as { studies?: unknown };
   const studies = Array.isArray(payload.studies) ? payload.studies : [];
-  const normalizedOutcome = outcomeTerm.toLocaleLowerCase();
-  return studies.map((study: unknown) => mapRegistryStudy(asRecord(study))).filter((trial): trial is TrialRecord => Boolean(trial)).filter((trial) => {
-    if (!normalizedOutcome) return true;
-    const outcomes = scope === "primary" ? trial.primary_outcomes : scope === "secondary" ? trial.secondary_outcomes : [...trial.primary_outcomes, ...trial.secondary_outcomes];
-    return outcomes.some((outcome) => outcome.measure.toLocaleLowerCase().includes(normalizedOutcome));
-  }).slice(0, limit);
+  return studies.map((study: unknown) => mapRegistryStudy(asRecord(study))).filter((trial): trial is TrialRecord => Boolean(trial)).slice(0, safeLimit);
 }
 async function loadTrialByNct(nctId: string) {
   if (!databaseUrl()) throw new Error("PCELL_TRIAL_DATABASE_NOT_CONFIGURED");
@@ -209,7 +205,12 @@ export async function searchTrialIntelligence(
     }
   }
   try {
-    const trials = await loadClinicalTrialsRegistrySearch(normalizedQuery, safeLimit, outcomeTerm, scope);
+    const registryTrials = await searchClinicalTrialsRegistryFallback(normalizedQuery, safeLimit);
+    const normalizedOutcome = outcomeTerm.toLocaleLowerCase();
+    const trials = normalizedOutcome ? registryTrials.filter((trial) => {
+      const outcomes = scope === "primary" ? trial.primary_outcomes : scope === "secondary" ? trial.secondary_outcomes : [...trial.primary_outcomes, ...trial.secondary_outcomes];
+      return outcomes.some((outcome) => outcome.measure.toLocaleLowerCase().includes(normalizedOutcome));
+    }) : registryTrials;
     return { available: true, changesAvailable: false, trials, changes: [] as TrialChange[] };
   } catch (error) {
     console.error("[PCELL] ClinicalTrials.gov search fallback unavailable.", error instanceof Error ? error.name : "UnknownError");

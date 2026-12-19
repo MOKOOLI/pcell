@@ -36,7 +36,7 @@ test("registry fallback labels its provenance on the bilingual detail page", () 
 
 
 test("trial search falls back to the official registry when Neon is unavailable", () => {
-  assert.match(source, /loadClinicalTrialsRegistrySearch/);
+  assert.match(source, /searchClinicalTrialsRegistryFallback/);
   assert.ok(source.includes("https://clinicaltrials.gov/api/v2/studies?"));
   assert.match(source, /Trial intelligence search unavailable; trying the public registry/);
   assert.match(source, /registry_fallback: true/);
@@ -52,4 +52,14 @@ test("registry study mapper validates standard NCT identifiers", () => {
 test("registry search keeps the default query scoped to cell and gene therapy", () => {
   assert.match(source, /cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell/);
   assert.match(source, /LastUpdatePostDate:desc/);
+});
+
+
+test("pipeline page falls back directly to ClinicalTrials.gov when indexed Neon data is unavailable", () => {
+  const intelligence = readFileSync(new URL("../lib/intelligence.ts", import.meta.url), "utf8");
+  const pipeline = readFileSync(new URL("../app/[lang]/pipeline/page.tsx", import.meta.url), "utf8");
+  assert.match(intelligence, /searchClinicalTrialsRegistryFallback\("", 100\)/);
+  assert.match(intelligence, /getPipelineStudiesWithStatus/);
+  assert.match(pipeline, /pipelineResult\.registryFallback/);
+  assert.match(pipeline, /directly from ClinicalTrials\.gov/);
 });
