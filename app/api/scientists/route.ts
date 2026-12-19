@@ -14,7 +14,7 @@ function requesterHash(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
     || req.headers.get("x-real-ip")?.trim()
     || "unknown";
-  const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL || "pcell-public";
+  const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
   return createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
 }
 
