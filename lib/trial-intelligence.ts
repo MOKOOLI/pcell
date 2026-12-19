@@ -166,7 +166,7 @@ export async function searchTrialIntelligence(
   outcomeScope: "all" | "primary" | "secondary" = "all",
 ) {
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 40));
-  const normalizedNct = /^NCT\\d{8}$/.test(nctId) ? nctId : "";
+  const normalizedNct = /^NCT\d{8}$/.test(nctId) ? nctId : "";
   const normalizedQuery = query.trim().slice(0, 120);
   const outcomeTerm = outcomeQuery.trim().slice(0, 120);
   const scope = outcomeScope === "primary" || outcomeScope === "secondary" ? outcomeScope : "all";
