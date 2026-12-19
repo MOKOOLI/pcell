@@ -69,5 +69,47 @@ class TrialFieldChangeTests(unittest.TestCase):
         self.assertFalse(should_record_trial_changes(True, False))
 
 
+
+
+class StructuredSnapshotContractTests(unittest.TestCase):
+    def test_legacy_snapshot_is_upgraded_without_claiming_a_trial_change(self):
+        from trial_monitor import FIELDS, needs_baseline_upgrade
+        legacy = {field: None for field in FIELDS if field not in {
+            "primary_completion_date", "primary_completion_date_raw",
+            "primary_outcomes", "secondary_outcomes", "collaborators",
+        }}
+        self.assertTrue(needs_baseline_upgrade(legacy))
+        complete = {field: None for field in FIELDS}
+        self.assertFalse(needs_baseline_upgrade(complete))
+
+    def test_structured_outcome_and_collaborator_changes_are_tracked(self):
+        from trial_monitor import changed_fields
+        previous = {
+            "primary_outcomes": [{"measure": "Overall response"}],
+            "secondary_outcomes": [],
+            "collaborators": [{"name": "Institute A", "class": "OTHER"}],
+        }
+        current = {
+            "primary_outcomes": [{"measure": "Overall survival"}],
+            "secondary_outcomes": [],
+            "collaborators": [{"name": "Institute B", "class": "OTHER"}],
+        }
+        self.assertEqual(
+            changed_fields(previous, current),
+            ["primary_outcomes", "collaborators"],
+        )
+
+    def test_identical_structured_snapshots_do_not_emit_changes(self):
+        from trial_monitor import changed_fields
+        snapshot = {
+            "enrollment_type": "ACTUAL",
+            "primary_completion_date_raw": "2026-01",
+            "primary_outcomes": [{"measure": "Overall survival", "timeFrame": "24 months"}],
+            "secondary_outcomes": [],
+            "collaborators": [{"name": "Institute A", "class": "OTHER"}],
+        }
+        self.assertEqual(changed_fields(snapshot, dict(snapshot)), [])
+
+
 if __name__ == "__main__":
     unittest.main()
