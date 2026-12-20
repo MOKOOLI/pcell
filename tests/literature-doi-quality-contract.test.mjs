@@ -12,7 +12,7 @@ test("literature DOI normalization accepts URL and doi: prefix forms", () => {
 });
 
 test("all three literature providers pass DOI values through the validator", () => {
-  assert.equal((source.match(/normalizeDoi\(item\.doi\\)/g) ?? []).length, 2);
+  assert.equal((source.match(/normalizeDoi\(item\.doi\)/g) ?? []).length, 2);
   assert.ok(source.includes("normalizeDoi(item.DOI)"));
   assert.ok(source.includes("https://doi.org/"));
 });
