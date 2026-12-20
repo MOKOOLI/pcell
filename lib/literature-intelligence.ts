@@ -96,6 +96,21 @@ function normalizedText(value: string): string {
   return value.toLowerCase().replace(/[–—]/g, "-").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+function mergeLiteratureRecords(previous: LiteratureWork, work: LiteratureWork): LiteratureWork {
+  return {
+    ...previous,
+    source: [...new Set([...previous.source.split(" + "), ...work.source.split(" + ")])].join(" + "),
+    abstract: previous.abstract || work.abstract,
+    journal: previous.journal || work.journal,
+    citations: Math.max(previous.citations ?? 0, work.citations ?? 0) || null,
+    openAccess: previous.openAccess ?? work.openAccess,
+    authors: previous.authors.length ? previous.authors : work.authors,
+    publicationDate: previous.publicationDate || work.publicationDate,
+    publicationYear: previous.publicationYear || work.publicationYear,
+    url: previous.url || work.url,
+  };
+}
+
 function matchesLiteratureQuery(work: LiteratureWork, query: string): boolean {
   const haystack = work.title + " " + (work.abstract ?? "");
   const normalizedHaystack = normalizedText(haystack);
@@ -259,21 +274,30 @@ export async function searchLiterature(query: string, requestedLimit = 15) {
   const byDoi = new Map<string, LiteratureWork>();
   const withoutDoi: LiteratureWork[] = [];
   for (const work of relevantWorks) {
-    const key = work.doi?.toLowerCase();
+    const key = work.doi;
     if (!key) { withoutDoi.push(work); continue; }
     const previous = byDoi.get(key);
     if (!previous) { byDoi.set(key, work); continue; }
-    byDoi.set(key, {
-      ...previous,
-      source: [...new Set([previous.source, work.source])].join(" + "),
-      abstract: previous.abstract || work.abstract,
-      journal: previous.journal || work.journal,
-      citations: Math.max(previous.citations ?? 0, work.citations ?? 0) || null,
-      openAccess: previous.openAccess ?? work.openAccess,
-      authors: previous.authors.length ? previous.authors : work.authors,
-    });
+    byDoi.set(key, mergeLiteratureRecords(previous, work));
   }
-  const works = [...byDoi.values(), ...withoutDoi]
+
+  // DOI-less records are merged only on exact normalized title + year + journal.
+  // Records without a publication year remain separate to avoid speculative matches.
+  const byMetadata = new Map<string, LiteratureWork>();
+  const withoutReliableMetadata: LiteratureWork[] = [];
+  for (const work of withoutDoi) {
+    const titleKey = normalizedText(work.title);
+    const journalKey = normalizedText(work.journal ?? "");
+    if (!titleKey || !work.publicationYear) {
+      withoutReliableMetadata.push(work);
+      continue;
+    }
+    const key = [titleKey, work.publicationYear, journalKey].join("|");
+    const previous = byMetadata.get(key);
+    if (!previous) { byMetadata.set(key, work); continue; }
+    byMetadata.set(key, mergeLiteratureRecords(previous, work));
+  }
+  const works = [...byDoi.values(), ...byMetadata.values(), ...withoutReliableMetadata]
     .sort((a, b) => (b.publicationYear ?? 0) - (a.publicationYear ?? 0))
     .slice(0, limit * 2);
   return {
