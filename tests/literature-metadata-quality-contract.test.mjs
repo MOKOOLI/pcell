@@ -30,3 +30,21 @@ test("evidence labels are conservative and distinguish known publication types",
   }
   assert.equal((source.match(/evidenceType: classifyEvidenceType/g) ?? []).length, 3);
 });
+
+test("publication dates validate calendar components instead of accepting a year prefix", () => {
+  assert.ok(source.includes("function normalizePublicationDate(value: unknown): string | null"));
+  assert.ok(source.includes("day > new Date(Date.UTC(year, month, 0)).getUTCDate()"));
+  assert.ok(source.includes("return normalizePublicationDate(candidate)"));
+});
+
+test("authors are normalized, deduplicated and filtered for placeholders across providers", () => {
+  assert.ok(source.includes("function normalizeAuthors(values: unknown, limit = 8): string[]"));
+  assert.ok(source.includes("return [...new Set(authors)].slice(0, limit)"));
+  assert.equal((source.match(/authors: normalizeAuthors/g) ?? []).length, 3);
+});
+
+test("empty and placeholder abstracts are not presented as meaningful content", () => {
+  assert.ok(source.includes("function normalizeAbstract(value: unknown): string | null"));
+  assert.ok(source.includes("abstract unavailable"));
+  assert.equal((source.match(/abstract: normalizeAbstract/g) ?? []).length, 3);
+});
