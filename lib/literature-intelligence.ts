@@ -98,6 +98,38 @@ function validLiteratureTitle(value: unknown): string | null {
   return title;
 }
 
+function normalizePublicationDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  const match = raw.match(/^(\\d{4})(?:-(\\d{2})(?:-(\\d{2}))?)?$/);
+  if (!match) return null;
+  const year = normalizePublicationYear(Number(match[1]));
+  if (!year) return null;
+  const month = match[2] ? Number(match[2]) : null;
+  const day = match[3] ? Number(match[3]) : null;
+  if (month !== null && (month < 1 || month > 12)) return null;
+  if (day !== null) {
+    if (month === null || day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  }
+  return [String(year).padStart(4, "0"), month === null ? null : String(month).padStart(2, "0"), day === null ? null : String(day).padStart(2, "0")].filter(Boolean).join("-");
+}
+
+function normalizeAuthors(values: unknown, limit = 8): string[] {
+  if (!Array.isArray(values)) return [];
+  const authors = values.flatMap((value) => {
+    const author = clean(value);
+    if (!author || /^(unknown|anonymous|n\\/?a|none|null|undefined)$/i.test(author)) return [];
+    return [author];
+  });
+  return [...new Set(authors)].slice(0, limit);
+}
+
+function normalizeAbstract(value: unknown): string | null {
+  const abstract = clean(value);
+  if (!abstract || /^(no abstract available|abstract unavailable|not available|n\\/?a)$/i.test(abstract)) return null;
+  return abstract;
+}
+
 function safeHttpUrl(value: unknown, fallback: string): string {
   if (typeof value !== "string") return fallback;
   try {
@@ -166,7 +198,8 @@ function dateParts(value?: number[][]): string | null {
   const parts = value?.[0];
   if (!parts?.[0]) return null;
   const [year, month, day] = parts;
-  return [year, month, day].filter(Boolean).map((part, index) => String(part).padStart(index ? 2 : 4, "0")).join("-");
+  const candidate = [year, month, day].filter((part) => part !== undefined).map((part, index) => String(part).padStart(index ? 2 : 4, "0")).join("-");
+  return normalizePublicationDate(candidate);
 }
 
 async function fetchEuropePmc(query: string, limit: number): Promise<{ works: LiteratureWork[]; total: number }> {
@@ -191,17 +224,17 @@ async function fetchEuropePmc(query: string, limit: number): Promise<{ works: Li
     const url = doi ? `https://doi.org/${doi}`
       : item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/`
       : item.pmcid ? `https://europepmc.org/articles/${item.pmcid}`
-      : `https://europepmc.org/article/MED/${item.id ?? ""}`;
+      : safeHttpUrl(item.id ? `https://europepmc.org/article/MED/${encodeURIComponent(item.id)}` : null, "https://europepmc.org");
     const pubType = item.pubTypeList?.pubType;
     const types = Array.isArray(pubType) ? pubType : pubType ? [pubType] : [];
     return [{
       id: `epmc:${item.pmid || item.pmcid || item.id || doi || title}`,
       title, doi, url, source: "Europe PMC",
       journal: clean(item.journalTitle || item.journalInfo?.journal?.title),
-      authors: (item.authorString || "").split(",").map((author) => author.trim()).filter(Boolean).slice(0, 8),
-      publicationDate: clean(item.firstPublicationDate || item.pubYear),
+      authors: normalizeAuthors((item.authorString || "").split(",")),
+      publicationDate: normalizePublicationDate(item.firstPublicationDate || item.pubYear),
       publicationYear: yearFromDate(item.firstPublicationDate || item.pubYear || null),
-      abstract: clean(item.abstractText),
+      abstract: normalizeAbstract(item.abstractText),
       citations: typeof item.citedByCount === "number" ? item.citedByCount : null,
       openAccess: item.isOpenAccess === "Y",
       evidenceType: classifyEvidenceType(types.join(" ")),
@@ -235,10 +268,10 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
       id: `openalex:${item.id?.split("/").pop() || doi || title}`,
       title, doi, url, source: "OpenAlex",
       journal: clean(item.primary_location?.source?.display_name),
-      authors: (item.authorships ?? []).map((author) => clean(author.author?.display_name)).filter((name): name is string => Boolean(name)).slice(0, 8),
-      publicationDate: item.publication_year ? String(item.publication_year) : null,
+      authors: normalizeAuthors((item.authorships ?? []).map((author) => author.author?.display_name)),
+      publicationDate: normalizePublicationDate(item.publication_year ? String(item.publication_year) : null),
       publicationYear: normalizePublicationYear(item.publication_year),
-      abstract: reconstructAbstract(item.abstract_inverted_index),
+      abstract: normalizeAbstract(reconstructAbstract(item.abstract_inverted_index)),
       citations: typeof item.cited_by_count === "number" ? item.cited_by_count : null,
       openAccess: item.open_access?.is_oa ?? null,
       evidenceType: classifyEvidenceType(item.type),
@@ -271,9 +304,9 @@ async function fetchCrossref(query: string, limit: number): Promise<{ works: Lit
       title, doi, url: `https://doi.org/${doi}`,
       source: "Crossref",
       journal: clean(item["container-title"]?.[0]),
-      authors: (item.author ?? []).map((author) => [author.given, author.family].filter(Boolean).join(" ")).filter(Boolean).slice(0, 8),
+      authors: normalizeAuthors((item.author ?? []).map((author) => [author.given, author.family].filter(Boolean).join(" "))),
       publicationDate, publicationYear: yearFromDate(publicationDate),
-      abstract: clean(item.abstract),
+      abstract: normalizeAbstract(item.abstract),
       citations: typeof item["is-referenced-by-count"] === "number" ? item["is-referenced-by-count"] : null,
       openAccess: null,
       evidenceType: classifyEvidenceType(item.type),
