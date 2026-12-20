@@ -67,6 +67,17 @@ function clean(value: unknown): string | null {
   const text = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   return text || null;
 }
+function normalizeDoi(value: unknown): string | null {
+  const raw = clean(value);
+  if (!raw) return null;
+  const doi = raw
+    .replace(/^https?:\\/\\/(?:dx\\.)?doi\\.org\\//i, "")
+    .replace(/^doi:\\s*/i, "")
+    .trim()
+    .replace(/[.,;)}\\]]+$/, "");
+  return /^10\\.\\d{4,9}\\/\\S+$/i.test(doi) ? doi.toLowerCase() : null;
+}
+
 function yearFromDate(value: string | null): number | null {
   if (!value) return null;
   const match = value.match(/^(\d{4})/);
@@ -125,7 +136,7 @@ async function fetchEuropePmc(query: string, limit: number): Promise<{ works: Li
   const works = (payload.resultList?.result ?? []).flatMap((item): LiteratureWork[] => {
     const title = clean(item.title);
     if (!title) return [];
-    const doi = clean(item.doi);
+    const doi = normalizeDoi(item.doi);
     const url = doi ? `https://doi.org/${doi}`
       : item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/`
       : item.pmcid ? `https://europepmc.org/articles/${item.pmcid}`
@@ -200,11 +211,12 @@ async function fetchCrossref(query: string, limit: number): Promise<{ works: Lit
   const payload = await response.json() as CrossrefResponse;
   const works = (payload.message?.items ?? []).flatMap((item): LiteratureWork[] => {
     const title = clean(item.title?.[0]);
-    if (!title || !item.DOI) return [];
+    const doi = normalizeDoi(item.DOI);
+    if (!title || !doi) return [];
     const publicationDate = dateParts(item.published?.["date-parts"]);
     return [{
-      id: `crossref:${item.DOI}`,
-      title, doi: item.DOI, url: item.URL || `https://doi.org/${item.DOI}`,
+      id: `crossref:${doi}`,
+      title, doi, url: `https://doi.org/${doi}`,
       source: "Crossref",
       journal: clean(item["container-title"]?.[0]),
       authors: (item.author ?? []).map((author) => [author.given, author.family].filter(Boolean).join(" ")).filter(Boolean).slice(0, 8),
