@@ -226,7 +226,7 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
   if (!response.ok) throw new Error(`OpenAlex HTTP ${response.status}`);
   const payload = await response.json() as OpenAlexResponse;
   const works = (payload.results ?? []).flatMap((item): LiteratureWork[] => {
-    const title = clean(item.title);
+    const title = validLiteratureTitle(item.title);
     if (!title) return [];
     const doi = normalizeDoi(item.doi);
     const openAlexId = typeof item.id === "string" ? item.id.split("/").pop() : null;
@@ -262,7 +262,7 @@ async function fetchCrossref(query: string, limit: number): Promise<{ works: Lit
   if (!response.ok) throw new Error(`Crossref HTTP ${response.status}`);
   const payload = await response.json() as CrossrefResponse;
   const works = (payload.message?.items ?? []).flatMap((item): LiteratureWork[] => {
-    const title = clean(item.title?.[0]);
+    const title = validLiteratureTitle(item.title?.[0]);
     const doi = normalizeDoi(item.DOI);
     if (!title || !doi) return [];
     const publicationDate = dateParts(item.published?.["date-parts"]);
