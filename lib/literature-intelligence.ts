@@ -87,9 +87,8 @@ function normalizePublicationYear(value: unknown): number | null {
 }
 
 function yearFromDate(value: string | null): number | null {
-  if (!value) return null;
-  const match = value.match(/^(\d{4})/);
-  return match ? normalizePublicationYear(Number(match[1])) : null;
+  const normalized = normalizePublicationDate(value);
+  return normalized ? normalizePublicationYear(Number(normalized.slice(0, 4))) : null;
 }
 
 function validLiteratureTitle(value: unknown): string | null {
@@ -101,7 +100,7 @@ function validLiteratureTitle(value: unknown): string | null {
 function normalizePublicationDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const raw = value.trim();
-  const match = raw.match(/^(\\d{4})(?:-(\\d{2})(?:-(\\d{2}))?)?$/);
+  const match = raw.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
   if (!match) return null;
   const year = normalizePublicationYear(Number(match[1]));
   if (!year) return null;
@@ -118,7 +117,7 @@ function normalizeAuthors(values: unknown, limit = 8): string[] {
   if (!Array.isArray(values)) return [];
   const authors = values.flatMap((value) => {
     const author = clean(value);
-    if (!author || /^(unknown|anonymous|n\\/?a|none|null|undefined)$/i.test(author)) return [];
+    if (!author || /^(unknown|anonymous|n\/?a|none|null|undefined)$/i.test(author)) return [];
     return [author];
   });
   return [...new Set(authors)].slice(0, limit);
@@ -126,7 +125,7 @@ function normalizeAuthors(values: unknown, limit = 8): string[] {
 
 function normalizeAbstract(value: unknown): string | null {
   const abstract = clean(value);
-  if (!abstract || /^(no abstract available|abstract unavailable|not available|n\\/?a)$/i.test(abstract)) return null;
+  if (!abstract || /^(no abstract available|abstract unavailable|not available|n\/?a)$/i.test(abstract)) return null;
   return abstract;
 }
 
