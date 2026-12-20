@@ -15,6 +15,8 @@ test("primary intelligence directories expose unique metadata and canonical URLs
     assert.match(source, /export async function generateMetadata/ , route);
     assert.match(source, /description/ , route);
     assert.match(source, /alternates:\s*\{\s*canonical/ , route);
+    assert.match(source, /languages:\s*\{\s*fa:\s*"\/fa\//, `${route}: Persian alternate`);
+    assert.match(source, /en:\s*"\/en\//, `${route}: English alternate`);
     assert.match(source, new RegExp("https://gcelltherapy\\.ir.*\\$\\{canonical\\}"), route);
   }
 });
