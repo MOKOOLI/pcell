@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getRegulatoryProducts, getProductEvidence, productSlug } from "@/lib/intelligence";
 
 export const revalidate=600;
+
+const loadProducts = cache(async () => getRegulatoryProducts());
 export async function generateMetadata({params}:{params:Promise<{lang:string;slug:string}>}) {
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) return {};
- const product=(await getRegulatoryProducts()).find(p=>productSlug(p.title_en)===slug);
+ const product=(await loadProducts()).find(p=>productSlug(p.title_en)===encodeURIComponent(slug));
  if(!product) return {};
  const title=lang==="fa"?`${product.title_en} | رکورد محصول در PCELL`:`${product.title_en} | Cell & Gene Therapy Product`;
  const description=lang==="fa"
@@ -22,7 +25,7 @@ export async function generateMetadata({params}:{params:Promise<{lang:string;slu
 
 export default async function ProductDetail({params}:{params:Promise<{lang:string;slug:string}>}){
  const {lang,slug}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
- const products=await getRegulatoryProducts();const product=products.find(p=>productSlug(p.title_en)===slug);if(!product)notFound();
+ const products=await loadProducts();const product=products.find(p=>productSlug(p.title_en)===slug);if(!product)notFound();
  const evidence=await getProductEvidence(product.title_en,product.company);
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}/products`}>← {fa?"همه محصولات":"All products"}</Link><p className="eyebrow">{product.source_name||"REGULATORY SOURCE"} / PRODUCT RECORD</p><h1>{product.title_en}</h1><p className="intel-sub">{fa?"رکورد محصول در مجموعه‌داده رسمی منبع نظارتی":"Product record indexed from an official regulatory dataset."}</p></div></header>
