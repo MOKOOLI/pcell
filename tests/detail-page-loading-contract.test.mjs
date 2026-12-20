@@ -8,6 +8,9 @@ const company = read("../app/[lang]/companies/[slug]/page.tsx");
 
 test("Persian and other Unicode product slugs are normalized before matching", () => {
   assert.match(product, /productSlug\(p\.title_en\)\s*===\s*encodeURIComponent\(slug\)/);
+  const detail = product.slice(product.indexOf("export default async function ProductDetail"));
+  assert.match(detail, /productSlug\(p\.title_en\)\s*===\s*encodeURIComponent\(slug\)/);
+  assert.match(product, /canonical:`\/\$\{lang\}\/products\/\$\{encodeURIComponent\(slug\)\}`/);
 });
 
 test("product records are request-memoized between metadata and page rendering", () => {
