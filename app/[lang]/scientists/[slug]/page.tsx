@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
 
@@ -38,12 +39,14 @@ async function getScientist(slug: string): Promise<Scientist | null> {
   }
 }
 
+const loadScientist = cache(async (slug: string) => getScientist(slug));
+
 type PageProps = { params: Promise<{ lang: string; slug: string }> };
 
 export async function generateMetadata({ params }: PageProps) {
   const { lang, slug } = await params;
   if (!langs.includes(lang as Lang)) return {};
-  const person = await getScientist(slug);
+  const person = await loadScientist(slug);
   if (!person) return { title: "Scientist profile unavailable | PCELL", robots: { index: false, follow: true } };
   const fa = lang === "fa";
   const title = `${person.display_name} | Cell & Gene Therapy Scientist | PCELL`;
@@ -73,7 +76,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ScientistProfilePage({ params }: PageProps) {
   const { lang, slug } = await params;
   if (!langs.includes(lang as Lang)) notFound();
-  const person = await getScientist(slug);
+  const person = await loadScientist(slug);
   if (!person) notFound();
   const fa = lang === "fa";
   return (
