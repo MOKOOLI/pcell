@@ -78,11 +78,47 @@ function normalizeDoi(value: unknown): string | null {
   return /^10\.\d{4,9}\/\S+$/i.test(doi) ? doi.toLowerCase() : null;
 }
 
+function normalizePublicationYear(value: unknown): number | null {
+  const year = typeof value === "number" ? value
+    : typeof value === "string" && /^\d{4}$/.test(value.trim()) ? Number(value.trim())
+    : null;
+  const currentYear = new Date().getUTCFullYear();
+  return year !== null && Number.isInteger(year) && year >= 1900 && year <= currentYear ? year : null;
+}
+
 function yearFromDate(value: string | null): number | null {
   if (!value) return null;
   const match = value.match(/^(\d{4})/);
-  return match ? Number(match[1]) : null;
+  return match ? normalizePublicationYear(Number(match[1])) : null;
 }
+
+function validLiteratureTitle(value: unknown): string | null {
+  const title = clean(value);
+  if (!title || /^(untitled|no title|unknown title|n\/?a|none|null|undefined)$/i.test(title)) return null;
+  return title;
+}
+
+function safeHttpUrl(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function classifyEvidenceType(value: unknown): string {
+  const type = (clean(value) ?? "").toLowerCase().replace(/[_-]+/g, " ");
+  if (/preprint|posted content/.test(type)) return "preprint";
+  if (/systematic review|meta analysis/.test(type)) return "systematic review";
+  if (/review/.test(type)) return "review";
+  if (/clinical trial|randomized controlled trial|clinical study/.test(type)) return "clinical trial";
+  if (/journal article|research article|article/.test(type)) return "research article";
+  if (/proceedings|conference/.test(type)) return "conference proceeding";
+  return "indexed work (type unclassified)";
+}
+
 function reconstructAbstract(index?: Record<string, number[]> | null): string | null {
   if (!index) return null;
   const words: string[] = [];
@@ -149,7 +185,7 @@ async function fetchEuropePmc(query: string, limit: number): Promise<{ works: Li
   if (!response.ok) throw new Error(`Europe PMC HTTP ${response.status}`);
   const payload = await response.json() as EuropePmcResponse;
   const works = (payload.resultList?.result ?? []).flatMap((item): LiteratureWork[] => {
-    const title = clean(item.title);
+    const title = validLiteratureTitle(item.title);
     if (!title) return [];
     const doi = normalizeDoi(item.doi);
     const url = doi ? `https://doi.org/${doi}`
@@ -168,7 +204,7 @@ async function fetchEuropePmc(query: string, limit: number): Promise<{ works: Li
       abstract: clean(item.abstractText),
       citations: typeof item.citedByCount === "number" ? item.citedByCount : null,
       openAccess: item.isOpenAccess === "Y",
-      evidenceType: types.some((type) => type.toLowerCase().includes("preprint")) ? "preprint" : "indexed publication",
+      evidenceType: classifyEvidenceType(types.join(" ")),
     }];
   });
   return { works, total: payload.hitCount ?? works.length };
@@ -193,18 +229,19 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
     const title = clean(item.title);
     if (!title) return [];
     const doi = normalizeDoi(item.doi);
-    const url = doi ? `https://doi.org/${doi}` : item.id || "https://openalex.org";
+    const openAlexId = typeof item.id === "string" ? item.id.split("/").pop() : null;
+    const url = doi ? `https://doi.org/${doi}` : safeHttpUrl(item.id, openAlexId ? `https://openalex.org/${openAlexId}` : "https://openalex.org");
     return [{
       id: `openalex:${item.id?.split("/").pop() || doi || title}`,
       title, doi, url, source: "OpenAlex",
       journal: clean(item.primary_location?.source?.display_name),
       authors: (item.authorships ?? []).map((author) => clean(author.author?.display_name)).filter((name): name is string => Boolean(name)).slice(0, 8),
       publicationDate: item.publication_year ? String(item.publication_year) : null,
-      publicationYear: item.publication_year ?? null,
+      publicationYear: normalizePublicationYear(item.publication_year),
       abstract: reconstructAbstract(item.abstract_inverted_index),
       citations: typeof item.cited_by_count === "number" ? item.cited_by_count : null,
       openAccess: item.open_access?.is_oa ?? null,
-      evidenceType: clean(item.type) ?? "indexed work",
+      evidenceType: classifyEvidenceType(item.type),
     }];
   });
   return { works, total: payload.meta?.count ?? works.length };
@@ -239,7 +276,7 @@ async function fetchCrossref(query: string, limit: number): Promise<{ works: Lit
       abstract: clean(item.abstract),
       citations: typeof item["is-referenced-by-count"] === "number" ? item["is-referenced-by-count"] : null,
       openAccess: null,
-      evidenceType: clean(item.type) ?? "registered work",
+      evidenceType: classifyEvidenceType(item.type),
     }];
   });
   return { works, total: payload.message?.["total-results"] ?? works.length };
