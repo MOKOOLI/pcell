@@ -8,7 +8,7 @@ import "./pcell-navigation.css";
 import "./home-institutional.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir"),
+  metadataBase: new URL("https://gcelltherapy.ir"),
   applicationName: "PCELL",
   category: "science",
   title: {
