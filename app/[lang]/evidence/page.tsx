@@ -22,7 +22,17 @@ export async function generateMetadata({params}:{params:Promise<{lang:string}>})
 
 export default async function Evidence({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const rows=await getEvidenceCompanies();
+ const structuredData={
+  "@context":"https://schema.org",
+  "@type":"CollectionPage",
+  name:fa?"نقشه شواهد و ارتباطات":"Evidence Graph",
+  description:fa?"نمای ارتباط شرکت‌ها با انواع رکوردهای منبع؛ بر اساس داده‌های ثبت‌شده.":"A source-linked collection of organizations and evidence categories.",
+  inLanguage:lang,
+  url:`https://gcelltherapy.ir/${lang}/evidence`,
+  isPartOf:{"@type":"WebSite","name":"PCELL","url":"https://gcelltherapy.ir"}
+ };
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / EVIDENCE GRAPH</p><h1>{fa?"نقشه شواهد و ارتباطات":"Evidence Graph"}</h1><p className="intel-sub">{fa?"نمای ارتباطی شرکت‌ها با انواع رکوردهای منبع؛ بر اساس فیلدهای واقعی داده‌ها":"Cross-source view of organizations connected to multiple evidence types, based only on source-provided company fields."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/evidence`}>{fa?"English":"فارسی"}</Link></header>
   <section className="intel-stats"><div><span>{fa?"شرکت‌های چندمنبعی":"Multi-source organizations"}</span><strong>{rows.length}</strong></div><div><span>{fa?"انواع شواهد":"Evidence categories"}</span><strong>{new Set(rows.flatMap(r=>r.evidence_types)).size}</strong></div><div><span>{fa?"مبنای ارتباط":"Link basis"}</span><strong>{fa?"نام سازنده/حامی":"Company field"}</strong></div></section>
   <div className="intel-section-head"><div><p className="eyebrow">CROSS-SOURCE LINKS</p><h2>{fa?"ارتباطات قابل ردیابی":"Traceable source connections"}</h2></div><span>{rows.length} {fa?"سازمان":"organizations"}</span></div>
