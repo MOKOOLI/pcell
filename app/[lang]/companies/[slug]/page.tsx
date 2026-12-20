@@ -26,7 +26,7 @@ const sourceLabel = (value: string, fa: boolean) => {
 export async function generateMetadata({params}:{params:Promise<{lang:string;slug:string}>}) {
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) return {};
- const company=(await getCompanyProfiles()).find(c=>c.company.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")===slug);
+ const company=(await getCompanyProfiles()).find(c=>encodeURIComponent(c.company.toLocaleLowerCase().trim().replace(/[^\\p{L}\\p{N}]+/gu,"-").replace(/^-|-$/g,""))===encodeURIComponent(slug));
  if(!company) return {};
  const title=lang==="fa"?`${company.company} | پرونده هوشمندی شرکت در PCELL`:`${company.company} | Company Intelligence`;
  const description=lang==="fa"
