@@ -123,7 +123,22 @@ async function loadClinicalTrialsRegistryRecord(nctId: string): Promise<TrialRec
 export async function searchClinicalTrialsRegistryFallback(query = "", limit = 100, location = ""): Promise<TrialRecord[]> {
   const safeLimit = Math.min(100, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 100));
   const safeLocation = location.trim().slice(0, 80);
-  const params = new URLSearchParams({ format: "json", pageSize: String(safeLimit), sort: "LastUpdatePostDate:desc", "query.term": query || "cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell" });
+  const params = new URLSearchParams({
+    format: "json",
+    pageSize: String(safeLimit),
+    sort: "LastUpdatePostDate:desc",
+    "query.term": query || "cell therapy OR gene therapy OR cell-based therapy OR gene-modified cell",
+    // Keep the public-registry fallback lean: full study records include large
+    // documents and result sections that this discovery view does not render.
+    fields: [
+      "NCTId", "BriefTitle", "BriefSummary", "OverallStatus", "StudyType", "Phase",
+      "EnrollmentCount", "StartDate", "CompletionDate", "PrimaryCompletionDate",
+      "PrimaryOutcomeMeasure", "PrimaryOutcomeDescription", "PrimaryOutcomeTimeFrame",
+      "SecondaryOutcomeMeasure", "SecondaryOutcomeDescription", "SecondaryOutcomeTimeFrame",
+      "CollaboratorName", "LeadSponsorName", "LocationCountry", "Condition",
+      "InterventionName", "LastUpdatePostDate", "StudyFirstPostDate",
+    ].join(","),
+  });
   if (safeLocation) params.set("query.locn", safeLocation);
   const response = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PCELL-Research-Index/2.0" }, next: { revalidate: 1800 }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`ClinicalTrials.gov search HTTP ${response.status}`);
