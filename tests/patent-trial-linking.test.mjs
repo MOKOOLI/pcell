@@ -128,5 +128,5 @@ test("deduplicates duplicate patent and trial rows by their stable identifiers",
 test("SQL evidence feed deduplicates repeated patent records by stable identity and NCT ID", () => {
   const source = readFileSync(new URL("../lib/intelligence.ts", import.meta.url), "utf8");
   assert.ok(source.includes("COALESCE(NULLIF(p.patent_external_id, ''), NULLIF(p.patent_url, ''), p.patent_title)"));
-  assert.ok(source.includes("p.nct_id,\n        t.published_at DESC NULLS LAST,\n        t.id DESC,\n        p.patent_id DESC"));
+  assert.match(source, /p\\.nct_id,\\s+t\\.published_at DESC NULLS LAST,\\s+t\\.id DESC,\\s+p\\.patent_id DESC/);
 });
