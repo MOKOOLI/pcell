@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getCompanyProfiles, getCompanySignals, getCompanyTrialStudies, getCompanyTrialChanges } from "@/lib/intelligence";
@@ -10,6 +11,8 @@ import CompanyTimeline from "@/components/CompanyTimeline";
 import CompanyChangeFeed from "@/components/CompanyChangeFeed";
 
 export const revalidate = 600;
+
+const loadCompanyProfiles = cache(async () => getCompanyProfiles());
 
 const sourceLabel = (value: string, fa: boolean) => {
  const labels: Record<string, [string, string]> = {
@@ -26,7 +29,7 @@ const sourceLabel = (value: string, fa: boolean) => {
 export async function generateMetadata({params}:{params:Promise<{lang:string;slug:string}>}) {
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) return {};
- const company=(await getCompanyProfiles()).find(c=>encodeURIComponent(c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,""))===encodeURIComponent(slug));
+ const company=(await loadCompanyProfiles()).find(c=>encodeURIComponent(c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,""))===encodeURIComponent(slug));
  if(!company) return {};
  const title=lang==="fa"?`${company.company} | پرونده هوشمندی شرکت در PCELL`:`${company.company} | Company Intelligence`;
  const description=lang==="fa"
@@ -44,7 +47,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const {lang,slug}=await params;
  if(!langs.includes(lang as Lang)) notFound();
  const fa=lang==="fa";
- const companies=await getCompanyProfiles();
+ const companies=await loadCompanyProfiles();
  // Keep non-Latin company names in the slug; ASCII-only normalization made Persian names unreachable.
  const company=companies.find(c=>c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")===slug);
  if(!company) notFound();
