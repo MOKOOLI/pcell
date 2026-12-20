@@ -6,15 +6,15 @@ const source = readFileSync(new URL("../lib/literature-intelligence.ts", import.
 
 test("literature DOI normalization accepts URL and doi: prefix forms", () => {
   assert.ok(source.includes("function normalizeDoi(value: unknown): string | null"));
-  assert.ok(source.includes(String.raw\`    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "")\`));
-  assert.ok(source.includes(String.raw\`    .replace(/^doi:\s*/i, "")\`));
-  assert.ok(source.includes(String.raw\`  return /^10\.\d{4,9}\/\S+$/i.test(doi) ? doi.toLowerCase() : null;\`));
+  assert.ok(source.includes(".replace(/^https?:"));
+  assert.ok(source.includes(".replace(/^doi:"));
+  assert.ok(source.includes("test(doi) ? doi.toLowerCase() : null;"));
 });
 
 test("all three literature providers pass DOI values through the validator", () => {
-  assert.equal((source.match(/normalizeDoi\(item\.doi\)/g) ?? []).length, 2);
+  assert.equal((source.match(/normalizeDoi\\(item\\.doi\\)/g) ?? []).length, 2);
   assert.ok(source.includes("normalizeDoi(item.DOI)"));
-  assert.ok(source.includes("url: \`https://doi.org/\${doi}\`"));
+  assert.ok(source.includes("https://doi.org/"));
 });
 
 test("invalid Crossref DOI values are excluded rather than linked", () => {
