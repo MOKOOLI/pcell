@@ -71,11 +71,11 @@ function normalizeDoi(value: unknown): string | null {
   const raw = clean(value);
   if (!raw) return null;
   const doi = raw
-    .replace(/^https?:\\/\\/(?:dx\\.)?doi\\.org\\//i, "")
-    .replace(/^doi:\\s*/i, "")
+    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "")
+    .replace(/^doi:\s*/i, "")
     .trim()
-    .replace(/[.,;)}\\]]+$/, "");
-  return /^10\\.\\d{4,9}\\/\\S+$/i.test(doi) ? doi.toLowerCase() : null;
+    .replace(/[.,;)}\]]+$/, "");
+  return /^10\.\d{4,9}\/\S+$/i.test(doi) ? doi.toLowerCase() : null;
 }
 
 function yearFromDate(value: string | null): number | null {
