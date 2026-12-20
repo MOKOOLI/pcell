@@ -1,13 +1,12 @@
 import type { MetadataRoute } from "next";
-import { companySlug, getCompanyProfiles, getRegulatoryProducts, productSlug } from "@/lib/intelligence";
-import { searchTrialIntelligence } from "@/lib/trial-intelligence";
-import { getVerifiedPublicScientistSlugs } from "@/lib/scientist-seo";
 
 export const revalidate = 3600;
 
 const SITE_URL = "https://gcelltherapy.ir";
 
-// Public landing pages plus data-backed detail records.
+// Keep sitemap generation independent of Neon and external trial APIs.
+// Dynamic detail URLs can be added back after their sources are served through
+// bounded, shared caches and the database egress budget has been revalidated.
 const routes = [
   "",
   "/atlas",
@@ -34,28 +33,9 @@ const routes = [
   "/newsletter",
 ];
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [companies, products, trialFeed, scientistSlugs] = await Promise.all([
-    getCompanyProfiles(),
-    getRegulatoryProducts(),
-    searchTrialIntelligence("", "", 1000),
-    getVerifiedPublicScientistSlugs(),
-  ]);
-
-  const detailRoutes = [
-    ...companies.map((company) => `/companies/${companySlug(company.company)}`),
-    ...products.map((product) => `/products/${productSlug(product.title_en)}`),
-    ...trialFeed.trials
-      .map((trial) => trial.external_id.toUpperCase())
-      .filter((nctId) => /^NCT\d{8}$/.test(nctId))
-      .map((nctId) => `/trial-intelligence/${nctId}`),
-    ...scientistSlugs.map((slug) => `/scientists/${encodeURIComponent(slug)}`),
-  ].filter((route) => !route.endsWith("/"));
-
-  const publicRoutes = [...new Set([...routes, ...detailRoutes])];
-
+export default function sitemap(): MetadataRoute.Sitemap {
   return ["fa", "en"].flatMap((lang) =>
-    publicRoutes.map((route) => ({
+    routes.map((route) => ({
       url: `${SITE_URL}/${lang}${route}`,
       alternates: {
         languages: {
@@ -63,8 +43,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           en: `${SITE_URL}/en${route}`,
         },
       },
-      changeFrequency: route === "" || route === "/radar" || route === "/briefing" ? "daily" : "weekly",
-      priority: route === "" ? 1 : route === "/pipeline" || route === "/companies" || route === "/literature" ? 0.9 : 0.65,
+      changeFrequency:
+        route === "" || route === "/radar" || route === "/briefing"
+          ? "daily"
+          : "weekly",
+      priority:
+        route === ""
+          ? 1
+          : route === "/pipeline" || route === "/companies" || route === "/literature"
+            ? 0.9
+            : 0.65,
     })),
   );
 }
