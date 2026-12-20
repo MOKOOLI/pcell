@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { searchTrialIntelligence } from "@/lib/trial-intelligence";
@@ -9,12 +10,12 @@ type PageProps = {
   params: Promise<{ lang: string; nctId: string }>;
 };
 
-async function loadTrial(lang: string, nctId: string) {
+const loadTrial = cache(async (lang: string, nctId: string) => {
   if (!langs.includes(lang as Lang) || !/^NCT\d{8}$/i.test(nctId)) return null;
   const result = await searchTrialIntelligence("", nctId.toUpperCase());
   if (!result.available || !result.trials[0]) return null;
   return { trial: result.trials[0], changes: result.changes };
-}
+});
 
 export async function generateMetadata({ params }: PageProps) {
   const { lang, nctId } = await params;
