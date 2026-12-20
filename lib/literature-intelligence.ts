@@ -177,7 +177,7 @@ async function fetchOpenAlex(query: string, limit: number): Promise<{ works: Lit
   const works = (payload.results ?? []).flatMap((item): LiteratureWork[] => {
     const title = clean(item.title);
     if (!title) return [];
-    const doi = clean(item.doi)?.replace(/^https?:\/\/doi.org\//i, "") ?? null;
+    const doi = normalizeDoi(item.doi);
     const url = doi ? `https://doi.org/${doi}` : item.id || "https://openalex.org";
     return [{
       id: `openalex:${item.id?.split("/").pop() || doi || title}`,
