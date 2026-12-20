@@ -10,4 +10,7 @@ test("company detail metadata uses the same Unicode-aware slug normalization as 
   assert.match(metadata, /\\p\{L\}\\p\{N\}/);
   assert.match(detail, /\\p\{L\}\\p\{N\}/);
   assert.doesNotMatch(metadata, /\[\^a-z0-9\]/);
+  assert.match(metadata, /encodeURIComponent\(slug\)/);
+  assert.match(detail, /encodeURIComponent\(slug\)/);
+  assert.match(metadata, /canonical:`\/\$\{lang\}\/companies\/\$\{encodeURIComponent\(slug\)\}`/);
 });
