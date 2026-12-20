@@ -18,14 +18,14 @@ export async function generateMetadata({params}:{params:Promise<{lang:string;slu
   : `FDA CBER listing, named manufacturer and related public-source evidence for ${product.title_en} in PCELL.`;
  return {
   title, description,
-  alternates:{canonical:`/${lang}/products/${slug}`,languages:{fa:`/fa/products/${slug}`,en:`/en/products/${slug}`}},
-  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/products/${slug}`,locale:lang==="fa"?"fa_IR":"en_US"},
+  alternates:{canonical:`/${lang}/products/${encodeURIComponent(slug)}`,languages:{fa:`/fa/products/${encodeURIComponent(slug)}`,en:`/en/products/${encodeURIComponent(slug)}`}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/products/${encodeURIComponent(slug)}`,locale:lang==="fa"?"fa_IR":"en_US"},
  };
 }
 
 export default async function ProductDetail({params}:{params:Promise<{lang:string;slug:string}>}){
  const {lang,slug}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
- const products=await loadProducts();const product=products.find(p=>productSlug(p.title_en)===slug);if(!product)notFound();
+ const products=await loadProducts();const product=products.find(p=>productSlug(p.title_en)===encodeURIComponent(slug));if(!product)notFound();
  const evidence=await getProductEvidence(product.title_en,product.company);
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}/products`}>← {fa?"همه محصولات":"All products"}</Link><p className="eyebrow">{product.source_name||"REGULATORY SOURCE"} / PRODUCT RECORD</p><h1>{product.title_en}</h1><p className="intel-sub">{fa?"رکورد محصول در مجموعه‌داده رسمی منبع نظارتی":"Product record indexed from an official regulatory dataset."}</p></div></header>
