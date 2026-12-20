@@ -53,6 +53,16 @@ export default async function Literature({ params, searchParams }: {
       "@type": "SearchAction",
       target: `https://gcelltherapy.ir/${lang}/literature?q={search_term_string}`,
       "query-input": "required name=search_term_string"
+    },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: data.works.length,
+      itemListElement: data.works.map((work, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: work.title,
+        url: work.url
+      }))
     }
   };
 
