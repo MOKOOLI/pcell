@@ -37,8 +37,8 @@ export async function generateMetadata({params}:{params:Promise<{lang:string;slu
   : `Explore public-source research, clinical trials, regulatory signals and company-linked records for ${company.company} in PCELL.`;
  return {
   title, description,
-  alternates:{canonical:`/${lang}/companies/${slug}`,languages:{fa:`/fa/companies/${slug}`,en:`/en/companies/${slug}`}},
-  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/companies/${slug}`,locale:lang==="fa"?"fa_IR":"en_US"},
+  alternates:{canonical:`/${lang}/companies/${encodeURIComponent(slug)}`,languages:{fa:`/fa/companies/${encodeURIComponent(slug)}`,en:`/en/companies/${encodeURIComponent(slug)}`}},
+  openGraph:{type:"website",siteName:"PCELL",title,description,url:`https://gcelltherapy.ir/${lang}/companies/${encodeURIComponent(slug)}`,locale:lang==="fa"?"fa_IR":"en_US"},
  };
 }
 
@@ -49,7 +49,7 @@ export default async function CompanyDetail({params}:{params:Promise<{lang:strin
  const fa=lang==="fa";
  const companies=await loadCompanyProfiles();
  // Keep non-Latin company names in the slug; ASCII-only normalization made Persian names unreachable.
- const company=companies.find(c=>c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")===slug);
+ const company=companies.find(c=>encodeURIComponent(c.company.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,""))===encodeURIComponent(slug));
  if(!company) notFound();
  const [signals, pipelineTrials, trialChanges]=await Promise.all([
   getCompanySignals(company.company, company.entity_key),
