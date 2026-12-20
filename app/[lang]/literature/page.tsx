@@ -40,8 +40,24 @@ export default async function Literature({ params, searchParams }: {
   const data = await searchLiterature(query, 15);
   const locale = fa ? "fa-IR" : "en-US";
   const year = (value: number | null) => value ? new Intl.NumberFormat(locale).format(value) : "—";
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "SearchResultsPage",
+    name: fa ? "جست‌وجوی یکپارچه شواهد علمی" : "Federated Scientific Literature",
+    description: fa
+      ? "جست‌وجوی مقالات علمی در Europe PMC، OpenAlex و Crossref."
+      : "Search scientific literature across Europe PMC, OpenAlex and Crossref.",
+    inLanguage: lang,
+    url: `https://gcelltherapy.ir/${lang}/literature`,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `https://gcelltherapy.ir/${lang}/literature?q={search_term_string}`,
+      "query-input": "required name=search_term_string"
+    }
+  };
 
   return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
     <header className="intel-header">
       <div>
         <Link className="back-link" href={`/${lang}`}>← {fa ? "داشبورد" : "Dashboard"}</Link>
