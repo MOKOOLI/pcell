@@ -9,6 +9,9 @@ const evidence = read("../app/[lang]/evidence/page.tsx");
 test("literature search exposes localized SearchResultsPage JSON-LD", () => {
   assert.match(literature, /"@type":\s*"SearchResultsPage"/);
   assert.match(literature, /"@type":\s*"SearchAction"/);
+  assert.match(literature, /"@type": "ItemList"/);
+  assert.match(literature, /numberOfItems: data\.works\.length/);
+  assert.match(literature, /itemListElement: data\.works\.map/);
   assert.match(literature, /query-input/);
   assert.match(literature, /application\/ld\+json/);
   assert.match(literature, /inLanguage:\s*lang/);
