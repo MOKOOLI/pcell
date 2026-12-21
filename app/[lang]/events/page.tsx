@@ -38,8 +38,8 @@ type EventRecord = {
   tags: string[];
 };
 
-async function getEvents(): Promise<EventRecord[]> {
-  if (!process.env.DATABASE_URL) return [];
+async function getEvents(): Promise<{ events: EventRecord[]; available: boolean }> {
+  if (!process.env.DATABASE_URL) return { events: [], available: false };
   try {
     const sql = neon(process.env.DATABASE_URL);
     const rows = await sql`
@@ -55,14 +55,15 @@ async function getEvents(): Promise<EventRecord[]> {
       ORDER BY published_at DESC NULLS LAST
       LIMIT 100
     `;
-    return (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: cleanImportedText(row.title_en), summary_en: row.summary_en ? cleanImportedText(row.summary_en) : null, source_name: row.source_name ? cleanImportedText(row.source_name) : null }));
-  } catch {
-    return [];
+    return { events: (rows as unknown as EventRecord[]).filter(isCgtRelevantEvent).map((row) => ({ ...row, title_en: cleanImportedText(row.title_en), summary_en: row.summary_en ? cleanImportedText(row.summary_en) : null, source_name: row.source_name ? cleanImportedText(row.source_name) : null })), available: true };
+  } catch (error) {
+    console.error("[PCELL] Indexed events unavailable", error instanceof Error ? error.name : "UnknownError");
+    return { events: [], available: false };
   }
 }
 
-async function getCommunityEvents(): Promise<CommunityEvent[]> {
-  if (!process.env.DATABASE_URL) return [];
+async function getCommunityEvents(): Promise<{ events: CommunityEvent[]; available: boolean }> {
+  if (!process.env.DATABASE_URL) return { events: [], available: false };
   try {
     const sql = neon(process.env.DATABASE_URL);
     const rows = await sql`
@@ -73,10 +74,10 @@ async function getCommunityEvents(): Promise<CommunityEvent[]> {
         AND COALESCE(reviewed_by,'') <> 'PCELL automated video collector'
       ORDER BY start_at ASC LIMIT 100
     `;
-    return (rows as unknown as CommunityEvent[]).filter(isCgtRelevantEvent);
+    return { events: (rows as unknown as CommunityEvent[]).filter(isCgtRelevantEvent), available: true };
   } catch (error) {
     console.error("[PCELL] Community events unavailable", error instanceof Error ? error.name : "UnknownError");
-    return [];
+    return { events: [], available: false };
   }
 }
 
@@ -87,7 +88,11 @@ export default async function Events({ params, searchParams }: { params: Promise
   const format = ["online", "hybrid", "in-person"].includes(filters.format || "") ? filters.format : "all";
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
-  const [allEvents, allCommunityEvents] = await Promise.all([getEvents(), getCommunityEvents()]);
+  const [eventResult, communityEventResult] = await Promise.all([getEvents(), getCommunityEvents()]);
+  const allEvents = eventResult.events;
+  const allCommunityEvents = communityEventResult.events;
+  const eventsAvailable = eventResult.available;
+  const communityEventsAvailable = communityEventResult.available;
   const matchesQuery = (value: string) => !query || value.toLocaleLowerCase().includes(query);
   const events = allEvents.filter((event) => {
     const online = event.tags.some((tag) => /webinar|online|virtual|live/i.test(tag));
@@ -145,6 +150,10 @@ export default async function Events({ params, searchParams }: { params: Promise
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/events`}>{fa ? "English" : "فارسی"}</Link>
     </header>
 
+    {(!eventsAvailable || !communityEventsAvailable) && <div className="intel-disclaimer" role="status" style={{ marginTop: 18 }}>
+      <b>{fa ? "داده‌های رویداد موقتاً در دسترس نیستند" : "Event data temporarily unavailable"}</b>
+      <p>{fa ? "اتصال پایگاه داده PCELL به محدودیت مصرف رسیده است. شمارش صفر در این صفحه به معنی نبود رویداد یا حذف اطلاعات نیست؛ پس از بازگشت اتصال، داده‌ها دوباره بارگذاری می‌شوند." : "The PCELL database connection has reached its usage quota. Zero counts on this page do not mean there are no events or that records were deleted; data will reload when database access is restored."}</p>
+    </div>}
     <form method="get" action={`/${lang}/events`} className="intel-record" style={{ marginTop: 18, marginBottom: 22, display: "flex", flexWrap: "wrap", alignItems: "end", gap: 12 }}>
       <label style={{ flex: "1 1 260px", display: "grid", gap: 6 }}>
         <span>{fa ? "جست‌وجوی عنوان، برگزارکننده یا فناوری" : "Search title, organizer or modality"}</span>
@@ -163,9 +172,9 @@ export default async function Events({ params, searchParams }: { params: Promise
       <a href={`/${lang}/events`} className="secondary-cta" style={{ minHeight: 42, display: "inline-flex", alignItems: "center" }}>{fa ? "پاک‌کردن" : "Clear"}</a>
     </form>
     <section className="intel-stats">
-      <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{upcoming.length + communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length}</strong></div>
-      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{archive.length + communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length}</strong></div>
-      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{events.filter((event) => isOnline(event.tags)).length + communityEvents.filter((event) => event.event_format === "online" || event.event_format === "hybrid").length}</strong></div>
+      <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{eventsAvailable && communityEventsAvailable ? upcoming.length + communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length : "—"}</strong></div>
+      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{eventsAvailable && communityEventsAvailable ? archive.length + communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length : "—"}</strong></div>
+      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{eventsAvailable && communityEventsAvailable ? events.filter((event) => isOnline(event.tags)).length + communityEvents.filter((event) => event.event_format === "online" || event.event_format === "hybrid").length : "—"}</strong></div>
       <div><span>{fa ? "زبان پلتفرم" : "Workspace"}</span><strong>{fa ? "فارسی / انگلیسی" : "Bilingual"}</strong></div>
     </section>
 
@@ -210,27 +219,27 @@ export default async function Events({ params, searchParams }: { params: Promise
         {event.meeting_url && <LiveSessionRoom meetingUrl={event.meeting_url} fa={fa} />}
         <EventCommunityActions eventId={event.id} fa={fa} />
       </article>;
-    })}</div> : <div className="intel-empty">{fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet."}</div>}
+    })}</div> : <div className="intel-empty">{!communityEventsAvailable ? (fa ? "داده رویدادهای جامعه به دلیل اختلال اتصال پایگاه داده در دسترس نیست." : "Community event records are unavailable because the database connection is down.") : (fa ? "هنوز رویدادی از مسیر جامعه PCELL تأیید و منتشر نشده است." : "No community-submitted events have been approved yet.")}</div>}
 
     <div className="intel-section-head">
       <div><p className="eyebrow">UPCOMING · CONFERENCES · WEBINARS</p><h2>{fa ? "رویدادهای پیش‌رو" : "Upcoming events"}</h2></div>
     </div>
     {upcoming.length ? <div className="trial-intel-grid">{upcoming.map((event) => card(event))}</div> :
-      <div className="intel-empty">{fa
+      <div className="intel-empty">{!eventsAvailable ? (fa ? "داده رویدادها به دلیل اختلال اتصال پایگاه داده در دسترس نیست؛ این وضعیت به معنی نبود رویداد نیست." : "Event records are unavailable because the database connection is down; this does not mean no events exist.") : (fa
         ? "در حال حاضر رویداد آینده‌ای با تاریخ قابل‌تشخیص در رکوردهای منتشرشده پیدا نشد. این بخش با دریافت داده‌های معتبر از تقویم‌های رسمی تکمیل می‌شود."
-        : "No upcoming event with a recognizable date is currently present in published records. This section will populate as verified records arrive from official calendars."}</div>}
+        : "No upcoming event with a recognizable date is currently present in published records. This section will populate as verified records arrive from official calendars.")}</div>}
 
     <div className="intel-section-head" style={{ marginTop: 34 }}>
       <div><p className="eyebrow">PAST EVENTS · REPLAY</p><h2>{fa ? "آرشیو رویدادها و جلسات گذشته" : "Past events & session archive"}</h2></div>
     </div>
     {archive.length ? <div className="trial-intel-grid">{archive.slice(0, 30).map((event) => card(event, true))}</div> :
-      <div className="intel-empty">{fa ? "هنوز رویداد گذشته‌ای با تاریخ تأییدشده در آرشیو نیست." : "No past event with a verified event date is archived yet."}</div>}
+      <div className="intel-empty">{!eventsAvailable ? (fa ? "آرشیو رویدادها به دلیل اختلال اتصال پایگاه داده در دسترس نیست." : "The event archive is unavailable because the database connection is down.") : (fa ? "هنوز رویداد گذشته‌ای با تاریخ تأییدشده در آرشیو نیست." : "No past event with a verified event date is archived yet.")}</div>}
 
     <div className="intel-section-head" style={{ marginTop: 34 }}>
       <div><p className="eyebrow">DATE TO BE CONFIRMED</p><h2>{fa ? "رویدادهای شناسایی‌شده با تاریخ نامشخص" : "Discovered events awaiting date confirmation"}</h2></div>
     </div>
     {undated.length ? <div className="trial-intel-grid">{undated.slice(0, 30).map((event) => card(event, true))}</div> :
-      <div className="intel-empty">{fa ? "رویداد بدون تاریخ وجود ندارد." : "No undated event listings."}</div>}
+      <div className="intel-empty">{!eventsAvailable ? (fa ? "داده رویدادها به دلیل اختلال اتصال پایگاه داده در دسترس نیست." : "Event records are unavailable because the database connection is down.") : (fa ? "رویداد بدون تاریخ وجود ندارد." : "No undated event listings.")}</div>}
 
     <EventSubmissionForm fa={fa} />
 
