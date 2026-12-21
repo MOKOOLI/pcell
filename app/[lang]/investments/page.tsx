@@ -201,11 +201,11 @@ const cachedInvestmentData = unstable_cache(
   { revalidate: 120 },
 );
 
-async function getInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
+async function getInvestmentData(query: string): Promise<{ available: boolean; signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
   try {
-    return await cachedInvestmentData(query.trim().slice(0, 160));
+    return { ...(await cachedInvestmentData(query.trim().slice(0, 160))), available: true };
   } catch {
-    return { signals: [], investors: [], funders: [], companies: [], fundingDataRun: null };
+    return { available: false, signals: [], investors: [], funders: [], companies: [], fundingDataRun: null };
   }
 }
 
@@ -218,7 +218,7 @@ export default async function Investments({ params, searchParams }: {
   const fa = lang === "fa";
   const sp = await searchParams;
   const query = (sp.q || "").trim().slice(0, 120);
-  const { signals, investors, funders, companies, fundingDataRun } = await getInvestmentData(query);
+  const { available, signals, investors, funders, companies, fundingDataRun } = await getInvestmentData(query);
   const date = (value: string | null) => value
     ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value))
     : null;
@@ -240,6 +240,13 @@ export default async function Investments({ params, searchParams }: {
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/investments`}>{fa ? "English" : "فارسی"}</Link>
     </header>
+
+    {!available && <section className="intel-record" role="status" aria-live="polite" style={{ marginTop: 18, borderColor: "var(--danger, #b45309)" }}>
+      <h2>{fa ? "داده‌های سرمایه‌گذاری فعلاً قابل بارگذاری نیستند" : "Investment data is temporarily unavailable"}</h2>
+      <p>{fa
+        ? "این وضعیت به معنی صفر بودن سرمایه‌گذاران یا معاملات نیست؛ پایگاه داده پاسخ نداده یا دسترسی آن موقتاً برقرار نیست. لطفاً بعداً دوباره تلاش کنید."
+        : "This does not mean there are zero investors or deals. The database could not be queried, so the empty lists below are not a valid zero-result signal. Please retry later."}</p>
+    </section>}
 
     <section className="intel-record" style={{marginTop:18,display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap"}}>
       <div><h2>{fa ? "پروژه سلولی یا ژن‌درمانی برای جذب سرمایه دارید؟" : "Have a cell or gene therapy project seeking investment?"}</h2><p>{fa ? "پروپوزال پروژه، مرحله توسعه، نیاز مالی و راه ارتباطی عمومی را برای بررسی PCELL ثبت کنید." : "Submit your project, development stage, funding target and public contact route for PCELL review."}</p></div>
