@@ -62,7 +62,7 @@ type FundingDataRun = {
 };
 
 // Match the canonical Unicode-preserving slug used by the company directory and dossier route.
-const companySlug = (name: string) => name.toLocaleLowerCase().trim().replace(/[^\\p{L}\\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+const companySlug = (name: string) => name.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
 async function loadInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
   if (!process.env.DATABASE_URL) throw new Error("PCELL_INVESTMENT_DATABASE_UNAVAILABLE");
