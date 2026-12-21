@@ -214,6 +214,9 @@ def _round_record(row):
         if key is not None and str(key).strip():
             tags.append(prefix + clean(str(key))[:100])
     tags.extend("investor-mention:" + name[:120] for name in investor_names[:20])
+    # Preserve the explicit lead-investor role separately from a generic mention.
+    # The investment UI uses this tag to distinguish source-reported lead investors.
+    tags.extend("lead-investor:" + name[:120] for name in lead_investors[:20])
     tags.append("company-mention:" + company[:120])
     return {
         "title_en": title[:500],
