@@ -324,3 +324,20 @@ test("groups raw date fields and ignores empty or malformed field names", () => 
   const groups = groupTrialChangeFields(["start_date_raw", "", null, "primary_completion_date_raw"]);
   assert.deepEqual(groups, { timeline: ["start_date_raw", "primary_completion_date_raw"] });
 });
+
+
+import { isMissingEntitySchemaError } from "../lib/company-intelligence-utils.mjs";
+
+test("uses legacy company query only when the entity schema is missing", () => {
+  assert.equal(isMissingEntitySchemaError({ code: "42P01" }), true);
+  assert.equal(isMissingEntitySchemaError({ code: "42703" }), true);
+  assert.equal(isMissingEntitySchemaError({ message: 'relation "intelligence_entities" does not exist' }), true);
+  assert.equal(isMissingEntitySchemaError({ message: 'column "entity_key" does not exist' }), true);
+});
+
+test("does not classify quota, connectivity or unrelated errors as missing schema", () => {
+  assert.equal(isMissingEntitySchemaError({ status: 402, message: "quota exceeded" }), false);
+  assert.equal(isMissingEntitySchemaError({ code: "ECONNRESET", message: "connection reset" }), false);
+  assert.equal(isMissingEntitySchemaError(new Error("permission denied")), false);
+  assert.equal(isMissingEntitySchemaError(null), false);
+});
