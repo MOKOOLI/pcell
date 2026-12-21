@@ -31,6 +31,8 @@ def test_explicit_car_t_financing_candidate_preserves_named_investors():
     assert record is not None
     assert "investor-mention:Example Ventures" in record["tags"]
     assert "investor-mention:Lead Capital" in record["tags"]
+    assert "lead-investor:Lead Capital" in record["tags"]
+    assert "lead-investor:Example Ventures" not in record["tags"]
     assert record["published_at"].isoformat().startswith("2026-11-02")
 
 
