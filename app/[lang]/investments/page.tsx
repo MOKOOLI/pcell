@@ -61,6 +61,9 @@ type FundingDataRun = {
   error: string | null;
 };
 
+// Match the canonical Unicode-preserving slug used by the company directory and dossier route.
+const companySlug = (name: string) => name.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+
 async function loadInvestmentData(query: string): Promise<{ signals: Signal[]; investors: Investor[]; funders: Funder[]; companies: Company[]; fundingDataRun: FundingDataRun | null }> {
   if (!process.env.DATABASE_URL) throw new Error("PCELL_INVESTMENT_DATABASE_UNAVAILABLE");
   try {
@@ -332,7 +335,7 @@ export default async function Investments({ params, searchParams }: {
       ? <div className="intel-empty">{fa ? "شرکتی در رکوردهای فعلی ثبت نشده است." : "No companies are present in the current indexed records."}</div>
       : <div className="trial-intel-grid">{companies.map((company) => <article className="intel-record" key={company.company}>
           <div className="intel-record-meta"><span>{fa ? "شرکت" : "Company"}</span><span>{company.signal_count} {fa ? "سیگنال" : "signals"}</span></div>
-          <h3>{company.company}</h3>
+          <h3><Link href={`/${lang}/companies/${encodeURIComponent(companySlug(company.company))}`}>{company.company}</Link></h3>
           {company.latest_activity && <p>{fa ? "آخرین مشاهده: " : "Last observed: "}{date(company.latest_activity)}</p>}
           {company.investors.length > 0 && <p><b>{fa ? "سرمایه‌گذاران ثبت‌شده:" : "Named investors:"}</b> {company.investors.slice(0, 8).join(" · ")}</p>}
           {company.evidence.slice(0, 2).map((item, index) => <p key={index}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></p>)}
