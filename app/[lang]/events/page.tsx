@@ -239,7 +239,7 @@ export default async function Events({ params, searchParams }: { params: Promise
       <div><p className="eyebrow">DATE TO BE CONFIRMED</p><h2>{fa ? "رویدادهای شناسایی‌شده با تاریخ نامشخص" : "Discovered events awaiting date confirmation"}</h2></div>
     </div>
     {undated.length ? <div className="trial-intel-grid">{undated.slice(0, 30).map((event) => card(event, true))}</div> :
-      <div className="intel-empty">{fa ? "رویداد بدون تاریخ وجود ندارد." : "No undated event listings."}</div>}
+      <div className="intel-empty">{!eventsAvailable ? (fa ? "داده رویدادها به دلیل اختلال اتصال پایگاه داده در دسترس نیست." : "Event records are unavailable because the database connection is down.") : (fa ? "رویداد بدون تاریخ وجود ندارد." : "No undated event listings.")}</div>}
 
     <EventSubmissionForm fa={fa} />
 
