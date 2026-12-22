@@ -5,6 +5,7 @@ import SiteNav from "@/components/SiteNav";
 import ResearchQualityChecklist from "@/components/ResearchQualityChecklist";
 import ResearchProtocolWorkbench from "@/components/ResearchProtocolWorkbench";
 import AssayValidationPlanner from "@/components/AssayValidationPlanner";
+import PreclinicalClinicalReadinessAssessment from "@/components/PreclinicalClinicalReadinessAssessment";
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
@@ -68,6 +69,10 @@ export default async function ResearchDevelopmentHub({ params }: { params: Promi
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">ASSAY VALIDATION MATRIX</span><h2>{fa ? "ماتریس طراحی و اعتبارسنجی آزمون‌ها" : "Assay design and validation matrix"}</h2><p>{fa ? "برای هر ویژگی کیفی و آزمون مرتبط، روش، کنترل، حدود پذیرش و شواهد را مستند کنید." : "Document methods, controls, acceptance criteria and evidence for each relevant quality attribute and assay."}</p></div></div>
       <AssayValidationPlanner fa={fa} />
+    </section>
+    <section className="module-section">
+      <div className="section-heading"><div><span className="section-overline">PRECLINICAL TO CLINICAL READINESS</span><h2>{fa ? "ارزیابی شواهد و شکاف‌های انتقال به توسعه بالینی" : "Preclinical-to-clinical evidence and gap assessment"}</h2><p>{fa ? "شواهد، محدودیت‌ها، مسئول پیگیری و اقدام بعدی را در هشت حوزه کلیدی سازمان‌دهی کنید." : "Organize evidence, limitations, owners and next actions across eight critical domains."}</p></div></div>
+      <PreclinicalClinicalReadinessAssessment fa={fa} />
     </section>
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">WORKFLOW CONNECTIONS</span><h2>{fa ? "اتصال به ابزارهای PCELL" : "Continue with PCELL workspaces"}</h2><p>{fa ? "برای هر مرحله از مسیر پژوهش به ابزار مرتبط بروید؛ وضعیت داده هر بخش را در همان صفحه بررسی کنید." : "Move to the relevant workspace at each stage and check that section's data-availability status."}</p></div></div>
