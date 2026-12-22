@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -7,6 +8,11 @@ import CompanyCompare from "@/components/CompanyCompare";
 
 export const revalidate = 600;
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "companies");
+}
 
 export default async function Companies({ params }: { params: Promise<{lang:string}> }) {
   const {lang}=await params;
