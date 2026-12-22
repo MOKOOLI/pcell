@@ -16,11 +16,12 @@ test("sitemap generation does not depend on Neon or request-time external data",
 });
 
 test("sitemap retains bilingual public workspace routes and excludes private endpoints", () => {
-  for (const route of ["/research-development", "/companies", "/products", "/events", "/scientists", "/investors", "/literature", "/pipeline"]) {
+  for (const route of ["/research-development", "/companies", "/products", "/events", "/scientists", "/literature", "/pipeline"]) {
     assert.ok(sitemap.includes(route), route);
   }
   assert.ok(sitemap.includes("fa: `${base}/fa${route}`"));
   assert.ok(sitemap.includes("en: `${base}/en${route}`"));
+  assert.equal(sitemap.includes('"/investors"'), false);
   assert.equal(sitemap.includes("/newsletter/confirm"), false);
   assert.equal(sitemap.includes("/newsletter/unsubscribe"), false);
   assert.equal(sitemap.includes("/admin/"), false);
