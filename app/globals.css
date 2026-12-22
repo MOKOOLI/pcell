@@ -1256,7 +1256,8 @@ body:has(.intel-wrap){
 .primary-cta:focus-visible,
 .secondary-cta:focus-visible,
 .language-pill:focus-visible,
-.brand-lockup:focus-visible{
+.brand-lockup:focus-visible,
+.mobile-menu-trigger-v2:focus-visible{
   outline:2px solid #79efd0;
   outline-offset:4px;
 }
