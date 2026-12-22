@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -31,6 +32,12 @@ async function getEvents(): Promise<Event[]> {
   } catch {
     return [];
   }
+}
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/alerts", titleFa: "پایش تغییرات کارآزمایی‌های بالینی | PCELL", titleEn: "Clinical Trial Change Monitor | PCELL", descriptionFa: "تغییرات ثبت‌شده در کارآزمایی‌های سلول‌درمانی و ژن‌درمانی را با پیوند به رکوردهای اصلی و منشأ هر رویداد دنبال کنید.", descriptionEn: "Monitor recorded changes in cell and gene therapy clinical trials, with links to original registry records and event provenance." });
 }
 
 export default async function Alerts({ params }: { params: Promise<{ lang: string }> }) {

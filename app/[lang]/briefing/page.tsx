@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {neon} from "@neondatabase/serverless";
@@ -13,6 +14,12 @@ async function getBriefing():Promise<{generated_at:string;item_count:number;item
  if(!process.env.DATABASE_URL)return null;
  try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT generated_at,item_count,items FROM daily_briefings ORDER BY briefing_date DESC LIMIT 1`;return (rows[0] as any)||null}catch{return null}
 }
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/briefing", titleFa: "گزارش هوشمندی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Intelligence Briefing | PCELL", descriptionFa: "مرور اولویت‌بندی‌شده تحولات علمی، بالینی، صنعتی و نظارتی در زیست‌بوم جهانی سلول‌درمانی و ژن‌درمانی.", descriptionEn: "A prioritized briefing on scientific, clinical, industry and regulatory developments across the global cell and gene therapy ecosystem." });
+}
+
 export default async function Briefing({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const data=await getBriefing();const query=await searchParams;
  const tech=technologies.includes((query.tech||"").toLowerCase())?(query.tech||"").toLowerCase():"";

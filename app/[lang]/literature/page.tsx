@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -5,6 +6,12 @@ import { searchLiterature } from "@/lib/literature-intelligence";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/literature", titleFa: "جست‌وجوی مقالات سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Literature Search | PCELL", descriptionFa: "مقالات علمی، مرورها و شواهد منتشرشده در حوزه سلول‌درمانی و ژن‌درمانی را جست‌وجو و ارزیابی کنید.", descriptionEn: "Search and assess scientific papers, reviews and published evidence in cell and gene therapy." });
+}
 
 export default async function Literature({ params, searchParams }: {
   params: Promise<{ lang: string }>;

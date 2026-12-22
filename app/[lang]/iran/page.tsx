@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -9,6 +10,12 @@ import IranActorComparator from "@/components/IranActorComparator";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/iran", titleFa: "نقشه زیست‌بوم سلول‌درمانی و ژن‌درمانی ایران | PCELL", titleEn: "Iran Cell & Gene Therapy Landscape | PCELL", descriptionFa: "نمایی از بازیگران، پژوهش‌ها، مراکز و فعالیت‌های مرتبط با سلول‌درمانی و ژن‌درمانی در ایران.", descriptionEn: "Explore organizations, research, centers and activity related to cell and gene therapy in Iran." });
+}
 
 export default async function IranIntelligence({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;

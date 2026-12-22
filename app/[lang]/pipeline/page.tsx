@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -22,6 +23,12 @@ function extractMeta(summary: string | null, label: string): string | null {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = summary.match(new RegExp(`(?:^|\\s\\|\\s)${escaped}:\\s*([^|]+)`, "i"));
   return match?.[1]?.trim() || null;
+}
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/pipeline", titleFa: "خط توسعه بالینی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Clinical Pipeline | PCELL", descriptionFa: "مطالعات بالینی، مراحل توسعه، حامیان و مسیر پیشرفت درمان‌های سلولی و ژنی را مرور کنید.", descriptionEn: "Explore clinical studies, development phases, sponsors and progress across cell and gene therapy." });
 }
 
 export default async function Pipeline({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){

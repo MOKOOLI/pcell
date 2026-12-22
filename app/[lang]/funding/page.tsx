@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -13,6 +14,12 @@ function formatAmount(amount: number | null, currency: string | null, locale: st
   } catch {
     return `${amount.toLocaleString(locale)} ${currency || ""}`.trim();
   }
+}
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/funding", titleFa: "هوشمندی تأمین مالی پژوهش‌های سلولی و ژنی | PCELL", titleEn: "Cell & Gene Therapy Funding Intelligence | PCELL", descriptionFa: "فراخوان‌های تأمین مالی، سوابق گرنت و منابع پشتیبانی پژوهش و توسعه در حوزه سلول‌درمانی و ژن‌درمانی.", descriptionEn: "Explore funding calls, awarded-grant history and support for cell and gene therapy research and development." });
 }
 
 export default async function Funding({ params, searchParams }: {
