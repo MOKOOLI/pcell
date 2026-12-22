@@ -1624,3 +1624,25 @@ section.story-evidence-panel,
 @media(max-width:760px){.home-topbar{gap:10px}.home-hero:after{inset:0 -8% 0}.cell-visual{border-radius:22px}.partner-strip{align-items:flex-start;flex-direction:column;padding:23px 20px}.home-footer{gap:8px;flex-direction:column}}
 @media(max-width:430px){.brand-lockup small{font-size:.48rem}.brand-lockup{gap:8px}.home-shell{padding-inline:15px}.value-strip{border-radius:12px}.metric-lead,.metric-tile{padding:14px}}
 @media(prefers-reduced-motion:reduce){.language-pill,.module-card,.feed-card,.metric-tile{transition:none!important}.module-card:hover,.feed-card:hover,.metric-tile:hover{transform:none}}
+
+/* Additional homepage layout refinements */
+.home-shell{--surface-raised:rgba(19,43,57,.88);--surface-deep:rgba(8,25,36,.94);--stroke-soft:rgba(157,205,207,.18)}
+.home-topbar{position:relative;z-index:80;gap:clamp(12px,2vw,28px)}
+.brand-lockup,.language-pill{flex:0 0 auto}.pcell-nav-v2{flex:1}
+.language-pill{border-color:var(--stroke-soft);background:rgba(255,255,255,.025);transition:background .18s,border-color .18s,color .18s}
+.language-pill:hover{border-color:rgba(88,224,194,.42);background:rgba(88,224,194,.08)}
+.home-hero{position:relative;isolation:isolate}
+.home-hero:after{content:"";position:absolute;z-index:-1;inset:8% -3% 2%;pointer-events:none;background:radial-gradient(ellipse at 74% 48%,rgba(45,166,154,.09),transparent 43%)}
+.hero-copy h1 em{text-shadow:0 0 34px rgba(88,224,194,.12)}
+.cell-visual{border-color:rgba(130,220,204,.14);box-shadow:inset 0 1px rgba(224,255,247,.035),0 22px 65px rgba(0,0,0,.12)}
+.value-strip{backdrop-filter:blur(14px)}
+.metric-lead,.metric-tile{border-color:var(--stroke-soft);background:linear-gradient(145deg,var(--surface-raised),var(--surface-deep))}
+.home-shell[dir="rtl"] .module-card,.home-shell[dir="rtl"] .feed-card,.home-shell[dir="rtl"] .metric-tile{text-align:right}
+@media(max-width:430px){.brand-lockup small{font-size:.48rem}.brand-lockup{gap:8px}.home-shell{padding-inline:15px}.value-strip{border-radius:12px}.metric-lead,.metric-tile{padding:14px}}
+
+/* Keep the mobile drawer reachable on compact tablet widths. */
+@media (min-width:701px) and (max-width:850px){
+  .home-shell .home-topbar nav.pcell-nav-v2{display:flex!important;flex:0 0 auto!important;min-width:max-content!important;visibility:visible!important;opacity:1!important}
+  .home-shell .home-topbar nav.pcell-nav-v2 .desktop-nav-v2{display:none!important}
+  .home-shell .home-topbar nav.pcell-nav-v2 .mobile-menu-trigger-v2{display:inline-flex!important;visibility:visible!important;opacity:1!important}
+}
