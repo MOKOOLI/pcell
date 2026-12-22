@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
 import { langs, Lang } from "@/lib/i18n";
@@ -22,7 +23,7 @@ type Scientist = {
 };
 type Appearance = { event_id:number; title:string; description:string; modalities:string[]; start_at:string; timezone:string; organizer:string; speaker_role:string|null; talk_title:string|null };
 
-async function getScientist(slug: string): Promise<Scientist | null> {
+const getScientist = cache(async (slug: string): Promise<Scientist | null> => {
   if (!process.env.DATABASE_URL) return null;
   try {
     const sql = neon(process.env.DATABASE_URL);
@@ -40,7 +41,7 @@ async function getScientist(slug: string): Promise<Scientist | null> {
     console.error("[PCELL] Public scientist profile unavailable", error instanceof Error ? error.name : "UnknownError");
     return null;
   }
-}
+});
 
 type PageProps = { params: Promise<{ lang: string; slug: string }> };
 
