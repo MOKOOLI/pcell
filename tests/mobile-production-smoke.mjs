@@ -52,9 +52,9 @@ async function fetchWithRetry(url, options = {}) {
 
 async function openWithRetry(page, url) {
   let lastError;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
     try {
-      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
+      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
       if (response && response.status() >= 200 && response.status() < 400) return response;
       lastError = new Error(`HTTP ${response?.status() ?? "no response"} for ${url}`);
       // Authentication and route errors are deterministic; retrying them only
@@ -64,7 +64,7 @@ async function openWithRetry(page, url) {
       lastError = error;
       if (error instanceof Error && /HTTP (401|403|404) /.test(error.message)) throw error;
     }
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 2000));
+    if (attempt < 5) await new Promise(resolve => setTimeout(resolve, Math.min(1500 * attempt, 6000)));
   }
   throw lastError || new Error(`Could not open ${url}`);
 }
