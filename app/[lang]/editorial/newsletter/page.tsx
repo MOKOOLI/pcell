@@ -9,6 +9,13 @@ export const metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "مدیریت تحریریه خبرنامه" : "Newsletter Editorial Manager", description: fa ? "این مسیر بخشی از محیط داخلی مدیریت و بازبینی PCELL است." : "This route is part of the internal PCELL editorial and moderation workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function NewsletterCampaignPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();

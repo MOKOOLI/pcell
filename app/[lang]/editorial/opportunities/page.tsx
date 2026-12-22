@@ -9,6 +9,13 @@ export async function generateMetadata({params}:{params:Promise<{lang:string}>})
  if(!langs.includes(lang as Lang))return{};
  return {title:lang==="fa"?"صف بررسی فرصت‌های PCELL":"PCELL Opportunity Editorial Review",robots:{index:false,follow:false}};
 }
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "مدیریت تحریریه فرصت‌ها" : "Opportunities Editorial Manager", description: fa ? "این مسیر بخشی از محیط داخلی مدیریت و بازبینی PCELL است." : "This route is part of the internal PCELL editorial and moderation workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function EditorialOpportunities({params}:{params:Promise<{lang:string}>}) {
  const {lang}=await params;
  if(!langs.includes(lang as Lang))notFound();
