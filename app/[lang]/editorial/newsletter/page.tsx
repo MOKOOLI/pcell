@@ -4,12 +4,6 @@ import { langs, Lang } from "@/lib/i18n";
 import NewsletterCampaignStudio from "@/components/NewsletterCampaignStudio";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "PCELL Newsletter Campaign Studio",
-  robots: { index: false, follow: false, nocache: true },
-};
-
-
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
  const fa = lang === "fa";
