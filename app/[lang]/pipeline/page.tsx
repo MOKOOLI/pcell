@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -22,6 +23,11 @@ function extractMeta(summary: string | null, label: string): string | null {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = summary.match(new RegExp(`(?:^|\\s\\|\\s)${escaped}:\\s*([^|]+)`, "i"));
   return match?.[1]?.trim() || null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "pipeline");
 }
 
 export default async function Pipeline({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){
