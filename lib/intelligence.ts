@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
 import { buildPotentialPatentTrialCandidates } from "@/lib/patent-trial-linking.mjs";
+import { isMissingEntitySchemaError } from "@/lib/company-intelligence-utils.mjs";
 import { unstable_cache } from "next/cache";
 import { searchClinicalTrialsRegistryFallback } from "@/lib/trial-intelligence";
 
@@ -63,8 +64,10 @@ async function loadGetCompanyProfiles(): Promise<CompanyProfile[]> {
       LIMIT 100
     `;
     if (linked.length > 0) return linked as CompanyProfile[];
-  } catch {
-    // The entity migration may not yet be deployed; use the legacy directory below.
+  } catch (error) {
+    // Only a not-yet-applied entity migration should use the legacy query.
+    // Quota, connectivity and other transient failures must not trigger a second DB request.
+    if (!isMissingEntitySchemaError(error)) throw error;
   }
 
   try {
