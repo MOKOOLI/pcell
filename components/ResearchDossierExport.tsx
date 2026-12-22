@@ -36,7 +36,7 @@ export default function ResearchDossierExport({ fa }: Props) {
     setLoaded(true);
   }
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { refresh(); }, [fa]);
 
   const payload = {
     product: "PCELL Research Development & Validation Hub",
