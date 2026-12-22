@@ -59,7 +59,7 @@ test("every localized sitemap route resolves to an app route", () => {
 test("public research, developer and organization hubs are included in the bilingual sitemap", () => {
   const block = sitemap.match(/const routes = \[([\s\S]*?)\];/);
   assert.ok(block);
-  for (const route of ["/academy", "/api", "/organizations", "/investors", "/collaborations", "/research-development"]) {
+  for (const route of ["/academy", "/api", "/organizations", "/investments", "/collaborations", "/research-development"]) {
     assert.ok(block[1].includes(`"${route}"`), `Missing public route from sitemap: ${route}`);
   }
 });
