@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
+import ResearchQualityChecklist from "@/components/ResearchQualityChecklist";
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
@@ -29,17 +30,6 @@ const stages = [
   { n: "06", en: "Report and reproduce", fa: "گزارش‌دهی و تکرارپذیری", enDesc: "Keep versioned protocols, raw-data provenance, analysis code, deviations, negative results and reporting checklists. Distinguish independent replication from technical repeats.", faDesc: "پروتکل نسخه‌بندی‌شده، منشأ داده خام، کد تحلیل، انحراف‌ها، نتایج منفی و چک‌لیست گزارش‌دهی را نگه دارید. تکرار مستقل را از تکرار فنی تفکیک کنید.", links: [{ href: "sources", en: "Source provenance", fa: "منشأ منابع" }, { href: "collaborate", en: "Research collaboration", fa: "همکاری پژوهشی" }] },
 ];
 
-const checklist = [
-  { en: "The primary research question and primary endpoint are stated before data collection.", fa: "پرسش اصلی و پیامد اولیه پیش از گردآوری داده مشخص شده‌اند." },
-  { en: "The model is justified and its limitations are explicit (cell line, donor, animal or computational model).", fa: "انتخاب مدل توجیه شده و محدودیت‌های آن (رده سلولی، دهنده، مدل حیوانی یا محاسباتی) روشن است." },
-  { en: "Controls, biological replicates and technical replicates are distinguished.", fa: "کنترل‌ها، تکرارهای زیستی و تکرارهای فنی از یکدیگر تفکیک شده‌اند." },
-  { en: "Randomization, blinding, inclusion and exclusion criteria are documented where applicable.", fa: "تصادفی‌سازی، کورسازی و معیارهای ورود و خروج در صورت کاربرد مستند شده‌اند." },
-  { en: "Sample-size and statistical-analysis choices are justified, not selected after seeing results.", fa: "حجم نمونه و روش تحلیل آماری توجیه شده‌اند و پس از مشاهده نتایج انتخاب نشده‌اند." },
-  { en: "Assay performance, acceptance criteria and failure handling are defined.", fa: "عملکرد آزمون، حدود پذیرش و نحوه مدیریت شکست آزمون تعریف شده‌اند." },
-  { en: "Ethics, consent, biosafety, privacy and material-transfer requirements are addressed.", fa: "الزامات اخلاق، رضایت، ایمنی زیستی، حریم خصوصی و انتقال مواد بررسی شده‌اند." },
-  { en: "Data, code, protocol versions and deviations can be traced by another researcher.", fa: "پژوهشگر دیگر می‌تواند داده، کد، نسخه پروتکل و انحراف‌ها را ردیابی کند." },
-];
-
 export default async function ResearchDevelopmentHub({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
@@ -58,7 +48,7 @@ export default async function ResearchDevelopmentHub({ params }: { params: Promi
     </section>
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">RESEARCH QUALITY GATE</span><h2>{fa ? "چک‌لیست پیش از شروع یا انتشار" : "Pre-study and pre-publication quality gate"}</h2><p>{fa ? "موارد زیر را برای هر پروژه بررسی و در پروتکل یا پرونده پژوهش مستند کنید." : "Review and document these items in the protocol or study file for every project."}</p></div></div>
-      <div className="module-grid">{checklist.map((item, index) => <article className="module-card" key={index}><div className="module-card-top"><span className="module-icon">{String(index + 1).padStart(2, "0")}</span></div><p>{fa ? item.fa : item.en}</p></article>)}</div>
+      <ResearchQualityChecklist fa={fa} />
     </section>
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">CGT-SPECIFIC VALIDATION</span><h2>{fa ? "نقاط حساس در پژوهش‌های سلولی و ژنی" : "Cell and gene therapy validation considerations"}</h2></div></div>
