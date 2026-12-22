@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -13,6 +14,11 @@ function formatAmount(amount: number | null, currency: string | null, locale: st
   } catch {
     return `${amount.toLocaleString(locale)} ${currency || ""}`.trim();
   }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "funding");
 }
 
 export default async function Funding({ params, searchParams }: {
