@@ -92,3 +92,21 @@ test("member and subscription action pages are explicitly noindex", () => {
     assert.ok(source.includes("follow: false"), "missing nofollow");
   }
 });
+
+const editorialMetadataPages = [
+  "../app/[lang]/editorial/page.tsx",
+  "../app/[lang]/editorial/events/page.tsx",
+  "../app/[lang]/editorial/events/[eventId]/agenda/page.tsx",
+  "../app/[lang]/editorial/newsletter/page.tsx",
+  "../app/[lang]/editorial/opportunities/page.tsx",
+  "../app/[lang]/editorial/scientific-qa/page.tsx",
+  "../app/[lang]/editorial/scientists/page.tsx",
+].map(read);
+
+test("editorial and moderation routes are explicitly noindex", () => {
+  for (const source of editorialMetadataPages) {
+    assert.ok(source.includes("generateMetadata"), "missing generateMetadata");
+    assert.ok(source.includes("index: false"), "missing noindex");
+    assert.ok(source.includes("follow: false"), "missing nofollow");
+  }
+});
