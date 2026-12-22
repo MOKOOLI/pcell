@@ -89,8 +89,8 @@ test("public intelligence and newsletter pages expose localized SEO metadata", (
 test("member and subscription action pages are explicitly noindex", () => {
   for (const source of privateMetadataPages) {
     assert.ok(source.includes("generateMetadata"), "missing generateMetadata");
-    assert.match(source, /index\\s*:\\s*false/, "missing noindex");
-    assert.match(source, /follow\\s*:\\s*false/, "missing nofollow");
+    assert.match(source, /index\s*:\s*false/, "missing noindex");
+    assert.match(source, /follow\s*:\s*false/, "missing nofollow");
   }
 });
 
@@ -107,7 +107,7 @@ const editorialMetadataPages = [
 test("editorial and moderation routes are explicitly noindex", () => {
   for (const source of editorialMetadataPages) {
     assert.ok(source.includes("generateMetadata"), "missing generateMetadata");
-    assert.match(source, /index\\s*:\\s*false/, "missing noindex");
-    assert.match(source, /follow\\s*:\\s*false/, "missing nofollow");
+    assert.match(source, /index\s*:\s*false/, "missing noindex");
+    assert.match(source, /follow\s*:\s*false/, "missing nofollow");
   }
 });
