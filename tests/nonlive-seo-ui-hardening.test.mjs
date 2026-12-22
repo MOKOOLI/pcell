@@ -49,3 +49,46 @@ test("company and product detail metadata is localized and avoids additional dat
     assert.equal(meta.includes("neon("), false);
   }
 });
+
+const publicMetadataPages = [
+  "../app/[lang]/alerts/page.tsx",
+  "../app/[lang]/briefing/page.tsx",
+  "../app/[lang]/collaborations/page.tsx",
+  "../app/[lang]/delivery/page.tsx",
+  "../app/[lang]/evidence/page.tsx",
+  "../app/[lang]/funding/page.tsx",
+  "../app/[lang]/iran/page.tsx",
+  "../app/[lang]/literature/page.tsx",
+  "../app/[lang]/pipeline/page.tsx",
+  "../app/[lang]/radar/page.tsx",
+  "../app/[lang]/registries/page.tsx",
+  "../app/[lang]/sources/page.tsx",
+  "../app/[lang]/sponsorship/page.tsx",
+  "../app/[lang]/newsletter/page.tsx",
+].map(read);
+
+const privateMetadataPages = [
+  "../app/[lang]/auth/page.tsx",
+  "../app/[lang]/connect/page.tsx",
+  "../app/[lang]/connect/collaborations/page.tsx",
+  "../app/[lang]/connect/messages/page.tsx",
+  "../app/[lang]/connect/notifications/page.tsx",
+  "../app/[lang]/connect/profile/page.tsx",
+  "../app/[lang]/newsletter/confirm/page.tsx",
+  "../app/[lang]/newsletter/unsubscribe/page.tsx",
+].map(read);
+
+test("public intelligence and newsletter pages expose localized SEO metadata", () => {
+  for (const source of publicMetadataPages) {
+    assert.ok(source.includes("generateMetadata"), "missing generateMetadata");
+    assert.ok(source.includes("localizedPageMetadata"), "missing shared localized metadata helper");
+  }
+});
+
+test("member and subscription action pages are explicitly noindex", () => {
+  for (const source of privateMetadataPages) {
+    assert.ok(source.includes("generateMetadata"), "missing generateMetadata");
+    assert.ok(source.includes("index: false"), "missing noindex");
+    assert.ok(source.includes("follow: false"), "missing nofollow");
+  }
+});
