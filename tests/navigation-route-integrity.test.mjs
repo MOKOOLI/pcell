@@ -55,3 +55,15 @@ test("every localized sitemap route resolves to an app route", () => {
   const missing = routes.filter((route) => !routeExists(route));
   assert.deepEqual(missing, [], `Sitemap entries without pages: ${missing.join(", ")}`);
 });
+
+test("public research, developer and organization hubs are included in the bilingual sitemap", () => {
+  const block = sitemap.match(/const routes = \[([\s\S]*?)\];/);
+  assert.ok(block);
+  for (const route of ["/academy", "/api", "/organizations", "/investors", "/collaborations", "/research-development"]) {
+    assert.ok(block[1].includes(`"${route}"`), `Missing public route from sitemap: ${route}`);
+  }
+});
+
+test("homepage social metadata follows the selected language", () => {
+  assert.match(home, /twitter:\s*\{\s*card:\s*"summary_large_image",\s*title:\s*L\.site,\s*description:\s*L\.tagline\s*\}/);
+});
