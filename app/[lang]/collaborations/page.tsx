@@ -1,8 +1,14 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {langs,Lang} from "@/lib/i18n";
 import CollaborationBoard from "@/components/CollaborationBoard";
 import "@/app/events.css";
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "collaborations");
+}
+
 export default async function CollaborationsPage({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
