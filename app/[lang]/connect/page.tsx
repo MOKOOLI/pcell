@@ -26,7 +26,7 @@ export default async function MemberConnectPage({ params }: { params: Promise<{ 
  const { lang } = await params;
  if (!langs.includes(lang as Lang)) notFound();
  const current = lang as "fa" | "en", auth = getAuth();
- if (!auth) return <main className="member-auth-page"><section className="member-auth-card"><h1>{current==="fa"?"ورود اعضا هنوز پیکربندی نشده":"Member sign-in is not configured"}</h1><p>{current==="fa"?"این محیط هنوز به سرویس احراز هویت متصل نشده است.":"This deployment is not connected to the authentication service yet."}</p></section></main>;
+ if (!auth) return <main className="member-auth-page" dir={current==="fa"?"rtl":"ltr"} lang={current}><header className="member-auth-header"><Link href={`/${current}`}>← PCELL</Link><Link href={`/${current==="fa"?"en":"fa"}/connect`}>{current==="fa"?"English":"فارسی"}</Link></header><section className="member-auth-card"><h1>{current==="fa"?"ورود اعضا هنوز پیکربندی نشده":"Member sign-in is not configured"}</h1><p>{current==="fa"?"این محیط هنوز به سرویس احراز هویت متصل نشده است.":"This deployment is not connected to the authentication service yet."}</p><Link href={`/${current}/auth`}>{current==="fa"?"ورود / عضویت":"Sign in / Join"} →</Link></section></main>;
  const result = await auth.getSession(), user = result.data?.user;
  if (!user) redirect(`/${current}/auth`);
  return <main className="member-auth-page" dir={current==="fa"?"rtl":"ltr"}>
