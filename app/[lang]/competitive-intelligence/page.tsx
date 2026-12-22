@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -41,6 +42,11 @@ function dateLabel(value: string | null | undefined, fmt: Intl.DateTimeFormat) {
 }
 function display(value: string | null | undefined, fallback: string) {
   return value?.trim() || fallback;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "competitive-intelligence");
 }
 
 export default async function CompetitivePipeline({ params }: { params: Promise<{ lang: string }> }) {
