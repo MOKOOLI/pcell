@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -6,6 +7,11 @@ import { getEvidenceCompanies, companySlug } from "@/lib/intelligence";
 export const revalidate=600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 const labels:Record<string,string>={clinical_trial:"Clinical trials",company:"Company signals",news:"News",journal:"Research",patent:"Patents"};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "evidence");
+}
+
 export default async function Evidence({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const rows=await getEvidenceCompanies();
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
