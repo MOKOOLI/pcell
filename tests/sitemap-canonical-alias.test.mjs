@@ -6,6 +6,5 @@ test("sitemap excludes the static investor alias when it canonicalizes to invest
   const source = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   const routesBlock = source.match(/const routes = \[([\s\S]*?)\];/)?.[1] ?? "";
   assert.doesNotMatch(routesBlock, /["\']\/investors["\']/);
-  assert.match(source, /investorRoutes/);
-  assert.match(source, /investorSlug/);
+  assert.ok(source.includes("`/investors/${slug}`"), "dynamic investor detail URLs remain discoverable");
 });
