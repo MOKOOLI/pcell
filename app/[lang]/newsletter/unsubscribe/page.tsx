@@ -3,9 +3,6 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { NewsletterUnsubscribe } from "@/components/NewsletterSignup";
 
-export const metadata = { robots: { index: false, follow: false, nocache: true } };
-
-
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
  const fa = lang === "fa";

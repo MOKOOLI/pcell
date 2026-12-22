@@ -1,5 +1,5 @@
 import { localizedPageMetadata } from "@/lib/seo";
-import Link from "next/link";import {notFound} from "next/navigation";import {langs,Lang} from "@/lib/i18n";export function generateStaticParams(){return langs.map(lang=>({lang}));}export const metadata={title:"Sponsorship & Partnerships | PCELL",description:"Partner with PCELL through scientific sponsorship, clearly labelled advertising and research collaborations."};
+import Link from "next/link";import {notFound} from "next/navigation";import {langs,Lang} from "@/lib/i18n";export function generateStaticParams(){return langs.map(lang=>({lang}));}
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
  return localizedPageMetadata({ lang, path: "/sponsorship", titleFa: "اسپانسری و همکاری با پایگاه هوشمندی PCELL", titleEn: "Partner with PCELL | Sponsorship & Partnerships", descriptionFa: "راه‌های حمایت علمی، اسپانسری و همکاری هدفمند با پلتفرم تخصصی هوشمندی سلول‌درمانی و ژن‌درمانی.", descriptionEn: "Explore scientific support, sponsorship and focused partnership opportunities with the PCELL cell and gene therapy intelligence platform." });
