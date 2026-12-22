@@ -58,22 +58,37 @@ export default function ResearchDossierExport({ fa }: Props) {
   }
 
   function printDossier() {
-    const content = escapeHtml(JSON.stringify(payload, null, 2));
     const title = fa ? "پرونده پژوهشی PCELL" : "PCELL Research Dossier";
     const subtitle = fa
       ? "خروجی محلی ابزارهای توسعه و اعتبارسنجی پژوهش"
       : "Local export from the research development and validation tools";
+    const renderValue = (value: unknown): string => {
+      if (value === null || value === undefined) return `<p class="empty">${fa ? "اطلاعاتی ثبت نشده است." : "No information recorded."}</p>`;
+      if (Array.isArray(value)) return value.length
+        ? `<ol>${value.map((item) => `<li>${renderValue(item)}</li>`).join("")}</ol>`
+        : `<p class="empty">${fa ? "فهرست خالی است." : "No items recorded."}</p>`;
+      if (typeof value === "object") return `<dl>${Object.entries(value as Record<string, unknown>).map(([key, item]) => {
+        const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").trim();
+        return `<div><dt>${escapeHtml(label)}</dt><dd>${renderValue(item)}</dd></div>`;
+      }).join("")}</dl>`;
+      return `<p>${escapeHtml(String(value))}</p>`;
+    };
+    const sections = payload.artifacts.map((artifact) => `<section><h2>${escapeHtml(artifact.label)}</h2>${artifact.saved ? renderValue(artifact.data) : `<p class="empty">${fa ? "داده ذخیره‌شده‌ای برای این ابزار یافت نشد." : "No saved data was found for this tool."}</p>`}</section>`).join("");
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
     printWindow.document.open();
     printWindow.document.write(`<!doctype html><html lang="${fa ? "fa" : "en"}" dir="${fa ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>
-      @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172b38;line-height:1.7;margin:0}
-      h1{font-size:24px;margin:0 0 6px}p{color:#526675;margin:0 0 22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.55 ui-monospace,monospace;background:#f2f6f8;border:1px solid #d9e3e8;border-radius:8px;padding:14px}
-      .note{font-size:12px;color:#526675;border-top:1px solid #d9e3e8;padding-top:12px;margin-top:18px}
-      @media print{pre{background:#fff;border-color:#d9e3e8}}
-    </style></head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p><pre>${content}</pre><div class="note">${fa ? "این خروجی صرفاً شامل اطلاعات ذخیره‌شده در مرورگر فعلی است." : "This export includes only information stored in the current browser."}</div><script>window.addEventListener("load",()=>window.print())</script></body></html>`);
+      @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172b38;line-height:1.75;margin:0}
+      h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px;color:#075e5a}p{margin:0 0 8px;overflow-wrap:anywhere}
+      section{border:1px solid #d9e3e8;border-radius:10px;padding:16px;margin:18px 0;break-inside:avoid}
+      dl{margin:0}dl>div{display:grid;grid-template-columns:minmax(120px,28%) 1fr;gap:12px;padding:8px 0;border-top:1px solid #e7edf0;break-inside:avoid}
+      dt{font-weight:700;color:#425968}dd{margin:0;min-width:0}ol{padding-inline-start:22px}li{padding:3px 0}
+      .empty,.note{color:#687b86;font-size:12px}.note{border-top:1px solid #d9e3e8;padding-top:12px;margin-top:22px}
+      @media print{section{background:#fff}}
+    </style></head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p><p class="note">${escapeHtml(new Date(payload.exportedAt).toLocaleString(fa ? "fa-IR" : "en-US"))}</p>${sections}<div class="note">${fa ? "این خروجی صرفاً شامل اطلاعات ذخیره‌شده در مرورگر فعلی است." : "This export includes only information stored in the current browser."}</div></body></html>`);
     printWindow.document.close();
     printWindow.focus();
+    window.setTimeout(() => printWindow.print(), 250);
   }
 
   const savedCount = artifacts.filter((item) => item.value !== null).length;
