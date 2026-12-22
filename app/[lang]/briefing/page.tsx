@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {neon} from "@neondatabase/serverless";
@@ -13,6 +14,11 @@ async function getBriefing():Promise<{generated_at:string;item_count:number;item
  if(!process.env.DATABASE_URL)return null;
  try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT generated_at,item_count,items FROM daily_briefings ORDER BY briefing_date DESC LIMIT 1`;return (rows[0] as any)||null}catch{return null}
 }
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "briefing");
+}
+
 export default async function Briefing({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const data=await getBriefing();const query=await searchParams;
  const tech=technologies.includes((query.tech||"").toLowerCase())?(query.tech||"").toLowerCase():"";
