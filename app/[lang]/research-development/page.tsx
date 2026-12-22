@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 import ResearchQualityChecklist from "@/components/ResearchQualityChecklist";
+import ResearchProtocolWorkbench from "@/components/ResearchProtocolWorkbench";
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
@@ -49,6 +50,10 @@ export default async function ResearchDevelopmentHub({ params }: { params: Promi
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">RESEARCH QUALITY GATE</span><h2>{fa ? "چک‌لیست پیش از شروع یا انتشار" : "Pre-study and pre-publication quality gate"}</h2><p>{fa ? "موارد زیر را برای هر پروژه بررسی و در پروتکل یا پرونده پژوهش مستند کنید." : "Review and document these items in the protocol or study file for every project."}</p></div></div>
       <ResearchQualityChecklist fa={fa} />
+    </section>
+    <section className="module-section">
+      <div className="section-heading"><div><span className="section-overline">PROTOCOL WORKBENCH</span><h2>{fa ? "از ایده تا پیش‌نویس پروتکل" : "From idea to protocol draft"}</h2><p>{fa ? "چارچوب اولیه را تکمیل کنید؛ اطلاعات در همین مرورگر باقی می‌ماند و به پایگاه داده ارسال نمی‌شود." : "Build a structured first draft. Your entries stay in this browser and are not sent to the database."}</p></div></div>
+      <ResearchProtocolWorkbench fa={fa} />
     </section>
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">CGT-SPECIFIC VALIDATION</span><h2>{fa ? "نقاط حساس در پژوهش‌های سلولی و ژنی" : "Cell and gene therapy validation considerations"}</h2></div></div>
