@@ -4,6 +4,7 @@ import { langs, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 import ResearchQualityChecklist from "@/components/ResearchQualityChecklist";
 import ResearchProtocolWorkbench from "@/components/ResearchProtocolWorkbench";
+import AssayValidationPlanner from "@/components/AssayValidationPlanner";
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
 
@@ -63,6 +64,10 @@ export default async function ResearchDevelopmentHub({ params }: { params: Promi
         <article className="module-card"><h3>{fa ? "پایداری و زنجیره هویت" : "Stability & chain of identity"}</h3><p>{fa ? "شرایط نگهداری، حمل، انجماد و ذوب، زمان‌بندی آزمون، قابلیت ردیابی نمونه و کنترل جابه‌جایی یا اختلاط باید از ابتدا طراحی شوند." : "Storage, transport, freeze-thaw, assay timing, sample traceability and prevention of mix-ups should be designed from the outset."}</p></article>
         <article className="module-card"><h3>{fa ? "ایمنی و تغییرات ژنتیکی" : "Safety & genetic changes"}</h3><p>{fa ? "ریسک‌های مرتبط با ویرایش ژنوم، انتقال ژن، تکثیر ناخواسته، آلودگی، تومورزایی و پیگیری بلندمدت باید متناسب با فناوری ارزیابی شوند." : "Risks involving genome editing, gene transfer, unintended proliferation, contamination, tumorigenicity and long-term follow-up should be assessed for the modality."}</p></article>
       </div>
+    </section>
+    <section className="module-section">
+      <div className="section-heading"><div><span className="section-overline">ASSAY VALIDATION MATRIX</span><h2>{fa ? "ماتریس طراحی و اعتبارسنجی آزمون‌ها" : "Assay design and validation matrix"}</h2><p>{fa ? "برای هر ویژگی کیفی و آزمون مرتبط، روش، کنترل، حدود پذیرش و شواهد را مستند کنید." : "Document methods, controls, acceptance criteria and evidence for each relevant quality attribute and assay."}</p></div></div>
+      <AssayValidationPlanner fa={fa} />
     </section>
     <section className="module-section">
       <div className="section-heading"><div><span className="section-overline">WORKFLOW CONNECTIONS</span><h2>{fa ? "اتصال به ابزارهای PCELL" : "Continue with PCELL workspaces"}</h2><p>{fa ? "برای هر مرحله از مسیر پژوهش به ابزار مرتبط بروید؛ وضعیت داده هر بخش را در همان صفحه بررسی کنید." : "Move to the relevant workspace at each stage and check that section's data-availability status."}</p></div></div>
