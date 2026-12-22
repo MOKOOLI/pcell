@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Lang = "fa" | "en";
 
@@ -10,6 +10,8 @@ export default function SiteNav({ lang }: { lang: Lang }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<number | null>(null);
   const [mobileGroup, setMobileGroup] = useState<number | null>(0);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const groups = [
     {
@@ -97,16 +99,38 @@ export default function SiteNav({ lang }: { lang: Lang }) {
   }, [mobileOpen]);
 
   useEffect(() => {
-    if (!mobileOpen && openGroup === null) return;
+    if (!mobileOpen) return;
+    const drawer = drawerRef.current;
+    const getFocusable = () => Array.from(
+      drawer?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [],
+    ).filter((element) => element.getClientRects().length > 0);
+    getFocusable()[0]?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
         setOpenGroup(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen, openGroup]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      menuTriggerRef.current?.focus();
+    };
+  }, [mobileOpen]);
 
   return (
     <nav className="pcell-nav pcell-nav-v2" aria-label={fa ? "ناوبری اصلی" : "Main navigation"}>
@@ -130,7 +154,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ))}
       </div>
 
-      <button className="mobile-menu-trigger-v2" type="button" aria-expanded={mobileOpen}
+      <button ref={menuTriggerRef} className="mobile-menu-trigger-v2" type="button" aria-expanded={mobileOpen}
         aria-controls="pcell-mobile-drawer" onClick={() => setMobileOpen(true)}>
         <span className="mobile-menu-glyph">☷</span>{fa ? "منوی هوشمند" : "Explore PCELL"}<b>⌄</b>
       </button>
@@ -138,7 +162,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       {mobileOpen && (
         <div className="mobile-drawer-layer" role="presentation">
           <button className="mobile-drawer-scrim" type="button" aria-label={fa ? "بستن منو" : "Close menu"} onClick={closeMobile} />
-          <aside id="pcell-mobile-drawer" className="mobile-drawer-v2" dir={fa ? "rtl" : "ltr"}
+          <aside ref={drawerRef} id="pcell-mobile-drawer" className="mobile-drawer-v2" dir={fa ? "rtl" : "ltr"}
             role="dialog" aria-modal="true" aria-label={fa ? "فهرست بخش‌ها" : "Section navigation"}>
             <div className="drawer-head">
               <div><img className="drawer-brand-mark" src="/pcell-mark.svg" alt="" width="39" height="39" /><div><b>PCELL</b><small>{fa ? "مرکز هوشمندی سلول‌درمانی" : "CELL THERAPY INTELLIGENCE"}</small></div></div>
