@@ -10,3 +10,9 @@ test("mobile navigation traps and restores keyboard focus", async () => {
   assert.match(source, /document\.activeElement === last/);
   assert.match(source, /menuTriggerRef\.current\?\.focus\(\)/);
 });
+
+test("mobile menu trigger has a visible keyboard focus indicator", async () => {
+  const styles = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(styles, /\.mobile-menu-trigger-v2:focus-visible/);
+  assert.match(styles, /outline:2px solid #79efd0/);
+});
