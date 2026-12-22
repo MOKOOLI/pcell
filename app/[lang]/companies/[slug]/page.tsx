@@ -11,6 +11,21 @@ import CompanyChangeFeed from "@/components/CompanyChangeFeed";
 
 export const revalidate = 600;
 
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+  const { lang, slug } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  let readableSlug = slug;
+  try { readableSlug = decodeURIComponent(slug); } catch { /* Keep the route segment as supplied. */ }
+  const subject = readableSlug.replace(/[-_]+/g, " ").trim();
+  const title = fa ? `${subject} | پرونده هوشمندی شرکت در PCELL` : `${subject} | Company Intelligence | PCELL`;
+  const description = fa ? "نمایه منابع عمومی، پژوهش‌ها، کارآزمایی‌های بالینی و سیگنال‌های نظارتی مرتبط با شرکت در PCELL." : "Explore public-source research, clinical trials, regulatory signals and company-linked records in PCELL.";
+  const canonical = `/${lang}/companies/${encodeURIComponent(slug)}`;
+  return { title, description, alternates: { canonical, languages: { fa: `/fa/companies/${encodeURIComponent(slug)}`, en: `/en/companies/${encodeURIComponent(slug)}` } }, openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir${canonical}`, locale: fa ? "fa_IR" : "en_US" }, twitter: { card: "summary_large_image", title, description } };
+}
+
+
+
 const sourceLabel = (value: string, fa: boolean) => {
  const labels: Record<string, [string, string]> = {
   clinical_trial: ["کارآزمایی بالینی", "Clinical trial"],
