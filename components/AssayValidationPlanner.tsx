@@ -2,22 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type Assay = { id: string; name: string; purpose: string; status: string; method: string; controls: string; criteria: string; evidence: string; rationale: string };
+type Assay = { id: string; name: string; purpose: string; purposeFa: string; status: string; method: string; controls: string; criteria: string; evidence: string; rationale: string };
 type Props = { fa: boolean };
 const KEY = "pcell:cgt-assay-validation-plan:v1";
 const templates = [
-  ["identity", "Identity", "Confirm the intended cell population, transgene or construct."],
-  ["purity", "Purity / impurities", "Characterize relevant cellular and process-related impurities."],
-  ["viability", "Viability", "Assess viable fraction using a fit-for-purpose method and timepoint."],
-  ["potency", "Potency / biological activity", "Link functional readout(s) to the proposed mechanism of action."],
-  ["sterility", "Sterility", "Define the applicable microbiological control strategy and release context."],
-  ["endotoxin", "Endotoxin", "Assess pyrogen-related risk using a justified method and sample matrix."],
-  ["mycoplasma", "Mycoplasma", "Define a fit-for-purpose detection approach and sampling plan."],
-  ["genetic", "Genetic / vector attributes", "As applicable: vector copy number, editing profile, identity or unintended changes."],
-  ["safety", "Product-specific safety", "As applicable: replication-competent agent, off-target, tumorigenicity or other modality risks."],
+  ["identity", "Identity", "Confirm the intended cell population, transgene or construct.", "جمعیت سلولی، ترانس‌ژن یا سازهٔ موردنظر را تأیید کنید."],
+  ["purity", "Purity / impurities", "Characterize relevant cellular and process-related impurities.", "ناخالصی‌های سلولی و مرتبط با فرایند را مشخص کنید."],
+  ["viability", "Viability", "Assess viable fraction using a fit-for-purpose method and timepoint.", "سهم سلول‌های زنده را با روش و زمان‌بندی متناسب ارزیابی کنید."],
+  ["potency", "Potency / biological activity", "Link functional readout(s) to the proposed mechanism of action.", "خوانش‌های عملکردی را به مکانیسم اثر پیشنهادی مرتبط کنید."],
+  ["sterility", "Sterility", "Define the applicable microbiological control strategy and release context.", "راهبرد کنترل میکروبی و زمینه کاربرد آزمون را تعریف کنید."],
+  ["endotoxin", "Endotoxin", "Assess pyrogen-related risk using a justified method and sample matrix.", "خطر مرتبط با پیروژن را با روش و ماتریس نمونه توجیه‌شده بسنجید."],
+  ["mycoplasma", "Mycoplasma", "Define a fit-for-purpose detection approach and sampling plan.", "روش شناسایی متناسب و برنامه نمونه‌برداری را تعیین کنید."],
+  ["genetic", "Genetic / vector attributes", "As applicable: vector copy number, editing profile, identity or unintended changes.", "در صورت کاربرد: تعداد نسخه ناقل، الگوی ویرایش، هویت یا تغییرات ناخواسته را بررسی کنید."],
+  ["safety", "Product-specific safety", "As applicable: replication-competent agent, off-target, tumorigenicity or other modality risks.", "متناسب با فناوری، عوامل تکثیرشونده، اثرات خارج از هدف، تومورزایی و سایر خطرها را بررسی کنید."],
 ] as const;
 const statuses = ["not-started", "in-development", "qualified", "validated", "not-applicable"] as const;
-const blank = (): Assay[] => templates.map(([id, name, purpose]) => ({ id, name, purpose, status: "not-started", method: "", controls: "", criteria: "", evidence: "", rationale: "" }));
+const blank = (): Assay[] => templates.map(([id, name, purpose, purposeFa]) => ({ id, name, purpose, purposeFa, status: "not-started", method: "", controls: "", criteria: "", evidence: "", rationale: "" }));
 const labels = {
   "not-started": ["Not started", "شروع نشده"],
   "in-development": ["In development", "در حال توسعه"],
@@ -70,7 +70,7 @@ export default function AssayValidationPlanner({ fa }: Props) {
             {statuses.map(s => <option key={s} value={s}>{fa ? labels[s][1] : labels[s][0]}</option>)}
           </select>
         </div>
-        <p style={{ fontSize: ".82rem" }}>{a.purpose}</p>
+        <p style={{ fontSize: ".82rem" }}>{fa ? a.purposeFa : a.purpose}</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,220px),1fr))", gap: 10 }}>
           {([
             ["method", fa ? "روش / پلتفرم آزمون" : "Method / assay platform", fa ? "روش، تجهیزات، نسخه و شرایط کلیدی" : "Method, platform, version and key conditions"],

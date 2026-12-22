@@ -8,6 +8,8 @@ test("assay planner covers common cell and gene therapy assay domains", () => {
   for (const term of ["Identity", "Purity", "Viability", "Potency", "Sterility", "Endotoxin", "Mycoplasma", "Genetic / vector attributes", "Product-specific safety"]) assert.ok(component.includes(term), term);
   assert.match(component, /Acceptance criteria and performance/);
   assert.match(component, /حدود پذیرش و عملکرد/);
+  assert.match(component, /a\.purposeFa/);
+  assert.match(component, /جمعیت سلولی، ترانس‌ژن/);
 });
 
 test("assay planner persists only in browser and supports bounded printable drafts", () => {
