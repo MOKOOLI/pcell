@@ -25,3 +25,8 @@ test("research hub is discoverable from navigation, homepage and sitemap", () =>
   assert.match(home, /"research-development"/);
   assert.match(sitemap, /"\/research-development"/);
 });
+
+
+test("research hub social metadata follows the selected language", () => {
+  assert.match(page, /twitter: \{ card: "summary_large_image", title: fa \?/);
+});

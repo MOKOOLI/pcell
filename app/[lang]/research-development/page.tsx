@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       : "A practical framework for turning cell and gene therapy research questions into transparent, reproducible, ethical and assessable study plans.",
     alternates: { canonical: `/${lang}/research-development`, languages: { fa: "/fa/research-development", en: "/en/research-development" } },
     openGraph: { type: "website", siteName: "PCELL", title: fa ? "هاب توسعه و اعتبارسنجی پژوهش" : "Research Development & Validation Hub", description: fa ? "از ایده تا پروتکل، اعتبارسنجی و انتقال‌پذیری پژوهش." : "From research question to protocol, validation and translation." },
+    twitter: { card: "summary_large_image", title: fa ? "هاب توسعه و اعتبارسنجی پژوهش | PCELL" : "Research Development & Validation Hub | PCELL", description: fa ? "از ایده تا پروتکل، اعتبارسنجی و انتقال‌پذیری پژوهش." : "From research question to protocol, validation and translation." },
   };
 }
 
