@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -12,6 +13,12 @@ const categories = [
   { key: "nonviral", en: "Non-viral delivery", fa: "انتقال غیرویروسی", pattern: /\b(non[- ]viral|lipid nanoparticle|\blnp\b|electroporation|transposon|piggybac|sleeping beauty|polymer nanoparticle)\b/i, noteEn: "Non-viral nucleic-acid and gene-transfer approaches.", noteFa: "روش‌های غیرویروسی انتقال اسید نوکلئیک و ژن." },
   { key: "editing", en: "Genome editing", fa: "ویرایش ژنوم", pattern: /\b(crispr|cas9|base editing|prime editing|gene editing|genome editing|talen|zfn|zinc finger nuclease)\b/i, noteEn: "Genome editing technologies mentioned in indexed trial records.", noteFa: "فناوری‌های ویرایش ژنوم ذکرشده در رکوردهای ایندکس‌شده کارآزمایی." }
 ] as const;
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/delivery", titleFa: "فناوری‌های انتقال ژن و سامانه‌های رسانش | PCELL", titleEn: "Gene Delivery Technologies & Platforms | PCELL", descriptionFa: "سامانه‌های انتقال ژن، ناقل‌های ویروسی و غیرویروسی و فناوری‌های رسانش مرتبط با درمان‌های ژنی را بررسی کنید.", descriptionEn: "Explore viral and non-viral vectors, gene delivery platforms and technologies relevant to gene therapy." });
+}
 
 export default async function DeliveryIntelligence({ params, searchParams }: {
   params: Promise<{ lang: string }>;

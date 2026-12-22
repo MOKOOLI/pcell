@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -88,6 +89,12 @@ function isNews(item: Signal) {
 function label(lang: Lang, type: string) {
   if (lang === "fa") return type === "news" ? "خبر و رویداد" : type === "latest" ? "تازه‌های علمی و بالینی" : "سرمایه و معاملات";
   return type === "news" ? "News & events" : type === "latest" ? "Latest science & clinical" : "Capital & deals";
+}
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/radar", titleFa: "رادار جهانی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Global Cell & Gene Therapy Radar | PCELL", descriptionFa: "سیگنال‌های علمی، بالینی، صنعتی و نظارتی اکوسیستم جهانی سلول‌درمانی و ژن‌درمانی را رصد کنید.", descriptionEn: "Monitor scientific, clinical, industry and regulatory signals across the global cell and gene therapy ecosystem." });
 }
 
 export default async function LiveRadar({ params }: { params: Promise<{ lang: string }> }) {

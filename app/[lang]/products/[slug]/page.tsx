@@ -4,6 +4,21 @@ import { langs, Lang } from "@/lib/i18n";
 import { getRegulatoryProducts, getProductEvidence, productSlug } from "@/lib/intelligence";
 
 export const revalidate=600;
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+  const { lang, slug } = await params;
+  if (!langs.includes(lang as Lang)) return {};
+  const fa = lang === "fa";
+  let readableSlug = slug;
+  try { readableSlug = decodeURIComponent(slug); } catch { /* Keep the route segment as supplied. */ }
+  const subject = readableSlug.replace(/[-_]+/g, " ").trim();
+  const title = fa ? `${subject} | رکورد محصول سلولی و ژنی در PCELL` : `${subject} | Cell & Gene Therapy Product | PCELL`;
+  const description = fa ? "اطلاعات منبع نظارتی، سازنده درج‌شده و شواهد عمومی مرتبط با محصول در PCELL." : "Review the listed manufacturer, regulatory-source record and related public evidence for this cell or gene therapy product.";
+  const canonical = `/${lang}/products/${encodeURIComponent(slug)}`;
+  return { title, description, alternates: { canonical, languages: { fa: `/fa/products/${encodeURIComponent(slug)}`, en: `/en/products/${encodeURIComponent(slug)}` } }, openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir${canonical}`, locale: fa ? "fa_IR" : "en_US" }, twitter: { card: "summary_large_image", title, description } };
+}
+
+
 export default async function ProductDetail({params}:{params:Promise<{lang:string;slug:string}>}){
  const {lang,slug}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
  const products=await getRegulatoryProducts();

@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -6,6 +7,12 @@ import { getEvidenceCompanies, companySlug } from "@/lib/intelligence";
 export const revalidate=600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
 const labels:Record<string,string>={clinical_trial:"Clinical trials",company:"Company signals",news:"News",journal:"Research",patent:"Patents"};
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/evidence", titleFa: "نقشه شواهد سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Evidence Map | PCELL", descriptionFa: "شواهد پژوهشی، پیش‌بالینی و بالینی سلول‌درمانی و ژن‌درمانی را با توجه به نوع منبع و زمینه مطالعه مرور کنید.", descriptionEn: "Navigate cell and gene therapy research, preclinical and clinical evidence by source type and study context." });
+}
+
 export default async function Evidence({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const rows=await getEvidenceCompanies();
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>

@@ -5,6 +5,13 @@ import {getMemberSession} from "@/lib/auth/server";
 import NotificationInbox from "@/components/NotificationInbox";
 import "../../auth/member-auth.css";
 export const dynamic="force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "مرکز اعلان‌های اعضا" : "Member Notification Center", description: fa ? "این صفحه بخشی از فضای خصوصی اعضای PCELL است." : "This page is part of the private PCELL member workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function NotificationsPage({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;
  if(!langs.includes(lang as Lang))notFound();

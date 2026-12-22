@@ -6,6 +6,13 @@ import MemberSignOut from "@/components/MemberSignOut";
 import LinkScientistProfile from "@/components/LinkScientistProfile";
 import "../auth/member-auth.css";
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "حساب علمی اعضای PCELL" : "PCELL Member Workspace", description: fa ? "این صفحه بخشی از فضای خصوصی اعضای PCELL است." : "This page is part of the private PCELL member workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function MemberConnectPage({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
  if (!langs.includes(lang as Lang)) notFound();

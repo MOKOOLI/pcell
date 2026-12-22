@@ -5,6 +5,13 @@ import AgendaManager from "@/components/EditorialAgendaManager";
 
 export const dynamic = "force-dynamic";
 
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "مدیریت دستورکار نشست" : "Conference Session Agenda Manager", description: fa ? "این مسیر بخشی از محیط داخلی مدیریت و بازبینی PCELL است." : "This route is part of the internal PCELL editorial and moderation workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function EditorialAgendaPage({params}:{params:Promise<{lang:string;eventId:string}>}) {
   const {lang,eventId}=await params;
   if(!langs.includes(lang as Lang))notFound();

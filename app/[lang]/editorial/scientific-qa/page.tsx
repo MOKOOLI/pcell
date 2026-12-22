@@ -3,6 +3,13 @@ import {notFound} from "next/navigation";
 import {langs,Lang} from "@/lib/i18n";
 import ScientificQAModeration from "@/components/ScientificQAModeration";
 export const dynamic="force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "مدیریت پرسش و پاسخ علمی" : "Scientific Q&A Moderation Desk", description: fa ? "این مسیر بخشی از محیط داخلی مدیریت و بازبینی PCELL است." : "This route is part of the internal PCELL editorial and moderation workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function ScientificQAPage({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
