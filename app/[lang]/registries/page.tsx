@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -54,6 +55,11 @@ function statusLabel(status: string, fa: boolean) {
     unreachable: { fa: "غیرقابل دسترس", en: "Unreachable" },
   };
   return labels[status]?.[fa ? "fa" : "en"] || status || (fa ? "نامشخص" : "Unknown");
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "registries");
 }
 
 export default async function RegistryCoverage({ params }: { params: Promise<{ lang: string }> }) {
