@@ -11,7 +11,7 @@
 .tone-cyan{--nav-accent:#63d9e8;--nav-soft:rgba(66,190,210,.12);--nav-border:rgba(99,217,232,.27)}
 .tone-amber{--nav-accent:#f2bd69;--nav-soft:rgba(231,164,72,.12);--nav-border:rgba(242,189,105,.27)}
 .tone-rose{--nav-accent:#ff91aa;--nav-soft:rgba(239,111,147,.12);--nav-border:rgba(255,145,170,.27)}
-.nav-menu-v2{display:none;position:absolute;top:calc(100% + 9px);inset-inline-start:0;width:285px;padding:10px;border:1px solid var(--nav-border);border-radius:16px;background:linear-gradient(150deg,#172d3c,#0c1d29);box-shadow:0 24px 65px rgba(0,0,0,.46);z-index:100;animation:pcell-menu-in .16s ease-out}
+.nav-menu-v2{display:none;position:absolute;top:calc(100% + 9px);inset-inline-start:0;width:285px;padding:10px;max-height:min(70vh,680px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--nav-border);border-radius:16px;background:linear-gradient(150deg,#172d3c,#0c1d29);box-shadow:0 24px 65px rgba(0,0,0,.46);z-index:100;animation:pcell-menu-in .16s ease-out}
 .nav-group-v2.is-open .nav-menu-v2,.nav-group-v2:hover .nav-menu-v2,.nav-group-v2:focus-within .nav-menu-v2{display:block}
 .nav-menu-cap{display:flex;align-items:center;gap:11px;padding:9px 10px 13px;margin-bottom:5px;border-bottom:1px solid rgba(180,205,216,.12)}
 .nav-menu-cap>span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--nav-soft);color:var(--nav-accent);font-size:1.2rem}
