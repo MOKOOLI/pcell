@@ -1,3 +1,4 @@
+import { getSectionMetadata } from "@/lib/section-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -88,6 +89,11 @@ function isNews(item: Signal) {
 function label(lang: Lang, type: string) {
   if (lang === "fa") return type === "news" ? "خبر و رویداد" : type === "latest" ? "تازه‌های علمی و بالینی" : "سرمایه و معاملات";
   return type === "news" ? "News & events" : type === "latest" ? "Latest science & clinical" : "Capital & deals";
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return getSectionMetadata(lang, "radar");
 }
 
 export default async function LiveRadar({ params }: { params: Promise<{ lang: string }> }) {
