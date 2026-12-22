@@ -15,7 +15,7 @@ const routes = [
   "", "/cgt", "/breakthroughs", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/delivery", "/manufacturing", "/safety",
   "/pipeline", "/registries", "/trial-intelligence", "/alerts", "/radar", "/briefing",
   "/companies", "/diseases", "/products", "/grants", "/funding", "/investments",
-  "/competitive-intelligence", "/iran", "/events", "/live", "/videos", "/scientists", "/opportunities",
+  "/competitive-intelligence", "/research-development", "/iran", "/academy", "/api", "/organizations", "/investors", "/collaborations", "/events", "/live", "/videos", "/scientists", "/opportunities",
   "/sources", "/sponsorship", "/newsletter", "/contact", "/collaborate",
 ];
 

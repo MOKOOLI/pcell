@@ -23,6 +23,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
         ["literature", fa ? "جست‌وجوی مقالات علمی" : "Scientific literature"],
         ["academy", fa ? "آکادمی و مسیرهای آموزشی" : "Academy & learning paths"],
+        ["research-development", fa ? "هاب توسعه و اعتبارسنجی پژوهش" : "Research development & validation hub"],
         ["molecular", fa ? "هوشمندی مولکولی و اهداف درمانی" : "Molecular & target intelligence"],
         ["diseases", fa ? "اطلس بیماری‌ها" : "Disease atlas"],
         ["delivery", fa ? "فناوری‌های انتقال ژن" : "Gene delivery technologies"],

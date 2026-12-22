@@ -225,7 +225,9 @@ export default async function Investments({ params, searchParams }: {
   const date = (value: string | null) => value
     ? new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value))
     : null;
-  const readiness = fundingDataRun
+  const readiness = !available
+    ? (fa ? "داده‌ها موقتاً در دسترس نیستند" : "Data temporarily unavailable")
+    : fundingDataRun
     ? fundingDataRun.status === "success"
       ? (fa ? "آخرین اجرای ثبت‌شده موفق" : "Latest recorded collector run succeeded")
       : (fa ? "آخرین اجرای ثبت‌شده ناموفق" : "Latest recorded collector run failed")
@@ -268,9 +270,9 @@ export default async function Investments({ params, searchParams }: {
     </div>
 
     <section className="intel-stats">
-      <div><span>{fa ? "سرنخ‌های مالی و معاملاتی" : "Financing & deal signals"}</span><strong>{signals.length}</strong></div>
-      <div><span>{fa ? "سرمایه‌گذاران شناسایی‌شده" : "Named investors"}</span><strong>{investors.length}</strong></div>
-      <div><span>{fa ? "شرکت‌های دارای سیگنال" : "Companies with signals"}</span><strong>{companies.length}</strong></div>
+      <div><span>{fa ? "سرنخ‌های مالی و معاملاتی" : "Financing & deal signals"}</span><strong>{available ? signals.length : "—"}</strong></div>
+      <div><span>{fa ? "سرمایه‌گذاران شناسایی‌شده" : "Named investors"}</span><strong>{available ? investors.length : "—"}</strong></div>
+      <div><span>{fa ? "شرکت‌های دارای سیگنال" : "Companies with signals"}</span><strong>{available ? companies.length : "—"}</strong></div>
       <div><span>{fa ? "وضعیت داده" : "Data readiness"}</span><strong>{readiness}</strong></div>
     </section>
 
@@ -289,9 +291,11 @@ export default async function Investments({ params, searchParams }: {
         {fundingDataRun.status !== "success" && <p className="intel-disclaimer">{fa
           ? "درخواست اخیر با خطا پایان یافته است؛ برای جزئیات فنی، گزارش اجرای GitHub Actions را بررسی کنید."
           : "The latest request failed; consult the GitHub Actions run log for technical details."}</p>}
-      </> : <p className="intel-sub">{fa
-        ? "هنوز تلاش API برای FundingData در جدول سلامت ثبت نشده است. وجود کلید به‌تنهایی اتصال موفق را ثابت نمی‌کند."
-        : "No FundingData API attempt is recorded yet. A configured key alone does not prove a successful connection."}</p>}
+      </> : <p className="intel-sub">{!available
+        ? (fa ? "به دلیل در دسترس نبودن پایگاه داده، وضعیت اجرای گردآورنده نیز قابل بررسی نیست." : "Collector health cannot be checked while the database is unavailable.")
+        : (fa
+          ? "هنوز تلاش API برای FundingData در جدول سلامت ثبت نشده است. وجود کلید به‌تنهایی اتصال موفق را ثابت نمی‌کند."
+          : "No FundingData API attempt is recorded yet. A configured key alone does not prove a successful connection.")}</p>}
       <p className="intel-disclaimer">{fa
         ? "این وضعیت فقط آخرین اجرای ثبت‌شدهٔ گردآورنده را نشان می‌دهد، نه تضمین کامل بودن همه دورهای تأمین مالی. کلید API در محیط اجرای گردآورنده نگهداری می‌شود و برای وب‌سایت عمومی لازم نیست؛ سوابق FundingData باید با اطلاعیه ناشر اصلی تطبیق داده شوند."
         : "This reports only the latest recorded collector run, not completeness of all financing rounds. The API key belongs in the collector environment, not the public web runtime; FundingData records should be checked against the original publisher announcement."}</p>
@@ -303,7 +307,9 @@ export default async function Investments({ params, searchParams }: {
     <p className="intel-sub">{fa
       ? "این بخش پروژه‌های تأمین‌مالی‌شده اتحادیه اروپا، گرنت‌های اعطاشده NIH و شواهد دارای نام تأمین‌کننده مالی را نمایش می‌دهد؛ این رکوردها فراخوان باز یا فرصت درخواست فعال نیستند و به منبع اصلی پیوند دارند."
       : "This section lists EU-funded research projects, NIH awarded research projects and cited funder evidence. These are not open calls or active application opportunities; each item links to its original source record."}</p>
-    {funders.length === 0
+    {!available
+      ? <div className="intel-empty">{fa ? "اطلاعات تأمین‌کنندگان مالی موقتاً در دسترس نیست." : "Funder data is temporarily unavailable."}</div>
+      : funders.length === 0
       ? <div className="intel-empty">{fa ? "هنوز رکورد پروژه تأمین‌شده یا گرنت اعطاشده مرتبط با CGT در منابع متصل پیدا نشده است." : "No CGT-relevant funded-project or awarded-grant records are currently indexed from the connected sources."}</div>
       : <div className="trial-intel-grid">{funders.map((funder) => <article className="intel-record" key={funder.funder_name}>
           <div className="intel-record-meta"><span>{fa ? "تأمین‌کننده مالی پژوهش" : "Research funder"}</span><span>{funder.record_count} {fa ? "رکورد تأمین مالی" : "funding records"}</span></div>
@@ -315,7 +321,9 @@ export default async function Investments({ params, searchParams }: {
     <div className="intel-section-head">
       <div><p className="eyebrow">INVESTOR DIRECTORY</p><h2>{fa ? "سرمایه‌گذاران فعال در رکوردهای موجود" : "Investors in indexed records"}</h2></div>
     </div>
-    {investors.length === 0
+    {!available
+      ? <div className="intel-empty">{fa ? "فهرست سرمایه‌گذاران تا زمان بازیابی اتصال قابل ارزیابی نیست." : "The investor directory cannot be evaluated until the connection is restored."}</div>
+      : investors.length === 0
       ? <div className="intel-empty">{fa ? "نام سرمایه‌گذاری در رکوردهای فعلی پیدا نشد. پس از همگام‌سازی FundingData یا ثبت شواهد جدید، این فهرست تکمیل می‌شود." : "No investor names were found in the current indexed records. This directory grows after FundingData syncs or new cited evidence is collected."}</div>
       : <div className="trial-intel-grid">{investors.map((investor) => <article className="intel-record" key={investor.investor_name}>
           <div className="intel-record-meta"><span>{investor.lead_investor ? (fa ? "سرمایه‌گذار پیشرو در دور تأمین مالی" : "Lead investor in cited financing") : (fa ? "سرمایه‌گذار نام‌برده‌شده" : "Named investor")}</span><span>{investor.mention_count} {fa ? "شاهد" : "mentions"}</span></div>
@@ -331,7 +339,9 @@ export default async function Investments({ params, searchParams }: {
     <div className="intel-section-head" style={{ marginTop: 32 }}>
       <div><p className="eyebrow">COMPANY FINANCING MAP</p><h2>{fa ? "شرکت‌های دارای سابقه تأمین مالی یا معامله" : "Companies with financing or deal evidence"}</h2></div>
     </div>
-    {companies.length === 0
+    {!available
+      ? <div className="intel-empty">{fa ? "اطلاعات شرکت‌ها تا زمان بازیابی اتصال قابل ارزیابی نیست." : "Company data cannot be evaluated until the connection is restored."}</div>
+      : companies.length === 0
       ? <div className="intel-empty">{fa ? "شرکتی در رکوردهای فعلی ثبت نشده است." : "No companies are present in the current indexed records."}</div>
       : <div className="trial-intel-grid">{companies.map((company) => <article className="intel-record" key={company.company}>
           <div className="intel-record-meta"><span>{fa ? "شرکت" : "Company"}</span><span>{company.signal_count} {fa ? "سیگنال" : "signals"}</span></div>
@@ -344,7 +354,9 @@ export default async function Investments({ params, searchParams }: {
     <div className="intel-section-head" style={{ marginTop: 32 }}>
       <div><p className="eyebrow">FUNDING · M&A · PARTNERSHIPS</p><h2>{fa ? "آخرین سیگنال‌های تأمین مالی و معاملات" : "Latest financing and deal signals"}</h2></div>
     </div>
-    {signals.length === 0
+    {!available
+      ? <div className="intel-empty">{fa ? "سیگنال‌های مالی تا زمان بازیابی اتصال قابل ارزیابی نیستند." : "Financing signals cannot be evaluated until the connection is restored."}</div>
+      : signals.length === 0
       ? <div className="intel-empty">{fa ? "هنوز سیگنال منطبق با جست‌وجو ثبت نشده است." : "No signals match this search yet."}</div>
       : signals.map((r) => <article className="intel-record" key={r.id}>
           <div className="intel-record-meta"><span>{r.source_name || "Discovery feed"}</span>{r.published_at && <time>{date(r.published_at)}</time>}</div>
