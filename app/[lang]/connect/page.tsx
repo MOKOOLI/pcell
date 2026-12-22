@@ -5,6 +5,22 @@ import { getAuth } from "@/lib/auth/server";
 import MemberSignOut from "@/components/MemberSignOut";
 import LinkScientistProfile from "@/components/LinkScientistProfile";
 import "../auth/member-auth.css";
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  const fa = lang === "fa";
+  const title = fa ? "حساب اعضای PCELL Connect" : "PCELL Connect member account";
+  const description = fa ? "فضای خصوصی حساب اعضا برای همکاری علمی در PCELL." : "Private member account area for PCELL scientific collaboration.";
+  const canonical = `/${lang}/connect`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { fa: `/fa/connect`, en: `/en/connect` } },
+    robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
+    openGraph: { type: "website", siteName: "PCELL", title, description, url: `https://gcelltherapy.ir${canonical}`, locale: fa ? "fa_IR" : "en_US" },
+    twitter: { card: "summary", title, description },
+  };
+}
+
 export const dynamic = "force-dynamic";
 export default async function MemberConnectPage({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
