@@ -56,6 +56,15 @@ const sections: Record<string, Record<Locale, Copy>> = {
     fa: { title: "فرصت‌های همکاری پژوهشی سلول‌درمانی", description: "فرصت‌های همکاری علمی، پژوهشی و صنعتی در حوزه سلول‌درمانی و ژن‌درمانی را مرور کنید." },
     en: { title: "Cell & Gene Therapy Research Collaborations", description: "Explore scientific, research and industry collaboration opportunities in cell and gene therapy." }
   },
+
+  sponsorship: {
+    fa: { title: "حمایت علمی و مشارکت‌های PCELL", description: "راه‌های حمایت علمی، همکاری سازمانی و تبلیغات شفاف در پلتفرم هوشمندی سلول‌درمانی و ژن‌درمانی PCELL." },
+    en: { title: "PCELL Scientific Sponsorship & Partnerships", description: "Explore scientific sponsorship, institutional partnerships and clearly labelled advertising opportunities with PCELL." }
+  },
+  newsletter: {
+    fa: { title: "خبرنامه هوشمندی سلول‌درمانی و ژن‌درمانی PCELL", description: "دریافت گزیده‌ای از پژوهش‌ها، کارآزمایی‌های بالینی، شرکت‌ها و تحولات رگولاتوری سلول‌درمانی و ژن‌درمانی." },
+    en: { title: "PCELL Cell & Gene Therapy Intelligence Newsletter", description: "Subscribe to a focused briefing on cell and gene therapy research, clinical trials, companies and regulatory developments." }
+  },
   sources: {
     fa: { title: "پایش منابع و کیفیت اتصال داده‌های PCELL", description: "وضعیت منابع اطلاعاتی، اتصال ارائه‌دهندگان، تازگی داده و محدودیت‌های پوشش پایگاه هوشمندی PCELL را بررسی کنید." },
     en: { title: "PCELL Data Source Health & Coverage", description: "Review source availability, provider connectivity, data freshness and coverage limitations across PCELL intelligence." }
