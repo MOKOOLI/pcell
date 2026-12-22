@@ -1,13 +1,14 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
-export const metadata = {
-  title: "PCELL Newsletter | Global Cell Therapy Intelligence",
-  description: "Opt in to a focused briefing on global cell therapy research, clinical trials, companies and regulatory developments.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ return localizedPageMetadata({ lang, path: "/newsletter", titleFa: "خبرنامه هوشمندی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Intelligence Newsletter | PCELL", descriptionFa: "در خبرنامه تخصصی PCELL، تحولات منبع‌دار پژوهش، کارآزمایی‌های بالینی، شرکت‌ها و مقررات سلول‌درمانی و ژن‌درمانی را دنبال کنید.", descriptionEn: "Subscribe to source-linked updates on research, clinical trials, companies and regulatory developments across cell and gene therapy." });
+}
 
 export default async function NewsletterPage({ params, searchParams }: {
   params: Promise<{ lang: string }>;

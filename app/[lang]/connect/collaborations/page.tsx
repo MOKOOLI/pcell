@@ -5,6 +5,13 @@ import {getMemberSession} from "@/lib/auth/server";
 import CollaborationManager from "@/components/CollaborationManager";
 import "../../auth/member-auth.css";
 export const dynamic="force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "مدیریت همکاری‌های پژوهشی" : "Member Collaboration Workspace", description: fa ? "این صفحه بخشی از فضای خصوصی اعضای PCELL است." : "This page is part of the private PCELL member workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function MyCollaborations({params}:{params:Promise<{lang:string}>}){
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const current=lang as "fa"|"en",fa=current==="fa";
  const session=await getMemberSession();const user=session?.user as ({id?:string;emailVerified?:boolean}|undefined);

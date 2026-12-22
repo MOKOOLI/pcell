@@ -5,6 +5,13 @@ import { getMemberSession } from "@/lib/auth/server";
 import MemberScientistProfileEditor from "@/components/MemberScientistProfileEditor";
 import "../../auth/member-auth.css";
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "پروفایل علمی عضو" : "Member Scientist Profile", description: fa ? "این صفحه بخشی از فضای خصوصی اعضای PCELL است." : "This page is part of the private PCELL member workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function MemberScientistProfilePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();

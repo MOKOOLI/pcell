@@ -5,6 +5,13 @@ import { NewsletterUnsubscribe } from "@/components/NewsletterSignup";
 
 export const metadata = { robots: { index: false, follow: false, nocache: true } };
 
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+ const { lang } = await params;
+ const fa = lang === "fa";
+ return { title: fa ? "لغو عضویت خبرنامه" : "Newsletter Unsubscribe", description: fa ? "این صفحه بخشی از فضای خصوصی اعضای PCELL است." : "This page is part of the private PCELL member workspace.", robots: { index: false, follow: false } };
+}
+
 export default async function UnsubscribePage({ params, searchParams }: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ token?: string }>;
