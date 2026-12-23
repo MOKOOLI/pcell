@@ -59,10 +59,6 @@ PCELL welcomes contributions across science, source coverage, clinical-trial int
 
 Please do not submit fabricated records, citations, company relationships or project metrics. Preserve original source links and clearly distinguish source facts from interpretation.
 
-## Project collaboration
-
-- **Project partner & collaborator:** [fatemengh79@gmail.com](mailto:fatemengh79@gmail.com)
-
 ### Grants.gov attribution
 
 This product uses the Grants.gov API but is not endorsed or certified by the U.S. Department of Health and Human Services. Grants.gov opportunity information is presented with links to the official notice; applicants must verify eligibility, deadlines, and award terms in the original notice.
