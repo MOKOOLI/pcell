@@ -13,6 +13,7 @@ const types = ["clinical_trial", "patent", "journal", "company", "news"] as cons
 const modules = [
  {href:"insights",en:"Latest findings & collaboration",fa:"نبض تازه‌های علمی و همکاری‌ها",descEn:"A curated, source-linked stream for centres, researchers and industry partners",descFa:"گزیده‌ای منبع‌محور از تازه‌های علمی و بالینی، همراه با مسیر مشارکت مراکز تخصصی",icon:"✦"},
  {href:"partners",en:"Institutional collaboration",fa:"شبکه همکاری مراکز تخصصی",descEn:"Introduce your centre, capabilities and scientific or industry partnership interests",descFa:"معرفی مرکز، توانمندی‌ها و زمینه‌های همکاری علمی و صنعتی",icon:"◎"},
+ {href:"regulatory",en:"GMP, regulatory & licensing guide",fa:"دانشنامه GMP، مقررات و مجوزها",descEn:"Navigate official CGT quality requirements, regulatory pathways and source-linked guidance",descFa:"مرور الزامات کیفیت، مسیرهای نظارتی و راهنماهای رسمی CGT با ارجاع مستقیم به منابع",icon:"⚖"},
  {href:"breakthroughs",en:"Latest CGT breakthroughs",fa:"آخرین دستاوردها و تحولات سلول‌درمانی و ژن‌درمانی",descEn:"Recent research, clinical progress, regulatory products and patents",descFa:"تازه‌ترین پژوهش‌ها، پیشرفت‌های بالینی، محصولات نظارتی و پتنت‌ها",icon:"✦"},
  {href:"opportunities",en:"Careers, academic & investment opportunities",fa:"فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری",descEn:"CGT jobs, PhD and postdoc roles, grants, partnerships and investable projects",descFa:"فرصت‌های شغلی، دکتری و پسادکتری، گرنت، همکاری و طرح‌های جذب سرمایه CGT",icon:"↗"},
  {href:"academy",en:"PCELL Academy",fa:"آکادمی سل‌تراپی و ژن‌تراپی",descEn:"Evidence-led learning pathways based on peer-reviewed cell and gene therapy research",descFa:"مسیرهای آموزشی مبتنی بر مقالات داوری‌شده و شواهد معتبر سلول‌درمانی و ژن‌درمانی",icon:"✧"},
@@ -43,7 +44,7 @@ const modules = [
  {href:"iran",en:"Iran industry intelligence",fa:"هوشمندی صنعت ایران",descEn:"Explore local organizations and Iran-linked trial signals",descFa:"بررسی سازمان‌های داخلی و سیگنال‌های مطالعات مرتبط با ایران",icon:"◎"},
  {href:"competitive-intelligence",en:"Competitive pipeline intelligence",fa:"هوشمندی رقابتی خط توسعه",descEn:"Compare modalities, companies and clinical milestones",descFa:"مقایسه فناوری‌ها، شرکت‌ها و نقاط عطف بالینی",icon:"◇"},
 ];
-const featured=["insights","partners","intelligence","pipeline","breakthroughs","opportunities","research-development","investments","companies","grants","funding","scientists","events","safety","briefing"];
+const featured=["insights","partners","regulatory","intelligence","pipeline","breakthroughs","opportunities","research-development","investments","companies","grants","funding","scientists","events","safety","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
 const sourceTypeLabel=(value:string,fa:boolean,labels:Record<string,string>)=>{
  const normalized=value.replace(/\\_/g,"_");
