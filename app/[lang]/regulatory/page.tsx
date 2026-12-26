@@ -49,7 +49,7 @@ const frameworks = [
     summaryFa: "مسیرهای بریتانیا باید مستقل از اتحادیه اروپا بررسی شوند؛ الزامات مجوز تولید، کارآزمایی، عرضه و استثناهای قانونی را نباید با یکدیگر یکی دانست.",
     summaryEn: "UK pathways should be assessed separately from the EU framework. Manufacturing authorisation, clinical-trial authorisation, marketing authorisation and statutory exemptions are distinct concepts.",
     refs: [
-      ["MHRA — Advanced therapy medicinal products", "https://www.gov.uk/guidance/advanced-therapy-medicinal-products-regulation-and-licensing"]
+      ["MHRA — Advanced therapy medicinal products", "https://www.gov.uk/guidance/advanced-therapy-medicinal-products-regulation-and-licensing-in-uk"]
     ],
     statusFa: "نیازمند بررسی نسخه جاری راهنمای MHRA", statusEn: "Verify against current MHRA guidance"
   },
@@ -59,8 +59,8 @@ const frameworks = [
     summaryFa: "ICH Q5A(R2)، Q5D، Q5E و Q6B برای موضوعات زیستی و کیفیت؛ Q9(R1) برای مدیریت ریسک کیفیت؛ و Q10 برای سیستم کیفیت دارویی، منابع کلیدی‌اند. میزان و نحوه کاربرد هر سند باید با نوع محصول و مقررات منطقه‌ای تطبیق داده شود.",
     summaryEn: "ICH Q5A(R2), Q5D, Q5E and Q6B address biologics and quality topics; Q9(R1) covers quality risk management; Q10 addresses the pharmaceutical quality system. Applicability must be mapped to product type and regional law.",
     refs: [
-      ["ICH Q9(R1) — Quality Risk Management", "https://ich.org/page/quality-guidelines"],
-      ["ICH Q10 — Pharmaceutical Quality System", "https://ich.org/page/quality-guidelines"],
+      ["ICH Q9(R1) — Quality Risk Management", "https://ich.org/guidelines/q9/"],
+      ["ICH Q10 — Pharmaceutical Quality System", "https://ich.org/guidelines/q10/"],
       ["FDA pharmaceutical quality documents", "https://www.fda.gov/drugs/pharmaceutical-quality-resources/search-pharmaceutical-quality-documents"]
     ],
     statusFa: "راهنماهای هماهنگ‌سازی؛ نه جایگزین قانون محلی", statusEn: "Harmonised guidance; not a replacement for local law"
@@ -133,6 +133,6 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
       <p>{fa ? "این دانشنامه ابزار پژوهش و دسترسی به منابع است، نه مشاوره حقوقی، تضمین انطباق GMP، تأیید صلاحیت مرکز یا جایگزین مشاور رگولاتوری. الزام قابل اعمال به کشور، طبقه‌بندی محصول، مرحله توسعه و کاربرد آن بستگی دارد. پیش از تصمیم عملیاتی، نسخه جاری سند را در وب‌سایت مرجع صادرکننده بررسی کنید." : "This knowledge base supports research and source discovery; it is not legal advice, a GMP compliance guarantee, facility certification or a substitute for regulatory counsel. Applicable requirements depend on jurisdiction, product classification, development stage and intended use. Verify the current document with the issuing authority before operational decisions."}</p>
       <p>{fa ? "PCELL هیچ تأییدیه یا وابستگی رسمی به FDA، EMA، MHRA یا ICH را ادعا نمی‌کند." : "PCELL does not claim endorsement by or official affiliation with FDA, EMA, MHRA or ICH."}</p>
     </section>
-    <p className="intel-disclaimer">{fa ? "برای رویدادهای آموزشی و نشست‌های تخصصی به تقویم رویدادها و مرکز کنفرانس مراجعه کنید." : "Explore the events calendar and conference center for expert education and scientific sessions."} <Link href={`/${lang}/events`}>{fa ? "تقویم رویدادها" : "Events calendar"} ↗ · <Link href={`/${lang}/live`}>{fa ? "مرکز جلسات زنده" : "Live conference center"} ↗</Link></p>
+    <p className="intel-disclaimer">{fa ? "برای رویدادهای آموزشی و نشست‌های تخصصی به تقویم رویدادها و مرکز کنفرانس مراجعه کنید." : "Explore the events calendar and conference center for expert education and scientific sessions."} <Link href={`/${lang}/events`}>{fa ? "تقویم رویدادها" : "Events calendar"} ↗</Link> · <Link href={`/${lang}/live`}>{fa ? "مرکز جلسات زنده" : "Live conference center"} ↗</Link></p>
   </main>;
 }
