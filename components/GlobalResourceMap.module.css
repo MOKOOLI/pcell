@@ -32,3 +32,7 @@
 .regionShortcuts button:hover,.regionShortcuts button:focus-visible{border-color:rgba(112,232,204,.72);background:rgba(61,188,164,.16);color:#e5fff7;outline:none}
 .regionShortcuts button:focus-visible{box-shadow:0 0 0 2px rgba(112,232,204,.22)}
 @media(max-width:560px){.regionShortcuts{gap:5px;margin-bottom:9px}.regionShortcuts button{min-height:32px;padding:6px 9px;font-size:.59rem}}
+
+
+.markerCount{position:absolute;top:-7px;inset-inline-end:-8px;display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border:1px solid rgba(220,255,246,.8);border-radius:999px;background:#087f72;color:#fff;font-size:9px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
+.markerActive .markerCount{background:#a65d1e;border-color:#fff0d4;color:#fff}
