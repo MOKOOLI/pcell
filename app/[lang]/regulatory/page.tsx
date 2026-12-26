@@ -186,10 +186,10 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
         <span>{fa ? "تفسیر تحریریه / Editorial interpretation" : "Editorial interpretation"}</span>
       </div>
     </section>
-    <div className="intel-section-head"><div><p className="eyebrow">JURISDICTION MAP</p><h2>{fa ? "نقشه مراجع و چارچوب‌های اصلی" : "Key authorities & frameworks"}</h2></div><span>04</span></div>
+    <div className="intel-section-head"><div><p className="eyebrow">JURISDICTION MAP</p><h2>{fa ? "نقشه مراجع و چارچوب‌های اصلی" : "Key authorities & frameworks"}</h2></div><span>10</span></div>
     <div className="trial-intel-grid">
       {frameworks.map((item) => <article className="intel-record" key={item.id}>
-        <div className="intel-record-meta"><span>{fa ? item.regionFa : item.regionEn}</span><span>{fa ? item.statusFa : item.statusEn}</span></div>
+        <div className="intel-record-meta"><span>{fa ? item.regionFa : item.regionEn}</span><span>{fa ? item.statusFa : item.statusEn}</span>{["japan", "canada", "australia", "singapore", "china", "iran"].includes(item.id) ? <span>{fa ? "بررسی منابع: ۲۶ دسامبر ۲۰۲۶" : "Sources checked: 26 Dec 2026"}</span> : null}</div>
         <h3>{fa ? item.titleFa : item.titleEn}</h3>
         <p className="feed-source">{item.authority}</p>
         <p>{fa ? item.summaryFa : item.summaryEn}</p>
