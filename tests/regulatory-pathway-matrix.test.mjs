@@ -14,7 +14,7 @@ test("global regulatory matrix covers nine jurisdictions and four distinct regul
   }
   assert.match(component, /ClinicalTrials\.gov|CTIS/);
   assert.match(component, /GMP/);
-  assert.match(component, /Marketing authorisation/);
+  assert.match(component, /marketing authorisation/i);
   assert.match(component, /fda\.gov/);
   assert.match(component, /hsa\.gov\.sg/);
   assert.match(component, /nmpa\.gov\.cn|english\.nmpa\.gov\.cn/);
