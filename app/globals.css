@@ -60,9 +60,13 @@ footer{color:var(--mut);font-size:.8rem;margin-top:24px}
 .intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p){
   text-align:start;
 }
-.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p):lang(en),
-.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p)[lang^="en"],
 .intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p)[dir="ltr"]{
+  direction:ltr;
+  text-align:left;
+  unicode-bidi:isolate;
+}
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p):lang(en),
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p)[lang^="en"]{
   direction:ltr;
   text-align:left;
   unicode-bidi:isolate;
