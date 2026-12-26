@@ -36,7 +36,7 @@ export default function EventSubmissionForm({ fa }: Props) {
     "I confirm that I am submitting this information for PCELL editorial review."
    ];
    const subject=label("PCELL event / expert session proposal","پیشنهاد رویداد یا نشست تخصصی برای PCELL");
-   setEmailFallback("mailto:Gcelltherapy@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\\n")));
+   setEmailFallback("mailto:Gcelltherapy@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\n")));
   }
   finally{setBusy(false);}
  }
