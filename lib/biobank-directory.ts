@@ -500,6 +500,503 @@ export const biobankResources: BiobankResource[] = [
     "caveat": "These are research-grade resources; their availability does not imply authorisation or suitability for clinical administration.",
     "caveatFa": "این منابع در سطح پژوهشی هستند؛ وجود آن‌ها به معنی مجوز یا مناسب‌بودن برای تجویز بالینی نیست."
   }
+  {
+    "id": "hellenic-cord-blood-bank",
+    "name": "Hellenic Cord Blood Bank",
+    "nameFa": "بانک خون بندناف یونان",
+    "country": "Greece",
+    "countryFa": "یونان",
+    "city": "Athens",
+    "cityFa": "آتن",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "The Academy of Athens describes a licensed cord-blood bank performing collection, processing, quality control and cryopreservation; FACT lists it under NetCord-FACT cord-blood banking.",
+    "summaryFa": "بنیاد پژوهشی آکادمی آتن این مرکز را بانک دارای مجوز برای جمع‌آوری، پردازش، کنترل کیفیت و نگهداری انجمادی خون بندناف معرفی می‌کند؛ FACT نیز آن را در استاندارد NetCord-FACT فهرست کرده است.",
+    "materials": [
+      "Related and unrelated cord blood",
+      "Cord tissue (provider scope)"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی",
+      "بافت بندناف (دامنه خدمات نیازمند تأیید)"
+    ],
+    "services": [
+      "Collection",
+      "Processing and quality control",
+      "Cryopreservation"
+    ],
+    "servicesFa": [
+      "جمع‌آوری",
+      "پردازش و کنترل کیفیت",
+      "نگهداری انجمادی"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "FACT-listed; Greek Ministry of Health licence described by provider",
+    "verificationLabelFa": "ثبت‌شده در FACT؛ مجوز وزارت بهداشت یونان طبق اعلام ارائه‌دهنده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT institution profile",
+        "url": "https://accredited.factglobal.org/institutions/hellenic-cord-blood-bank/",
+        "role": "accreditor"
+      },
+      {
+        "label": "Academy of Athens — Hellenic Cord Blood Bank",
+        "url": "https://www.bioacademy.gr/health-services/H8KK/hellenic-cord-blood-bank?lang=en",
+        "role": "official"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current unit inventory, eligibility and international release criteria with the bank.",
+    "caveatFa": "موجودی جاری واحدها، شرایط پذیرش و معیارهای عرضه بین‌المللی را مستقیماً از بانک استعلام کنید."
+  },
+  {
+    "id": "cord-blood-bank-ankara",
+    "name": "Cord Blood Bank of Ankara (Ankara University)",
+    "nameFa": "بانک خون بندناف آنکارا (دانشگاه آنکارا)",
+    "country": "Türkiye",
+    "countryFa": "ترکیه",
+    "city": "Ankara",
+    "cityFa": "آنکارا",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists the Ankara bank under NetCord-FACT standards. The specialist bank profile describes collection, cryopreservation, storage, selection and release for transplantation.",
+    "summaryFa": "FACT بانک خون بندناف آنکارا را ذیل استاندارد NetCord-FACT ثبت کرده است. پروفایل تخصصی مرکز، جمع‌آوری، نگهداری انجمادی، ذخیره‌سازی، انتخاب و عرضه برای پیوند را شرح می‌دهد.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Collection and cryopreservation",
+      "Storage and unit release"
+    ],
+    "servicesFa": [
+      "جمع‌آوری و نگهداری انجمادی",
+      "ذخیره‌سازی و عرضه واحدها"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT institution profile",
+        "url": "https://accredited.factglobal.org/institutions/cord-blood-bank-of-ankara/",
+        "role": "accreditor"
+      },
+      {
+        "label": "Ankara bank profile",
+        "url": "https://parentsguidecordblood.org/en/banks/ankara-kordon-kani-bankasi",
+        "role": "directory"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current service scope, national registry arrangements and access requirements with the provider.",
+    "caveatFa": "دامنه جاری خدمات، ارتباط با رجیستری ملی و شرایط دسترسی را از ارائه‌دهنده تأیید کنید."
+  },
+  {
+    "id": "unicatt-cord-blood-bank",
+    "name": "UNICATT Cord Blood Bank — Policlinico Gemelli",
+    "nameFa": "بانک خون بندناف UNICATT — پلی‌کلینیک جملی",
+    "country": "Italy",
+    "countryFa": "ایتالیا",
+    "city": "Rome",
+    "cityFa": "رم",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists UNICATT under NetCord-FACT standards. The provider profile describes a public, non-profit bank within the Gemelli hospital blood-transfusion service.",
+    "summaryFa": "FACT بانک UNICATT را ذیل استاندارد NetCord-FACT فهرست کرده است. پروفایل ارائه‌دهنده آن را بانک عمومی و غیرانتفاعی در مجموعه خدمات انتقال خون بیمارستان جملی معرفی می‌کند.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Donor recruitment and follow-up",
+      "Processing and cryopreservation",
+      "Unit distribution"
+    ],
+    "servicesFa": [
+      "جذب و پیگیری اهداکننده",
+      "پردازش و نگهداری انجمادی",
+      "توزیع واحدها"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "FACT-listed; provider profile available",
+    "verificationLabelFa": "ثبت‌شده در FACT؛ دارای پروفایل رسمی ارائه‌دهنده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT institution profile",
+        "url": "https://accredited.factglobal.org/institutions/unicatt-cord-blood-bank/",
+        "role": "accreditor"
+      },
+      {
+        "label": "Policlinico Gemelli — UNICATT profile",
+        "url": "https://parentsguidecordblood.org/en/banks/unicatt-rome-cord-blood-bank",
+        "role": "directory"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current inventory and the relevant national/international registry pathway before a clinical request.",
+    "caveatFa": "پیش از درخواست بالینی، موجودی جاری و مسیر رجیستری ملی یا بین‌المللی مربوط را تأیید کنید."
+  },
+  {
+    "id": "basel-cord-blood-bank",
+    "name": "Cord Blood Bank — University Hospital Basel",
+    "nameFa": "بانک خون بندناف بیمارستان دانشگاهی بازل",
+    "country": "Switzerland",
+    "countryFa": "سوئیس",
+    "city": "Basel",
+    "cityFa": "بازل",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists the bank under NetCord-FACT. University Hospital Basel describes it as a public cord-blood bank whose unrelated units can be requested by transplant centres through the Swiss Stem Cell Registry.",
+    "summaryFa": "FACT این بانک را ذیل استاندارد NetCord-FACT فهرست کرده است. بیمارستان دانشگاهی بازل آن را بانک عمومی معرفی می‌کند که واحدهای غیرخویشاوندی از مسیر رجیستری سلول‌های بنیادی سوئیس قابل درخواست‌اند.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Public cord-blood banking",
+      "Cryostorage and registry-based unit requests"
+    ],
+    "servicesFa": [
+      "بانکداری عمومی خون بندناف",
+      "نگهداری انجمادی و درخواست واحد از مسیر رجیستری"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "FACT-listed; official hospital profile",
+    "verificationLabelFa": "ثبت‌شده در FACT؛ دارای پروفایل رسمی بیمارستان",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT profile",
+        "url": "https://accredited.factglobal.org/city/basel/",
+        "role": "accreditor"
+      },
+      {
+        "label": "University Hospital Basel",
+        "url": "https://wwwprod.unispital-basel.ch/en/frauenklinik/angebot/cordbloodbank",
+        "role": "official"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Unit requests follow clinical matching and registry rules; the directory is not a real-time inventory.",
+    "caveatFa": "درخواست واحد تابع تطابق بالینی و مقررات رجیستری است؛ این دایرکتوری موجودی لحظه‌ای نیست."
+  },
+  {
+    "id": "sydney-cord-blood-bank",
+    "name": "Sydney Cord Blood Bank — Sydney Children’s Hospital Network",
+    "nameFa": "بانک خون بندناف سیدنی — شبکه بیمارستان کودکان سیدنی",
+    "country": "Australia",
+    "countryFa": "استرالیا",
+    "city": "Randwick, New South Wales",
+    "cityFa": "رندویک، نیو ساوت ولز",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Unrelated-donor cord blood bank",
+    "kindLabelFa": "بانک خون بندناف با اهدای غیرخویشاوندی",
+    "summary": "FACT lists the bank for unrelated cord blood. The hospital and bank foundation describe collection, storage and international distribution for matched transplant recipients.",
+    "summaryFa": "FACT این بانک را برای خون بندناف غیرخویشاوندی ثبت کرده است. بیمارستان و بنیاد بانک، جمع‌آوری، نگهداری و توزیع بین‌المللی برای گیرندگان دارای تطابق را شرح می‌دهند.",
+    "materials": [
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف اهدایی غیرخویشاوندی"
+    ],
+    "services": [
+      "Collection and storage",
+      "Distribution for matched transplantation"
+    ],
+    "servicesFa": [
+      "جمع‌آوری و نگهداری",
+      "توزیع برای پیوند پس از تطابق"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "FACT-listed; official hospital profile",
+    "verificationLabelFa": "ثبت‌شده در FACT؛ دارای پروفایل رسمی بیمارستان",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT institution profile",
+        "url": "https://accredited.factglobal.org/institutions/sydney-cord-blood-bank/",
+        "role": "accreditor"
+      },
+      {
+        "label": "Sydney Children’s Hospital Network",
+        "url": "https://www.schn.health.nsw.gov.au/sydney-cord-blood-bank-sydney-childrens-hospital-randwick",
+        "role": "official"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current unit availability, clinical matching and international shipping requirements.",
+    "caveatFa": "موجودی جاری، تطابق بالینی و الزامات ارسال بین‌المللی را تأیید کنید."
+  },
+  {
+    "id": "queensland-cord-blood-bank",
+    "name": "Queensland Cord Blood Bank at The Mater",
+    "nameFa": "بانک خون بندناف کوئینزلند در مرکز Mater",
+    "country": "Australia",
+    "countryFa": "استرالیا",
+    "city": "South Brisbane, Queensland",
+    "cityFa": "ساوت بریزبن، کوئینزلند",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Unrelated-donor cord blood bank",
+    "kindLabelFa": "بانک خون بندناف با اهدای غیرخویشاوندی",
+    "summary": "FACT lists Queensland Cord Blood Bank at The Mater for unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT بانک خون بندناف کوئینزلند در مرکز Mater را برای بانکداری خون بندناف غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف اهدایی غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking (current operating scope to confirm)"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف (دامنه عملیاتی جاری نیازمند تأیید)"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Queensland listings",
+        "url": "https://accredited.factglobal.org/state/queensland/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current collection activity, inventory and access criteria with the provider.",
+    "caveatFa": "فعالیت جاری جمع‌آوری، موجودی و معیارهای دسترسی را از ارائه‌دهنده تأیید کنید."
+  },
+  {
+    "id": "hong-kong-red-cross-cord-blood-bank",
+    "name": "Hong Kong Red Cross Blood Transfusion Service Cord Blood Bank",
+    "nameFa": "بانک خون بندناف خدمات انتقال خون صلیب سرخ هنگ‌کنگ",
+    "country": "Hong Kong",
+    "countryFa": "هنگ‌کنگ",
+    "city": "Yaumatei, Kowloon",
+    "cityFa": "یوماتی، کولون",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Accredited storage and distribution bank",
+    "kindLabelFa": "بانک دارای ثبت نگهداری و توزیع",
+    "summary": "FACT lists this bank for storage and distribution, and explicitly marks it as currently not accepting new cord-blood units.",
+    "summaryFa": "FACT این بانک را برای نگهداری و توزیع ثبت کرده و صراحتاً اعلام می‌کند که در حال حاضر واحدهای جدید خون بندناف نمی‌پذیرد.",
+    "materials": [
+      "Previously banked cord-blood units (scope per provider)"
+    ],
+    "materialsFa": [
+      "واحدهای قبلاً ذخیره‌شده خون بندناف (دامنه مطابق اعلام مرکز)"
+    ],
+    "services": [
+      "Storage and distribution of existing units"
+    ],
+    "servicesFa": [
+      "نگهداری و توزیع واحدهای موجود"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "FACT-listed — not accepting new units",
+    "verificationLabelFa": "ثبت‌شده در FACT — پذیرش واحد جدید ندارد",
+    "accreditation": "NetCord-FACT Cord Blood Banking (storage and distribution)",
+    "accreditationFa": "استاندارد NetCord-FACT (نگهداری و توزیع)",
+    "sources": [
+      {
+        "label": "FACT status listing",
+        "url": "https://accredited.factglobal.org/cordblood/currently-not-accepting-new-cord-blood-units/",
+        "role": "accreditor"
+      },
+      {
+        "label": "FACT Hong Kong profile",
+        "url": "https://accredited.factglobal.org/country/hong-kong/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Do not interpret this record as accepting new donations; verify any existing-unit service directly with the bank.",
+    "caveatFa": "این رکورد به معنی پذیرش اهدای جدید نیست؛ هرگونه خدمت مربوط به واحدهای موجود را مستقیماً از بانک استعلام کنید."
+  },
+  {
+    "id": "treviso-cord-blood-bank",
+    "name": "Treviso Cord Blood Bank",
+    "nameFa": "بانک خون بندناف ترویزو",
+    "country": "Italy",
+    "countryFa": "ایتالیا",
+    "city": "Treviso",
+    "cityFa": "ترویزو",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists Treviso Cord Blood Bank under NetCord-FACT cord-blood banking standards.",
+    "summaryFa": "FACT بانک خون بندناف ترویزو را ذیل استانداردهای بانکداری خون بندناف NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking (current scope to confirm)"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف (دامنه جاری نیازمند تأیید)"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Italy listings",
+        "url": "https://accredited.factglobal.org/country/italy/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current operations and collection/donation eligibility with the bank.",
+    "caveatFa": "فعالیت جاری و شرایط پذیرش اهدا را مستقیماً از بانک تأیید کنید."
+  },
+  {
+    "id": "milano-cord-blood-bank",
+    "name": "Milano Cord Blood Bank",
+    "nameFa": "بانک خون بندناف میلان",
+    "country": "Italy",
+    "countryFa": "ایتالیا",
+    "city": "Milan",
+    "cityFa": "میلان",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists Milano Cord Blood Bank under NetCord-FACT cord-blood banking standards.",
+    "summaryFa": "FACT بانک خون بندناف میلان را ذیل استانداردهای بانکداری خون بندناف NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking (current scope to confirm)"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف (دامنه جاری نیازمند تأیید)"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Italy listings",
+        "url": "https://accredited.factglobal.org/country/italy/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current operations and collection/donation eligibility with the bank.",
+    "caveatFa": "فعالیت جاری و شرایط پذیرش اهدا را مستقیماً از بانک تأیید کنید."
+  },
+  {
+    "id": "stemcyte-cord-blood-bank",
+    "name": "StemCyte, Inc.",
+    "nameFa": "بانک خون بندناف StemCyte",
+    "country": "United States",
+    "countryFa": "ایالات متحده",
+    "city": "Baldwin Park, California",
+    "cityFa": "بالدوین پارک، کالیفرنیا",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists StemCyte under NetCord-FACT cord-blood banking standards for related and unrelated cord blood.",
+    "summaryFa": "FACT شرکت StemCyte را برای بانکداری خون بندناف خویشاوندی و غیرخویشاوندی ذیل استاندارد NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking (current inventory and access to confirm)"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف (موجودی و شرایط دسترسی نیازمند تأیید)"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — NetCord-FACT cord-blood listings",
+        "url": "https://accredited.factglobal.org/standards/cord-blood-banking/page/3/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current banking, collection and release scope directly with the organization.",
+    "caveatFa": "دامنه جاری بانکداری، جمع‌آوری و عرضه را مستقیماً از سازمان تأیید کنید."
+  },
+  {
+    "id": "public-cord-blood-bank-thessaloniki",
+    "name": "Public Cord Blood Bank Thessaloniki",
+    "nameFa": "بانک عمومی خون بندناف تسالونیکی",
+    "country": "Greece",
+    "countryFa": "یونان",
+    "city": "Thessaloniki",
+    "cityFa": "تسالونیکی",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related and unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی و غیرخویشاوندی",
+    "summary": "FACT lists the public Thessaloniki bank for related and unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT بانک عمومی خون بندناف تسالونیکی را برای بانکداری خون بندناف خویشاوندی و غیرخویشاوندی با استاندارد NetCord-FACT فهرست کرده است.",
+    "materials": [
+      "Related and unrelated cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی و غیرخویشاوندی"
+    ],
+    "services": [
+      "Public cord blood banking (current service details to confirm)"
+    ],
+    "servicesFa": [
+      "بانکداری عمومی خون بندناف (جزئیات جاری خدمات نیازمند تأیید)"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Greece listings",
+        "url": "https://accredited.factglobal.org/country/greece/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Confirm current operations, inventory and access rules with the provider.",
+    "caveatFa": "فعالیت جاری، موجودی و شرایط دسترسی را از ارائه‌دهنده تأیید کنید."
+  }
 ];
 
 export const biobankKindLabels = {
