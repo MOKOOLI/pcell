@@ -86,3 +86,15 @@ test("biobank network is discoverable in primary navigation and bilingual sitema
   assert.ok(routes);
   assert.match(routes[1], /"\/biobanks"/);
 });
+
+test("interactive global map is integrated with the active directory filters", () => {
+  const map = readFileSync(join(root, "components", "GlobalResourceMap.tsx"), "utf8");
+  const mapCss = readFileSync(join(root, "components", "GlobalResourceMap.module.css"), "utf8");
+  assert.match(component, /GlobalResourceMap resources=\{filtered\} lang=\{lang\}/);
+  assert.match(map, /aria-pressed=\{active\}/);
+  assert.match(map, /city-level locations/);
+  assert.match(map, /sample inventory/);
+  assert.match(map, /const points: Record<string, Point>/);
+  assert.match(mapCss, /@media\(max-width:560px\)/);
+  assert.match(map, /setSelectedId\(item.id\)/);
+});
