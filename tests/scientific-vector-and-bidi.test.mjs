@@ -19,7 +19,11 @@ test("FDA potency assurance guide includes an accessible responsive scientific v
   assert.match(regulatory, /PotencyAssuranceVector lang=\{fa \? "fa" : "en"\}/);
   assert.match(vector, /role="img"/);
   assert.match(vector, /aria-labelledby=/);
-  assert.match(vector, /PRODUCT POTENCY/);\n  for (const label of ["PROCESS DESIGN", "PROCESS CONTROLS", "MATERIAL CONTROLS", "IN-PROCESS TESTING", "LOT-RELEASE ASSAYS"]) {\n    assert.ok(vector.includes(label), `Missing labelled potency layer: ${label}`);\n  }\n  assert.match(vector, /طراحی فرایند/);
+  assert.match(vector, /PRODUCT POTENCY/);
+  for (const label of ["PROCESS DESIGN", "PROCESS CONTROLS", "MATERIAL CONTROLS", "IN-PROCESS TESTING", "LOT-RELEASE ASSAYS"]) {
+    assert.ok(vector.includes(label), `Missing labelled potency layer: ${label}`);
+  }
+  assert.match(vector, /طراحی فرایند/);
   assert.match(styles, /\.potency-vector-figure/);
   assert.match(styles, /\.science-vector/);
 });
