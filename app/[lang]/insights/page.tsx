@@ -4,6 +4,7 @@ import { langs, Lang } from "@/lib/i18n";
 import { getItems } from "@/lib/db";
 import { searchLiterature } from "@/lib/literature-intelligence";
 import { searchTrialIntelligence } from "@/lib/trial-intelligence";
+import { isHighSignalCgtFinding } from "@/lib/cgt-relevance.mjs";
 
 export const revalidate = 900;
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -51,7 +52,7 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
-  const indexed = await getItems(undefined, 80);
+  const indexed = (await getItems(undefined, 80)).filter((item) => isHighSignalCgtFinding(item));
   let findings: Finding[] = indexed.map((item) => {
     const tags = item.tags || [];
     const regulatory = tags.some((tag) => ["fda", "ema", "licensed-product", "article-57", "regulatory-decision"].includes(tag));
@@ -84,17 +85,25 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
       ...(cellPapers.status === "fulfilled" ? cellPapers.value.works : []),
       ...(genePapers.status === "fulfilled" ? genePapers.value.works : []),
     ];
-    liveAvailable = trialResults.length + works.length > 0;
+    const verifiedTrials = trialResults.filter((trial) => isHighSignalCgtFinding({
+      title_en: trial.title_en, summary_en: trial.summary_en, source_type: "clinical_trial",
+      source_name: "ClinicalTrials.gov", original_url: trial.original_url, published_at: trial.published_at,
+    }));
+    const verifiedWorks = works.filter((work) => isHighSignalCgtFinding({
+      title: work.title, abstract: work.abstract, source_type: "research", source: work.source,
+      url: work.url, publicationDate: work.publicationDate,
+    }));
+    liveAvailable = verifiedTrials.length + verifiedWorks.length > 0;
     const seen = new Set<string>();
     findings = [
-      ...trialResults.map((trial): Finding => ({
+      ...verifiedTrials.map((trial): Finding => ({
         key: `trial-${trial.external_id}`, title: trial.title_en,
         summary: trial.summary_en || "", url: trial.original_url,
         source: "ClinicalTrials.gov", date: trial.published_at,
         kind: "trial", organization: trial.company, phase: trial.trial_phase,
         evidence: fa ? "رجیستری رسمی کارآزمایی" : "Official trial registry",
       })),
-      ...works.map((work): Finding => ({
+      ...verifiedWorks.map((work): Finding => ({
         key: `work-${work.doi || work.id}`, title: work.title,
         summary: work.abstract || "", url: work.url, source: work.source,
         date: work.publicationDate, kind: "research", organization: work.journal,
