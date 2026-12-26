@@ -6,7 +6,7 @@ from pathlib import Path
 from openpyxl import Workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ema_article57 import DATA_URL, parse_workbook
+from ema_article57 import SOURCE_PAGE, parse_workbook
 
 
 def workbook_bytes(rows, sheet_name="Products"):
@@ -36,7 +36,7 @@ class EmaArticle57ParserTests(unittest.TestCase):
         self.assertEqual(items[0]["title_en"], "Example CAR-T therapy")
         self.assertEqual(items[0]["company"], "Example Bio")
         self.assertIn("not independent confirmation", items[0]["summary_en"])
-        self.assertTrue(items[0]["original_url"].startswith(DATA_URL + "#pcell-sheet-1-row-4"))
+        self.assertEqual(items[0]["original_url"], SOURCE_PAGE)
         self.assertTrue(items[0]["external_id"].startswith("EMA57:"))
 
     def test_active_substance_column_is_optional(self):
