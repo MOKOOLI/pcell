@@ -1,4 +1,5 @@
 import { decodeHtmlEntities } from "@/lib/html-entities.mjs";
+import { matchesTrialSearchIntent } from "@/lib/trial-query-relevance.mjs";
 import { neon } from "@neondatabase/serverless";
 import { unstable_cache } from "next/cache";
 
@@ -232,12 +233,18 @@ export async function searchTrialIntelligence(
     }
   }
   try {
-    const registryTrials = await searchClinicalTrialsRegistryFallback(normalizedQuery, safeLimit);
+    const registryTrials = await searchClinicalTrialsRegistryFallback(normalizedQuery, Math.min(100, safeLimit * 3));
+    // ClinicalTrials.gov searches across full descriptions, so a CAR-T mention
+    // can be incidental (for example, prior therapy in eligibility criteria).
+    // Keep only records whose title or structured intervention confirms the
+    // requested modality, then apply the outcome filter and requested page size.
+    const relevantTrials = registryTrials.filter((trial) => matchesTrialSearchIntent(trial, normalizedQuery));
     const normalizedOutcome = outcomeTerm.toLocaleLowerCase();
-    const trials = normalizedOutcome ? registryTrials.filter((trial) => {
+    const filteredTrials = normalizedOutcome ? relevantTrials.filter((trial) => {
       const outcomes = scope === "primary" ? trial.primary_outcomes : scope === "secondary" ? trial.secondary_outcomes : [...trial.primary_outcomes, ...trial.secondary_outcomes];
       return outcomes.some((outcome) => outcome.measure.toLocaleLowerCase().includes(normalizedOutcome));
-    }) : registryTrials;
+    }) : relevantTrials;
+    const trials = filteredTrials.slice(0, safeLimit);
     return { available: true, changesAvailable: false, trials, changes: [] as TrialChange[] };
   } catch (error) {
     console.error("[PCELL] ClinicalTrials.gov search fallback unavailable.", error instanceof Error ? error.name : "UnknownError");
