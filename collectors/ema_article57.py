@@ -90,7 +90,7 @@ def parse_workbook(content):
                 items.append({
                     "title_en": product,
                     "summary_en": summary,
-                    "original_url": f"{DATA_URL}#pcell-sheet-{sheet_index}-row-{row_number}",
+                    "original_url": SOURCE_PAGE,
                     "external_id": f"EMA57:{fingerprint}",
                     "source_name": "European Medicines Agency – Article 57",
                     "source_type": "company",
