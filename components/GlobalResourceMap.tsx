@@ -55,18 +55,6 @@ const points: Record<string, Point> = {
   "minderoo-childrens-cell-therapy-program": { lat: -31.95, lon: 115.86 },
 };
 
-// Simplified Natural-Earth-style outlines, transformed with the same globe projection as the pins.
-const landShapes: number[][][] = [
-  [[75,92],[112,62],[166,53],[205,72],[237,70],[263,94],[251,119],[224,130],[215,158],[190,171],[177,204],[151,217],[139,248],[116,238],[107,209],[83,188],[68,152],[51,130]],
-  [[214,232],[245,244],[264,274],[258,312],[278,341],[266,381],[245,422],[224,405],[213,366],[195,333],[196,292],[181,263]],
-  [[423,88],[455,69],[498,75],[521,94],[554,89],[579,107],[568,128],[535,132],[516,154],[489,150],[468,132],[438,129]],
-  [[462,158],[495,143],[533,154],[559,186],[552,223],[531,253],[518,299],[493,340],[471,316],[460,273],[441,232],[443,191]],
-  [[555,87],[597,62],[657,58],[699,75],[747,70],[786,89],[834,91],[872,119],[906,146],[889,174],[851,176],[830,203],[796,194],[777,220],[745,207],[716,224],[690,204],[659,213],[635,187],[607,187],[585,157],[555,145]],
-  [[756,236],[789,223],[823,237],[847,264],[836,292],[809,302],[783,286],[763,262]],
-  [[878,331],[906,319],[930,336],[923,360],[897,368],[878,352]],
-  [[365,52],[385,43],[401,53],[395,68],[375,70]],
-];
-
 function project(point: Point, rotation: number) {
   const lat = point.lat * Math.PI / 180;
   const lon = (point.lon + rotation) * Math.PI / 180;
@@ -102,7 +90,7 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
   // Nearby city-level records share a compact marker; tapping it cycles through the profiles.
   const markerGroups = useMemo(() => {
     const groups: Array<{ items: typeof plotted; x: number; y: number }> = [];
-    const threshold = zoom < 1.45 ? 24 : 10;
+    const threshold = 26 / zoom;
     for (const point of plotted.filter((entry) => entry.visible)) {
       const group = groups.find((candidate) => Math.hypot(candidate.x - point.x, candidate.y - point.y) <= threshold);
       if (group) group.items.push(point);
@@ -110,12 +98,6 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
     }
     return groups;
   }, [plotted, zoom]);
-
-  const land = useMemo(() => landShapes.map((shape) => shape
-    .map(([x, y]) => project({ lon: (x / 1000) * 360 - 180, lat: 90 - (y / 500) * 180 }, rotation))
-    .filter((point) => point.visible)
-    .map((point) => `${point.x},${point.y}`)
-    .join(" ")).filter((shape) => shape.split(" ").length >= 3), [rotation]);
 
   const counts = useMemo(() => ({
     countries: new Set(resources.map((item) => item.country)).size,
@@ -216,7 +198,7 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
             <div className={styles.globeAura} />
             <div className={styles.globe} style={{ transform: `scale(${zoom})` }}>
               <div className={styles.globeTexture} style={{ backgroundPosition: `${(50 + rotation / 360 * 100) % 100}% center` }}>
-                <svg className={styles.world} viewBox="0 0 1000 1000" role="img" aria-label={fa ? "نمای شماتیک قاره‌های جهان روی کره" : "Schematic continents on a globe"}>
+                <svg className={styles.world} viewBox="0 0 1000 1000" role="img" aria-label={fa ? "تصویر ماهواره‌ای آرشیوی زمین و خطوط طول و عرض جغرافیایی" : "Archival satellite image of Earth with geographic graticule"}>
                   <defs>
                     <clipPath id="globe-clip"><circle cx="500" cy="500" r="430" /></clipPath>
                   </defs>
@@ -228,9 +210,6 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
                       <ellipse cx="500" cy="500" rx="145" ry="430" />
                       <ellipse cx="500" cy="500" rx="285" ry="430" />
                       <path d="M70 500H930 M500 70V930" />
-                    </g>
-                    <g className={styles.continents}>
-                      {land.map((shape, index) => <polygon key={index} points={shape} />)}
                     </g>
                   </g>
                 </svg>
