@@ -17,7 +17,7 @@ Example CAR-T,Autologous CD19-directed genetically modified T cells,Example Bio,
         record = records[0]
         self.assertIn("fda", record["tags"])
         self.assertIn("licensed-product", record["tags"])
-        self.assertIn("article-57", record["tags"]) is False
+        self.assertNotIn("article-57", record["tags"])
         self.assertEqual(record["original_url"], DOWNLOADS_URL)
         self.assertEqual(record["source_name"], "US FDA — Purple Book")
         self.assertEqual(record["external_id"], "FDA-PURPLE-BOOK:761999|1|example car-t|autologous cd19-directed genetically modified t cells")
