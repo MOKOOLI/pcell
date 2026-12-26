@@ -76,6 +76,10 @@ footer{color:var(--mut);font-size:.8rem;margin-top:24px}
 }
 /* Lightweight scientific vector illustrations share one visual language. */
 .science-vector{display:block;width:100%;height:auto;max-width:100%;overflow:visible}
+.potency-vector-figure{margin:22px 0;padding:16px 18px;border:1px solid var(--bd);border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,.045),rgba(139,92,246,.045))}
+.potency-vector{max-width:760px;margin-inline:auto;min-height:150px;color:var(--fg,#1a3447)}
+.potency-vector-figure figcaption{margin-top:8px;text-align:center;color:var(--mut,#647b8b);font-size:.82rem;line-height:1.8}
+
 .science-vector [data-vector-stroke]{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .science-vector [data-vector-fill]{fill:currentColor;fill-opacity:.12;stroke:currentColor;stroke-width:1.8}
 .science-vector [data-vector-accent]{fill:var(--ac,#087f79);fill-opacity:.16;stroke:var(--ac,#087f79);stroke-width:1.8}
