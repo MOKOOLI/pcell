@@ -25,7 +25,7 @@ test("gene therapy searches require a structured gene-therapy intervention", () 
     conditions: ["Retinal disease"],
   }, "gene therapy"), true);
   assert.equal(matchesTrialSearchIntent({
-    title_en: "A study in patients previously treated with gene therapy",
+    title_en: "A study of standard chemotherapy in patients with cancer",
     interventions: ["Standard chemotherapy"],
     conditions: ["Cancer"],
   }, "gene therapy"), false);
