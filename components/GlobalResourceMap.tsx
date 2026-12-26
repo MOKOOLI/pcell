@@ -167,7 +167,7 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
           >
             <div className={styles.globeAura} />
             <div className={styles.globe} style={{ transform: `scale(${zoom})` }}>
-              <div className={styles.globeTexture}>
+              <div className={styles.globeTexture} style={{ backgroundPosition: `${(50 + rotation / 360 * 100) % 100}% center` }}>
                 <svg className={styles.world} viewBox="0 0 1000 1000" role="img" aria-label={fa ? "نمای شماتیک قاره‌های جهان روی کره" : "Schematic continents on a globe"}>
                   <defs>
                     <clipPath id="globe-clip"><circle cx="500" cy="500" r="430" /></clipPath>
@@ -233,7 +233,7 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
           </> : <p>{fa ? "برای این فیلتر موردی روی نقشه وجود ندارد." : "No mapped resources match these filters."}</p>}
         </aside>
       </div>
-      <p className={styles.note}>{fa ? "موقعیت‌ها تقریبی و مبتنی بر شهر معرفی‌شده در پروفایل هستند. چرخش کره و جلوه‌های بصری صرفاً نمایشی‌اند و به معنی داده زنده، موجودی نمونه، پذیرش بیمار یا دسترسی بالینی نیستند." : "Locations are approximate city-level references. Globe motion is visual only and does not indicate live telemetry, sample inventory, patient acceptance or clinical access."}</p>
+      <p className={styles.note}>{fa ? "موقعیت‌ها تقریبی و مبتنی بر شهر معرفی‌شده در پروفایل هستند. تصویر زمین از موزاییک ماهواره‌ای آرشیوی NASA Blue Marble گرفته شده و زنده نیست؛ نشانگرها نیز دادهٔ زنده، موجودی نمونه، پذیرش بیمار یا دسترسی بالینی را نشان نمی‌دهند." : "Locations are approximate city-level references. Earth imagery is an archival NASA Blue Marble satellite mosaic, not live imagery; markers do not represent live telemetry, sample inventory, patient acceptance or clinical access."} <a href="https://science.nasa.gov/svs/blue-marble-a-seamless-image-mosaic-of-the-earth-wms/" target="_blank" rel="noopener noreferrer">{fa ? "منبع تصویر: NASA" : "Image credit: NASA"} ↗</a></p>
     </section>
   );
 }
