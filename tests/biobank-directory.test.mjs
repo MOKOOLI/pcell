@@ -95,6 +95,10 @@ test("interactive global map is integrated with the active directory filters", (
   assert.match(map, /city-level locations/);
   assert.match(map, /sample inventory/);
   assert.match(map, /const points: Record<string, Point>/);
+  const resourceIds = [...data.matchAll(/(?:id:\\s*|"id":\\s*)"([^"]+)"/g)].map((match) => match[1]);
+  const mappedIds = [...map.matchAll(/^\\s*"([^"]+)":\\s*\\{ lat:/gm)].map((match) => match[1]);
+  assert.equal(mappedIds.length, resourceIds.length, "Every directory record must have a map point");
+  assert.deepEqual([...mappedIds].sort(), [...resourceIds].sort(), "Map points must match the directory records exactly");
   assert.match(mapCss, /@media\(max-width:560px\)/);
   assert.match(map, /setSelectedId\(item.id\)/);
 });
