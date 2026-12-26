@@ -2,12 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { matchesTrialSearchIntent } from "../lib/trial-query-relevance.mjs";
 
-test("CAR-T searches require evidence in the study title or intervention", () => {
+test("CAR-T searches require an intervention or credible interventional title evidence", () => {
   assert.equal(matchesTrialSearchIntent({
     title_en: "A phase 1 study of autologous CAR-T cells",
+    study_type: "INTERVENTIONAL",
     interventions: ["Autologous CAR-T cell product"],
     conditions: ["Lymphoma"],
-    summary_en: "Safety and efficacy study",
+  }, "CAR-T"), true);
+
+  assert.equal(matchesTrialSearchIntent({
+    title_en: "A study of IgPro20 in adults with secondary immune deficiencies treated with CAR-T and T-cell redirecting therapies",
+    study_type: "INTERVENTIONAL",
+    interventions: ["IgPro20"],
+    conditions: ["Secondary immune deficiency"],
+  }, "CAR-T"), false);
+
+  assert.equal(matchesTrialSearchIntent({
+    title_en: "A phase 1 study of a CAR-T cell product",
+    study_type: "INTERVENTIONAL",
+    interventions: ["Investigational cell product"],
+    conditions: ["Lymphoma"],
   }, "CAR-T"), true);
 
   assert.equal(matchesTrialSearchIntent({
@@ -18,12 +32,27 @@ test("CAR-T searches require evidence in the study title or intervention", () =>
   }, "CAR-T"), false);
 });
 
-test("gene therapy searches reject incidental mentions outside structured fields", () => {
+test("gene therapy searches retain named-product interventional trials but reject follow-up and background mentions", () => {
   assert.equal(matchesTrialSearchIntent({
     title_en: "AAV gene therapy for inherited retinal disease",
-    interventions: ["AAV vector"],
-    conditions: ["Retinal disease"],
+    study_type: "INTERVENTIONAL",
+    interventions: ["ST-920"],
+    conditions: ["Fabry Disease"],
   }, "gene therapy"), true);
+
+  assert.equal(matchesTrialSearchIntent({
+    title_en: "Long-Term Follow up of Patients Undergoing Hematopoietic Stem Cell Transplantation, Cellular Therapy, or Gene Therapy",
+    study_type: "OBSERVATIONAL",
+    interventions: [],
+    conditions: ["Genetic Therapy"],
+  }, "gene therapy"), false);
+
+  assert.equal(matchesTrialSearchIntent({
+    title_en: "Production of Human Inner Ear Organoids to Accelerate Gene Therapy for Genetic Hearing Loss",
+    study_type: "OBSERVATIONAL",
+    interventions: [],
+    conditions: ["Hearing Disorders"],
+  }, "gene therapy"), false);
 
   assert.equal(matchesTrialSearchIntent({
     title_en: "A study of standard chemotherapy in patients with cancer",
