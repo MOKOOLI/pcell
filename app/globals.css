@@ -1669,3 +1669,20 @@ section.story-evidence-panel,
 .partner-submit:hover{filter:brightness(1.08)}
 @media(max-width:850px){.partner-value-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.partner-form-section{grid-template-columns:1fr}}
 @media(max-width:520px){.partner-value-grid,.partner-form-grid{grid-template-columns:1fr}.partner-value-card{padding:17px}.partner-form-section{padding:17px}}
+
+
+/* Persian pages: detect the base direction of each text block while isolating explicit English runs. */
+html[dir="rtl"] :where(p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption, th, td, label, summary, caption) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+html[dir="rtl"] :where([lang="en"], [lang^="en-"], [dir="ltr"], .ltr, .ltr-content, code, pre, kbd, samp) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+html[dir="rtl"] :where(input[type="email"], input[type="url"], input[type="tel"], input[inputmode="url"], input[inputmode="email"], textarea.ltr, .ltr-input) {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
