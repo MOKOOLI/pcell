@@ -38,14 +38,26 @@ const points: Record<string, Point> = {
   "minderoo-childrens-cell-therapy-program": { lat: -31.95, lon: 115.86 },
 };
 
+// Simplified Natural-Earth-style outlines, transformed with the same globe projection as the pins.
+const landShapes: number[][][] = [
+  [[75,92],[112,62],[166,53],[205,72],[237,70],[263,94],[251,119],[224,130],[215,158],[190,171],[177,204],[151,217],[139,248],[116,238],[107,209],[83,188],[68,152],[51,130]],
+  [[214,232],[245,244],[264,274],[258,312],[278,341],[266,381],[245,422],[224,405],[213,366],[195,333],[196,292],[181,263]],
+  [[423,88],[455,69],[498,75],[521,94],[554,89],[579,107],[568,128],[535,132],[516,154],[489,150],[468,132],[438,129]],
+  [[462,158],[495,143],[533,154],[559,186],[552,223],[531,253],[518,299],[493,340],[471,316],[460,273],[441,232],[443,191]],
+  [[555,87],[597,62],[657,58],[699,75],[747,70],[786,89],[834,91],[872,119],[906,146],[889,174],[851,176],[830,203],[796,194],[777,220],[745,207],[716,224],[690,204],[659,213],[635,187],[607,187],[585,157],[555,145]],
+  [[756,236],[789,223],[823,237],[847,264],[836,292],[809,302],[783,286],[763,262]],
+  [[878,331],[906,319],[930,336],[923,360],[897,368],[878,352]],
+  [[365,52],[385,43],[401,53],[395,68],[375,70]],
+];
+
 function project(point: Point, rotation: number) {
   const lat = point.lat * Math.PI / 180;
   const lon = (point.lon + rotation) * Math.PI / 180;
   const depth = Math.cos(lat) * Math.cos(lon);
   return {
-    x: 50 + Math.cos(lat) * Math.sin(lon) * 43,
-    y: 50 - Math.sin(lat) * 43,
-    visible: depth > -0.02,
+    x: 500 + Math.cos(lat) * Math.sin(lon) * 430,
+    y: 500 - Math.sin(lat) * 430,
+    visible: depth > -0.015,
   };
 }
 
@@ -65,9 +77,14 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
 
   const plotted = useMemo(() => resources.flatMap((item) => {
     const point = points[item.id];
-    if (!point) return [];
-    return [{ item, ...project(point, rotation) }];
+    return point ? [{ item, ...project(point, rotation) }] : [];
   }), [resources, rotation]);
+
+  const land = useMemo(() => landShapes.map((shape) => shape
+    .map(([x, y]) => project({ lon: (x / 1000) * 360 - 180, lat: 90 - (y / 500) * 180 }, rotation))
+    .filter((point) => point.visible)
+    .map((point) => `${point.x},${point.y}`)
+    .join(" ")).filter((shape) => shape.split(" ").length >= 3), [rotation]);
 
   const counts = useMemo(() => ({
     countries: new Set(resources.map((item) => item.country)).size,
@@ -106,23 +123,21 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
             <div className={styles.globeAura} />
             <div className={styles.globe} style={{ transform: `scale(${zoom})` }}>
               <div className={styles.globeTexture}>
-                <svg className={styles.world} viewBox="0 0 1000 500" role="img" aria-label={fa ? "نمای شماتیک قاره‌های جهان روی کره" : "Schematic continents on a globe"}>
+                <svg className={styles.world} viewBox="0 0 1000 1000" role="img" aria-label={fa ? "نمای شماتیک قاره‌های جهان روی کره" : "Schematic continents on a globe"}>
                   <defs>
-                    <pattern id="map-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(125,205,218,.17)" strokeWidth="1" /></pattern>
-                    <clipPath id="globe-clip"><circle cx="500" cy="250" r="248" /></clipPath>
+                    <clipPath id="globe-clip"><circle cx="500" cy="500" r="430" /></clipPath>
                   </defs>
                   <g clipPath="url(#globe-clip)">
-                    <rect width="1000" height="500" fill="url(#map-grid)" />
-                    <g className={styles.graticule}><path d="M0 125H1000 M0 250H1000 M0 375H1000 M250 0V500 M500 0V500 M750 0V500" /></g>
+                    <circle cx="500" cy="500" r="430" fill="rgba(13,66,79,.16)" />
+                    <g className={styles.graticule}>
+                      <ellipse cx="500" cy="500" rx="430" ry="145" />
+                      <ellipse cx="500" cy="500" rx="430" ry="285" />
+                      <ellipse cx="500" cy="500" rx="145" ry="430" />
+                      <ellipse cx="500" cy="500" rx="285" ry="430" />
+                      <path d="M70 500H930 M500 70V930" />
+                    </g>
                     <g className={styles.continents}>
-                      <path d="M75 92 112 62 166 53 205 72 237 70 263 94 251 119 224 130 215 158 190 171 177 204 151 217 139 248 116 238 107 209 83 188 68 152 51 130Z" />
-                      <path d="M214 232 245 244 264 274 258 312 278 341 266 381 245 422 224 405 213 366 195 333 196 292 181 263Z" />
-                      <path d="M423 88 455 69 498 75 521 94 554 89 579 107 568 128 535 132 516 154 489 150 468 132 438 129Z" />
-                      <path d="M462 158 495 143 533 154 559 186 552 223 531 253 518 299 493 340 471 316 460 273 441 232 443 191Z" />
-                      <path d="M555 87 597 62 657 58 699 75 747 70 786 89 834 91 872 119 906 146 889 174 851 176 830 203 796 194 777 220 745 207 716 224 690 204 659 213 635 187 607 187 585 157 555 145Z" />
-                      <path d="M756 236 789 223 823 237 847 264 836 292 809 302 783 286 763 262Z" />
-                      <path d="M878 331 906 319 930 336 923 360 897 368 878 352Z" />
-                      <path d="M365 52 385 43 401 53 395 68 375 70Z" />
+                      {land.map((shape, index) => <polygon key={index} points={shape} />)}
                     </g>
                   </g>
                 </svg>
@@ -136,7 +151,7 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
                       type="button"
                       key={item.id}
                       className={active ? styles.markerActive : styles.marker}
-                      style={{ left: `${x}%`, top: `${y}%` }}
+                      style={{ left: `${x / 10}%`, top: `${y / 10}%` }}
                       onClick={() => setSelectedId(item.id)}
                       aria-label={fa ? `نمایش ${label}` : `Show ${label}`}
                       aria-pressed={active}
@@ -146,8 +161,8 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
                 })}
               </div>
             </div>
-            <div className={styles.orbit orbitOne} />
-            <div className={styles.orbit orbitTwo} />
+            <div className={`${styles.orbit} ${styles.orbitOne}`} />
+            <div className={`${styles.orbit} ${styles.orbitTwo}`} />
           </div>
           <div className={styles.globeControls}>
             <button type="button" onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"} <span>{paused ? (fa ? "ادامه چرخش" : "Resume") : (fa ? "توقف چرخش" : "Pause")}</span></button>
