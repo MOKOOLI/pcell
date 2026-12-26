@@ -248,8 +248,8 @@ export const biobankResources: BiobankResource[] = [
     "city": "Bristol",
     "cityFa": "بریستول",
     "kind": "cord-blood-bank",
-    "kindLabel": "Related / unrelated cord blood bank",
-    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "kindLabel": "Unrelated-donor cord blood bank",
+    "kindLabelFa": "بانک خون بندناف با اهدای غیرخویشاوندی",
     "summary": "FACT lists the NHS Cord Blood Bank for unrelated cord-blood banking under NetCord-FACT standards.",
     "summaryFa": "FACT بانک خون بندناف NHS را برای واحدهای اهدایی غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
     "materials": [
@@ -272,7 +272,7 @@ export const biobankResources: BiobankResource[] = [
     "sources": [
       {
         "label": "FACT — United Kingdom",
-        "url": "https://accredited.factglobal.org/country/united-kingdom/",
+        "url": "https://accredited.factglobal.org/institutions/nhs-cord-blood-bank/",
         "role": "accreditor"
       }
     ],
@@ -315,7 +315,7 @@ export const biobankResources: BiobankResource[] = [
     "sources": [
       {
         "label": "FACT — Germany",
-        "url": "https://accredited.factglobal.org/country/germany/",
+        "url": "https://accredited.factglobal.org/city/dusseldorf/",
         "role": "accreditor"
       }
     ],
@@ -358,7 +358,7 @@ export const biobankResources: BiobankResource[] = [
     "sources": [
       {
         "label": "FACT — Germany",
-        "url": "https://accredited.factglobal.org/country/germany/",
+        "url": "https://accredited.factglobal.org/institutions/dkms-cord-blood-bank/",
         "role": "accreditor"
       }
     ],
@@ -375,8 +375,8 @@ export const biobankResources: BiobankResource[] = [
     "city": "Ottawa, Ontario",
     "cityFa": "اتاوا، انتاریو",
     "kind": "cord-blood-bank",
-    "kindLabel": "Related / unrelated cord blood bank",
-    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "kindLabel": "Unrelated-donor cord blood bank",
+    "kindLabelFa": "بانک خون بندناف با اهدای غیرخویشاوندی",
     "summary": "FACT lists this bank for unrelated cord-blood banking under NetCord-FACT standards.",
     "summaryFa": "FACT این بانک را برای بانکداری خون بندناف غیرخویشاوندی با استاندارد NetCord-FACT فهرست کرده است.",
     "materials": [
@@ -416,8 +416,8 @@ export const biobankResources: BiobankResource[] = [
     "city": "Parkville, Victoria",
     "cityFa": "پارک‌ویل، ویکتوریا",
     "kind": "cord-blood-bank",
-    "kindLabel": "Related / unrelated cord blood bank",
-    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "kindLabel": "Unrelated-donor cord blood bank",
+    "kindLabelFa": "بانک خون بندناف با اهدای غیرخویشاوندی",
     "summary": "FACT lists BMDI Cord Blood Bank for unrelated cord-blood banking under NetCord-FACT standards.",
     "summaryFa": "FACT بانک خون بندناف BMDI را برای بانکداری خون بندناف غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
     "materials": [
@@ -440,7 +440,7 @@ export const biobankResources: BiobankResource[] = [
     "sources": [
       {
         "label": "FACT — Australia",
-        "url": "https://accredited.factglobal.org/country/australia/",
+        "url": "https://accredited.factglobal.org/institutions/bmdi-cord-blood-bank/",
         "role": "accreditor"
       }
     ],
@@ -452,8 +452,8 @@ export const biobankResources: BiobankResource[] = [
     "id": "ebisc-ipsc-bank",
     "name": "European Bank for induced pluripotent Stem Cells (EBiSC)",
     "nameFa": "بانک اروپایی سلول‌های بنیادی پرتوان القایی (EBiSC)",
-    "country": "United Kingdom / Germany",
-    "countryFa": "بریتانیا / آلمان",
+    "country": "Europe",
+    "countryFa": "اروپا",
     "city": "European multi-site repository",
     "cityFa": "مخزن چندمکانه اروپایی",
     "kind": "stem-cell-repository",
