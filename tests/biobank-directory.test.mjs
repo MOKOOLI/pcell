@@ -100,7 +100,7 @@ test("interactive global map is integrated with the active directory filters", (
   assert.equal(mappedIds.length, resourceIds.length, "Every directory record must have a map point");
   assert.deepEqual([...mappedIds].sort(), [...resourceIds].sort(), "Map points must match the directory records exactly");
   assert.match(mapCss, /@media\(max-width:560px\)/);
-  assert.match(map, /setSelectedId\(item.id\)/);
+  assert.match(map, /setSelectedId\(nextItem\.item\.id\)/);
   assert.match(map, /regionShortcuts/);
   assert.match(map, /focusRegion\(region\)/);
   assert.match(map, /const markerGroups = useMemo/);
