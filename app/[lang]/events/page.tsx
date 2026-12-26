@@ -188,14 +188,31 @@ export default async function Events({ params, searchParams }: { params: Promise
       <p className="eyebrow">PCELL LIVE · EXPERT EXCHANGE</p>
       <h2>{fa ? "نشست‌های تصویری تخصصی PCELL" : "PCELL Expert Live Sessions"}</h2>
       <p className="intel-sub">{fa
-        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. برای رویدادهای آنلاین و ترکیبی جامعه PCELL، در صورت نبود لینک برگزارکننده یک اتاق Jitsi رایگان ساخته می‌شود؛ ثبت‌نام، پرسش‌وپاسخ و گفت‌وگوی زنده در دسترس است."
-        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. Online and hybrid community events receive a free Jitsi room when no organizer meeting link is supplied; registration, moderated Q&A and live chat are available."}</p>
+        ? "این فضا برای وبینارهای تخصصی، ارائه پژوهشگران، میزگردهای صنعتی و جلسات پرسش‌وپاسخ طراحی شده است. برای رویدادهای آنلاین و ترکیبی جامعه PCELL، در صورت نبود لینک برگزارکننده یک اتاق Jitsi رایگان ساخته می‌شود. امکاناتی مانند ثبت‌نام، مدیریت پرسش‌وپاسخ و ضبط جلسه به ابزار برگزارکننده و تنظیمات همان رویداد وابسته است و صرف ایجاد اتاق Jitsi تضمین‌کننده آن‌ها نیست."
+        : "A dedicated space for scientific webinars, researcher presentations, industry roundtables and Q&A. Online and hybrid community events receive a free Jitsi room when no organizer meeting link is supplied. Registration, moderated Q&A and recording depend on the organizer's tools and the settings of each event; creating a Jitsi room alone does not guarantee those services."}</p>
       <div className="pipeline-meta">
         <span>Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Live stream & recordings</span>
       </div>
       <p className="intel-disclaimer">{fa
         ? "اتاق‌های Jitsi روی سرویس عمومی و خارج از زیرساخت PCELL اجرا می‌شوند. برای اطلاعات محرمانه بیمار یا داده‌های حساس استفاده نکنید و پیش از ورود، لینک برگزارکننده را بررسی کنید."
         : "Jitsi rooms run on a public third-party service, not on PCELL infrastructure. Do not share confidential patient information or sensitive data, and verify organizer links before joining."}</p>
+    </section>
+
+    <section className="intel-record" style={{ marginTop: 18, marginBottom: 28 }}>
+      <p className="eyebrow">PCELL EVENT GOVERNANCE</p>
+      <h2>{fa ? "چرخه تأیید و انتشار رویدادها" : "Event verification & publishing lifecycle"}</h2>
+      <div className="trial-intel-grid" style={{ marginTop: 16 }}>
+        <article className="intel-record"><div className="intel-record-meta"><span>01</span><span>PROPOSED</span></div><h3>{fa ? "پیشنهاد دریافت شد" : "Proposal received"}</h3><p>{fa ? "اطلاعات اولیه دریافت شده است؛ این مرحله به معنی تأیید یا انتشار رویداد نیست." : "Initial details have been received; this is not approval or publication."}</p></article>
+        <article className="intel-record"><div className="intel-record-meta"><span>02</span><span>VERIFICATION</span></div><h3>{fa ? "راستی‌آزمایی" : "Under verification"}</h3><p>{fa ? "هویت برگزارکننده، ارتباط موضوع با حوزه CGT، تاریخ، منطقه زمانی و لینک رسمی باید بررسی شوند." : "Organizer identity, CGT relevance, date, time zone and official links must be checked."}</p></article>
+        <article className="intel-record"><div className="intel-record-meta"><span>03</span><span>SCHEDULED</span></div><h3>{fa ? "تأیید و زمان‌بندی شد" : "Verified & scheduled"}</h3><p>{fa ? "فقط پس از تأیید انسانی و روشن‌بودن زمان و اطلاعات شرکت، رویداد در تقویم آینده قرار می‌گیرد." : "Only after human review and confirmation of schedule and attendance details is an event listed as upcoming."}</p></article>
+        <article className="intel-record"><div className="intel-record-meta"><span>04</span><span>COMPLETED</span></div><h3>{fa ? "برگزار شد" : "Completed"}</h3><p>{fa ? "پس از پایان زمان رویداد، وضعیت آن به آرشیو منتقل می‌شود؛ لینک ضبط فقط با تأیید برگزارکننده نمایش داده می‌شود." : "After the event ends, its status moves to the archive; a recording link is shown only when confirmed by the organizer."}</p></article>
+      </div>
+      <p className="intel-disclaimer" style={{ marginTop: 16 }}>{fa
+        ? "حریم خصوصی و ضبط: پیش از ضبط یا انتشار تصویر، صدا، اسلاید یا پرسش شرکت‌کنندگان باید رضایت و مجوز لازم اخذ شود. نشست عمومی با نشست دعوتی/خصوصی یکسان نیست. اطلاعات بیمار، داده قابل‌شناسایی، پرونده پزشکی یا داده محرمانه پژوهشی را در اتاق‌های عمومی یا سرویس‌های ثالث به اشتراک نگذارید."
+        : "Privacy & recording: obtain the required consent and permissions before recording or publishing participant audio, video, slides or questions. Public sessions are not equivalent to invite-only/private meetings. Never share patient information, identifiable data, medical records or confidential research data in public rooms or third-party services."}</p>
+      <p>{fa
+        ? "نشانگرهای وضعیت بالا سیاست تحریریه PCELL هستند؛ آن‌ها تا زمانی که در صفحه رویداد به‌صورت جداگانه نمایش داده نشوند، به معنی وجود گردش‌کار خودکار در پایگاه داده نیستند."
+        : "These labels describe PCELL's editorial policy; they do not imply an automated status workflow in the database unless explicitly shown on an individual event page."}</p>
     </section>
 
     <div className="intel-section-head">
