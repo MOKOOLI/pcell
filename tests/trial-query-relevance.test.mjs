@@ -18,16 +18,18 @@ test("CAR-T searches require evidence in the study title or intervention", () =>
   }, "CAR-T"), false);
 });
 
-test("gene therapy searches require a structured gene-therapy intervention", () => {
+test("gene therapy searches reject incidental mentions outside structured fields", () => {
   assert.equal(matchesTrialSearchIntent({
     title_en: "AAV gene therapy for inherited retinal disease",
     interventions: ["AAV vector"],
     conditions: ["Retinal disease"],
   }, "gene therapy"), true);
+
   assert.equal(matchesTrialSearchIntent({
     title_en: "A study of standard chemotherapy in patients with cancer",
     interventions: ["Standard chemotherapy"],
     conditions: ["Cancer"],
+    summary_en: "Participants may have received gene therapy before study entry.",
   }, "gene therapy"), false);
 });
 
