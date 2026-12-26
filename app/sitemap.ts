@@ -6,16 +6,16 @@ const base = "https://gcelltherapy.ir";
 // Dynamic entity URLs can return after their source reads are safely cached.
 const routes = [
   "", "/cgt", "/breakthroughs", "/atlas", "/intelligence", "/literature", "/evidence", "/patents", "/molecular", "/delivery", "/manufacturing", "/safety",
-  "/pipeline", "/registries", "/trial-intelligence", "/alerts", "/radar", "/briefing",
+  "/pipeline", "/registries", "/trial-intelligence", "/alerts", "/radar", "/briefing", "/insights", "/regulatory",
   "/companies", "/diseases", "/products", "/grants", "/funding", "/investments",
-  "/competitive-intelligence", "/research-development", "/iran", "/academy", "/api", "/organizations", "/collaborations", "/events", "/live", "/videos", "/scientists", "/opportunities",
+  "/competitive-intelligence", "/research-development", "/iran", "/academy", "/api", "/organizations", "/collaborations", "/partners", "/events", "/live", "/videos", "/scientists", "/opportunities",
   "/sources", "/sponsorship", "/newsletter", "/contact", "/collaborate",
 ];
 export default function sitemap(): MetadataRoute.Sitemap {
   return ["fa", "en"].flatMap((lang) => routes.map((route) => ({
     url: `${base}/${lang}${route}`,
     alternates: { languages: { fa: `${base}/fa${route}`, en: `${base}/en${route}` } },
-    changeFrequency: route === "" || route === "/radar" || route === "/intelligence" || route === "/briefing" ? "daily" as const : "weekly" as const,
-    priority: route === "" ? 1 : ["/intelligence", "/pipeline", "/companies", "/scientists", "/events", "/literature"].includes(route) ? 0.85 : 0.7,
+    changeFrequency: route === "" || route === "/radar" || route === "/intelligence" || route === "/briefing" || route === "/insights" ? "daily" as const : "weekly" as const,
+    priority: route === "" ? 1 : ["/intelligence", "/pipeline", "/companies", "/scientists", "/events", "/literature", "/regulatory", "/insights", "/partners"].includes(route) ? 0.85 : 0.7,
   })));
 }
