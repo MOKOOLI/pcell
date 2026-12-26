@@ -499,7 +499,7 @@ export const biobankResources: BiobankResource[] = [
     "reviewedOn": "2026-12-26",
     "caveat": "These are research-grade resources; their availability does not imply authorisation or suitability for clinical administration.",
     "caveatFa": "این منابع در سطح پژوهشی هستند؛ وجود آن‌ها به معنی مجوز یا مناسب‌بودن برای تجویز بالینی نیست."
-  }
+  },
   {
     "id": "hellenic-cord-blood-bank",
     "name": "Hellenic Cord Blood Bank",
