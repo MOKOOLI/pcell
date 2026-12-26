@@ -30,7 +30,7 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
       const matchesKind = kind === "all" || item.kind === kind;
       const searchable = [
         item.name, item.nameFa, item.country, item.countryFa, item.city, item.cityFa,
-        item.summary, item.summaryFa, ...item.materials, ...item.materialsFa,
+        item.summary, item.summaryFa, ...item.materials, ...item.materialsFa, ...item.services, ...item.servicesFa,
       ].join(" ").toLocaleLowerCase();
       return matchesCountry && matchesKind && (!needle || searchable.includes(needle));
     });
@@ -161,6 +161,8 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
         <p>{text.methodologyBody}</p>
         <a href="https://www.isber.org/page/bpr" target="_blank" rel="noopener noreferrer">ISBER Best Practices ↗</a>
         <a href="https://www.bbmri-eric.eu/biobanks/" target="_blank" rel="noopener noreferrer">BBMRI-ERIC directory ↗</a>
+        <a href="https://biobanking.org/locator" target="_blank" rel="noopener noreferrer">Biobank Resource Centre locator ↗</a>
+        <a href="https://irlocator.isber.org/" target="_blank" rel="noopener noreferrer">ISBER member directory ↗</a>
         <a href="https://www.factglobal.org/standards/" target="_blank" rel="noopener noreferrer">FACT Standards ↗</a>
         <a href="https://accredited.factglobal.org/" target="_blank" rel="noopener noreferrer">FACT accredited organizations ↗</a>
       </section>
