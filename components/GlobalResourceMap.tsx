@@ -67,7 +67,8 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
   const [rotation, setRotation] = useState(0);
   const [paused, setPaused] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const dragX = useRef<number | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const lastPinchDistance = useRef<number | null>(null);
   const selected = resources.find((item) => item.id === selectedId) ?? resources[0] ?? null;
 
   useEffect(() => {
@@ -124,18 +125,44 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
             className={styles.globeStage}
             onPointerDown={(event) => {
               if ((event.target as HTMLElement).closest("button")) return;
-              dragX.current = event.clientX;
+              pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
               setPaused(true);
               event.currentTarget.setPointerCapture(event.pointerId);
+              if (pointers.current.size === 2) {
+                const [a, b] = Array.from(pointers.current.values());
+                lastPinchDistance.current = Math.hypot(a.x - b.x, a.y - b.y);
+              }
             }}
             onPointerMove={(event) => {
-              if (dragX.current === null) return;
-              const delta = event.clientX - dragX.current;
-              dragX.current = event.clientX;
+              if (!pointers.current.has(event.pointerId)) return;
+              const previous = pointers.current.get(event.pointerId)!;
+              pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+              if (pointers.current.size >= 2) {
+                const [a, b] = Array.from(pointers.current.values());
+                const distance = Math.hypot(a.x - b.x, a.y - b.y);
+                if (lastPinchDistance.current && lastPinchDistance.current > 0) {
+                  const factor = distance / lastPinchDistance.current;
+                  setZoom((value) => Math.min(2.4, Math.max(0.8, value * factor)));
+                }
+                lastPinchDistance.current = distance;
+                return;
+              }
+              const delta = event.clientX - previous.x;
               setRotation((value) => (value + delta * 0.35 + 360) % 360);
             }}
-            onPointerUp={() => { dragX.current = null; }}
-            onPointerCancel={() => { dragX.current = null; }}
+            onPointerUp={(event) => {
+              pointers.current.delete(event.pointerId);
+              lastPinchDistance.current = null;
+            }}
+            onPointerCancel={(event) => {
+              pointers.current.delete(event.pointerId);
+              lastPinchDistance.current = null;
+            }}
+            onWheel={(event) => {
+              event.preventDefault();
+              const direction = event.deltaY < 0 ? 1 : -1;
+              setZoom((value) => Math.min(2.4, Math.max(0.8, +(value + direction * 0.12).toFixed(2))));
+            }}
             aria-label={fa ? "برای چرخاندن کره، آن را بکشید" : "Drag to rotate the globe"}
           >
             <div className={styles.globeAura} />
@@ -184,10 +211,10 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
           </div>
           <div className={styles.globeControls}>
             <button type="button" onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"} <span>{paused ? (fa ? "ادامه چرخش" : "Resume") : (fa ? "توقف چرخش" : "Pause")}</span></button>
-            <div className={styles.zoomControls}>
-              <button type="button" aria-label={fa ? "بزرگ‌نمایی کمتر" : "Zoom out"} onClick={() => setZoom((value) => Math.max(.85, +(value - .05).toFixed(2)))}>−</button>
-              <button type="button" aria-label={fa ? "بزرگ‌نمایی بیشتر" : "Zoom in"} onClick={() => setZoom((value) => Math.min(1.2, +(value + .05).toFixed(2)))}>+</button>
-              <button type="button" aria-label={fa ? "بازنشانی چرخش" : "Reset globe"} onClick={() => { setRotation(0); setZoom(1); }}>↺</button>
+            <div className={styles.zoomControls}><span className={styles.zoomLevel}>{Math.round(zoom * 100)}%</span>
+              <button type="button" aria-label={fa ? "بزرگ‌نمایی کمتر" : "Zoom out"} onClick={() => setZoom((value) => Math.max(.8, +(value - .15).toFixed(2)))}>−</button>
+              <button type="button" aria-label={fa ? "بزرگ‌نمایی بیشتر" : "Zoom in"} onClick={() => setZoom((value) => Math.min(2.4, +(value + .15).toFixed(2)))}>+</button>
+              <button type="button" aria-label={fa ? "بازنشانی چرخش" : "Reset globe"} onClick={() => { setRotation(0); setZoom(1); setPaused(false); }}>↺</button>
             </div>
           </div>
           <div className={styles.mapLegend}><i />{fa ? "مرکز ثبت‌شده" : "Listed resource"} <i className={styles.legendActive} />{fa ? "مرکز انتخاب‌شده" : "Selected centre"}</div>
