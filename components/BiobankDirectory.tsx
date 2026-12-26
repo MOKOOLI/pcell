@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import styles from "./BiobankDirectory.module.css";
+import GlobalResourceMap from "./GlobalResourceMap";
 import {
   biobankKindLabels,
   biobankResources,
@@ -116,6 +117,8 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
           <button type="button" onClick={() => { setQuery(""); setCountry("all"); setKind("all"); }}>{text.reset}</button>
         </div>
       </section>
+
+      <GlobalResourceMap resources={filtered} lang={lang} />
 
       <section className={styles.results} aria-label={fa ? "فهرست منابع" : "Resource results"}>
         {filtered.length ? filtered.map((item) => {
