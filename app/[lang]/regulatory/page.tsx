@@ -212,6 +212,45 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
       <p>{fa ? "FDA در نوامبر ۲۰۲۶ راهنمای نهایی Potency Assurance برای محصولات سلولی و ژنی را منتشر کرد. این راهنما رویکردی چندلایه و مبتنی بر علم و ریسک را برای اطمینان از قدرت زیستی، از طراحی فرایند و کنترل مواد تا آزمون‌های حین فرایند و آزمون رهایش بچ توضیح می‌دهد." : "In November 2026, FDA issued final Potency Assurance guidance for cellular and gene therapy products. It describes a multifaceted, science- and risk-based approach spanning process design, process controls, material controls, in-process testing and potency lot-release assays."}</p>
       <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "مشاهده سند رسمی FDA" : "Read official FDA guidance"} ↗</a>
     </section>
+    <section className="intel-record" style={{ marginTop: 28 }}>
+      <p className="eyebrow">PRACTICAL GMP / CMC PLAYBOOK</p>
+      <h2>{fa ? "چک‌لیست اجرایی توسعه کیفیت و قدرت زیستی" : "Practical quality & potency development checklist"}</h2>
+      <p>{fa ? "این چک‌لیست یک ابزار برنامه‌ریزی پژوهش و توسعه است، نه فهرست الزامات قانونیِ یکسان برای همه محصولات. هر آیتم باید با طبقه‌بندی محصول، مرحله توسعه، ریسک و نظر مرجع ذی‌صلاح تطبیق داده شود." : "This is a development-planning aid, not a universal legal checklist. Tailor each item to product classification, development stage, risk and the applicable regulator's expectations."}</p>
+      <div className="trial-intel-grid" style={{ marginTop: 18 }}>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>01</span><span>PRODUCT / CQA</span></div>
+          <h3>{fa ? "تعریف محصول و ویژگی‌های کیفی بحرانی" : "Define product & critical quality attributes"}</h3>
+          <p>{fa ? "هویت، خلوص، ایمنی، قدرت زیستی، دوز، پایداری و ویژگی‌های مرتبط با مکانیسم اثر را مشخص کنید؛ ارتباط هر ویژگی با کیفیت و عملکرد مورد انتظار را مستند سازید." : "Define identity, purity, safety, potency, dose, stability and mechanism-relevant attributes; document how each attribute relates to product quality and intended function."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>02</span><span>MATERIALS</span></div>
+          <h3>{fa ? "کنترل مواد اولیه و زنجیره تأمین" : "Control starting materials & supply chain"}</h3>
+          <p>{fa ? "مشخصات و صلاحیت اهداکننده یا بیمار، مواد اولیه، مواد کمکی، محیط کشت، مواد با منشأ انسانی/حیوانی، ردیابی و تغییرپذیری تأمین‌کننده را متناسب با ریسک بررسی کنید." : "Assess donor or patient eligibility, starting materials, ancillary materials, culture media, human/animal-derived inputs, traceability and supplier variability in proportion to risk."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>03</span><span>PROCESS</span></div>
+          <h3>{fa ? "طراحی فرایند و کنترل حین تولید" : "Process design & in-process controls"}</h3>
+          <p>{fa ? "پارامترهای بحرانی فرایند، نقاط نمونه‌برداری، حدود هشدار/اقدام، کنترل آلودگی، انحراف‌ها و ارتباط پارامترها با ویژگی‌های کیفی را تعریف کنید." : "Define critical process parameters, sampling points, alert/action limits, contamination controls, deviations and links between process parameters and quality attributes."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>04</span><span>ANALYTICS</span></div>
+          <h3>{fa ? "راهبرد آزمون قدرت زیستی" : "Potency assay strategy"}</h3>
+          <p>{fa ? "از آزمون‌های مکمل و مرتبط با مکانیسم اثر استفاده کنید؛ مناسب‌بودن روش، کنترل‌ها، معیار پذیرش، تغییرپذیری و قابلیت انتقال/اعتبارسنجی را مرحله‌به‌مرحله مستند کنید." : "Use complementary, mechanism-relevant assays; progressively document method suitability, controls, acceptance criteria, variability and assay qualification/validation or transfer."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>05</span><span>RELEASE / STABILITY</span></div>
+          <h3>{fa ? "رهایش بچ، پایداری و زنجیره سرد" : "Lot release, stability & cold chain"}</h3>
+          <p>{fa ? "مشخصات رهایش، آزمون‌های فوری و پس از رهایش در محصولات با عمر کوتاه، پایداری، حمل، نگهداری و مدیریت excursion را با توجیه علمی طراحی کنید." : "Scientifically justify release specifications, rapid and post-release testing for short-shelf-life products, stability, shipping, storage and excursion management."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>06</span><span>LIFECYCLE</span></div>
+          <h3>{fa ? "مقایسه‌پذیری، تغییرات و پایش چرخه عمر" : "Comparability, change control & lifecycle monitoring"}</h3>
+          <p>{fa ? "برای تغییرات مواد، مقیاس، محل تولید یا روش آزمون، ارزیابی ریسک و برنامه مقایسه‌پذیری داشته باشید؛ CAPA، بازبینی روند و پایش پس از عرضه را به سیستم کیفیت پیوند دهید." : "Plan risk assessments and comparability for material, scale, site or assay changes; connect CAPA, trend review and post-market monitoring to the quality system."}</p>
+        </article>
+      </div>
+      <p style={{ marginTop: 18 }}>{fa ? "منبع تکمیلی: راهنمای نهایی FDA درباره انعطاف‌پذیری CMC برای توسعه محصولات انسانی سلولی و ژنی جهت BLA (مه ۲۰۲۶). انعطاف‌پذیری به معنی حذف الزامات قانونی یا پذیرش خودکار داده‌ها نیست." : "Additional source: FDA's May 2026 final guidance on CMC flexibilities for human CGT products developed for a BLA. Flexibility does not waive statutory requirements or guarantee acceptance of specific data."}</p>
+      <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/chemistry-manufacturing-and-controls-flexibilities-developing-human-cellular-and-gene-therapy" target="_blank" rel="noopener noreferrer">{fa ? "مشاهده راهنمای رسمی CMC سازمان FDA" : "Read FDA's official CMC guidance"} ↗</a>
+    </section>
     <section className="partner-process" style={{ marginTop: 28 }}>
       <h2>{fa ? "محدودیت و مسئولیت استفاده" : "Scope & limitations"}</h2>
       <p>{fa ? "این دانشنامه ابزار پژوهش و دسترسی به منابع است، نه مشاوره حقوقی، تضمین انطباق GMP، تأیید صلاحیت مرکز یا جایگزین مشاور رگولاتوری. الزام قابل اعمال به کشور، طبقه‌بندی محصول، مرحله توسعه و کاربرد آن بستگی دارد. پیش از تصمیم عملیاتی، نسخه جاری سند را در وب‌سایت مرجع صادرکننده بررسی کنید." : "This knowledge base supports research and source discovery; it is not legal advice, a GMP compliance guarantee, facility certification or a substitute for regulatory counsel. Applicable requirements depend on jurisdiction, product classification, development stage and intended use. Verify the current document with the issuing authority before operational decisions."}</p>
