@@ -31,6 +31,17 @@ test("directory seed records distinguish banks, research biobanks and processing
     "canadian-blood-services-cord-blood-bank",
     "bmdi-cord-blood-bank",
     "ebisc-ipsc-bank",
+    "hellenic-cord-blood-bank",
+    "cord-blood-bank-ankara",
+    "unicatt-cord-blood-bank",
+    "basel-cord-blood-bank",
+    "sydney-cord-blood-bank",
+    "queensland-cord-blood-bank",
+    "hong-kong-red-cross-cord-blood-bank",
+    "treviso-cord-blood-bank",
+    "milano-cord-blood-bank",
+    "stemcyte-cord-blood-bank",
+    "public-cord-blood-bank-thessaloniki",
   ]) assert.ok(data.includes(id), `Missing curated resource: ${id}`);
   assert.match(data, /"cord-blood-bank"/);
   assert.match(data, /"cell-therapy-processing"/);
