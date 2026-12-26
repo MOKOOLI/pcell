@@ -74,12 +74,13 @@ frameworks.push(
     id: "japan",
     regionFa: "ژاپن", regionEn: "Japan", authority: "MHLW / Pharmaceuticals and Medical Devices Agency (PMDA)",
     titleFa: "دو مسیر متمایز: Safety Act و PMD Act", titleEn: "Two distinct routes: Safety Act & PMD Act",
-    summaryFa: "ژاپن میان فناوری‌ها و اقدامات پزشکی مبتنی بر سلول‌های پردازش‌شده (قانون ایمنی پزشکی بازساختی) و محصولات تجاری پزشکی بازساختی، از جمله برخی محصولات سلولی و ژن‌درمانی (قانون PMD)، تفکیک می‌کند. این دو مسیر جایگزین یکدیگر نیستند. PMDA در صفحه رسمی خود به اصلاحات اسناد درخواست مجوز در ۳۱ مارس ۲۰۲۶ نیز اشاره کرده است.",
-    summaryEn: "Japan distinguishes medical technologies using processed cells for medical care or research under the Act on the Safety of Regenerative Medicine from commercial regenerative medical products, including qualifying cell and gene therapies, under the PMD Act. These pathways are not interchangeable. PMDA also lists revisions to marketing-application notices dated 31 March 2026.",
+    summaryFa: "ژاپن میان ارائه درمان‌های بازساختی در مراکز پزشکی تحت قانون ایمنی پزشکی بازساختی (ASRM) و عرضه محصولات تجاری بازساختی تحت قانون PMD تفکیک می‌کند. اصلاح مهم ASRM از ۳۱ مهٔ ۲۰۲۵ اجرا شد و ژن‌درمانی in vivo که از فرآورده سلولیِ پردازش‌شده استفاده نمی‌کند را نیز وارد دامنه این قانون کرد؛ مداخلات مبتنی بر اسید نوکلئیک ممکن است علاوه بر آن مشمول تشریفات قانون کارتاهنا باشند. مسیر مجوز عرضه محصول و مسیر ارائه درمان در مراکز پزشکی جدا هستند و نباید با هم خلط شوند. PMDA همچنین اصلاح اسناد درخواست مجوز در ۳۱ مارس ۲۰۲۶ را فهرست کرده است.",
+    summaryEn: "Japan distinguishes medical technologies provided by medical institutions under the Act on the Safety of Regenerative Medicine (ASRM) from commercial regenerative medical products under the PMD Act. An important amendment to ASRM took effect on 31 May 2025 and brought in-vivo gene therapy that does not use cell-processed products into the ASRM framework; nucleic-acid-based interventions may also trigger Cartagena Act procedures. Product marketing authorization and institution-led provision are separate routes and must not be conflated. PMDA also lists revisions to marketing-application notices dated 31 March 2026.",
     refs: [
       ["PMDA — Regenerative Medical Products & regulatory framework", "https://www.pmda.go.jp/english/review-services/reviews/0003.html"],
       ["PMDA — Two Acts regulating regenerative medicine (overview)", "https://www.pmda.go.jp/files/000280868.pdf"],
-      ["PMDA — Marketing approval notices (2026 revisions)", "https://www.pmda.go.jp/review-services/drug-reviews/about-reviews/ctp/0007.html"]
+      ["PMDA — Marketing approval notices (2026 revisions)", "https://www.pmda.go.jp/review-services/drug-reviews/about-reviews/ctp/0007.html"],
+      ["MHLW — Regenerative medicine, cell therapy and gene therapy (2025 ASRM amendment)", "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/saisei_iryou/index.html"]
     ],
     statusFa: "چارچوب رسمی؛ طبقه‌بندی محصول و مسیر باید موردی تعیین شود", statusEn: "Official framework; classify the product and pathway case by case"
   },
