@@ -101,4 +101,10 @@ test("interactive global map is integrated with the active directory filters", (
   assert.deepEqual([...mappedIds].sort(), [...resourceIds].sort(), "Map points must match the directory records exactly");
   assert.match(mapCss, /@media\(max-width:560px\)/);
   assert.match(map, /setSelectedId\(item.id\)/);
+  assert.match(map, /regionShortcuts/);
+  assert.match(map, /focusRegion\(region\)/);
+  for (const region of ["americas", "europe", "mena", "asia", "oceania"]) {
+    assert.match(map, new RegExp(region));
+  }
+  assert.match(mapCss, /\.regionShortcuts/);
 });
