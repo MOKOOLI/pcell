@@ -67,6 +67,90 @@ const frameworks = [
   }
 ];
 
+// Country-level pathways are deliberately summarized, not treated as legal advice.
+// Sources were checked against regulator publications on 26 December 2026.
+frameworks.push(
+  {
+    id: "japan",
+    regionFa: "ژاپن", regionEn: "Japan", authority: "MHLW / Pharmaceuticals and Medical Devices Agency (PMDA)",
+    titleFa: "دو مسیر متمایز: Safety Act و PMD Act", titleEn: "Two distinct routes: Safety Act & PMD Act",
+    summaryFa: "ژاپن میان ارائه درمان‌های بازساختی در مراکز پزشکی تحت قانون ایمنی پزشکی بازساختی (ASRM) و عرضه محصولات تجاری بازساختی تحت قانون PMD تفکیک می‌کند. اصلاح مهم ASRM از ۳۱ مهٔ ۲۰۲۵ اجرا شد و ژن‌درمانی in vivo که از فرآورده سلولیِ پردازش‌شده استفاده نمی‌کند را نیز وارد دامنه این قانون کرد؛ مداخلات مبتنی بر اسید نوکلئیک ممکن است علاوه بر آن مشمول تشریفات قانون کارتاهنا باشند. مسیر مجوز عرضه محصول و مسیر ارائه درمان در مراکز پزشکی جدا هستند و نباید با هم خلط شوند. PMDA همچنین اصلاح اسناد درخواست مجوز در ۳۱ مارس ۲۰۲۶ را فهرست کرده است.",
+    summaryEn: "Japan distinguishes medical technologies provided by medical institutions under the Act on the Safety of Regenerative Medicine (ASRM) from commercial regenerative medical products under the PMD Act. An important amendment to ASRM took effect on 31 May 2025 and brought in-vivo gene therapy that does not use cell-processed products into the ASRM framework; nucleic-acid-based interventions may also trigger Cartagena Act procedures. Product marketing authorization and institution-led provision are separate routes and must not be conflated. PMDA also lists revisions to marketing-application notices dated 31 March 2026.",
+    refs: [
+      ["PMDA — Regenerative Medical Products & regulatory framework", "https://www.pmda.go.jp/english/review-services/reviews/0003.html"],
+      ["PMDA — Two Acts regulating regenerative medicine (overview)", "https://www.pmda.go.jp/files/000280868.pdf"],
+      ["PMDA — Marketing approval notices (2026 revisions)", "https://www.pmda.go.jp/review-services/drug-reviews/about-reviews/ctp/0007.html"],
+      ["MHLW — Regenerative medicine, cell therapy and gene therapy (2025 ASRM amendment)", "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/saisei_iryou/index.html"]
+    ],
+    statusFa: "چارچوب رسمی؛ طبقه‌بندی محصول و مسیر باید موردی تعیین شود", statusEn: "Official framework; classify the product and pathway case by case"
+  },
+  {
+    id: "canada",
+    regionFa: "کانادا", regionEn: "Canada", authority: "Health Canada — Biologics and Genetic Therapies Directorate",
+    titleFa: "قانون غذا و دارو، CTA و مجوز عرضه", titleEn: "Food and Drugs Act, CTA & market authorization",
+    summaryFa: "Health Canada محصولات سلول‌درمانی را در چارچوب داروها و مقررات مربوط به کارآزمایی و داروهای جدید بررسی می‌کند؛ برای محصولات تحقیقاتی، درخواست CTA و برای عرضه تجاری، مسیر مجوز داروی جدید و الزامات کیفیت/GMP مطرح است. سیاست محصولات اتولوگ استثناها و مرزهای مهمی دارد؛ نباید همه فرآورده‌های اتولوگ را یکسان فرض کرد.",
+    summaryEn: "Health Canada regulates cell therapy products within the drug framework, including clinical-trial and new-drug requirements. Investigational products generally follow the CTA route; commercial supply requires the applicable market-authorization and quality/GMP pathway. The autologous-cell policy contains important qualifications, so not all autologous products should be treated identically.",
+    refs: [
+      ["Health Canada — Cell therapy CTA guidance", "https://www.canada.ca/en/health-canada/services/drugs-health-products/drug-products/applications-submissions/guidance-documents/clinical-trials/guidance-document-preparation-clinical-trial-applications-use-cell-therapy-products-humans.html"],
+      ["Health Canada — Policy position on autologous cell therapy", "https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents/cell-therapy-policy.html"],
+      ["Health Canada — Biologics, radiopharmaceuticals & genetic therapies", "https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies.html"]
+    ],
+    statusFa: "راهنماها و سیاست‌های رسمی؛ دامنه کاربرد هر سند باید بررسی شود", statusEn: "Official guidance and policy; check each document's scope"
+  },
+  {
+    id: "australia",
+    regionFa: "استرالیا", regionEn: "Australia", authority: "Therapeutic Goods Administration (TGA) / Office of the Gene Technology Regulator (OGTR)",
+    titleFa: "چارچوب Biologicals و داروهای نسخه‌ای", titleEn: "Biologicals and prescription-medicine frameworks",
+    summaryFa: "استرالیا یک چارچوب واحد و مستقل ATMP مشابه اتحادیه اروپا ندارد. برخی درمان‌های سلولیِ برون‌تنی در چارچوب Biologicals و برخی ژن‌درمانی‌ها در چارچوب داروهای نسخه‌ای تنظیم می‌شوند؛ محصولات دستکاری‌شده ژنتیکی ممکن است علاوه بر TGA مشمول الزامات OGTR نیز باشند. بیشتر Biologicals برای عرضه باید در ARTG ثبت شوند، مگر آنکه استثنا یا مسیر قانونی دیگری اعمال شود.",
+    summaryEn: "Australia does not use one standalone ATMP framework equivalent to the EU model. Some ex-vivo cell therapies are regulated as biologicals, while gene therapies may fall under prescription-medicine rules; genetically modified products may also engage OGTR requirements. Most biologicals require inclusion in the ARTG before supply, subject to applicable exemptions or alternative pathways.",
+    refs: [
+      ["TGA — Biologicals", "https://www.tga.gov.au/products/biologicals"],
+      ["TGA — Human cell and tissue products", "https://www.tga.gov.au/products/biologicals/human-cell-and-tissue-products"],
+      ["TGA — Pathways for supply of biological CGT products (2026 presentation)", "https://www.tga.gov.au/sites/default/files/2026-09/presentation-pathways-supply-biological-cgt-products.pdf"],
+      ["Office of the Gene Technology Regulator", "https://www.ogtr.gov.au/"]
+    ],
+    statusFa: "چارچوب رسمی؛ مسیر دقیق تابع ماهیت محصول و طبقه‌بندی TGA است", statusEn: "Official framework; exact pathway depends on product classification"
+  },
+  {
+    id: "singapore",
+    regionFa: "سنگاپور", regionEn: "Singapore", authority: "Health Sciences Authority (HSA)",
+    titleFa: "مقررات اختصاصی CTGTP و طبقه‌بندی کلاس ۱ و ۲", titleEn: "Dedicated CTGTP rules with Class 1 and Class 2",
+    summaryFa: "سنگاپور مقررات اختصاصی Cell, Tissue and Gene Therapy Products دارد. الزامات بر اساس طبقه‌بندی محصول متفاوت است: برای Class 1 اعلان محصول و برای Class 2 ثبت محصول مطرح می‌شود؛ مجوز یا اعلان فعالیت‌های تولید، واردات و عمده‌فروشی و نیز الزامات کارآزمایی و پایش پس از عرضه باید جداگانه بررسی شوند. برخی فرآورده‌ها مانند سلول‌های حداقل‌دستکاری‌شده برای کاربرد همولوگ از دامنه CTGTP خارج و ممکن است تحت قانون دیگری قرار گیرند.",
+    summaryEn: "Singapore has dedicated Cell, Tissue and Gene Therapy Products (CTGTP) regulations. Requirements differ by classification: Class 1 generally follows product notification, while Class 2 requires registration. Dealer licensing or notification, clinical-trial requirements and post-market obligations must be assessed separately. Certain minimally manipulated products for homologous use are excluded from the CTGTP definition and may fall under another regime.",
+    refs: [
+      ["HSA — Regulatory overview of CTGTP", "https://www.hsa.gov.sg/ctgtp/overview/regulatory-overview/"],
+      ["HSA — CTGTP guidance documents (updated Dec 2026)", "https://www.hsa.gov.sg/ctgtp/guidance-documents/"],
+      ["HSA — CTGTP regulatory hub", "https://www.hsa.gov.sg/ctgtp/"]
+    ],
+    statusFa: "مقررات و راهنماهای اختصاصی HSA؛ تاریخ به‌روزرسانی اسناد را کنترل کنید", statusEn: "HSA-specific regulations and guidance; verify each document's update date"
+  },
+  {
+    id: "china",
+    regionFa: "چین", regionEn: "China", authority: "National Medical Products Administration (NMPA) / Center for Drug Evaluation (CDE)",
+    titleFa: "مسیر دارویی NMPA و راهنماهای فنی CDE", titleEn: "NMPA drug pathway and CDE technical guidance",
+    summaryFa: "برای محصولات سلولی و ژن‌درمانی توسعه‌یافته به‌عنوان دارو، چارچوب ثبت دارو و ارزیابی NMPA/CDE اهمیت دارد. راهنمای CDE درباره CMC محصولات سلول بنیادی (نسخه آزمایشی، آوریل ۲۰۲۳) و پذیرش ICH S12 برای مطالعات توزیع زیستی غیر‌بالینی ژن‌درمانی از منابع رسمی‌اند. مسیرهای پژوهش پزشکی یا کاربردهای بالینی غیرمحصولی را نباید خودکار با مسیر ثبت دارو یکی دانست.",
+    summaryEn: "For cell and gene therapy products developed as drugs, the NMPA/CDE drug-registration and review framework is central. Official technical sources include the CDE trial guidance on CMC for human stem-cell products (April 2023) and NMPA adoption of ICH S12 for nonclinical gene-therapy biodistribution studies. Medical-research or non-product clinical-practice routes should not automatically be conflated with drug registration.",
+    refs: [
+      ["CDE/NMPA — CMC guidance for human stem-cell products (Trial)", "https://www.ccfdie.org/en/fgflf/webinfo/2024/12/1732613145388570.htm"],
+      ["NMPA — Adoption of ICH S12 for gene therapy products", "https://english.nmpa.gov.cn/2023-09/05/c_964027.htm"],
+      ["NMPA — Provisions for Drug Registration", "https://english.nmpa.gov.cn/2022-06/30/c_785628_5.htm"]
+    ],
+    statusFa: "منابع رسمی فنی؛ متن چینی و نسخه جاری مقررات بر ترجمه مقدم است", statusEn: "Official technical sources; current Chinese texts prevail over translations"
+  },
+  {
+    id: "iran",
+    regionFa: "ایران", regionEn: "Iran", authority: "سازمان غذا و دارو (IFDA) — وزارت بهداشت",
+    titleFa: "ضابطه ثبت فرآورده‌های بافت، سلول و ژن‌درمانی", titleEn: "Registration rules for tissue, cell and gene therapy products",
+    summaryFa: "رسانه رسمی سازمان غذا و دارو در آوریل ۲۰۲۴ از ابلاغ ضابطه ثبت فرآورده‌های بافت، سلول و ژن‌درمانی با استناد به آیین‌نامه ثبت مصوب مرداد ۱۳۹۳ خبر داده است. چون متن کامل و نسخه جاری ضابطه در منبع عمومیِ قابل راستی‌آزمایی این مدخل در دسترس نبود، جزئیات مسیر مجوز، طبقه‌بندی و وضعیت اجرایی در این نسخه «نیازمند تأیید مستقیم از IFDA» علامت‌گذاری می‌شود؛ این خبر به‌تنهایی جایگزین متن ابلاغیه نیست.",
+    summaryEn: "The Iranian Food and Drug Administration's official media reported in April 2024 that registration rules for tissue, cell and gene therapy products had been issued, citing the registration bylaw adopted in August 2014. Because the full circular and its current consolidated version were not available in a verifiable public source for this entry, detailed pathway, classification and implementation status are marked for direct confirmation with IFDA. The announcement is not a substitute for the underlying circular.",
+    refs: [
+      ["IFDA official media — announcement on tissue, cell and gene therapy registration rules (Apr 2024)", "https://t.me/IFDAnews/9068"],
+      ["IFDA — official portal", "https://www.fda.gov.ir/"]
+    ],
+    statusFa: "نیازمند دریافت و راستی‌آزمایی متن ابلاغیه و آخرین اصلاحات از IFDA", statusEn: "Underlying circular and latest amendments require verification with IFDA"
+  }
+);
+
 const domains = [
   { fa: "طبقه‌بندی محصول و مسیر قانونی", en: "Product classification & legal pathway", detailFa: "نوع محصول، منشأ سلول یا ماده ژنتیکی، میزان دستکاری، کاربرد موردنظر و نحوه مصرف می‌توانند مسیر نظارتی را تغییر دهند.", detailEn: "Product type, cell or genetic-material origin, degree of manipulation, intended use and administration can change the regulatory pathway." },
   { fa: "مجوزها و مسئولیت‌ها", en: "Authorisations & responsibilities", detailFa: "مجوز مرکز یا تولیدکننده، مجوز ساخت، مجوز واردات، اجازه کارآزمایی و مجوز عرضه محصول مفاهیم جداگانه‌اند.", detailEn: "Facility or manufacturer licensing, manufacturing authorisation, import authorisation, clinical-trial authorisation and marketing authorisation are separate concepts." },
@@ -103,10 +187,10 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
         <span>{fa ? "تفسیر تحریریه / Editorial interpretation" : "Editorial interpretation"}</span>
       </div>
     </section>
-    <div className="intel-section-head"><div><p className="eyebrow">JURISDICTION MAP</p><h2>{fa ? "نقشه مراجع و چارچوب‌های اصلی" : "Key authorities & frameworks"}</h2></div><span>04</span></div>
+    <div className="intel-section-head"><div><p className="eyebrow">JURISDICTION MAP</p><h2>{fa ? "نقشه مراجع و چارچوب‌های اصلی" : "Key authorities & frameworks"}</h2></div><span>10</span></div>
     <div className="trial-intel-grid">
       {frameworks.map((item) => <article className="intel-record" key={item.id}>
-        <div className="intel-record-meta"><span>{fa ? item.regionFa : item.regionEn}</span><span>{fa ? item.statusFa : item.statusEn}</span></div>
+        <div className="intel-record-meta"><span>{fa ? item.regionFa : item.regionEn}</span><span>{fa ? item.statusFa : item.statusEn}</span>{["japan", "canada", "australia", "singapore", "china", "iran"].includes(item.id) ? <span>{fa ? "بررسی منابع: ۲۶ دسامبر ۲۰۲۶" : "Sources checked: 26 Dec 2026"}</span> : null}</div>
         <h3>{fa ? item.titleFa : item.titleEn}</h3>
         <p className="feed-source">{item.authority}</p>
         <p>{fa ? item.summaryFa : item.summaryEn}</p>
@@ -127,6 +211,45 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
       <h2>{fa ? "به‌روزرسانی مهم: راهنمای Potency Assurance سازمان FDA" : "Recent update: FDA Potency Assurance guidance"}</h2>
       <p>{fa ? "FDA در نوامبر ۲۰۲۶ راهنمای نهایی Potency Assurance برای محصولات سلولی و ژنی را منتشر کرد. این راهنما رویکردی چندلایه و مبتنی بر علم و ریسک را برای اطمینان از قدرت زیستی، از طراحی فرایند و کنترل مواد تا آزمون‌های حین فرایند و آزمون رهایش بچ توضیح می‌دهد." : "In November 2026, FDA issued final Potency Assurance guidance for cellular and gene therapy products. It describes a multifaceted, science- and risk-based approach spanning process design, process controls, material controls, in-process testing and potency lot-release assays."}</p>
       <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "مشاهده سند رسمی FDA" : "Read official FDA guidance"} ↗</a>
+    </section>
+    <section className="intel-record" style={{ marginTop: 28 }}>
+      <p className="eyebrow">PRACTICAL GMP / CMC PLAYBOOK</p>
+      <h2>{fa ? "چک‌لیست اجرایی توسعه کیفیت و قدرت زیستی" : "Practical quality & potency development checklist"}</h2>
+      <p>{fa ? "این چک‌لیست یک ابزار برنامه‌ریزی پژوهش و توسعه است، نه فهرست الزامات قانونیِ یکسان برای همه محصولات. هر آیتم باید با طبقه‌بندی محصول، مرحله توسعه، ریسک و نظر مرجع ذی‌صلاح تطبیق داده شود." : "This is a development-planning aid, not a universal legal checklist. Tailor each item to product classification, development stage, risk and the applicable regulator's expectations."}</p>
+      <div className="trial-intel-grid" style={{ marginTop: 18 }}>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>01</span><span>PRODUCT / CQA</span></div>
+          <h3>{fa ? "تعریف محصول و ویژگی‌های کیفی بحرانی" : "Define product & critical quality attributes"}</h3>
+          <p>{fa ? "هویت، خلوص، ایمنی، قدرت زیستی، دوز، پایداری و ویژگی‌های مرتبط با مکانیسم اثر را مشخص کنید؛ ارتباط هر ویژگی با کیفیت و عملکرد مورد انتظار را مستند سازید." : "Define identity, purity, safety, potency, dose, stability and mechanism-relevant attributes; document how each attribute relates to product quality and intended function."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>02</span><span>MATERIALS</span></div>
+          <h3>{fa ? "کنترل مواد اولیه و زنجیره تأمین" : "Control starting materials & supply chain"}</h3>
+          <p>{fa ? "مشخصات و صلاحیت اهداکننده یا بیمار، مواد اولیه، مواد کمکی، محیط کشت، مواد با منشأ انسانی/حیوانی، ردیابی و تغییرپذیری تأمین‌کننده را متناسب با ریسک بررسی کنید." : "Assess donor or patient eligibility, starting materials, ancillary materials, culture media, human/animal-derived inputs, traceability and supplier variability in proportion to risk."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>03</span><span>PROCESS</span></div>
+          <h3>{fa ? "طراحی فرایند و کنترل حین تولید" : "Process design & in-process controls"}</h3>
+          <p>{fa ? "پارامترهای بحرانی فرایند، نقاط نمونه‌برداری، حدود هشدار/اقدام، کنترل آلودگی، انحراف‌ها و ارتباط پارامترها با ویژگی‌های کیفی را تعریف کنید." : "Define critical process parameters, sampling points, alert/action limits, contamination controls, deviations and links between process parameters and quality attributes."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>04</span><span>ANALYTICS</span></div>
+          <h3>{fa ? "راهبرد آزمون قدرت زیستی" : "Potency assay strategy"}</h3>
+          <p>{fa ? "از آزمون‌های مکمل و مرتبط با مکانیسم اثر استفاده کنید؛ مناسب‌بودن روش، کنترل‌ها، معیار پذیرش، تغییرپذیری و قابلیت انتقال/اعتبارسنجی را مرحله‌به‌مرحله مستند کنید." : "Use complementary, mechanism-relevant assays; progressively document method suitability, controls, acceptance criteria, variability and assay qualification/validation or transfer."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>05</span><span>RELEASE / STABILITY</span></div>
+          <h3>{fa ? "رهایش بچ، پایداری و زنجیره سرد" : "Lot release, stability & cold chain"}</h3>
+          <p>{fa ? "مشخصات رهایش، آزمون‌های فوری و پس از رهایش در محصولات با عمر کوتاه، پایداری، حمل، نگهداری و مدیریت excursion را با توجیه علمی طراحی کنید." : "Scientifically justify release specifications, rapid and post-release testing for short-shelf-life products, stability, shipping, storage and excursion management."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>06</span><span>LIFECYCLE</span></div>
+          <h3>{fa ? "مقایسه‌پذیری، تغییرات و پایش چرخه عمر" : "Comparability, change control & lifecycle monitoring"}</h3>
+          <p>{fa ? "برای تغییرات مواد، مقیاس، محل تولید یا روش آزمون، ارزیابی ریسک و برنامه مقایسه‌پذیری داشته باشید؛ CAPA، بازبینی روند و پایش پس از عرضه را به سیستم کیفیت پیوند دهید." : "Plan risk assessments and comparability for material, scale, site or assay changes; connect CAPA, trend review and post-market monitoring to the quality system."}</p>
+        </article>
+      </div>
+      <p style={{ marginTop: 18 }}>{fa ? "منبع تکمیلی: راهنمای نهایی FDA درباره انعطاف‌پذیری CMC برای توسعه محصولات انسانی سلولی و ژنی جهت BLA (مه ۲۰۲۶). انعطاف‌پذیری به معنی حذف الزامات قانونی یا پذیرش خودکار داده‌ها نیست." : "Additional source: FDA's May 2026 final guidance on CMC flexibilities for human CGT products developed for a BLA. Flexibility does not waive statutory requirements or guarantee acceptance of specific data."}</p>
+      <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/chemistry-manufacturing-and-controls-flexibilities-developing-human-cellular-and-gene-therapy" target="_blank" rel="noopener noreferrer">{fa ? "مشاهده راهنمای رسمی CMC سازمان FDA" : "Read FDA's official CMC guidance"} ↗</a>
     </section>
     <section className="partner-process" style={{ marginTop: 28 }}>
       <h2>{fa ? "محدودیت و مسئولیت استفاده" : "Scope & limitations"}</h2>
