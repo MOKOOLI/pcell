@@ -3,16 +3,41 @@ import { FormEvent, useEffect, useState } from "react";
 type Props = { fa: boolean };
 const modalities = ["CAR-T","TCR-T","TIL","NK","MSC","HSC/HSCT","iPSC","Gene therapy","Gene editing"];
 export default function EventSubmissionForm({ fa }: Props) {
- const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false),[timezone,setTimezone]=useState("UTC");
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false),[timezone,setTimezone]=useState("UTC"),[emailFallback,setEmailFallback]=useState("");
  useEffect(()=>{setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");},[]);
  const label=(en:string,faText:string)=>fa?faText:en;
  async function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(busy)return;setBusy(true);setMessage("");setError(false);
+  event.preventDefault();if(busy)return;setBusy(true);setMessage("");setError(false);setEmailFallback("");
   const formElement=event.currentTarget;
   const form=new FormData(formElement);
   const payload={title:form.get("title"),description:form.get("description"),organizer:form.get("organizer"),email:form.get("email"),startAt:form.get("startAt"),endAt:form.get("endAt"),timezone:form.get("timezone"),format:form.get("format"),venue:form.get("venue"),country:form.get("country"),modalities:form.getAll("modalities"),eventUrl:form.get("eventUrl"),registrationUrl:form.get("registrationUrl"),meetingUrl:form.get("meetingUrl"),website:form.get("website"),consent:form.get("consent")==="on"};
   try{const response=await fetch("/api/events/submissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Submission failed");setMessage(label("Your event has been submitted for PCELL editorial review.","پیشنهاد شما ثبت شد و پس از بررسی تیم علمی PCELL منتشر خواهد شد."));formElement.reset();}
-  catch(e){setError(true);setMessage(e instanceof Error?e.message:label("Could not submit the event.","ثبت رویداد انجام نشد."));}
+  catch(e){
+   setError(true);
+   setMessage(e instanceof Error?e.message:label("Could not submit the event.","ثبت رویداد انجام نشد."));
+   const lines=[
+    "PCELL event / expert session proposal",
+    `Title: ${String(payload.title || "")}`,
+    `Organizer: ${String(payload.organizer || "")}`,
+    `Contact email: ${String(payload.email || "")}`,
+    `Format: ${String(payload.format || "")}`,
+    `Start: ${String(payload.startAt || "")} (${String(payload.timezone || "UTC")})`,
+    `End: ${String(payload.endAt || "Not specified")}`,
+    `Country/region: ${String(payload.country || "Not specified")}`,
+    `Venue: ${String(payload.venue || "Not specified")}`,
+    `Modalities: ${(payload.modalities as string[]).join(", ") || "Not specified"}`,
+    `Official event page: ${String(payload.eventUrl || "")}`,
+    `Registration page: ${String(payload.registrationUrl || "Not provided")}`,
+    `Meeting link: ${String(payload.meetingUrl || "Not provided")}`,
+    "",
+    "Description:",
+    String(payload.description || ""),
+    "",
+    "I confirm that I am submitting this information for PCELL editorial review."
+   ];
+   const subject=label("PCELL event / expert session proposal","پیشنهاد رویداد یا نشست تخصصی برای PCELL");
+   setEmailFallback("mailto:Gcelltherapy@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\\n")));
+  }
   finally{setBusy(false);}
  }
  return <section className="intel-record event-submit-panel" id="submit-event" style={{marginTop:30}}>
@@ -39,7 +64,7 @@ export default function EventSubmissionForm({ fa }: Props) {
    <label className="event-consent"><input type="checkbox" name="consent" required/> {label("I confirm that the information is accurate and consent to PCELL contacting me about this submission. Contact details remain private and are not published.","تأیید می‌کنم اطلاعات صحیح است و با تماس PCELL درباره این پیشنهاد موافقم. اطلاعات تماس خصوصی می‌ماند و منتشر نمی‌شود.")}</label>
    <label className="event-honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"/></label>
    <div className="event-form-footer"><span>{label("Submissions are private until approved. Meeting links are not displayed before review.","اطلاعات ارسالی تا زمان تأیید خصوصی می‌ماند و لینک جلسه پیش از بررسی نمایش داده نمی‌شود.")}</span><button type="submit" disabled={busy}>{busy?label("Submitting…","در حال ارسال…"):label("Submit for review","ارسال برای بررسی")} ↗</button></div>
-   {message&&<p role="status" className={error?"event-form-error":"event-form-success"}>{message}</p>}
+   {message&&<p role="status" className={error?"event-form-error":"event-form-success"}>{message}</p>}{emailFallback&&<p className="event-form-error">{label("You can keep this form open and prepare an email with the details instead. Nothing is sent until you review and send it in your email app.","می‌توانید فرم را باز نگه دارید و ایمیلی با همین اطلاعات آماده کنید. هیچ پیامی بدون بررسی و ارسال توسط خودتان فرستاده نمی‌شود.")} <a href={emailFallback}>{label("Prepare email fallback","آماده‌سازی ایمیل جایگزین")} ↗</a></p>}
   </form>
  </section>;
 }
