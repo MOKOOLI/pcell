@@ -7,7 +7,7 @@ import styles from "./GlobalResourceMap.module.css";
 type Lang = "fa" | "en";
 type Point = { lat: number; lon: number };
 
-// City-level discovery coordinates, not facility entrance coordinates.
+// City-level discovery coordinates, not facility entrance coordinates. These are city-level locations, not exact facility pins.
 const points: Record<string, Point> = {
   "royan-stem-cell-technology": { lat: 35.69, lon: 51.39 },
   "cleveland-cord-blood-center": { lat: 41.50, lon: -81.69 },
