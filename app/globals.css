@@ -575,7 +575,7 @@ body:has(.home-shell),body:has(.intel-wrap),body:has(.atlas-page),body:has(.puls
 .feed-filters a{border-color:#e1e8ee;color:#5f7082;background:#fff}
 .feed-filters a.filter-active,.feed-filters a:hover{background:#edf8f6;border-color:#a8d6d0;color:#087f79}
 .feed-meta{color:#087f79}
-.feed-meta time,.feed-source,.feed-source span{color:#77889a}
+.feed-meta time,.feed-source,.feed-source span{color:#596b7b}
 .feed-card h3 a{color:#1c2d40}
 .feed-card h3 a:hover{color:#087f79}
 .empty-feed{border-color:#dce5eb;color:#6b7b8d}
@@ -1152,7 +1152,7 @@ body:has(.intel-wrap){
 .intel-record h3 a:hover,.intel-record h2 a:hover{color:#087f79}
 .intel-record p,.trial-intel-panel p{color:#647b8b;font-size:.87rem;line-height:1.9}
 .intel-record-meta{align-items:center;gap:10px;color:#087f79;font-size:.76rem;flex-wrap:wrap}
-.intel-record-meta>span:last-child{border-radius:999px;background:#edf7f5;padding:3px 9px}
+.intel-record-meta>span:last-child{border-radius:999px;background:#edf7f5;color:#076b66;padding:3px 9px}
 .intel-empty{
   padding:42px 24px;border:1px dashed #cbdde2;border-radius:17px;
   background:linear-gradient(145deg,#fff,#f7fbfc);color:#718694;line-height:1.9;
