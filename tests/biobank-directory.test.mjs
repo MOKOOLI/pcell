@@ -86,3 +86,28 @@ test("biobank network is discoverable in primary navigation and bilingual sitema
   assert.ok(routes);
   assert.match(routes[1], /"\/biobanks"/);
 });
+
+test("interactive global map is integrated with the active directory filters", () => {
+  const map = readFileSync(join(root, "components", "GlobalResourceMap.tsx"), "utf8");
+  const mapCss = readFileSync(join(root, "components", "GlobalResourceMap.module.css"), "utf8");
+  assert.match(component, /GlobalResourceMap resources=\{filtered\} lang=\{lang\}/);
+  assert.match(map, /aria-pressed=\{active\}/);
+  assert.match(map, /city-level locations/);
+  assert.match(map, /sample inventory/);
+  assert.match(map, /const points: Record<string, Point>/);
+  const resourceIds = [...data.matchAll(/(?:id:\s*|"id":\s*)"([^"]+)"/g)].map((match) => match[1]);
+  const mappedIds = [...map.matchAll(/^\s*"([^"]+)":\s*\{ lat:/gm)].map((match) => match[1]);
+  assert.equal(mappedIds.length, resourceIds.length, "Every directory record must have a map point");
+  assert.deepEqual([...mappedIds].sort(), [...resourceIds].sort(), "Map points must match the directory records exactly");
+  assert.match(mapCss, /@media\(max-width:560px\)/);
+  assert.match(map, /setSelectedId\(nextItem\.item\.id\)/);
+  assert.match(map, /regionShortcuts/);
+  assert.match(map, /focusRegion\(region\)/);
+  assert.match(map, /const markerGroups = useMemo/);
+  assert.match(map, /Cycle through/);
+  assert.match(mapCss, /\.markerCount/);
+  for (const region of ["americas", "europe", "mena", "asia", "oceania"]) {
+    assert.match(map, new RegExp(region));
+  }
+  assert.match(mapCss, /\.regionShortcuts/);
+});
