@@ -64,6 +64,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["grants", fa ? "رادار فرصت‌های گرنت" : "Grant opportunities"],
         ["funding", fa ? "رادار جهانی تأمین مالی" : "Global funding intelligence"],
         ["manufacturing", fa ? "تولید، GMP و CMC" : "Manufacturing, GMP & CMC"],
+        ["regulatory", fa ? "دانشنامه مقررات و مجوزها" : "Regulatory & licensing guide"],
         ["events", fa ? "رویدادها و نشست‌های زنده" : "Events & live sessions"],
         ["live", fa ? "مرکز کنفرانس ویدئویی" : "Video conference center"],
         ["videos", fa ? "کتابخانه ویدئویی علمی" : "Scientific video library"],
