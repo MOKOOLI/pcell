@@ -243,10 +243,53 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
       </article>)}
     </div>
     <section className="intel-record" style={{ marginTop: 28 }}>
-      <p className="eyebrow">LATEST REGULATORY SIGNAL</p>
-      <h2>{fa ? "به‌روزرسانی مهم: راهنمای Potency Assurance سازمان FDA" : "Recent update: FDA Potency Assurance guidance"}</h2>
-      <p>{fa ? "FDA در نوامبر ۲۰۲۶ راهنمای نهایی Potency Assurance برای محصولات سلولی و ژنی را منتشر کرد. این راهنما رویکردی چندلایه و مبتنی بر علم و ریسک را برای اطمینان از قدرت زیستی، از طراحی فرایند و کنترل مواد تا آزمون‌های حین فرایند و آزمون رهایش بچ توضیح می‌دهد." : "In November 2026, FDA issued final Potency Assurance guidance for cellular and gene therapy products. It describes a multifaceted, science- and risk-based approach spanning process design, process controls, material controls, in-process testing and potency lot-release assays."}</p>
-      <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "مشاهده سند رسمی FDA" : "Read official FDA guidance"} ↗</a>
+      <p className="eyebrow">FDA FINAL GUIDANCE · NOVEMBER 2026</p>
+      <h2>{fa ? "راهنمای نهایی FDA: تضمین قدرت زیستی در چرخه عمر محصولات سلولی و ژنی" : "FDA final guidance: potency assurance across the CGT product lifecycle"}</h2>
+      <p>{fa ? "FDA در ۲ نوامبر ۲۰۲۶ راهنمای نهایی Potency Assurance for Cellular and Gene Therapy Products را منتشر کرد. سند، توصیه‌های غیرالزام‌آور FDA را برای طراحی یک راهبرد یکپارچه و مبتنی بر علم و ریسک توضیح می‌دهد؛ این توصیه‌ها جایگزین الزامات قانونی قابل اعمال نیستند و میزان انعطاف باید با مرحله توسعه و ویژگی محصول تناسب داشته باشد." : "On 2 November 2026, FDA issued its final Potency Assurance for Cellular and Gene Therapy Products guidance. It describes FDA's nonbinding recommendations for an integrated, science- and risk-based strategy. The recommendations do not replace applicable statutory requirements, and the level of control should be appropriate to product characteristics and development stage."}</p>
+      <p>{fa ? "پیام محوری: قدرت زیستی را نباید فقط یک آزمون انتهایی در زمان رهایش بچ دانست. اطمینان از potency از طراحی محصول و فرایند آغاز می‌شود و با کنترل مواد، پایش حین تولید، آزمون‌های مناسب و داده‌های چرخه عمر پشتیبانی می‌شود." : "Core message: potency should not be treated as a single end-point release test. Assurance begins with product and process design and is supported by material controls, in-process monitoring, suitable assays and lifecycle data."}</p>
+      <div className="trial-intel-grid" style={{ marginTop: 18 }}>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>01</span><span>PROCESS DESIGN</span></div>
+          <h3>{fa ? "طراحی محصول و فرایند" : "Product and process design"}</h3>
+          <p>{fa ? "مکانیسم اثر، ویژگی‌های کیفی مرتبط با عملکرد، مواد و پارامترهای فرایند را به هم پیوند دهید. از ابتدا مشخص کنید چه ویژگی‌هایی می‌توانند بر فعالیت زیستی اثر بگذارند و چگونه در توسعه کنترل خواهند شد." : "Connect mechanism of action, functionally relevant quality attributes, materials and process parameters. Identify early which attributes may affect biological activity and how they will be controlled during development."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>02</span><span>PROCESS CONTROLS</span></div>
+          <h3>{fa ? "کنترل‌های فرایندی" : "Process controls"}</h3>
+          <p>{fa ? "پارامترهای بحرانی و نقاط کنترل را بر اساس دانش فرایند و ریسک محصول تعریف کنید؛ تغییرپذیری فرایند را پایش کنید و ارتباط آن را با خروجی‌های مرتبط با potency مستند سازید." : "Define critical parameters and control points from process knowledge and product risk; monitor process variability and document its relationship to potency-related outputs."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>03</span><span>MATERIAL CONTROLS</span></div>
+          <h3>{fa ? "کنترل مواد و مواد اولیه" : "Material controls"}</h3>
+          <p>{fa ? "صلاحیت مواد اولیه، مواد کمکی، مواد زیستی و تغییرات تأمین‌کننده را متناسب با اثر احتمالی بر فعالیت محصول بررسی کنید. ردیابی و معیارهای پذیرش باید قابل توجیه و مستند باشند." : "Assess starting and ancillary materials, biological materials and supplier changes in proportion to their potential impact on product activity. Traceability and acceptance criteria should be justified and documented."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>04</span><span>IN-PROCESS TESTING</span></div>
+          <h3>{fa ? "آزمون‌های حین فرایند" : "In-process testing"}</h3>
+          <p>{fa ? "در نقاط مناسب، آزمون‌هایی انتخاب کنید که اطلاعات به‌موقع درباره روند ساخت و خطر افت فعالیت فراهم کنند. ضرورت و فراوانی آزمون باید بر اساس ریسک، قابلیت نمونه‌برداری و دانش فرایند توجیه شود." : "Select tests at suitable stages to provide timely information on manufacturing performance and the risk of loss of activity. The need and frequency of testing should be justified by risk, sampling feasibility and process knowledge."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>05</span><span>POTENCY LOT RELEASE</span></div>
+          <h3>{fa ? "آزمون‌های قدرت زیستی برای رهایش بچ" : "Potency assays for lot release"}</h3>
+          <p>{fa ? "روش‌های potency باید با ویژگی محصول و مکانیسم اثر ارتباط علمی داشته باشند. FDA برای بیشتر محصولات CGT استفاده از دست‌کم یک آزمون زیستی (bioassay) را توصیه می‌کند؛ انتخاب روش، کنترل‌ها، معیار پذیرش و محدودیت‌های آزمون باید محصول‌محور توجیه شوند." : "Potency methods should be scientifically relevant to product attributes and mechanism of action. FDA recommends at least one bioassay for most CGT products; method selection, controls, acceptance criteria and assay limitations should be justified for the product."}</p>
+        </article>
+      </div>
+      <div className="intel-record" style={{ marginTop: 18 }}>
+        <h3>{fa ? "چگونه این راهنما را در برنامه توسعه پیاده کنیم؟" : "Translating the guidance into a development plan"}</h3>
+        <ol>
+          <li>{fa ? "مکانیسم اثر و ویژگی‌های کیفی مرتبط با potency را تعریف کنید؛ ارتباط هر سنجه با فعالیت زیستی مورد انتظار را ثبت کنید." : "Define the mechanism of action and potency-relevant quality attributes; document how each measure relates to expected biological activity."}</li>
+          <li>{fa ? "یک ماتریس ریسک بسازید که مواد اولیه، پارامترهای فرایند، آزمون‌های حین تولید و آزمون رهایش را به خطرهای potency متصل کند." : "Build a risk matrix linking starting materials, process parameters, in-process tests and release assays to potency risks."}</li>
+          <li>{fa ? "آزمون زیستی و آزمون‌های مکمل را متناسب با محصول انتخاب و از نظر ویژگی عملکردی، دقت، صحت، دامنه و تغییرپذیری ارزیابی کنید." : "Select a product-appropriate bioassay and complementary methods; evaluate relevant performance characteristics, accuracy, precision, range and variability."}</li>
+          <li>{fa ? "معیارهای پذیرش را با داده‌های توسعه و مرحله بالینی توجیه کنید؛ در صورت وجود ریسک ایمنی ناشی از potency بیش از حد، ضرورت حد بالای پذیرش را نیز ارزیابی کنید." : "Justify acceptance criteria with development and clinical-stage data; assess whether an upper acceptance limit is warranted when excessive potency could create a safety risk."}</li>
+          <li>{fa ? "پس از تغییر مواد، مقیاس، محل تولید یا روش آزمون، اثر تغییر بر potency و نیاز به مقایسه‌پذیری را ارزیابی کنید." : "After changes to materials, scale, manufacturing site or assay method, assess the impact on potency and the need for comparability work."}</li>
+        </ol>
+      </div>
+      <p className="intel-disclaimer" style={{ marginTop: 14 }}>{fa ? "نکته تفسیری: این سند راهنمای نهایی FDA است، نه قانون مستقل یا تضمین پذیرش یک آزمون خاص. راهبرد potency باید متناسب با محصول، مرحله توسعه، ریسک و مسیر نظارتی طراحی شود؛ معیارهای پذیرش را نمی‌توان بدون داده و توجیه علمی از محصولی به محصول دیگر منتقل کرد." : "Interpretation: this is final FDA guidance, not a standalone regulation or a guarantee that a particular assay will be accepted. Potency strategy should be tailored to the product, development stage, risk and regulatory pathway; acceptance criteria should not be transferred between products without supporting data and scientific justification."}</p>
+      <ul>
+        <li><a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "سند نهایی FDA: Potency Assurance for Cellular and Gene Therapy Products" : "FDA final guidance: Potency Assurance for Cellular and Gene Therapy Products"} ↗</a></li>
+        <li><a href="https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/cellular-gene-therapy-guidances" target="_blank" rel="noopener noreferrer">{fa ? "فهرست راهنماهای رسمی FDA برای CGT" : "FDA cellular and gene therapy guidance index"} ↗</a></li>
+        <li><a href="https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "منابع و اطلاع‌رسانی‌های تکمیلی FDA" : "FDA supporting information and announcements"} ↗</a></li>
+      </ul>
     </section>
     <section className="intel-record" style={{ marginTop: 28 }}>
       <p className="eyebrow">PRACTICAL GMP / CMC PLAYBOOK</p>
