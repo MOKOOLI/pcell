@@ -1646,3 +1646,26 @@ section.story-evidence-panel,
   .home-shell .home-topbar nav.pcell-nav-v2 .desktop-nav-v2{display:none!important}
   .home-shell .home-topbar nav.pcell-nav-v2 .mobile-menu-trigger-v2{display:inline-flex!important;width:auto!important;min-width:max-content!important;visibility:visible!important;opacity:1!important}
 }
+
+
+/* Institutional partner pathway */
+.partner-value-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:28px 0}
+.partner-value-card,.partner-process,.partner-form-section{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:22px}
+.partner-value-card>span{color:var(--ac);font-weight:900;font-size:.82rem;letter-spacing:.12em}
+.partner-value-card h2{font-size:1.02rem;margin:12px 0 6px}
+.partner-value-card p{font-size:.84rem;line-height:1.7}
+.partner-process{margin:18px 0 28px}
+.partner-process h2,.partner-form-section h2{font-size:1.35rem;margin:5px 0 14px}
+.partner-process ol{padding-inline-start:1.4rem;color:var(--fg);display:grid;gap:9px}
+.partner-process li{padding-inline-start:5px}
+.partner-form-section{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.partner-form{display:grid;gap:14px}
+.partner-form label{display:grid;gap:6px;font-size:.86rem;font-weight:700;color:var(--fg)}
+.partner-form input,.partner-form select,.partner-form textarea{width:100%;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);padding:11px 12px;font:inherit;font-size:.9rem;min-width:0}
+.partner-form textarea{resize:vertical;line-height:1.7}
+.partner-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.partner-form-note{font-size:.78rem;line-height:1.7;color:var(--mut)}
+.partner-submit{border:0;border-radius:11px;background:var(--ac);color:#fff;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}
+.partner-submit:hover{filter:brightness(1.08)}
+@media(max-width:850px){.partner-value-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.partner-form-section{grid-template-columns:1fr}}
+@media(max-width:520px){.partner-value-grid,.partner-form-grid{grid-template-columns:1fr}.partner-value-card{padding:17px}.partner-form-section{padding:17px}}

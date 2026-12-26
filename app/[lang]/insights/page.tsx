@@ -162,7 +162,7 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
           <div><b>03</b><span>{fa ? "فرصت‌های مشترک پژوهش و صنعت" : "Research & industry opportunities"}</span></div>
         </div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
-          <Link className="intel-lang" href={`/${lang}/scientists`}>{fa ? "پیوستن به شبکه تخصصی" : "Join the expert network"} ↗</Link>
+          <Link className="intel-lang" href={`/${lang}/partners`}>{fa ? "معرفی مرکز و آغاز همکاری" : "Introduce your centre"} ↗</Link>
           <Link className="intel-lang" href={`/${lang}/research-development`}>{fa ? "هاب توسعه و اعتبارسنجی پژوهش" : "Research collaboration hub"} ↗</Link>
         </div>
       </section>
