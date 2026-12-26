@@ -6,6 +6,23 @@ import styles from "./GlobalResourceMap.module.css";
 
 type Lang = "fa" | "en";
 type Point = { lat: number; lon: number };
+type Region = "americas" | "europe" | "mena" | "asia" | "oceania";
+
+const regionLabels: Record<Region, { fa: string; en: string }> = {
+  americas: { fa: "قاره آمریکا", en: "Americas" },
+  europe: { fa: "اروپا", en: "Europe" },
+  mena: { fa: "خاورمیانه", en: "Middle East" },
+  asia: { fa: "آسیا", en: "Asia" },
+  oceania: { fa: "اقیانوسیه", en: "Oceania" },
+};
+
+function getRegion(point: Point): Region {
+  if (point.lat < -10 && point.lon > 105) return "oceania";
+  if (point.lat >= 10 && point.lat <= 43 && point.lon >= 25 && point.lon <= 65) return "mena";
+  if (point.lon >= -15 && point.lon < 45 && point.lat >= 34) return "europe";
+  if (point.lon >= 45 || point.lon < -160) return "asia";
+  return "americas";
+}
 
 // City-level discovery coordinates, not facility entrance coordinates. These are city-level locations, not exact facility pins.
 const points: Record<string, Point> = {
@@ -103,6 +120,18 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
   const summary = selected ? (fa ? selected.summaryFa : selected.summary) : "";
   const kind = selected ? (fa ? selected.kindLabelFa : selected.kindLabel) : "";
   const sources = selected?.sources ?? [];
+  const focusRegion = (region: Region) => {
+    const match = resources.find((item) => {
+      const point = points[item.id];
+      return point && getRegion(point) === region;
+    });
+    if (!match) return;
+    const point = points[match.id];
+    setSelectedId(match.id);
+    setRotation((360 - point.lon) % 360);
+    setZoom(1.38);
+    setPaused(true);
+  };
 
   return (
     <section className={styles.mapSection} aria-label={title} dir={fa ? "rtl" : "ltr"}>
@@ -117,6 +146,13 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
 
       <div className={styles.mapFrame}>
         <div className={styles.globePanel}>
+          <div className={styles.regionShortcuts} aria-label={fa ? "تمرکز روی منطقه" : "Focus a region"}>
+            {(Object.keys(regionLabels) as Region[]).map((region) => (
+              <button type="button" key={region} onClick={() => focusRegion(region)}>
+                {fa ? regionLabels[region].fa : regionLabels[region].en}
+              </button>
+            ))}
+          </div>
           <div className={styles.globeTopline}>
             <span className={styles.liveLabel}><i />{fa ? "نمای تعاملی جهانی" : "GLOBAL EXPLORER"}</span>
             <span className={styles.coord}>{rotation.toFixed(0)}°</span>
