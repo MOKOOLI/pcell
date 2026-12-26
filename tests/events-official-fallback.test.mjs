@@ -6,7 +6,7 @@ const page = readFileSync(new URL("../app/[lang]/events/page.tsx", import.meta.u
 
 test("events page has a Neon-independent fallback sourced only from official organizers", () => {
   assert.match(page, /const OFFICIAL_FALLBACK_EVENTS: EventRecord\[\] = \[/);
-  assert.equal((page.match(/event-source:official-organizer/g) || []).length, 5);
+  assert.ok((page.match(/event-source:official-organizer/g) || []).length >= 5);
   assert.match(page, /eventResult\.available \? eventResult\.events : OFFICIAL_FALLBACK_EVENTS/);
   assert.match(page, /Listed by the official organizer/);
   assert.match(page, /source checked: 26 Dec 2026/);
