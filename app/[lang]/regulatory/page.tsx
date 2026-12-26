@@ -1,4 +1,5 @@
 import Link from "next/link";
+import RegulatoryPathwayMatrix from "@/components/RegulatoryPathwayMatrix";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { localizedPageMetadata } from "@/lib/seo";
@@ -221,6 +222,7 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
         <li><a href="https://www.ema.europa.eu/en/human-regulatory-overview/research-development/compliance-research-development/good-manufacturing-practice/guidance-good-manufacturing-practice-good-distribution-practice-questions-answers" target="_blank" rel="noopener noreferrer">EMA — What a GMP certificate confirms ↗</a></li>
       </ul>
     </section>
+    <RegulatoryPathwayMatrix lang={lang} />
     <div className="intel-section-head"><div><p className="eyebrow">JURISDICTION MAP</p><h2>{fa ? "نقشه مراجع و چارچوب‌های اصلی" : "Key authorities & frameworks"}</h2></div><span>10</span></div>
     <div className="trial-intel-grid">
       {frameworks.map((item) => <article className="intel-record" key={item.id}>
