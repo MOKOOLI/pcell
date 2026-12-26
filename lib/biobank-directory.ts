@@ -1,7 +1,8 @@
 export type BiobankResourceKind =
   | "cord-blood-bank"
   | "cell-therapy-processing"
-  | "research-biobank";
+  | "research-biobank"
+  | "stem-cell-repository";
 
 export type BiobankSource = {
   label: string;
@@ -195,6 +196,310 @@ export const biobankResources: BiobankResource[] = [
     caveat: "Collection availability, access governance, consent scope and relevance to a specific CGT study must be confirmed with the biobank.",
     caveatFa: "موجودی مجموعه‌ها، حاکمیت دسترسی، دامنه رضایت آگاهانه و ارتباط با یک مطالعه مشخص سلول‌درمانی یا ژن‌درمانی باید از زیست‌بانک تأیید شود.",
   },
+  {
+    "id": "anthony-nolan-cord-blood-bank",
+    "name": "The Anthony Nolan Cord Blood Bank",
+    "nameFa": "بانک خون بندناف آنتونی نولان",
+    "country": "United Kingdom",
+    "countryFa": "بریتانیا",
+    "city": "Nottingham",
+    "cityFa": "ناتینگهام",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related / unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "summary": "FACT lists this bank for related and unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT این بانک را برای خون بندناف خویشاوندی و غیرخویشاوندی با استاندارد NetCord-FACT فهرست کرده است.",
+    "materials": [
+      "Related-donor cord blood",
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی",
+      "خون بندناف غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking; confirm current collection and release scope"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف؛ دامنه جاری جمع‌آوری و عرضه نیازمند تأیید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — United Kingdom",
+        "url": "https://accredited.factglobal.org/country/united-kingdom/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "FACT directory inclusion does not establish real-time inventory, patient matching or cross-border access.",
+    "caveatFa": "ثبت در دایرکتوری FACT به معنی موجودی لحظه‌ای، تطبیق بیمار یا دسترسی فرامرزی نیست."
+  },
+  {
+    "id": "nhs-cord-blood-bank",
+    "name": "NHS Cord Blood Bank",
+    "nameFa": "بانک خون بندناف NHS",
+    "country": "United Kingdom",
+    "countryFa": "بریتانیا",
+    "city": "Bristol",
+    "cityFa": "بریستول",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related / unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "summary": "FACT lists the NHS Cord Blood Bank for unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT بانک خون بندناف NHS را برای واحدهای اهدایی غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف اهدایی غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking; confirm current collection and release scope"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف؛ دامنه جاری جمع‌آوری و عرضه نیازمند تأیید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — United Kingdom",
+        "url": "https://accredited.factglobal.org/country/united-kingdom/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "FACT directory inclusion does not establish real-time inventory, patient matching or cross-border access.",
+    "caveatFa": "ثبت در دایرکتوری FACT به معنی موجودی لحظه‌ای، تطبیق بیمار یا دسترسی فرامرزی نیست."
+  },
+  {
+    "id": "jose-carreras-cord-blood-bank",
+    "name": "José Carreras Cord Blood Bank Düsseldorf",
+    "nameFa": "بانک خون بندناف خوزه کارراس دوسلدورف",
+    "country": "Germany",
+    "countryFa": "آلمان",
+    "city": "Düsseldorf",
+    "cityFa": "دوسلدورف",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related / unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "summary": "FACT lists this bank for related and unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT این بانک را برای خون بندناف خویشاوندی و غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Related-donor cord blood",
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی",
+      "خون بندناف غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking; confirm current collection and release scope"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف؛ دامنه جاری جمع‌آوری و عرضه نیازمند تأیید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Germany",
+        "url": "https://accredited.factglobal.org/country/germany/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "FACT directory inclusion does not establish real-time inventory, patient matching or cross-border access.",
+    "caveatFa": "ثبت در دایرکتوری FACT به معنی موجودی لحظه‌ای، تطبیق بیمار یا دسترسی فرامرزی نیست."
+  },
+  {
+    "id": "dkms-stem-cell-bank",
+    "name": "DKMS Stem Cell Bank",
+    "nameFa": "بانک سلول‌های بنیادی DKMS",
+    "country": "Germany",
+    "countryFa": "آلمان",
+    "city": "Dresden",
+    "cityFa": "درسدن",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related / unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "summary": "FACT lists DKMS Stem Cell Bank for related and unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT بانک سلول‌های بنیادی DKMS را برای خون بندناف خویشاوندی و غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Related-donor cord blood",
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف خویشاوندی",
+      "خون بندناف غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking; confirm current collection and release scope"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف؛ دامنه جاری جمع‌آوری و عرضه نیازمند تأیید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Germany",
+        "url": "https://accredited.factglobal.org/country/germany/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "FACT directory inclusion does not establish real-time inventory, patient matching or cross-border access.",
+    "caveatFa": "ثبت در دایرکتوری FACT به معنی موجودی لحظه‌ای، تطبیق بیمار یا دسترسی فرامرزی نیست."
+  },
+  {
+    "id": "canadian-blood-services-cord-blood-bank",
+    "name": "Canadian Blood Services’ Cord Blood Bank",
+    "nameFa": "بانک خون بندناف خدمات خون کانادا",
+    "country": "Canada",
+    "countryFa": "کانادا",
+    "city": "Ottawa, Ontario",
+    "cityFa": "اتاوا، انتاریو",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related / unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "summary": "FACT lists this bank for unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT این بانک را برای بانکداری خون بندناف غیرخویشاوندی با استاندارد NetCord-FACT فهرست کرده است.",
+    "materials": [
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف اهدایی غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking; confirm current collection and release scope"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف؛ دامنه جاری جمع‌آوری و عرضه نیازمند تأیید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT institution profile",
+        "url": "https://accredited.factglobal.org/institutions/876-2/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "FACT directory inclusion does not establish real-time inventory, patient matching or cross-border access.",
+    "caveatFa": "ثبت در دایرکتوری FACT به معنی موجودی لحظه‌ای، تطبیق بیمار یا دسترسی فرامرزی نیست."
+  },
+  {
+    "id": "bmdi-cord-blood-bank",
+    "name": "BMDI Cord Blood Bank",
+    "nameFa": "بانک خون بندناف BMDI",
+    "country": "Australia",
+    "countryFa": "استرالیا",
+    "city": "Parkville, Victoria",
+    "cityFa": "پارک‌ویل، ویکتوریا",
+    "kind": "cord-blood-bank",
+    "kindLabel": "Related / unrelated cord blood bank",
+    "kindLabelFa": "بانک خون بندناف خویشاوندی / غیرخویشاوندی",
+    "summary": "FACT lists BMDI Cord Blood Bank for unrelated cord-blood banking under NetCord-FACT standards.",
+    "summaryFa": "FACT بانک خون بندناف BMDI را برای بانکداری خون بندناف غیرخویشاوندی با استاندارد NetCord-FACT ثبت کرده است.",
+    "materials": [
+      "Unrelated-donor cord blood"
+    ],
+    "materialsFa": [
+      "خون بندناف اهدایی غیرخویشاوندی"
+    ],
+    "services": [
+      "Cord blood banking; confirm current collection and release scope"
+    ],
+    "servicesFa": [
+      "بانکداری خون بندناف؛ دامنه جاری جمع‌آوری و عرضه نیازمند تأیید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "NetCord-FACT Cord Blood Banking",
+    "accreditationFa": "استاندارد بانکداری خون بندناف NetCord-FACT",
+    "sources": [
+      {
+        "label": "FACT — Australia",
+        "url": "https://accredited.factglobal.org/country/australia/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "FACT directory inclusion does not establish real-time inventory, patient matching or cross-border access.",
+    "caveatFa": "ثبت در دایرکتوری FACT به معنی موجودی لحظه‌ای، تطبیق بیمار یا دسترسی فرامرزی نیست."
+  },
+  {
+    "id": "ebisc-ipsc-bank",
+    "name": "European Bank for induced pluripotent Stem Cells (EBiSC)",
+    "nameFa": "بانک اروپایی سلول‌های بنیادی پرتوان القایی (EBiSC)",
+    "country": "United Kingdom / Germany",
+    "countryFa": "بریتانیا / آلمان",
+    "city": "European multi-site repository",
+    "cityFa": "مخزن چندمکانه اروپایی",
+    "kind": "stem-cell-repository",
+    "kindLabel": "Research-grade iPSC repository",
+    "kindLabelFa": "مخزن پژوهشی سلول‌های iPSC",
+    "summary": "EBiSC banks human iPSC lines, reviews ethical provenance, performs quality control and distributes research-grade lines and associated data to academic and industry researchers.",
+    "summaryFa": "EBiSC رده‌های انسانی iPSC را نگهداری می‌کند، منشأ اخلاقی آن‌ها را بررسی می‌کند، کنترل کیفیت انجام می‌دهد و رده‌های پژوهشی و داده‌های همراه را در اختیار پژوهشگران دانشگاهی و صنعتی قرار می‌دهد.",
+    "materials": [
+      "Human induced pluripotent stem-cell lines (iPSC)",
+      "Associated cell-line data"
+    ],
+    "materialsFa": [
+      "رده‌های سلول بنیادی پرتوان القایی انسانی (iPSC)",
+      "داده‌های همراه رده سلولی"
+    ],
+    "services": [
+      "iPSC banking",
+      "Quality control",
+      "Research-grade distribution",
+      "Cell-line catalogue"
+    ],
+    "servicesFa": [
+      "بانکداری iPSC",
+      "کنترل کیفیت",
+      "توزیع رده‌های پژوهشی",
+      "کاتالوگ رده‌های سلولی"
+    ],
+    "verification": "independent-directory",
+    "verificationLabel": "Provider catalogue and independent programme profile",
+    "verificationLabelFa": "کاتالوگ ارائه‌دهنده و پروفایل برنامه مستقل",
+    "sources": [
+      {
+        "label": "EBiSC official catalogue",
+        "url": "https://ebisc.org/ebisc_catalogue.html",
+        "role": "official"
+      },
+      {
+        "label": "EBiSC profile — EJP RD",
+        "url": "https://www.ejprarediseases.org/ebisc-bank-for-induced-pluripotent-stem-cell-ipsc-lines/",
+        "role": "directory"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "These are research-grade resources; their availability does not imply authorisation or suitability for clinical administration.",
+    "caveatFa": "این منابع در سطح پژوهشی هستند؛ وجود آن‌ها به معنی مجوز یا مناسب‌بودن برای تجویز بالینی نیست."
+  }
 ];
 
 export const biobankKindLabels = {
@@ -202,10 +507,12 @@ export const biobankKindLabels = {
     "cord-blood-bank": "بانک خون بندناف",
     "cell-therapy-processing": "مرکز پردازش سلولی",
     "research-biobank": "زیست‌بانک پژوهشی",
+    "stem-cell-repository": "مخزن سلول بنیادی پژوهشی",
   },
   en: {
     "cord-blood-bank": "Cord blood bank",
     "cell-therapy-processing": "Cell therapy processing",
     "research-biobank": "Research biobank",
+    "stem-cell-repository": "Stem-cell research repository",
   },
 } as const;
