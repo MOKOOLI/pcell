@@ -10,7 +10,7 @@ import {
 } from "@/lib/biobank-directory";
 
 type Lang = "fa" | "en";
-const kinds: BiobankResourceKind[] = ["cord-blood-bank", "cell-therapy-processing", "research-biobank"];
+const kinds: BiobankResourceKind[] = ["cord-blood-bank", "cell-therapy-processing", "research-biobank", "stem-cell-repository"];
 
 export default function BiobankDirectory({ lang }: { lang: Lang }) {
   const fa = lang === "fa";
@@ -128,21 +128,21 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
                   {fa ? item.verificationLabelFa : item.verificationLabel}
                 </span>
               </div>
-              <h2>{resourceName(item)}</h2>
-              <p className={styles.location}><span>{fa ? item.cityFa : item.city}</span><b>·</b><span>{fa ? item.countryFa : item.country}</span></p>
-              <p className={styles.summary}>{fa ? item.summaryFa : item.summary}</p>
+              <h2 dir="auto">{resourceName(item)}</h2>
+              <p className={styles.location}><span dir="auto">{fa ? item.cityFa : item.city}</span><b>·</b><span dir="auto">{fa ? item.countryFa : item.country}</span></p>
+              <p className={styles.summary} dir="auto">{fa ? item.summaryFa : item.summary}</p>
               {item.accreditation || item.accreditationFa ? (
-                <div className={styles.accreditation}><span>{text.accreditation}</span><strong>{fa ? item.accreditationFa : item.accreditation}</strong></div>
+                <div className={styles.accreditation}><span>{text.accreditation}</span><strong dir="auto">{fa ? item.accreditationFa : item.accreditation}</strong></div>
               ) : null}
               <div className={styles.detailGrid}>
-                <div><h3>{text.materials}</h3><ul>{(fa ? item.materialsFa : item.materials).map((entry) => <li key={entry}>{entry}</li>)}</ul></div>
+                <div><h3>{text.materials}</h3><ul>{(fa ? item.materialsFa : item.materials).map((entry) => <li key={entry} dir="auto">{entry}</li>)}</ul></div>
                 <div><h3>{text.services}</h3><ul>{(fa ? item.servicesFa : item.services).map((entry) => <li key={entry}>{entry}</li>)}</ul></div>
               </div>
               {(item.caveat || item.caveatFa) ? <p className={styles.caveat}><strong>{text.caveat}:</strong> {fa ? item.caveatFa : item.caveat}</p> : null}
               <footer className={styles.cardFooter}>
                 <div className={styles.sourceLinks}>
                   <span>{text.sources}:</span>
-                  {item.sources.map((source) => <a href={source.url} key={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a>)}
+                  {item.sources.map((source) => <a href={source.url} key={source.url} target="_blank" rel="noopener noreferrer" dir="auto">{source.label}</a>)}
                 </div>
                 <div className={styles.cardMeta}>
                   {official ? <a href={official.url} target="_blank" rel="noopener noreferrer">{text.official} ↗</a> : null}
