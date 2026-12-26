@@ -54,6 +54,14 @@ test("directory seed records distinguish banks, research biobanks and processing
   assert.match(data, /"cell-therapy-processing"/);
 });
 
+test("directory seed contains 27 unique records with source URLs", () => {
+  const ids = [...data.matchAll(/(?:id:\\s*|"id":\\s*)"([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(ids.length, 27);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.match(data, /"sources"/);
+  assert.match(data, /https:\\/\\/accredited\\.factglobal\\.org/);
+});
+
 test("accreditation and directory evidence are not conflated", () => {
   assert.match(data, /"accreditor-listed"/);
   assert.match(data, /"independent-directory"/);
