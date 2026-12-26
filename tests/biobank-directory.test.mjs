@@ -46,7 +46,7 @@ test("directory seed records distinguish banks, research biobanks and processing
     "hong-kong-red-cross-cellular-therapy",
     "prince-of-wales-stem-cell-transplant-lab",
     "minderoo-childrens-cell-therapy-program",
-  ]) assert.ok(data.includes(id), \`Missing curated resource: \${id}\`);
+  ]) assert.ok(data.includes(id), "Missing curated resource: " + id);
   assert.match(data, /"cord-blood-bank"/);
   assert.match(data, /"cell-therapy-processing"/);
   assert.match(data, /"research-biobank"/);
