@@ -150,10 +150,10 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
         {shown.map((item) => (
           <article className="intel-record" key={item.key}>
             <div className="intel-record-meta"><span>{kindLabel(item.kind, fa)}</span><time>{dateLabel(item.date, fa)}</time></div>
-            <h3><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></h3>
-            {item.summary && <p>{item.summary.length > 420 ? item.summary.slice(0, 420) + "…" : item.summary}</p>}
-            <p className="intel-sub">{[item.organization, item.phase].filter(Boolean).join(" · ")}</p>
-            <div className="feed-source">{item.source} · {item.evidence}</div>
+            <h3 dir="auto"><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></h3>
+            {item.summary && <p dir="auto">{item.summary.length > 420 ? item.summary.slice(0, 420) + "…" : item.summary}</p>}
+            <p className="intel-sub" dir="auto">{[item.organization, item.phase].filter(Boolean).join(" · ")}</p>
+            <div className="feed-source"><span dir="auto">{item.source}</span><span dir="auto">{item.evidence}</span></div>
             <p><a href={item.url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده منبع اصلی ↗" : "Open original source ↗"}</a></p>
           </article>
         ))}
