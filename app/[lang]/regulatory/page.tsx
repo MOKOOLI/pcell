@@ -1,5 +1,6 @@
 import Link from "next/link";
 import RegulatoryPathwayMatrix from "@/components/RegulatoryPathwayMatrix";
+import PotencyAssuranceVector from "@/components/science/PotencyAssuranceVector";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { localizedPageMetadata } from "@/lib/seo";
@@ -247,6 +248,7 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
       <h2>{fa ? "راهنمای نهایی FDA: تضمین قدرت زیستی در چرخه عمر محصولات سلولی و ژنی" : "FDA final guidance: potency assurance across the CGT product lifecycle"}</h2>
       <p>{fa ? "FDA در ۲ نوامبر ۲۰۲۶ راهنمای نهایی Potency Assurance for Cellular and Gene Therapy Products را منتشر کرد. سند، توصیه‌های غیرالزام‌آور FDA را برای طراحی یک راهبرد یکپارچه و مبتنی بر علم و ریسک توضیح می‌دهد؛ این توصیه‌ها جایگزین الزامات قانونی قابل اعمال نیستند و میزان انعطاف باید با مرحله توسعه و ویژگی محصول تناسب داشته باشد." : "On 2 November 2026, FDA issued its final Potency Assurance for Cellular and Gene Therapy Products guidance. It describes FDA's nonbinding recommendations for an integrated, science- and risk-based strategy. The recommendations do not replace applicable statutory requirements, and the level of control should be appropriate to product characteristics and development stage."}</p>
       <p>{fa ? "پیام محوری: قدرت زیستی را نباید فقط یک آزمون انتهایی در زمان رهایش بچ دانست. اطمینان از potency از طراحی محصول و فرایند آغاز می‌شود و با کنترل مواد، پایش حین تولید، آزمون‌های مناسب و داده‌های چرخه عمر پشتیبانی می‌شود." : "Core message: potency should not be treated as a single end-point release test. Assurance begins with product and process design and is supported by material controls, in-process monitoring, suitable assays and lifecycle data."}</p>
+      <PotencyAssuranceVector lang={fa ? "fa" : "en"} />
       <div className="trial-intel-grid" style={{ marginTop: 18 }}>
         <article className="intel-record">
           <div className="intel-record-meta"><span>01</span><span>PROCESS DESIGN</span></div>
