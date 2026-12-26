@@ -187,6 +187,40 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
         <span>{fa ? "تفسیر تحریریه / Editorial interpretation" : "Editorial interpretation"}</span>
       </div>
     </section>
+    <section className="intel-record" style={{ marginBottom: 22 }}>
+      <p className="eyebrow">REGULATORY GATES · DO NOT CONFLATE</p>
+      <h2>{fa ? "چهار وضعیت متفاوت؛ چهار نوع مدرک متفاوت" : "Four distinct regulatory states — four different kinds of evidence"}</h2>
+      <p>{fa ? "یکی از خطاهای رایج در ارزیابی درمان‌های پیشرفته، یکی دانستن ثبت کارآزمایی، اجازه اجرای مطالعه، صلاحیت محل تولید و مجوز عرضه محصول است. این وضعیت‌ها مستقل‌اند و هیچ‌کدام را نباید از روی دیگری نتیجه گرفت." : "A common error in advanced-therapy assessment is to treat trial registration, permission to conduct a study, manufacturing-site compliance and product marketing authorisation as interchangeable. They are separate states; none should be inferred from another."}</p>
+      <div className="trial-intel-grid" style={{ marginTop: 16 }}>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>01</span><span>TRIAL REGISTRATION</span></div>
+          <h3>{fa ? "ثبت در پایگاه کارآزمایی" : "Clinical-trial registry entry"}</h3>
+          <p>{fa ? "ثبت یک مطالعه در ClinicalTrials.gov یا CTIS به‌خودی‌خود مجوز اخلاقی یا رگولاتوری اجرای مطالعه، تأیید محصول یا اثبات اثربخشی نیست. وضعیت ثبت، تأییدها و تاریخچه مطالعه باید جداگانه بررسی شوند." : "A listing in ClinicalTrials.gov or CTIS is not, by itself, regulatory or ethics permission to conduct a study, product approval, or proof of efficacy. Registry status, authorisations and study history must be checked separately."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>02</span><span>CTA / IND</span></div>
+          <h3>{fa ? "اجازه کارآزمایی بالینی" : "Clinical-trial authorisation"}</h3>
+          <p>{fa ? "IND در آمریکا یا CTA در کانادا و مسیرهای متناظر در سایر کشورها، ناظر به انجام مطالعه تحقیقاتی تحت شرایط و پروتکل مشخص‌اند؛ این مجوز به معنی اجازه عرضه تجاری یا اثبات اثربخشی نهایی نیست." : "An IND in the United States, a CTA in Canada and corresponding national routes authorise an investigational study under specified conditions and protocol; they do not authorise commercial marketing or establish definitive efficacy."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>03</span><span>GMP / SITE</span></div>
+          <h3>{fa ? "مجوز محل تولید و وضعیت GMP" : "Manufacturing-site authorisation & GMP status"}</h3>
+          <p>{fa ? "مجوز تأسیسات، دامنه فعالیت مجاز و گواهی GMP به محل، فعالیت، محصول یا دامنه بازرسی مربوط‌اند. گواهی GMP به‌تنهایی مجوز عرضه یک محصول مشخص نیست و باید دامنه و اعتبار آن کنترل شود." : "A facility licence, authorised activities and a GMP certificate relate to a site, activity, product scope or inspection scope. A GMP certificate alone is not marketing authorisation for a specific product; its scope and validity must be checked."}</p>
+        </article>
+        <article className="intel-record">
+          <div className="intel-record-meta"><span>04</span><span>MARKETING AUTHORISATION</span></div>
+          <h3>{fa ? "مجوز عرضه یا بازاریابی محصول" : "Product marketing authorisation"}</h3>
+          <p>{fa ? "مجوز عرضه، تصمیمی محصول‌محور و وابسته به حوزه قضایی است و معمولاً به مشخصات محصول، اندیکاسیون، جمعیت هدف، روش مصرف، شرایط تولید و تعهدات پس از عرضه محدود می‌شود. مجوز یک کشور را نباید خودکار به کشور دیگر تعمیم داد." : "Marketing authorisation is a product-specific, jurisdiction-dependent decision, typically tied to product specifications, indication, target population, administration, manufacturing conditions and post-market obligations. Authorisation in one country must not be assumed to apply in another."}</p>
+        </article>
+      </div>
+      <p className="intel-disclaimer" style={{ marginTop: 14 }}>{fa ? "قاعده تحریریه PCELL: برای هر ادعا، نوع مجوز، مرجع صادرکننده، شماره/شناسه سند، محصول یا محل مشمول، دامنه، تاریخ اعتبار و وضعیت جاری را جداگانه ثبت می‌کنیم." : "PCELL editorial rule: record the authorisation type, issuing authority, document identifier, covered product or site, scope, validity dates and current status separately for every claim."}</p>
+      <ul>
+        <li><a href="https://www.fda.gov/vaccines-blood-biologics/development-approval-process-cber/investigational-new-drug-applications-inds-cber-regulated-products" target="_blank" rel="noopener noreferrer">FDA — IND applications for CBER-regulated products ↗</a></li>
+        <li><a href="https://www.fda.gov/vaccines-blood-biologics/biologics-establishment-registration/tissue-establishment-registration" target="_blank" rel="noopener noreferrer">FDA — Tissue establishment registration and scope ↗</a></li>
+        <li><a href="https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview" target="_blank" rel="noopener noreferrer">EMA — ATMP marketing authorisation framework ↗</a></li>
+        <li><a href="https://www.ema.europa.eu/en/human-regulatory-overview/research-development/compliance-research-development/good-manufacturing-practice/guidance-good-manufacturing-practice-good-distribution-practice-questions-answers" target="_blank" rel="noopener noreferrer">EMA — What a GMP certificate confirms ↗</a></li>
+      </ul>
+    </section>
     <div className="intel-section-head"><div><p className="eyebrow">JURISDICTION MAP</p><h2>{fa ? "نقشه مراجع و چارچوب‌های اصلی" : "Key authorities & frameworks"}</h2></div><span>10</span></div>
     <div className="trial-intel-grid">
       {frameworks.map((item) => <article className="intel-record" key={item.id}>
