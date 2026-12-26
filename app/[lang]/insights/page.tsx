@@ -28,6 +28,18 @@ function dateLabel(value: string | null, fa: boolean) {
   if (!value || Number.isNaN(new Date(value).getTime())) return fa ? "تاریخ اعلام نشده" : "Date not supplied";
   return new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(new Date(value));
 }
+function cleanSummary(value: string | null | undefined) {
+  return (value || "")
+    .replace(/\\\\+\*/g, "*")
+    .replace(/\\\*/g, "*")
+    .replace(/\\_/g, "_")
+    .replace(/\\`/g, "`")
+    .replace(/\\\\/g, "\\")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function sourceTier(tags: string[] | null | undefined, fa: boolean) {
   if (tags?.includes("evidence-tier:primary")) return fa ? "منبع اولیه" : "Primary source";
   if (tags?.includes("evidence-tier:research")) return fa ? "منبع پژوهشی" : "Research source";
@@ -62,7 +74,7 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
     return {
       key: `db-${item.id}`,
       title: fa && item.title_fa ? item.title_fa : item.title_en,
-      summary: (fa && item.summary_fa ? item.summary_fa : item.summary_en) || "",
+      summary: cleanSummary(fa && item.summary_fa ? item.summary_fa : item.summary_en),
       url: item.original_url, source: item.source_name || item.source_type,
       date: item.published_at, kind, organization: item.company, phase: item.trial_phase,
       evidence: sourceTier(tags, fa),
@@ -98,14 +110,14 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
     findings = [
       ...verifiedTrials.map((trial): Finding => ({
         key: `trial-${trial.external_id}`, title: trial.title_en,
-        summary: trial.summary_en || "", url: trial.original_url,
+        summary: cleanSummary(trial.summary_en), url: trial.original_url,
         source: "ClinicalTrials.gov", date: trial.published_at,
         kind: "trial", organization: trial.company, phase: trial.trial_phase,
         evidence: fa ? "رجیستری رسمی کارآزمایی" : "Official trial registry",
       })),
       ...verifiedWorks.map((work): Finding => ({
         key: `work-${work.doi || work.id}`, title: work.title,
-        summary: work.abstract || "", url: work.url, source: work.source,
+        summary: cleanSummary(work.abstract), url: work.url, source: work.source,
         date: work.publicationDate, kind: "research", organization: work.journal,
         phase: null, evidence: fa ? "نمایه پژوهشی؛ بررسی مقاله اصلی" : "Research index · verify full paper",
       })),
@@ -150,10 +162,10 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
         {shown.map((item) => (
           <article className="intel-record" key={item.key}>
             <div className="intel-record-meta"><span>{kindLabel(item.kind, fa)}</span><time>{dateLabel(item.date, fa)}</time></div>
-            <h3><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></h3>
-            {item.summary && <p>{item.summary.length > 420 ? item.summary.slice(0, 420) + "…" : item.summary}</p>}
-            <p className="intel-sub">{[item.organization, item.phase].filter(Boolean).join(" · ")}</p>
-            <div className="feed-source">{item.source} · {item.evidence}</div>
+            <h3 dir="auto"><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a></h3>
+            {item.summary && <p dir="auto">{item.summary.length > 420 ? item.summary.slice(0, 420) + "…" : item.summary}</p>}
+            <p className="intel-sub" dir="auto">{[item.organization, item.phase].filter(Boolean).join(" · ")}</p>
+            <div className="feed-source"><span dir="auto">{item.source}</span><span dir="auto">{item.evidence}</span></div>
             <p><a href={item.url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده منبع اصلی ↗" : "Open original source ↗"}</a></p>
           </article>
         ))}
