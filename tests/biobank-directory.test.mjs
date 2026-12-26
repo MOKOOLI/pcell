@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+const data = readFileSync(join(root, "lib", "biobank-directory.ts"), "utf8");
+const page = readFileSync(join(root, "app", "[lang]", "biobanks", "page.tsx"), "utf8");
+const component = readFileSync(join(root, "components", "BiobankDirectory.tsx"), "utf8");
+const nav = readFileSync(join(root, "components", "SiteNav.tsx"), "utf8");
+const sitemap = readFileSync(join(root, "app", "sitemap.ts"), "utf8");
+
+test("biobank network has bilingual route metadata and static generation", () => {
+  assert.match(page, /generateStaticParams/);
+  assert.match(page, /fa:\s*"\/fa\/biobanks"/);
+  assert.match(page, /en:\s*"\/en\/biobanks"/);
+  assert.match(page, /Global Biobank & Cell Resource Network/);
+});
+
+test("directory seed records distinguish banks, research biobanks and processing centres", () => {
+  for (const id of [
+    "royan-stem-cell-technology",
+    "cleveland-cord-blood-center",
+    "andalusia-cord-blood-bank",
+    "abu-dhabi-stem-cells-center",
+    "qatar-biobank",
+  ]) assert.ok(data.includes(id), `Missing curated resource: ${id}`);
+  assert.match(data, /"cord-blood-bank"/);
+  assert.match(data, /"cell-therapy-processing"/);
+  assert.match(data, /"research-biobank"/);
+});
+
+test("accreditation and directory evidence are not conflated", () => {
+  assert.match(data, /"accreditor-listed"/);
+  assert.match(data, /"independent-directory"/);
+  assert.match(data, /"directory-listed"/);
+  assert.match(data, /No current FACT or NetCord-FACT accreditation claim is made here/);
+  assert.match(data, /not labelled as a general-purpose biobank/);
+});
+
+test("resource profiles include traceable sources and review dates", () => {
+  assert.match(data, /https:\/\/www\.rsct\.ir\//);
+  assert.match(data, /https:\/\/accredited\.factglobal\.org\//);
+  assert.match(data, /https:\/\/biobanking\.org\/locator/);
+  assert.match(data, /reviewedOn: "2026-12-26"/);
+});
+
+test("directory exposes search, country and resource-type filters in both languages", () => {
+  assert.match(component, /type="search"/);
+  assert.match(component, /setCountry/);
+  assert.match(component, /setKind/);
+  assert.match(component, /dir=\{fa \? "rtl" : "ltr"\}/);
+  assert.match(component, /lang=\{lang\}/);
+});
+
+test("biobank network is discoverable in primary navigation and bilingual sitemap", () => {
+  assert.match(nav, /\["biobanks", fa \?/);
+  const routes = sitemap.match(/const routes = \[([\s\S]*?)\];/);
+  assert.ok(routes);
+  assert.match(routes[1], /"\/biobanks"/);
+});
