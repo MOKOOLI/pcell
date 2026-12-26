@@ -7,8 +7,8 @@ const SOURCES: SourceEntry[] = [
   { name: "Crossref", categoryFa: "فراداده انتشارات", categoryEn: "Publication metadata", region: "Global", url: "https://www.crossref.org/" },
   { name: "FDA · CBER", categoryFa: "رگولاتوری", categoryEn: "Regulatory", region: "United States", url: "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products" },
   { name: "EMA · ATMP", categoryFa: "رگولاتوری", categoryEn: "Regulatory", region: "European Union", url: "https://www.ema.europa.eu/en/human-regulatory-overview/advanced-therapy-medicinal-products-overview" },
-  { name: "Health Canada", categoryFa: "رگولاتوری", categoryEn: "Regulatory", region: "Canada", url: "https://www.canada.ca/en/health-canada.html" },
-  { name: "PMDA", categoryFa: "رگولاتوری", categoryEn: "Regulatory", region: "Japan", url: "https://www.pmda.go.jp/english/" },
+  { name: "Health Canada", categoryFa: "رگولاتوری", categoryEn: "Regulatory", region: "Canada", url: "https://www.canada.ca/en/health-canada/services/drugs-health-products/biologics-radiopharmaceuticals-genetic-therapies/applications-submissions/guidance-documents/cell-therapy-policy.html" },
+  { name: "PMDA", categoryFa: "رگولاتوری", categoryEn: "Regulatory", region: "Japan", url: "https://www.pmda.go.jp/english/review-services/reviews/0003.html" },
   { name: "EPO · OPS", categoryFa: "پتنت‌ها", categoryEn: "Patents", region: "Europe / Global", url: "https://www.epo.org/en/searching-for-patents/technical/ops" },
   { name: "USPTO · Open Data", categoryFa: "پتنت‌ها", categoryEn: "Patents", region: "United States", url: "https://developer.uspto.gov/" },
   { name: "CORDIS", categoryFa: "گرنت و پروژه‌های پژوهشی", categoryEn: "Research grants & projects", region: "European Union", url: "https://cordis.europa.eu/" },
@@ -34,12 +34,16 @@ export default function SourceCatalogFallback({ lang }: { lang: string }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 14 }}>
         {SOURCES.map((source) => (
           <article key={source.name} style={{ minWidth: 0, padding: 12, border: "1px solid var(--intel-border, #d8dee8)", borderRadius: 10 }}>
-            <strong>{source.name}</strong>
-            <div className="source-muted" style={{ marginTop: 4 }}>{fa ? source.categoryFa : source.categoryEn} · {source.region}</div>
-            <a href={source.url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, overflowWrap: "anywhere" }}>
+            <strong dir="ltr" style={{ display: "block", textAlign: "left", unicodeBidi: "isolate" }}>{source.name}</strong>
+            <div style={{ marginTop: 4, color: "var(--mut, #5d6b78)", fontSize: ".78rem" }}>
+              <span dir={fa ? "rtl" : "ltr"}>{fa ? source.categoryFa : source.categoryEn}</span>
+              {" · "}
+              <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{source.region}</span>
+            </div>
+            <a href={source.url} target="_blank" rel="noopener noreferrer" dir={fa ? "rtl" : "ltr"} style={{ display: "inline-block", marginTop: 8, overflowWrap: "anywhere" }}>
               {fa ? "وب‌سایت رسمی منبع ↗" : "Official source website ↗"}
             </a>
-            <div className="source-muted" style={{ marginTop: 5 }}>{fa ? "وضعیت زنده: تأییدنشده" : "Live status: unverified"}</div>
+            <div style={{ marginTop: 5, color: "var(--mut, #5d6b78)", fontSize: ".78rem" }}>{fa ? "وضعیت زنده: تأییدنشده" : "Live status: unverified"}</div>
           </article>
         ))}
       </div>
