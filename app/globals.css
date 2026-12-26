@@ -1721,3 +1721,12 @@ html[dir="rtl"] :where(input[type="email"], input[type="url"], input[type="tel"]
   text-align: left;
   unicode-bidi: isolate;
 }
+
+
+/* WCAG AA: tighten contrast for live feed metadata and event status chips. */
+.home-inst .feed-source span {
+  color: #536477 !important;
+}
+.intel-wrap .intel-record-meta > span:last-child {
+  color: #075e59 !important;
+}
