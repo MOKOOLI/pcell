@@ -288,7 +288,6 @@ export default async function RegulatoryIntelligence({ params }: { params: Promi
       <ul>
         <li><a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "سند نهایی FDA: Potency Assurance for Cellular and Gene Therapy Products" : "FDA final guidance: Potency Assurance for Cellular and Gene Therapy Products"} ↗</a></li>
         <li><a href="https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/cellular-gene-therapy-guidances" target="_blank" rel="noopener noreferrer">{fa ? "فهرست راهنماهای رسمی FDA برای CGT" : "FDA cellular and gene therapy guidance index"} ↗</a></li>
-        <li><a href="https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/potency-assurance-cellular-and-gene-therapy-products-guidance-industry" target="_blank" rel="noopener noreferrer">{fa ? "منابع و اطلاع‌رسانی‌های تکمیلی FDA" : "FDA supporting information and announcements"} ↗</a></li>
       </ul>
     </section>
     <section className="intel-record" style={{ marginTop: 28 }}>
