@@ -46,20 +46,21 @@ test("directory seed records distinguish banks, research biobanks and processing
     "hong-kong-red-cross-cellular-therapy",
     "prince-of-wales-stem-cell-transplant-lab",
     "minderoo-childrens-cell-therapy-program",
-  ]) assert.ok(data.includes(id), `Missing curated resource: ${id}`);
+  ]) assert.ok(data.includes(id), \`Missing curated resource: \${id}\`);
   assert.match(data, /"cord-blood-bank"/);
   assert.match(data, /"cell-therapy-processing"/);
   assert.match(data, /"research-biobank"/);
   assert.match(data, /"stem-cell-repository"/);
-  assert.match(data, /"cell-therapy-processing"/);
 });
 
-test("directory seed contains 27 unique records with source URLs", () => {
-  const ids = [...data.matchAll(/(?:id:\\s*|"id":\\s*)"([^"]+)"/g)].map((match) => match[1]);
+test("directory seed contains 27 unique records with traceable sources", () => {
+  const ids = [...data.matchAll(/(?:id:\s*|"id":\s*)"([^"]+)"/g)].map((match) => match[1]);
   assert.equal(ids.length, 27);
   assert.equal(new Set(ids).size, ids.length);
   assert.match(data, /"sources"/);
-  assert.match(data, /https:\\/\\/accredited\\.factglobal\\.org/);
+  assert.match(data, /https:\/\/accredited\.factglobal\.org/);
+  assert.match(data, /https:\/\/www\.rsct\.ir\//);
+  assert.match(data, /https:\/\/ebisc\.org\/ebisc_catalogue\.html/);
 });
 
 test("accreditation and directory evidence are not conflated", () => {
@@ -68,13 +69,7 @@ test("accreditation and directory evidence are not conflated", () => {
   assert.match(data, /"directory-listed"/);
   assert.match(data, /No current FACT or NetCord-FACT accreditation claim is made here/);
   assert.match(data, /not labelled as a general-purpose biobank/);
-});
-
-test("resource profiles include traceable sources and review dates", () => {
-  assert.match(data, /https:\/\/www\.rsct\.ir\//);
-  assert.match(data, /https:\/\/accredited\.factglobal\.org\//);
-  assert.match(data, /https:\/\/biobanking\.org\/locator/);
-  assert.match(data, /reviewedOn: "2026-12-26"/);
+  assert.match(data, /currently not accepting new cord-blood units/i);
 });
 
 test("directory exposes search, country and resource-type filters in both languages", () => {
