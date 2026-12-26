@@ -997,6 +997,180 @@ export const biobankResources: BiobankResource[] = [
     "caveat": "Confirm current operations, inventory and access rules with the provider.",
     "caveatFa": "فعالیت جاری، موجودی و شرایط دسترسی را از ارائه‌دهنده تأیید کنید."
   }
+  {
+    "id": "ottawa-biotherapeutics-manufacturing-center",
+    "name": "Ottawa Hospital Research Institute — Biotherapeutics Manufacturing Center",
+    "nameFa": "مرکز تولید زیست‌درمانی مؤسسه پژوهشی بیمارستان اتاوا",
+    "country": "Canada",
+    "countryFa": "کانادا",
+    "city": "Ottawa, Ontario",
+    "cityFa": "اتاوا، انتاریو",
+    "kind": "cell-therapy-processing",
+    "kindLabel": "Cellular therapy manufacturing and processing facility",
+    "kindLabelFa": "مرکز تولید و پردازش درمان‌های سلولی",
+    "summary": "FACT lists the facility for cellular-therapy processing, including minimal and more-than-minimal manipulation, under FACT Common Standards.",
+    "summaryFa": "FACT این مرکز را برای پردازش درمان‌های سلولی، شامل دستکاری حداقلی و بیش از حداقل، ذیل استانداردهای عمومی FACT فهرست کرده است.",
+    "materials": [
+      "Cellular therapy starting materials and intermediates (specific scope to confirm)"
+    ],
+    "materialsFa": [
+      "مواد اولیه و میانی درمان‌های سلولی (دامنه دقیق نیازمند تأیید)"
+    ],
+    "services": [
+      "Cellular therapy processing",
+      "Manufacturing facility"
+    ],
+    "servicesFa": [
+      "پردازش درمان‌های سلولی",
+      "امکانات تولید"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "FACT Common Standards",
+    "accreditationFa": "استانداردهای عمومی FACT",
+    "sources": [
+      {
+        "label": "FACT — Canada listings",
+        "url": "https://accredited.factglobal.org/country/canada/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "This is a processing/manufacturing facility, not a public donor biobank; confirm service eligibility and contract access directly.",
+    "caveatFa": "این مرکز تأسیسات پردازش و تولید است، نه زیست‌بانک عمومی اهداکنندگان؛ شرایط ارائه خدمت و دسترسی قراردادی را مستقیماً تأیید کنید."
+  },
+  {
+    "id": "hong-kong-red-cross-cellular-therapy",
+    "name": "Hong Kong Red Cross Blood Transfusion Service",
+    "nameFa": "خدمات انتقال خون صلیب سرخ هنگ‌کنگ",
+    "country": "Hong Kong",
+    "countryFa": "هنگ‌کنگ",
+    "city": "Yaumatei, Kowloon",
+    "cityFa": "یوماتی، کولون",
+    "kind": "cell-therapy-processing",
+    "kindLabel": "Cellular therapy processing service",
+    "kindLabelFa": "خدمت پردازش درمان‌های سلولی",
+    "summary": "FACT lists the service for minimal-manipulation processing under FACT-JACIE Hematopoietic Cellular Therapy standards. This is separate from the cord-blood bank record.",
+    "summaryFa": "FACT این خدمت را برای پردازش با دستکاری حداقلی ذیل استاندارد FACT-JACIE درمان سلولی خون‌ساز ثبت کرده است. این رکورد از بانک خون بندناف این مجموعه جداست.",
+    "materials": [
+      "Hematopoietic cellular therapy materials (specific scope to confirm)"
+    ],
+    "materialsFa": [
+      "مواد مرتبط با درمان سلولی خون‌ساز (دامنه دقیق نیازمند تأیید)"
+    ],
+    "services": [
+      "Minimal-manipulation processing"
+    ],
+    "servicesFa": [
+      "پردازش با دستکاری حداقلی"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "FACT-JACIE Hematopoietic Cellular Therapy",
+    "accreditationFa": "استاندارد FACT-JACIE درمان سلولی خون‌ساز",
+    "sources": [
+      {
+        "label": "FACT — Hong Kong listings",
+        "url": "https://accredited.factglobal.org/country/hong-kong/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "Do not infer that this processing service accepts public samples or operates a general-purpose biobank.",
+    "caveatFa": "از این ثبت نمی‌توان نتیجه گرفت که این خدمت نمونه عمومی می‌پذیرد یا زیست‌بانک عمومی دارد."
+  },
+  {
+    "id": "prince-of-wales-stem-cell-transplant-lab",
+    "name": "Prince of Wales Hospital — Stem Cell Transplantation Laboratory",
+    "nameFa": "آزمایشگاه پیوند سلول بنیادی بیمارستان پرنس آو ولز",
+    "country": "Hong Kong",
+    "countryFa": "هنگ‌کنگ",
+    "city": "Sha Tin, New Territories",
+    "cityFa": "شا تین، قلمروهای جدید",
+    "kind": "cell-therapy-processing",
+    "kindLabel": "Cellular therapy processing laboratory",
+    "kindLabelFa": "آزمایشگاه پردازش درمان‌های سلولی",
+    "summary": "FACT lists the laboratory as a cellular-therapy processing service with minimal-manipulation processing under FACT-JACIE standards.",
+    "summaryFa": "FACT این آزمایشگاه را به‌عنوان ارائه‌دهنده پردازش درمان‌های سلولی با دستکاری حداقلی ذیل استاندارد FACT-JACIE فهرست کرده است.",
+    "materials": [
+      "Hematopoietic cellular therapy materials (specific scope to confirm)"
+    ],
+    "materialsFa": [
+      "مواد مرتبط با درمان سلولی خون‌ساز (دامنه دقیق نیازمند تأیید)"
+    ],
+    "services": [
+      "Cellular therapy processing",
+      "Minimal-manipulation processing"
+    ],
+    "servicesFa": [
+      "پردازش درمان‌های سلولی",
+      "پردازش با دستکاری حداقلی"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "FACT-JACIE Hematopoietic Cellular Therapy",
+    "accreditationFa": "استاندارد FACT-JACIE درمان سلولی خون‌ساز",
+    "sources": [
+      {
+        "label": "FACT — Hong Kong listings",
+        "url": "https://accredited.factglobal.org/country/hong-kong/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "This is a hospital laboratory/service listing, not evidence of an independently accessible biobank.",
+    "caveatFa": "این رکورد مربوط به آزمایشگاه و خدمت بیمارستانی است و به معنی وجود زیست‌بانک مستقل و قابل دسترس نیست."
+  },
+  {
+    "id": "minderoo-childrens-cell-therapy-program",
+    "name": "Minderoo Children’s Comprehensive Cancer Centre — Cellular Therapy Program",
+    "nameFa": "برنامه درمان سلولی مرکز جامع سرطان کودکان مایندرو",
+    "country": "Australia",
+    "countryFa": "استرالیا",
+    "city": "Sydney, New South Wales",
+    "cityFa": "سیدنی، نیو ساوت ولز",
+    "kind": "cell-therapy-processing",
+    "kindLabel": "Clinical cellular therapy and processing program",
+    "kindLabelFa": "برنامه بالینی درمان و پردازش سلولی",
+    "summary": "FACT lists the program for hematopoietic progenitor-cell transplantation and immune-effector cellular therapy, with collection and processing services.",
+    "summaryFa": "FACT این برنامه را برای پیوند سلول‌های پیش‌ساز خون‌ساز و درمان سلولی با سلول‌های اثرگذار ایمنی، همراه با خدمات جمع‌آوری و پردازش ثبت کرده است.",
+    "materials": [
+      "Hematopoietic progenitor cells",
+      "Immune-effector cellular therapy materials"
+    ],
+    "materialsFa": [
+      "سلول‌های پیش‌ساز خون‌ساز",
+      "مواد مرتبط با درمان سلولی اثرگذار ایمنی"
+    ],
+    "services": [
+      "Clinical cellular therapy",
+      "Collection for administration and further manufacturing",
+      "Minimal-manipulation processing"
+    ],
+    "servicesFa": [
+      "درمان سلولی بالینی",
+      "جمع‌آوری برای تجویز و تولید بیشتر",
+      "پردازش با دستکاری حداقلی"
+    ],
+    "verification": "accreditor-listed",
+    "verificationLabel": "Listed in the official FACT directory",
+    "verificationLabelFa": "در فهرست رسمی FACT ثبت شده",
+    "accreditation": "FACT-JACIE Hematopoietic Cellular Therapy",
+    "accreditationFa": "استاندارد FACT-JACIE درمان سلولی خون‌ساز",
+    "sources": [
+      {
+        "label": "FACT — New South Wales listings",
+        "url": "https://accredited.factglobal.org/state/new-south-wales/",
+        "role": "accreditor"
+      }
+    ],
+    "reviewedOn": "2026-12-26",
+    "caveat": "This is a clinical programme, not a public biobank; confirm referral and processing access with the hospital.",
+    "caveatFa": "این رکورد مربوط به برنامه بالینی است، نه زیست‌بانک عمومی؛ مسیر ارجاع و دسترسی به پردازش را از بیمارستان تأیید کنید."
+  }
 ];
 
 export const biobankKindLabels = {
