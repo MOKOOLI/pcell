@@ -996,7 +996,7 @@ export const biobankResources: BiobankResource[] = [
     "reviewedOn": "2026-12-26",
     "caveat": "Confirm current operations, inventory and access rules with the provider.",
     "caveatFa": "فعالیت جاری، موجودی و شرایط دسترسی را از ارائه‌دهنده تأیید کنید."
-  }
+  },
   {
     "id": "ottawa-biotherapeutics-manufacturing-center",
     "name": "Ottawa Hospital Research Institute — Biotherapeutics Manufacturing Center",
