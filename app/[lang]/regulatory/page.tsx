@@ -132,7 +132,7 @@ frameworks.push(
     refs: [
       ["CDE/NMPA — CMC guidance for human stem-cell products (Trial)", "https://www.ccfdie.org/en/fgflf/webinfo/2024/12/1732613145388570.htm"],
       ["NMPA — Adoption of ICH S12 for gene therapy products", "https://english.nmpa.gov.cn/2023-09/05/c_964027.htm"],
-      ["NMPA — Provisions for Drug Registration", "https://english.nmpa.gov.cn/2022-06/30/c_785628.htm"]
+      ["NMPA — Provisions for Drug Registration", "https://english.nmpa.gov.cn/2022-06/30/c_785628_5.htm"]
     ],
     statusFa: "منابع رسمی فنی؛ متن چینی و نسخه جاری مقررات بر ترجمه مقدم است", statusEn: "Official technical sources; current Chinese texts prevail over translations"
   },
