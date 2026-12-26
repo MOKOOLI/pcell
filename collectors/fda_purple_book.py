@@ -146,11 +146,10 @@ def parse_purple_book_csv(csv_text, csv_url):
             "The FDA Purple Book is the primary source; product-class matching is automated and should be reviewed before clinical or commercial conclusions.",
             f"Monthly source dataset: {csv_url}",
         ]
-        anchor = re.sub(r"[^a-z0-9]+", "-", identity).strip("-")[:140]
         items.append({
             "title_en": title[:500],
             "summary_en": " · ".join(x for x in summary_parts if x)[:1800],
-            "original_url": BASE_URL + "#" + anchor,
+            "original_url": DOWNLOADS_URL,
             "source_name": "US FDA — Purple Book",
             "source_type": "company",
             "company": applicant or None,
@@ -158,7 +157,7 @@ def parse_purple_book_csv(csv_text, csv_url):
             "external_id": "FDA-PURPLE-BOOK:" + identity[:220],
             "source_confidence": "primary_registry_record",
             "tags": [
-                "regulatory", "fda", "purple-book", "licensed-biological-product",
+                "regulatory", "fda", "licensed-product", "purple-book", "licensed-biological-product",
                 "cell-gene-therapy-candidate", "evidence-tier:primary",
                 "product-class:automated-match", "index-host:accessdata.fda.gov",
             ],
