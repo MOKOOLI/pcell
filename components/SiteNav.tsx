@@ -33,6 +33,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["patents", fa ? "هوشمندی پتنت و فناوری" : "Patent & technology intelligence"],
         ["scientists", fa ? "شبکه پژوهشگران" : "Scientist network"],
         ["organizations", fa ? "اطلس دانشگاه‌ها و مراکز پژوهشی" : "Global organization atlas"],
+        ["biobanks", fa ? "شبکه جهانی بانک‌های زیستی و منابع سلولی" : "Global biobank & cell resource network"],
         ["api", fa ? "مرکز توسعه‌دهندگان و API عمومی" : "Developer hub & public API"],
         ["collaborate", fa ? "مرکز همکاری‌های علمی" : "Scientific collaboration hub"],
       ],
