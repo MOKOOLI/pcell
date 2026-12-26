@@ -136,9 +136,9 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
               ) : null}
               <div className={styles.detailGrid}>
                 <div><h3>{text.materials}</h3><ul>{(fa ? item.materialsFa : item.materials).map((entry) => <li key={entry} dir="auto">{entry}</li>)}</ul></div>
-                <div><h3>{text.services}</h3><ul>{(fa ? item.servicesFa : item.services).map((entry) => <li key={entry}>{entry}</li>)}</ul></div>
+                <div><h3>{text.services}</h3><ul>{(fa ? item.servicesFa : item.services).map((entry) => <li key={entry} dir="auto">{entry}</li>)}</ul></div>
               </div>
-              {(item.caveat || item.caveatFa) ? <p className={styles.caveat}><strong>{text.caveat}:</strong> {fa ? item.caveatFa : item.caveat}</p> : null}
+              {(item.caveat || item.caveatFa) ? <p className={styles.caveat}><strong>{text.caveat}:</strong> <span dir="auto">{fa ? item.caveatFa : item.caveat}</span></p> : null}
               <footer className={styles.cardFooter}>
                 <div className={styles.sourceLinks}>
                   <span>{text.sources}:</span>
@@ -160,6 +160,7 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
         <h2>{text.methodology}</h2>
         <p>{text.methodologyBody}</p>
         <a href="https://www.isber.org/page/bpr" target="_blank" rel="noopener noreferrer">ISBER Best Practices ↗</a>
+        <a href="https://www.bbmri-eric.eu/biobanks/" target="_blank" rel="noopener noreferrer">BBMRI-ERIC directory ↗</a>
         <a href="https://www.factglobal.org/standards/" target="_blank" rel="noopener noreferrer">FACT Standards ↗</a>
         <a href="https://accredited.factglobal.org/" target="_blank" rel="noopener noreferrer">FACT accredited organizations ↗</a>
       </section>
