@@ -99,6 +99,18 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
     return point ? [{ item, ...project(point, rotation) }] : [];
   }), [resources, rotation]);
 
+  // Nearby city-level records share a compact marker; tapping it cycles through the profiles.
+  const markerGroups = useMemo(() => {
+    const groups: Array<{ items: typeof plotted; x: number; y: number }> = [];
+    const threshold = zoom < 1.45 ? 24 : 10;
+    for (const point of plotted.filter((entry) => entry.visible)) {
+      const group = groups.find((candidate) => Math.hypot(candidate.x - point.x, candidate.y - point.y) <= threshold);
+      if (group) group.items.push(point);
+      else groups.push({ items: [point], x: point.x, y: point.y });
+    }
+    return groups;
+  }, [plotted, zoom]);
+
   const land = useMemo(() => landShapes.map((shape) => shape
     .map(([x, y]) => project({ lon: (x / 1000) * 360 - 180, lat: 90 - (y / 500) * 180 }, rotation))
     .filter((point) => point.visible)
@@ -224,20 +236,25 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
                 </svg>
                 <div className={styles.globeShade} />
                 <div className={styles.globeGloss} />
-                {plotted.filter((point) => point.visible).map(({ item, x, y }) => {
-                  const active = selected?.id === item.id;
-                  const label = fa ? item.nameFa : item.name;
+                {markerGroups.map((group) => {
+                  const activeItem = group.items.find(({ item }) => selected?.id === item.id);
+                  const active = Boolean(activeItem);
+                  const currentIndex = activeItem ? group.items.indexOf(activeItem) : -1;
+                  const nextItem = group.items[(currentIndex + 1) % group.items.length];
+                  const label = group.items.map(({ item }) => fa ? item.nameFa : item.name).join("، ");
                   return (
                     <button
                       type="button"
-                      key={item.id}
+                      key={group.items.map(({ item }) => item.id).join("|")}
                       className={active ? styles.markerActive : styles.marker}
-                      style={{ left: `${x / 10}%`, top: `${y / 10}%` }}
-                      onClick={() => setSelectedId(item.id)}
-                      aria-label={fa ? `نمایش ${label}` : `Show ${label}`}
+                      style={{ left: `${group.x / 10}%`, top: `${group.y / 10}%` }}
+                      onClick={() => setSelectedId(nextItem.item.id)}
+                      aria-label={fa
+                        ? `${group.items.length > 1 ? `نمایش یکی از ${group.items.length} مرکز نزدیک: ` : "نمایش "}${label}`
+                        : `${group.items.length > 1 ? `Cycle through ${group.items.length} nearby centres: ` : "Show "}${label}`}
                       aria-pressed={active}
                       title={label}
-                    ><span /></button>
+                    ><span />{group.items.length > 1 ? <small className={styles.markerCount}>{group.items.length}</small> : null}</button>
                   );
                 })}
               </div>
