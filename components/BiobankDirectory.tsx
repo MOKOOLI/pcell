@@ -82,7 +82,7 @@ export default function BiobankDirectory({ lang }: { lang: Lang }) {
           <p className={styles.intro}>{text.intro}</p>
           <div className={styles.heroMetrics}>
             <div><strong>{biobankResources.length}</strong><span>{fa ? "رکورد اولیه" : "seed records"}</span></div>
-            <div><strong>{new Set(biobankResources.map((item) => item.country)).size}</strong><span>{fa ? "کشور" : "countries"}</span></div>
+            <div><strong>{new Set(biobankResources.map((item) => item.country)).size}</strong><span>{fa ? "کشور / منطقه" : "countries / regions"}</span></div>
             <div><strong>{kinds.length}</strong><span>{fa ? "دسته منبع" : "resource classes"}</span></div>
           </div>
         </div>
