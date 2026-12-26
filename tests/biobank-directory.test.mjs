@@ -24,10 +24,18 @@ test("directory seed records distinguish banks, research biobanks and processing
     "andalusia-cord-blood-bank",
     "abu-dhabi-stem-cells-center",
     "qatar-biobank",
+    "anthony-nolan-cord-blood-bank",
+    "nhs-cord-blood-bank",
+    "jose-carreras-cord-blood-bank",
+    "dkms-stem-cell-bank",
+    "canadian-blood-services-cord-blood-bank",
+    "bmdi-cord-blood-bank",
+    "ebisc-ipsc-bank",
   ]) assert.ok(data.includes(id), `Missing curated resource: ${id}`);
   assert.match(data, /"cord-blood-bank"/);
   assert.match(data, /"cell-therapy-processing"/);
   assert.match(data, /"research-biobank"/);
+  assert.match(data, /"stem-cell-repository"/);
 });
 
 test("accreditation and directory evidence are not conflated", () => {
