@@ -49,7 +49,7 @@ async function loadTrialSearch(query: string, limit: number, outcomeTerm: string
   const sql = neon(databaseUrl()!);
   const term = `%${query}%`;
   const outcomeLike = `%${outcomeTerm}%`;
-  const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at
+  const trials = await sql`SELECT id, external_id, title_en, summary_en, original_url, company, trial_phase, trial_status, study_type, enrollment_count, enrollment_type, start_date_raw, completion_date_raw, primary_completion_date_raw, primary_outcomes, secondary_outcomes, collaborators, published_at, conditions, interventions
     FROM news_items
     WHERE source_type='clinical_trial' AND status='published'
       AND (published_at IS NULL OR published_at <= now() + interval '1 day')
@@ -68,8 +68,11 @@ async function loadTrialSearch(query: string, limit: number, outcomeTerm: string
           OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(secondary_outcomes, '[]'::jsonb)) AS outcome WHERE outcome->>'measure' ILIKE ${outcomeLike})
         )
       END)
-    ORDER BY published_at DESC NULLS LAST LIMIT ${limit}`;
-  return (trials as unknown as TrialRecord[]).map(decodeTrialRecord);
+    ORDER BY published_at DESC NULLS LAST LIMIT ${Math.min(300, limit * 3)}`;
+  return (trials as unknown as TrialRecord[])
+    .map(decodeTrialRecord)
+    .filter((trial) => matchesTrialSearchIntent(trial, query))
+    .slice(0, limit);
 }
 
 type RegistryStudy = { protocolSection?: unknown };

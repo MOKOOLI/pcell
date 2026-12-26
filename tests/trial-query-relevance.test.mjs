@@ -75,3 +75,13 @@ test("broad discovery accepts relevant CGT trials and rejects unrelated oncology
     summary_en: "General oncology study",
   }), false);
 });
+
+test("IgPro20 supportive-care studies are not CAR-T treatment trials", () => {
+  assert.equal(matchesTrialSearchIntent({
+    title_en: "Single-arm Study of IgPro20 in Adults With Secondary Immune Deficiencies Due to Hematologic Malignancies Treated With B-cell Targeting Chimeric Antigen Receptor T-cell and T-cell Redirecting Therapies",
+    study_type: "INTERVENTIONAL",
+    interventions: ["IgPro20"],
+    conditions: ["Secondary immune deficiency"],
+    summary_en: "This study evaluates immunoglobulin replacement in people previously treated with CAR-T.",
+  }, "CAR-T"), false);
+});
