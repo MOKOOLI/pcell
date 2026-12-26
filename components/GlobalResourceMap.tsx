@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { BiobankResource } from "@/lib/biobank-directory";
 import styles from "./GlobalResourceMap.module.css";
 
@@ -67,10 +67,11 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
   const [rotation, setRotation] = useState(0);
   const [paused, setPaused] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const dragX = useRef<number | null>(null);
   const selected = resources.find((item) => item.id === selectedId) ?? resources[0] ?? null;
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setRotation((value) => (value + 0.22) % 360), 80);
     return () => window.clearInterval(timer);
   }, [paused]);
@@ -119,7 +120,24 @@ export default function GlobalResourceMap({ resources, lang }: { resources: Biob
             <span className={styles.liveLabel}><i />{fa ? "نمای تعاملی جهانی" : "GLOBAL EXPLORER"}</span>
             <span className={styles.coord}>{rotation.toFixed(0)}°</span>
           </div>
-          <div className={styles.globeStage}>
+          <div
+            className={styles.globeStage}
+            onPointerDown={(event) => {
+              if ((event.target as HTMLElement).closest("button")) return;
+              dragX.current = event.clientX;
+              setPaused(true);
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (dragX.current === null) return;
+              const delta = event.clientX - dragX.current;
+              dragX.current = event.clientX;
+              setRotation((value) => (value + delta * 0.35 + 360) % 360);
+            }}
+            onPointerUp={() => { dragX.current = null; }}
+            onPointerCancel={() => { dragX.current = null; }}
+            aria-label={fa ? "برای چرخاندن کره، آن را بکشید" : "Drag to rotate the globe"}
+          >
             <div className={styles.globeAura} />
             <div className={styles.globe} style={{ transform: `scale(${zoom})` }}>
               <div className={styles.globeTexture}>
