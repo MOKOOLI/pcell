@@ -70,16 +70,20 @@ export default async function LatestFindings({ params }: { params: Promise<{ lan
 
   let liveAvailable = false;
   if (findings.length === 0) {
-    const results = await Promise.allSettled([
+    const [cellTrials, geneTrials, cellPapers, genePapers] = await Promise.allSettled([
       searchTrialIntelligence("cell therapy", "", 10),
       searchTrialIntelligence("gene therapy", "", 10),
       searchLiterature("cell therapy", 10),
       searchLiterature("gene therapy", 10),
     ]);
-    const trialResults = results.slice(0, 2).flatMap((result) =>
-      result.status === "fulfilled" && result.value.available ? result.value.trials : []);
-    const works = results.slice(2).flatMap((result) =>
-      result.status === "fulfilled" ? result.value.works : []);
+    const trialResults = [
+      ...(cellTrials.status === "fulfilled" && cellTrials.value.available ? cellTrials.value.trials : []),
+      ...(geneTrials.status === "fulfilled" && geneTrials.value.available ? geneTrials.value.trials : []),
+    ];
+    const works = [
+      ...(cellPapers.status === "fulfilled" ? cellPapers.value.works : []),
+      ...(genePapers.status === "fulfilled" ? genePapers.value.works : []),
+    ];
     liveAvailable = trialResults.length + works.length > 0;
     const seen = new Set<string>();
     findings = [
