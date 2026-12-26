@@ -34,12 +34,16 @@ export default function SourceCatalogFallback({ lang }: { lang: string }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 14 }}>
         {SOURCES.map((source) => (
           <article key={source.name} style={{ minWidth: 0, padding: 12, border: "1px solid var(--intel-border, #d8dee8)", borderRadius: 10 }}>
-            <strong>{source.name}</strong>
-            <div className="source-muted" style={{ marginTop: 4 }}>{fa ? source.categoryFa : source.categoryEn} · {source.region}</div>
-            <a href={source.url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, overflowWrap: "anywhere" }}>
+            <strong dir="ltr" style={{ display: "block", textAlign: "left", unicodeBidi: "isolate" }}>{source.name}</strong>
+            <div style={{ marginTop: 4, color: "var(--mut, #5d6b78)", fontSize: ".78rem" }}>
+              <span dir={fa ? "rtl" : "ltr"}>{fa ? source.categoryFa : source.categoryEn}</span>
+              {" · "}
+              <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{source.region}</span>
+            </div>
+            <a href={source.url} target="_blank" rel="noopener noreferrer" dir={fa ? "rtl" : "ltr"} style={{ display: "inline-block", marginTop: 8, overflowWrap: "anywhere" }}>
               {fa ? "وب‌سایت رسمی منبع ↗" : "Official source website ↗"}
             </a>
-            <div className="source-muted" style={{ marginTop: 5 }}>{fa ? "وضعیت زنده: تأییدنشده" : "Live status: unverified"}</div>
+            <div style={{ marginTop: 5, color: "var(--mut, #5d6b78)", fontSize: ".78rem" }}>{fa ? "وضعیت زنده: تأییدنشده" : "Live status: unverified"}</div>
           </article>
         ))}
       </div>
