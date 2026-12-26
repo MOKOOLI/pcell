@@ -1676,7 +1676,7 @@ html[dir="rtl"] :where(p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcap
   unicode-bidi: plaintext;
   text-align: start;
 }
-html[dir="rtl"] :where([lang="en"], [lang^="en-"], [dir="ltr"], .ltr, .ltr-content, code, pre, kbd, samp) {
+html[dir="rtl"] :where([lang="en"], [lang^="en-"], :lang(en), [dir="ltr"], .ltr, .ltr-content, code, pre, kbd, samp) {
   direction: ltr;
   unicode-bidi: isolate;
   text-align: left;

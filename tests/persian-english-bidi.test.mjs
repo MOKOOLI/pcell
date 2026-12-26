@@ -8,6 +8,7 @@ test("Persian pages preserve RTL blocks while resolving English text blocks as L
   assert.match(css, /html\[dir="rtl"\].*unicode-bidi:\s*plaintext/s);
   assert.match(css, /\[lang="en"\]/);
   assert.match(css, /\[lang\^="en-"\]/);
+  assert.match(css, /:lang\(en\)/);
   assert.match(css, /\[dir="ltr"\]/);
   assert.match(css, /direction:\s*ltr/);
   assert.match(css, /unicode-bidi:\s*isolate/);
