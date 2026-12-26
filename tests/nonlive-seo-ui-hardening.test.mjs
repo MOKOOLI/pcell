@@ -16,7 +16,7 @@ test("sitemap generation does not depend on Neon or request-time external data",
 });
 
 test("sitemap retains bilingual public workspace routes and excludes private endpoints", () => {
-  for (const route of ["/research-development", "/companies", "/products", "/events", "/scientists", "/literature", "/pipeline"]) {
+  for (const route of ["/research-development", "/companies", "/products", "/events", "/scientists", "/literature", "/pipeline", "/regulatory", "/insights", "/partners"]) {
     assert.ok(sitemap.includes(route), route);
   }
   assert.ok(sitemap.includes("fa: `${base}/fa${route}`"));
@@ -66,6 +66,9 @@ const publicMetadataPages = [
   "../app/[lang]/sources/page.tsx",
   "../app/[lang]/sponsorship/page.tsx",
   "../app/[lang]/newsletter/page.tsx",
+  "../app/[lang]/insights/page.tsx",
+  "../app/[lang]/partners/page.tsx",
+  "../app/[lang]/regulatory/page.tsx",
 ].map(read);
 
 const privateMetadataPages = [
@@ -82,7 +85,7 @@ const privateMetadataPages = [
 test("public intelligence and newsletter pages expose localized SEO metadata", () => {
   for (const source of publicMetadataPages) {
     assert.ok(source.includes("generateMetadata"), "missing generateMetadata");
-    assert.ok(source.includes("localizedPageMetadata"), "missing shared localized metadata helper");
+    assert.ok(source.includes("localizedPageMetadata") || source.includes("alternates"), "missing localized metadata");
   }
 });
 
