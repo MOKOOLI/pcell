@@ -38,6 +38,59 @@ type EventRecord = {
   tags: string[];
 };
 
+/**
+ * Small, Neon-independent safety net. Every item below was checked against an
+ * organizer-owned page or prospectus on 2026-12-26. These are official listings,
+ * not a guarantee that dates or registration details cannot change.
+ */
+const OFFICIAL_FALLBACK_EVENTS: EventRecord[] = [
+  {
+    id: -20270121,
+    title_en: "ISGCT 2nd Annual Conference 2027",
+    summary_en: "21–22 January 2027 · Killashee Hotel, Naas, County Kildare, Ireland. The Irish Society for Gene and Cell Therapy's official 2027 conference prospectus lists these dates and venue.",
+    original_url: "https://isgct.ie/wp-content/uploads/2026/05/ISGCT2027-SE-Prospectus-.pdf",
+    source_name: "Irish Society for Gene and Cell Therapy (ISGCT)",
+    published_at: null,
+    tags: ["event-type:conference", "event-date:2027-01-21", "event-source:official-organizer", "event-checked:2026-12-26"],
+  },
+  {
+    id: -20270114,
+    title_en: "2027 Solaris Symposium – Stem Cell Science and Regenerative Medicine",
+    summary_en: "14–17 January 2027 · Grand Hyatt Hong Kong. Listed on the official TERMIS event page; confirm current programme and registration with the organizer.",
+    original_url: "https://termis.org/meeting/solaris-symposium-stem-cells-and-regenerative-medicine",
+    source_name: "Tissue Engineering and Regenerative Medicine International Society (TERMIS)",
+    published_at: null,
+    tags: ["event-type:symposium", "event-date:2027-01-14", "event-source:official-organizer", "event-checked:2026-12-26"],
+  },
+  {
+    id: -20270503,
+    title_en: "ASGCT 2027 Annual Meeting",
+    summary_en: "3–7 May 2027 · Pennsylvania Convention Center, Philadelphia, Pennsylvania, USA. Registration is open on the official meeting website.",
+    original_url: "https://annualmeeting.asgct.org/",
+    source_name: "American Society of Gene & Cell Therapy (ASGCT)",
+    published_at: null,
+    tags: ["event-type:conference", "event-date:2027-05-03", "event-source:official-organizer", "event-checked:2026-12-26"],
+  },
+  {
+    id: -20271017,
+    title_en: "8th TERMIS World Congress 2027",
+    summary_en: "17–20 October 2027 · Shanghai International Convention Center, Shanghai, China. Dates and venue are listed on the official TERMIS congress page.",
+    original_url: "https://termis.org/meeting/8th-termis-world-congress-shanghai-china",
+    source_name: "Tissue Engineering and Regenerative Medicine International Society (TERMIS)",
+    published_at: null,
+    tags: ["event-type:congress", "event-date:2027-10-17", "event-source:official-organizer", "event-checked:2026-12-26"],
+  },
+  {
+    id: -20271026,
+    title_en: "ESGCT 34th Annual Congress 2027",
+    summary_en: "26–29 October 2027 · Copenhagen, Denmark. Dates and location appear in the European Society's official upcoming-events calendar.",
+    original_url: "https://www.esgct.eu/upcoming-events",
+    source_name: "European Society of Gene and Cell Therapy (ESGCT)",
+    published_at: null,
+    tags: ["event-type:congress", "event-date:2027-10-26", "event-source:official-organizer", "event-checked:2026-12-26"],
+  },
+];
+
 async function getEvents(): Promise<{ events: EventRecord[]; available: boolean }> {
   if (!process.env.DATABASE_URL) return { events: [], available: false };
   try {
@@ -89,9 +142,12 @@ export default async function Events({ params, searchParams }: { params: Promise
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const [eventResult, communityEventResult] = await Promise.all([getEvents(), getCommunityEvents()]);
-  const allEvents = eventResult.events;
+  const usingOfficialFallback = !eventResult.available;
+  const allEvents = eventResult.available ? eventResult.events : OFFICIAL_FALLBACK_EVENTS;
   const allCommunityEvents = communityEventResult.events;
-  const eventsAvailable = eventResult.available;
+  // The official-source fallback keeps the calendar useful without implying that
+  // Neon-backed community submissions or the indexed database are available.
+  const eventsAvailable = eventResult.available || usingOfficialFallback;
   const communityEventsAvailable = communityEventResult.available;
   const matchesQuery = (value: string) => !query || value.toLocaleLowerCase().includes(query);
   const events = allEvents.filter((event) => {
@@ -129,6 +185,7 @@ export default async function Events({ params, searchParams }: { params: Promise
       <h3>{title(event)}</h3>
       <p>{summary(event).slice(0, 520)}</p>
       <div className="feed-source">{event.source_name || "PCELL Events"} · {(event.tags || []).filter((tag) => /event-|webinar|conference|workshop|symposium/i.test(tag)).slice(0, 4).join(" · ")}</div>
+      {(event.tags || []).includes("event-source:official-organizer") && <p className="intel-disclaimer" style={{ marginTop: 10 }}>{fa ? "درج‌شده در منبع رسمی برگزارکننده · بررسی منبع: ۶ دی ۱۴۰۵ · تاریخ برگزاری را پیش از اقدام دوباره بررسی کنید." : "Listed by the official organizer · source checked: 26 Dec 2026 · reconfirm the schedule before making plans."}</p>}
       <p style={{ marginTop: 14 }}>
         <a href={event.original_url} target="_blank" rel="noopener noreferrer">
           {archived ? (fa ? "مشاهده اطلاعات رویداد" : "View event details") : (fa ? "جزئیات و ثبت‌نام / ورود" : "Details & registration / join")} ↗
@@ -150,9 +207,10 @@ export default async function Events({ params, searchParams }: { params: Promise
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/events`}>{fa ? "English" : "فارسی"}</Link>
     </header>
 
-    {(!eventsAvailable || !communityEventsAvailable) && <div className="intel-disclaimer" role="status" style={{ marginTop: 18 }}>
-      <b>{fa ? "داده‌های رویداد موقتاً در دسترس نیستند" : "Event data temporarily unavailable"}</b>
-      <p>{fa ? "اتصال پایگاه داده PCELL به محدودیت مصرف رسیده است. شمارش صفر در این صفحه به معنی نبود رویداد یا حذف اطلاعات نیست؛ پس از بازگشت اتصال، داده‌ها دوباره بارگذاری می‌شوند." : "The PCELL database connection has reached its usage quota. Zero counts on this page do not mean there are no events or that records were deleted; data will reload when database access is restored."}</p>
+    {(usingOfficialFallback || !communityEventsAvailable) && <div className="intel-disclaimer" role="status" style={{ marginTop: 18 }}>
+      <b>{fa ? "نمایش نسخه پشتیبان رویدادها" : "Official-source event fallback"}</b>
+      <p>{fa ? "اتصال پایگاه داده PCELL فعلاً در دسترس نیست. برای خالی نماندن تقویم، رویدادهای زیر از صفحات رسمی برگزارکنندگان و سندهای رسمی گردآوری و در ۶ دی ۱۴۰۵ بررسی شده‌اند. این فهرست جایگزین داده‌های جامعه PCELL نیست و جزئیات نهایی را پیش از ثبت‌نام در وب‌سایت برگزارکننده بررسی کنید." : "The PCELL database is temporarily unavailable. To keep the calendar useful, the listings below were checked against official organizer pages or prospectuses on 26 December 2026. This fallback does not replace PCELL community submissions; confirm final details with the organizer before registering."}</p>
+      {!communityEventsAvailable && <p>{fa ? "ارسال‌ها و رویدادهای ثبت‌شده جامعه تا بازگشت اتصال پایگاه داده قابل نمایش نیستند." : "Database-backed community submissions cannot be displayed until database access returns."}</p>}
     </div>}
     <form method="get" action={`/${lang}/events`} className="intel-record" style={{ marginTop: 18, marginBottom: 22, display: "flex", flexWrap: "wrap", alignItems: "end", gap: 12 }}>
       <label style={{ flex: "1 1 260px", display: "grid", gap: 6 }}>
@@ -172,9 +230,9 @@ export default async function Events({ params, searchParams }: { params: Promise
       <a href={`/${lang}/events`} className="secondary-cta" style={{ minHeight: 42, display: "inline-flex", alignItems: "center" }}>{fa ? "پاک‌کردن" : "Clear"}</a>
     </form>
     <section className="intel-stats">
-      <div><span>{fa ? "رویدادهای آینده در داده‌های فعلی" : "Upcoming indexed events"}</span><strong>{eventsAvailable && communityEventsAvailable ? upcoming.length + communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length : "—"}</strong></div>
-      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{eventsAvailable && communityEventsAvailable ? archive.length + communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length : "—"}</strong></div>
-      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{eventsAvailable && communityEventsAvailable ? events.filter((event) => isOnline(event.tags)).length + communityEvents.filter((event) => event.event_format === "online" || event.event_format === "hybrid").length : "—"}</strong></div>
+      <div><span>{fa ? "رویدادهای آینده در فهرست قابل‌نمایش" : "Upcoming listed events"}</span><strong>{eventsAvailable ? upcoming.length + (communityEventsAvailable ? communityEvents.filter((event) => new Date(event.start_at).getTime() >= Date.now()).length : 0) : "—"}</strong></div>
+      <div><span>{fa ? "آرشیو رویدادها" : "Event archive"}</span><strong>{eventsAvailable ? archive.length + (communityEventsAvailable ? communityEvents.filter((event) => new Date(event.start_at).getTime() < Date.now()).length : 0) : "—"}</strong></div>
+      <div><span>{fa ? "جلسات آنلاین شناسایی‌شده" : "Online sessions identified"}</span><strong>{eventsAvailable ? events.filter((event) => isOnline(event.tags)).length + (communityEventsAvailable ? communityEvents.filter((event) => event.event_format === "online" || event.event_format === "hybrid").length : 0) : "—"}</strong></div>
       <div><span>{fa ? "زبان پلتفرم" : "Workspace"}</span><strong>{fa ? "فارسی / انگلیسی" : "Bilingual"}</strong></div>
     </section>
 
