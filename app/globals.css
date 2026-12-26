@@ -53,6 +53,33 @@ footer{color:var(--mut);font-size:.8rem;margin-top:24px}
 .intel-record h3 a:hover{color:var(--ac)}
 .intel-record-meta{display:flex;justify-content:space-between;gap:12px;color:var(--ac);font-size:.75rem;font-weight:700}
 .intel-record p{font-size:.85rem;line-height:1.65}
+/* Scientific text direction: preserve English evidence inside Persian RTL cards. */
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p,.intel-sub,.feed-source,.intel-record-meta){
+  unicode-bidi:plaintext;
+}
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p){
+  text-align:start;
+}
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p):lang(en),
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p)[lang^="en"],
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p)[dir="ltr"]{
+  direction:ltr;
+  text-align:left;
+  unicode-bidi:isolate;
+}
+.intel-wrap[dir="rtl"] .company-grid .intel-record :is(h3,p) a{
+  unicode-bidi:isolate;
+}
+/* Lightweight scientific vector illustrations share one visual language. */
+.science-vector{display:block;width:100%;height:auto;max-width:100%;overflow:visible}
+.science-vector [data-vector-stroke]{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.science-vector [data-vector-fill]{fill:currentColor;fill-opacity:.12;stroke:currentColor;stroke-width:1.8}
+.science-vector [data-vector-accent]{fill:var(--ac,#087f79);fill-opacity:.16;stroke:var(--ac,#087f79);stroke-width:1.8}
+@media(prefers-reduced-motion:no-preference){
+  .science-vector [data-vector-pulse]{transform-box:fill-box;transform-origin:center;animation:science-vector-pulse 3.2s ease-in-out infinite}
+  @keyframes science-vector-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+}
+
 .phase-strip{display:flex;gap:10px;flex-wrap:wrap}
 .phase-strip>div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 15px;display:flex;gap:9px;align-items:center}
 .phase-strip b{font-size:1.15rem}.phase-strip span{font-size:.8rem;color:var(--mut)}
