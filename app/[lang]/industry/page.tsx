@@ -88,7 +88,7 @@ function Illustration({ id }: { id: string }) {
       <radialGradient id={id+"glow"}><stop offset="0" stopColor="#45cbbb" stopOpacity=".34"/><stop offset="1" stopColor="#45cbbb" stopOpacity="0"/></radialGradient>
     </defs>
     <ellipse cx="210" cy="112" rx="178" ry="104" fill={"url(#"+id+"glow)"} />
-    {id==="cdmo" && <g stroke={"url(#"+id+"g)"} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M80 175V85l52-28 52 28v90M184 175V68l52-28 52 28v107M288 175V96l34-18 34 18v79"/><path d="M101 105h24m-24 25h24m-24 25h24m81-72h26m-26 26h26m-26 26h26m81-18h22m-22 25h22"/><path d="M64 178h296"/><circle cx="236" cy="42" r="8" fill="#7edfd3" stroke="none"/></g>}
+    {id.endsWith("cdmo") && <g stroke={"url(#"+id+"g)"} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M80 175V85l52-28 52 28v90M184 175V68l52-28 52 28v107M288 175V96l34-18 34 18v79"/><path d="M101 105h24m-24 25h24m-24 25h24m81-72h26m-26 26h26m-26 26h26m81-18h22m-22 25h22"/><path d="M64 178h296"/><circle cx="236" cy="42" r="8" fill="#7edfd3" stroke="none"/></g>}
     {id==="quality" && <g stroke={"url(#"+id+"g)"} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M210 28 300 62v57c0 39-37 66-90 82-53-16-90-43-90-82V62z"/><path d="m164 111 31 31 65-69"/><path d="M152 65h116" strokeOpacity=".35"/></g>}
     {id==="market" && <g stroke={"url(#"+id+"g)"} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round"><rect x="48" y="66" width="100" height="86" rx="14"/><rect x="272" y="66" width="100" height="86" rx="14"/><path d="M148 108h124m-22-20 22 20-22 20"/><circle cx="98" cy="95" r="13"/><path d="M76 130q22-28 44 0M300 92h44m-44 24h44m-44 24h26"/></g>}
     {id==="capital" && <g stroke={"url(#"+id+"g)"} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M70 175h280M92 160v-42h48v42m28 0V94h48v66m28 0V68h48v92m28 0V40h38v120"/><path d="m85 94 70-35 57 12 86-42 42 11"/><circle cx="85" cy="94" r="6" fill="#43c5b8"/><circle cx="212" cy="71" r="6" fill="#43c5b8"/><circle cx="298" cy="29" r="6" fill="#43c5b8"/></g>}
@@ -119,7 +119,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ lang:
       <Link href={`/${lang}`} className={styles.back}>← {fa ? "داشبورد اصلی" : "Main dashboard"}</Link>
       <div className={styles.heroGrid}>
         <div><p className={styles.eyebrow}>{c.eyebrow}</p><h1>{c.title}</h1><p className={styles.intro}>{c.intro}</p><div className={styles.actions}><Link className={styles.primary} href={`/${lang}/partners`}>{c.primary}</Link><Link className={styles.secondary} href={`/${lang}/platform`}>{c.secondary}</Link></div></div>
-        <div className={styles.heroArt} aria-hidden="true"><Illustration id="cdmo"/><span>GMP · CDMO · CMC · QC</span></div>
+        <div className={styles.heroArt} aria-hidden="true"><Illustration id="hero-cdmo"/><span>GMP · CDMO · CMC · QC</span></div>
       </div>
     </header>
     <section className={styles.section}><div className={styles.sectionHead}><p className={styles.eyebrow}>INDUSTRY OPPORTUNITIES</p><h2>{c.proof}</h2></div>
