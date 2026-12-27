@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 
 export const dynamic = "force-dynamic";
 const db = () => {
@@ -43,8 +44,10 @@ export async function PATCH(req: NextRequest) {
   if (!isAdmin(req)) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   if (!req.headers.get("origin") || req.headers.get("origin") !== req.nextUrl.origin)
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  if (Number(req.headers.get("content-length") || "0") > 2000)
+    return NextResponse.json({ error: "Request too large." }, { status: 413 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 2000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid moderation action." }, { status: 400 });
     const v = body as Record<string, unknown>;
     const id = Number(v.id);
@@ -73,7 +76,11 @@ export async function PATCH(req: NextRequest) {
     `;
     if (!rows.length) return NextResponse.json({ error: "Profile not found or no longer pending." }, { status: 409 });
     return NextResponse.json({ profile: rows[0] }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      if (error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (error.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     return NextResponse.json({ error: "Scientist moderation action failed." }, { status: 503 });
   }
 }
