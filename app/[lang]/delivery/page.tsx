@@ -2,7 +2,7 @@ import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getPipelineStudies } from "@/lib/intelligence";
+import { getPipelineStudiesWithStatus } from "@/lib/intelligence";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -28,7 +28,7 @@ export default async function DeliveryIntelligence({ params, searchParams }: {
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const sp = await searchParams;
-  const studies = await getPipelineStudies();
+  const { studies, available, registryFallback } = await getPipelineStudiesWithStatus();
   const classified = studies.map((study) => {
     const text = [study.title_en, study.summary_en || "", ...(study.tags || [])].join(" ");
     const matches = categories.filter((item) => item.pattern.test(text));
@@ -50,9 +50,10 @@ export default async function DeliveryIntelligence({ params, searchParams }: {
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/delivery`}>{fa ? "English" : "فارسی"}</Link>
     </header>
+    {registryFallback ? <div className="intel-record" role="status"><p>{fa ? "به‌دلیل اختلال پایگاه داده PCELL، نمونه زیر مستقیماً از ClinicalTrials.gov دریافت شده است. این داده‌ها جایگزین آرشیو و برچسب‌های داخلی PCELL نیستند." : "PCELL database access is unavailable; the current sample is served directly from ClinicalTrials.gov and does not replace the PCELL archive or its internal tags."}</p></div> : !available ? <div className="intel-record" role="status"><p>{fa ? "پایگاه داده و منبع جایگزین کارآزمایی فعلاً در دسترس نیستند؛ شمارش‌ها قابل تأیید نیستند." : "The database and public trial fallback are currently unavailable; counts cannot be verified."}</p></div> : null}
     <section className="intel-stats">
-      <div><span>{fa ? "کل رکوردهای بررسی‌شده" : "Indexed trial records reviewed"}</span><strong>{nf.format(studies.length)}</strong></div>
-      <div><span>{fa ? "رکوردهای دارای سیگنال انتقال ژن" : "Records with delivery signals"}</span><strong>{nf.format(classified.filter((item) => item.categories.length).length)}</strong></div>
+      <div><span>{fa ? "کل رکوردهای بررسی‌شده" : "Indexed trial records reviewed"}</span><strong>{available ? nf.format(studies.length) : "—"}</strong></div>
+      <div><span>{fa ? "رکوردهای دارای سیگنال انتقال ژن" : "Records with delivery signals"}</span><strong>{available ? nf.format(classified.filter((item) => item.categories.length).length) : "—"}</strong></div>
       <div><span>{fa ? "دسته‌های فناوری" : "Technology categories"}</span><strong>04</strong></div>
     </section>
     <div className="trial-intel-grid" style={{ marginTop: 22 }}>
@@ -72,7 +73,7 @@ export default async function DeliveryIntelligence({ params, searchParams }: {
       <span>{fa ? "حداکثر ۱۰۰ رکورد" : "Up to 100 records"}</span>
     </div>
     <p><Link href={`/${lang}/delivery`}>{fa ? "نمایش همه فناوری‌ها" : "Show all technologies"}</Link></p>
-    {filtered.length ? filtered.slice(0, 100).map((study) => <article className="intel-record" key={study.id}>
+    {!available ? <div className="intel-empty">{fa ? "داده‌های این بخش فعلاً قابل دریافت نیستند؛ فهرست خالی به معنی نبود فناوری یا مطالعه در جهان نیست." : "Delivery intelligence is temporarily unavailable; an empty view does not mean that no relevant technology or trial exists."}</div> : filtered.length ? filtered.slice(0, 100).map((study) => <article className="intel-record" key={study.id}>
       <div className="intel-record-meta"><span>{study.trial_phase || (fa ? "فاز مشخص نشده" : "Phase not specified")}</span>{study.published_at && <time>{fmt.format(new Date(study.published_at))}</time>}</div>
       <h3><a href={study.original_url} target="_blank" rel="noopener noreferrer">{study.title_en}</a></h3>
       <p>{study.company || (fa ? "حامی در منبع گزارش نشده" : "Sponsor not reported")} · {study.trial_status || (fa ? "وضعیت مشخص نشده" : "Status not specified")}</p>
