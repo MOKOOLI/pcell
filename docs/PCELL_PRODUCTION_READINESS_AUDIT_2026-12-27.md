@@ -25,7 +25,7 @@ Consequences observed on the live site:
 - The source-health page reports the database quota limit and says source telemetry is unknown.
 - The homepage index metrics are unavailable, although separate public-source fallbacks still show live trial and literature records.
 - Company, patent, and scientist database-backed directories report an unavailable state.
-- The product page previously rendered an unavailable database as though the index were simply empty. This audit branch corrects that distinction and provides direct official FDA/EMA references in the outage state.
+- The product page previously rendered an unavailable database as though the index were simply empty. Manufacturing, safety and gene-delivery modules also converted unavailable database reads into zero counts. This audit branch corrects those states, provides direct official FDA/EMA references, and uses the existing public ClinicalTrials.gov fallback for gene-delivery records.
 
 No paid Neon upgrade, quota purchase, production migration, production collector activation, or database write was performed. Neon project metadata indicates the quota reset date is 2027-01-01. Re-run Preview collection only after the provider quota is available again.
 
@@ -35,7 +35,7 @@ No paid Neon upgrade, quota purchase, production migration, production collector
 2. Updated the product registry UI to show an honest database-unavailable state, avoid false zero/empty claims, and link directly to official FDA CBER and EMA references.
 3. Added complete bilingual canonical, Open Graph, and Twitter metadata to the atlas page.
 4. Added dedicated bilingual metadata to trial-outcome intelligence.
-5. Added regression tests for these contracts.
+5. Added a public ClinicalTrials.gov fallback to gene-delivery intelligence when the PCELL database is unavailable, with an explicit notice that the registry sample is not the internal archive.\n6. Preserved unknown status (rather than false zero counts) for manufacturing and regulatory/safety signal dashboards during database outages.\n7. Added regression tests for outage-state and metadata contracts across the affected modules.
 
 ## Open pull-request review
 
