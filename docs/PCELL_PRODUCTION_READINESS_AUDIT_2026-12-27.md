@@ -37,7 +37,8 @@ No paid Neon upgrade, quota purchase, production migration, production collector
 4. Added dedicated bilingual metadata to trial-outcome intelligence.
 5. Added a public ClinicalTrials.gov fallback to gene-delivery intelligence when the PCELL database is unavailable, with an explicit notice that the registry sample is not the internal archive.
 6. Preserved unknown status (rather than false zero counts) for manufacturing and regulatory/safety signal dashboards during database outages.
-7. Added regression tests for outage-state and metadata contracts across the affected modules.\n8. Merged PR #425: corrected unavailable-vs-empty states in grants, global radar, competitive intelligence, breakthroughs, trial-change monitoring, and daily briefing; competitive intelligence now uses the public ClinicalTrials.gov fallback.
+7. Added regression tests for outage-state and metadata contracts across the affected modules.
+8. Merged PR #425: corrected unavailable-vs-empty states in grants, global radar, competitive intelligence, breakthroughs, trial-change monitoring, and daily briefing; competitive intelligence now uses the public ClinicalTrials.gov fallback.
 
 ## Validation and deployment status
 
