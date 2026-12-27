@@ -49,11 +49,16 @@ No paid Neon upgrade, quota purchase, production migration, production collector
 
 ## Open pull-request review
 
-The repository has 22 open pull requests at the time of this audit. Several are drafts or depend on stacked feature branches. They were not merged blindly:
+The repository had 22 pre-existing open pull requests at the time of this audit. Several are drafts or depend on stacked feature branches. They were not merged blindly:
 - PR #122 is explicitly marked as superseded on current `main`; its remaining detail-page SEO ideas require selective porting, not direct merge.
+- PRs #30–34 contain useful publication-date and feed-order provenance improvements, but are draft, non-mergeable against current `main`, and overlap collector/UI files. They need a coordinated rebase and test review before porting.
+- PR #35 changes entity-key normalization to prevent long-name collisions. Its own documentation requires a read-only reconciliation audit before any collector rerun; merging it without a reviewed legacy-key plan could create duplicate entities or orphaned links.
+- PR #41 adds a large read-only Preview-to-Production schema preflight. It is still a draft and should be reviewed before production collector activation, but it does not resolve the current Neon quota limit.
+- PRs #79–89 form a stacked member-authentication, private messaging, Q&A, collaboration and event-management sequence. They need a separate security/privacy review and should not be merged as isolated fragments.
+- PRs #59 and #99 depend on unmerged feature branches; they are not standalone changes against `main`.
 - PR #57 adds Google Cloud Translation and explicitly requires enabling a billable Google Cloud API. It was not adopted because it conflicts with the free-first operating constraint.
 - PR #58 introduces Developer API tables, key provisioning and a database migration. It requires a separate migration and admin-token review; it was not applied while Neon is quota-blocked.
-- PR #18 and other stale or stacked branches require rebasing and current-main review before merge.
+- PR #18 is a stale dashboard-count fix that is non-mergeable; current `main` already contains newer dashboard and outage-state handling.
 
 ## Remaining release blockers
 
