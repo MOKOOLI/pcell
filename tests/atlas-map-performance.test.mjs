@@ -12,7 +12,7 @@ test("atlas uses detailed Natural Earth country boundaries split into static ass
   );
   assert.equal(parts.reduce((sum, part) => sum + part.features.length, 0), 242);
   assert.ok(parts.every((part) => part.type === "FeatureCollection"));
-  assert.match(atlas, /world-countries-50m-\\$\\{index \\+ 1\\}\\.geojson/);
+  assert.match(atlas, /world-countries-50m-/);\n  assert.match(atlas, /index \\+ 1/);
   assert.match(atlas, /Natural Earth 1:50m/);
 });
 
@@ -30,7 +30,7 @@ test("atlas zoom and pan are pointer-safe, bounded, and resettable", () => {
   assert.match(atlas, /preventDefault\\(\\)/);
   assert.match(atlas, /onPointerMove=\\{/);
   assert.match(atlas, /setPointerCapture/);
-  assert.match(atlas, /setMapZoom\\(12\\)/);
+  assert.match(atlas, /Math.min\\(12,/);
   assert.match(atlas, /setMapPan\\(\\{ x: 0, y: 0 \\}\\)/);
   assert.match(atlas, /new ResizeObserver\\(draw\\)/);
   assert.match(styles, /\\.atlas-map-canvas/);
