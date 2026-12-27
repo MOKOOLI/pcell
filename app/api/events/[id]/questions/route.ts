@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
@@ -40,9 +40,7 @@ export async function POST(req: NextRequest, { params }: Context) {
     const sql = neon(process.env.DATABASE_URL);
     const event = await sql`SELECT id,title,description,modalities FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
     if (!event.length || !isCgtRelevantEvent(event[0])) return NextResponse.json({ error: "Event not found." }, { status: 404 });
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
-    const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
+    const ipHash = hashPublicSubmissionRequester(req, process.env.PCELL_RATE_LIMIT_SECRET);
     const recent = await sql`SELECT count(*)::int AS count FROM pcell_event_questions WHERE event_id=${Number(id)} AND submitter_ip_hash=${ipHash} AND created_at > now()-interval '24 hours'`;
     if (Number(recent[0]?.count || 0) >= 5) return NextResponse.json({ error: "Question limit reached. Please try again tomorrow." }, { status: 429 });
     await sql`INSERT INTO pcell_event_questions(event_id,display_name,question,is_anonymous,submitter_ip_hash) VALUES(${Number(id)},${anonymous ? null : displayName || null},${question},${anonymous},${ipHash})`;
