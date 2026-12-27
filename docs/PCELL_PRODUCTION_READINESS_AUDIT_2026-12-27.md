@@ -35,9 +35,18 @@ No paid Neon upgrade, quota purchase, production migration, production collector
 2. Updated the product registry UI to show an honest database-unavailable state, avoid false zero/empty claims, and link directly to official FDA CBER and EMA references.
 3. Added complete bilingual canonical, Open Graph, and Twitter metadata to the atlas page.
 4. Added dedicated bilingual metadata to trial-outcome intelligence.
-5. Added a public ClinicalTrials.gov fallback to gene-delivery intelligence when the PCELL database is unavailable, with an explicit notice that the registry sample is not the internal archive.\n6. Preserved unknown status (rather than false zero counts) for manufacturing and regulatory/safety signal dashboards during database outages.\n7. Added regression tests for outage-state and metadata contracts across the affected modules.
+5. Added a public ClinicalTrials.gov fallback to gene-delivery intelligence when the PCELL database is unavailable, with an explicit notice that the registry sample is not the internal archive.
+6. Preserved unknown status (rather than false zero counts) for manufacturing and regulatory/safety signal dashboards during database outages.
+7. Added regression tests for outage-state and metadata contracts across the affected modules.
 
-## Validation and deployment status\n\n- PR #424 was merged into `main` as commit `5e3d8f846fafb431b371b412c4f88d06c9d2118b`.\n- GitHub Actions passed: 258 Node security/regression tests, TypeScript type-check, production build, Python unit tests, and collector compilation/tests.\n- Vercel did not publish the merged commit. Its GitHub deployment check reported `api-deployments-free-per-day` (more than 100 deployments in the free daily window; retry in 24 hours). The current Production alias therefore remains on `b10014b27880081706b7b50da8f2c9aabfa77841` until a new Production deployment succeeds.\n- A Vercel Preview deployment exists for an earlier audit-branch commit, but it is protected by SSO and is not a substitute for validating the final merged build in Production.\n\n## Open pull-request review
+## Validation and deployment status
+
+- PR #424 was merged into `main` as commit `5e3d8f846fafb431b371b412c4f88d06c9d2118b`.
+- GitHub Actions passed: 258 Node security/regression tests, TypeScript type-check, production build, Python unit tests, and collector compilation/tests.
+- Vercel did not publish the merged commit. Its GitHub deployment check reported `api-deployments-free-per-day` (more than 100 deployments in the free daily window; retry in 24 hours). The current Production alias therefore remains on `b10014b27880081706b7b50da8f2c9aabfa77841` until a new Production deployment succeeds.
+- A Vercel Preview deployment exists for an earlier audit-branch commit, but it is protected by SSO and is not a substitute for validating the final merged build in Production.
+
+## Open pull-request review
 
 The repository has 22 open pull requests at the time of this audit. Several are drafts or depend on stacked feature branches. They were not merged blindly:
 - PR #122 is explicitly marked as superseded on current `main`; its remaining detail-page SEO ideas require selective porting, not direct merge.
