@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest, { params }: Context) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 8000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid registration." }, { status: 400 });
     const v = body as Record<string, unknown>;
     const fullName = typeof v.fullName === "string" ? v.fullName.trim().slice(0,160) : "";
@@ -36,6 +37,10 @@ export async function POST(req: NextRequest, { params }: Context) {
     if (result === "registered") return NextResponse.json({ accepted: true, status: "registered" }, { status: 201, headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({ error: "Registration could not be completed." }, { status: 400 });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      if (error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (error.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid registration." }, { status: 400 });
+    }
     const message = error instanceof Error ? error.message : "";
     if (/registration_closed/.test(message)) return NextResponse.json({ error: "Registration is closed." }, { status: 409 });
     if (/rate_limited/.test(message)) return NextResponse.json({ error: "Registration limit reached. Please try again later." }, { status: 429 });
