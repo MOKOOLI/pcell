@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { neon } from "@neondatabase/serverless";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export async function PATCH(req: NextRequest) {
   if (!req.headers.get("origin") || req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 3000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 3000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid moderation action." }, { status: 400 });
     const v = body as Record<string, unknown>;
     const id = Number(v.id);
@@ -49,6 +50,11 @@ export async function PATCH(req: NextRequest) {
     if (!rows.length) return NextResponse.json({ error: "Event not found or no longer reviewable." }, { status: 409 });
     return NextResponse.json({ event: rows[0] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     console.error("[PCELL] Event moderation action failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Moderation action failed." }, { status: 503 });
   }

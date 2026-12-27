@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { neon } from "@neondatabase/serverless";
 import { canApproveCampaign } from "@/lib/editorial-auth.mjs";
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
+  try { body = await readLimitedJsonBody(req, 20000); } catch (error) { const code = error instanceof Error && "code" in error ? error.code : null; return NextResponse.json({ error: code === "REQUEST_TOO_LARGE" ? "Request too large." : "Invalid JSON." }, { status: code === "REQUEST_TOO_LARGE" ? 413 : 400 }); }
   const draft = parseDraft(body);
   if (!draft) return NextResponse.json({ error: "Please check the draft fields and selected interests." }, { status: 400 });
   try {
@@ -97,7 +98,7 @@ export async function PATCH(req: NextRequest) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
+  try { body = await readLimitedJsonBody(req, 20000); } catch (error) { const code = error instanceof Error && "code" in error ? error.code : null; return NextResponse.json({ error: code === "REQUEST_TOO_LARGE" ? "Request too large." : "Invalid JSON." }, { status: code === "REQUEST_TOO_LARGE" ? 413 : 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   const value = body as Record<string, unknown>;
   const id = Number(value.id);

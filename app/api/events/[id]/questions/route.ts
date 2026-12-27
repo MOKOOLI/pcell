@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest, { params }: Context) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 8000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid question." }, { status: 400 });
     const v = body as Record<string, unknown>;
     if (v.website) return NextResponse.json({ accepted: true }, { status: 202 });
@@ -47,6 +48,11 @@ export async function POST(req: NextRequest, { params }: Context) {
     await sql`INSERT INTO pcell_event_questions(event_id,display_name,question,is_anonymous,submitter_ip_hash) VALUES(${Number(id)},${anonymous ? null : displayName || null},${question},${anonymous},${ipHash})`;
     return NextResponse.json({ accepted: true, status: "pending_review" }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     console.error("[PCELL] Event question submission failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Question submission failed." }, { status: 503 });
   }

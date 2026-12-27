@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { neon } from "@neondatabase/serverless";
 import { getMemberSession } from "@/lib/auth/server";
 
@@ -46,7 +47,7 @@ export async function PATCH(req: NextRequest) {
   if (Number(req.headers.get("content-length") || "0") > 24000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Profile management is not configured." }, { status: 503 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 24000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid profile." }, { status: 400 });
     const v = body as Record<string, unknown>;
     const displayName = typeof v.display_name === "string" ? v.display_name.trim() : "";
@@ -73,6 +74,11 @@ export async function PATCH(req: NextRequest) {
     if (!rows.length) return NextResponse.json({ error: "Only an editorially verified profile linked to your account can be edited." }, { status: 404 });
     return NextResponse.json({ updated: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     console.error("[PCELL] Member profile update failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Profile update failed. Please try again later." }, { status: 503 });
   }
