@@ -472,21 +472,42 @@ export async function getRecentTrialChanges(): Promise<TrialChangeFeed> {
   }
 }
 
-export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
+async function loadRegulatoryProducts(): Promise<ProductRecord[]> {
+  const rows = await sql()`
+    SELECT id, title_en, summary_en, original_url, company, source_name, published_at, tags
+    FROM news_items ni
+    WHERE ni.status='published' AND ni.tags && ARRAY['fda','licensed-product','ema','article-57'] AND (
+      COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
+      OR concat_ws(' ', ni.title_en, ni.summary_en,
+        array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
+        '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
+    )
+    ORDER BY published_at DESC NULLS LAST, title_en ASC LIMIT 250
+  `;
+  return rows as ProductRecord[];
+}
+
+const cachedRegulatoryProducts = unstable_cache(
+  async () => loadRegulatoryProducts(),
+  ["pcell-regulatory-products-v2"],
+  { revalidate: 900 },
+);
+
+export type RegulatoryProductsFeed = { products: ProductRecord[]; available: boolean };
+
+/** Distinguish a successfully queried empty registry from a database outage or quota failure. */
+export async function getRegulatoryProductsWithStatus(): Promise<RegulatoryProductsFeed> {
   try {
-    const rows = await sql()`
-      SELECT id, title_en, summary_en, original_url, company, source_name, published_at, tags
-      FROM news_items ni
-      WHERE ni.status='published' AND ni.tags && ARRAY['fda','licensed-product','ema','article-57'] AND (
-  COALESCE(ni.tags, ARRAY[]::text[]) && ARRAY['tech:car-t','tech:tcr-t','tech:til','tech:nk','tech:nkt','tech:msc','tech:ipsc','tech:hsc','tech:hspc','tech:treg','tech:gamma-delta-t','tech:dendritic-cell','tech:gene-modified-cell','tech:cell-manufacturing','tech:gene-therapy','tech:aav-vector','tech:lentiviral-vector','tech:retroviral-vector','tech:adenoviral-vector','tech:non-viral-delivery','tech:crispr','tech:base-editing','tech:prime-editing','tech:genome-editing','tech:gene-replacement','tech:gene-silencing']::text[]
-  OR concat_ws(' ', ni.title_en, ni.summary_en,
-      array_to_string(ni.conditions, ' '), array_to_string(ni.interventions, ' ')) ~*
-    '(cell[- ]based therap|cell therap|adoptive cell|\\mcar[ -]?t\\M|\\mtcr[ -]?t\\M|tumou?r infiltrating lymphocyte|natural killer cell therap|mesenchymal (stem|stromal) cells?|stem cell transplant|hematopoietic stem cell transplant|haematopoietic stem cell transplant|induced pluripotent stem cell therap|regulatory t cell therap|dendritic cell vaccin|extracellular vesicle therap|exosome therap|gene[- ]therap|genetic medicine|gene transfer|gene replacement|gene augmentation|gene silencing|genome editing|gene editing|\\mcrispr(?:[- ]cas[0-9]+)?\\M|\\maav\\M|adeno[- ]associated virus|lentiviral vector|retroviral vector|adenoviral vector|non[- ]viral (gene )?(delivery|transfection)|base editing|prime editing|zinc finger nucleases?|\\mtalens?\\M)'
-)
-      ORDER BY published_at DESC NULLS LAST, title_en ASC LIMIT 250
-    `;
-    return rows as ProductRecord[];
-  } catch { return []; }
+    return { products: await cachedRegulatoryProducts(), available: true };
+  } catch {
+    return { products: [], available: false };
+  }
+}
+
+/** Backwards-compatible list helper for existing consumers. */
+export async function getRegulatoryProducts(): Promise<ProductRecord[]> {
+  const result = await getRegulatoryProductsWithStatus();
+  return result.products;
 }
 
 export async function getProductEvidence(productTitle: string, manufacturer: string | null, productId?: number): Promise<PipelineStudy[]> {
