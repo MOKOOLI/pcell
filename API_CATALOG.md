@@ -101,7 +101,7 @@ WHO ICTRP aggregates records from its network but is not itself a primary regist
 
 ## Collection safety
 
-The GitHub collection workflows are deliberately restricted to the explicitly isolated Preview database and require both `PCELL_PREVIEW_DATABASE_URL` and `PCELL_PREVIEW_MIGRATION_DATABASE_URL`, plus `PCELL_PREVIEW_DB_ISOLATED=true`. The current pipeline must not be pointed at Production or have its guard removed as a shortcut. A successful Vercel deployment does not mean collectors have populated the database.
+The scheduled Preview workflow (`collect.yml`) writes only to the explicitly isolated Preview database and requires `PCELL_PREVIEW_DB_ISOLATED=true`, `PCELL_PREVIEW_DATABASE_URL` and `PCELL_PREVIEW_MIGRATION_DATABASE_URL`. Production collection is a separate workflow (`collect-production.yml`) with a separate GitHub `production` environment, separate runtime and migration database roles, structural checks that reject the Preview branch, and the independent `PCELL_PRODUCTION_COLLECTOR_ENABLED=true` variable. Scheduled Production runs execute only when that variable is enabled; manual Production runs additionally require the explicit `confirm_production` input. Do not remove these safeguards or point Preview collectors at Production. A successful Vercel deployment does not mean collectors have populated the database; verify the relevant GitHub Actions run and source-health records.
 
 ## Next high-value integrations
 

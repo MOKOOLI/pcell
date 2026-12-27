@@ -21,7 +21,7 @@ test("sitemap retains bilingual public workspace routes and excludes private end
   }
   assert.ok(sitemap.includes("fa: `${base}/fa${route}`"));
   assert.ok(sitemap.includes("en: `${base}/en${route}`"));
-  assert.equal(sitemap.includes('"/investors"'), false);
+  assert.equal(sitemap.includes('"/investors"'), true);
   assert.equal(sitemap.includes("/newsletter/confirm"), false);
   assert.equal(sitemap.includes("/newsletter/unsubscribe"), false);
   assert.equal(sitemap.includes("/admin/"), false);
