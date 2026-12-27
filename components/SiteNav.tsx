@@ -65,6 +65,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
         ["opportunities", fa ? "فرصت‌های شغلی، تحصیلی و جذب سرمایه" : "Careers, academic & investment opportunities"],
         ["grants", fa ? "رادار فرصت‌های گرنت" : "Grant opportunities"],
         ["funding", fa ? "رادار جهانی تأمین مالی" : "Global funding intelligence"],
+        ["industry", fa ? "اکوسیستم صنعت و کسب‌وکار CGT" : "CGT industry & business ecosystem"],
         ["manufacturing", fa ? "تولید، GMP و CMC" : "Manufacturing, GMP & CMC"],
         ["regulatory", fa ? "دانشنامه مقررات و مجوزها" : "Regulatory & licensing guide"],
         ["events", fa ? "رویدادها و نشست‌های زنده" : "Events & live sessions"],
