@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getPipelineStudies, getRecentTrialChanges, getStoryEvidenceGroups, getEntityGraphSummary } from "@/lib/intelligence";
+import { getPipelineStudiesWithStatus, getRecentTrialChanges, getStoryEvidenceGroups, getEntityGraphSummary } from "@/lib/intelligence";
 import StoryEvidencePanel from "@/components/StoryEvidencePanel";
 import EntityGraphPanel from "@/components/EntityGraphPanel";
 import CompetitorWatchlist from "@/components/CompetitorWatchlist";
@@ -48,7 +48,8 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
   const nf = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
-  const [studies, changeFeed, storyEvidence, entityGraph] = await Promise.all([getPipelineStudies(), getRecentTrialChanges(), getStoryEvidenceGroups(), getEntityGraphSummary()]);
+  const [pipeline, changeFeed, storyEvidence, entityGraph] = await Promise.all([getPipelineStudiesWithStatus(), getRecentTrialChanges(), getStoryEvidenceGroups(), getEntityGraphSummary()]);
+  const studies = pipeline.studies;
   const changes = changeFeed.events;
   const therapyTechnology = summarizeTherapyTechnology(studies);
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
@@ -149,10 +150,11 @@ export default async function CompetitivePipeline({ params }: { params: Promise<
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/competitive-intelligence`}>{fa ? "English" : "فارسی"}</Link>
     </header>
 
+    {pipeline.registryFallback ? <div className="intel-record" role="status"><p>{fa ? "به‌دلیل اختلال پایگاه داده PCELL، نمونه کارآزمایی‌ها مستقیماً از ClinicalTrials.gov دریافت شده است؛ برچسب‌های داخلی و آرشیو PCELL در این نما موجود نیستند." : "PCELL database access is unavailable; this sample comes directly from ClinicalTrials.gov and does not include PCELL archive tags or history."}</p></div> : !pipeline.available ? <div className="intel-record" role="status"><p>{fa ? "پایگاه داده و منبع جایگزین کارآزمایی در دسترس نیستند؛ آمار این صفحه قابل تأیید نیست." : "The database and public trial fallback are unavailable; this page's counts cannot be verified."}</p></div> : null}
     <section className="intel-stats">
-      <div><span>{fa ? "رکوردهای بررسی‌شده" : "Indexed trial records"}</span><strong>{nf.format(studies.length)}</strong></div>
-      <div><span>{fa ? "حامیان اصلی دارای نام" : "Named lead sponsors"}</span><strong>{nf.format(named.length)}</strong></div>
-      <div><span>{fa ? "مطالعات با وضعیت فعال جذب" : "Currently recruiting / active"}</span><strong>{nf.format(activeRecords)}</strong></div>
+      <div><span>{fa ? "رکوردهای بررسی‌شده" : "Indexed trial records"}</span><strong>{pipeline.available ? nf.format(studies.length) : "—"}</strong></div>
+      <div><span>{fa ? "حامیان اصلی دارای نام" : "Named lead sponsors"}</span><strong>{pipeline.available ? nf.format(named.length) : "—"}</strong></div>
+      <div><span>{fa ? "مطالعات با وضعیت فعال جذب" : "Currently recruiting / active"}</span><strong>{pipeline.available ? nf.format(activeRecords) : "—"}</strong></div>
     </section>
 
     <CompetitorWatchlist companies={watchlistCompanies} changes={changes} changesAvailable={changeFeed.available} lang={fa ? "fa" : "en"} />
