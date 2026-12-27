@@ -111,6 +111,26 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const [worldGeoJson, setWorldGeoJson] = useState<WorldGeoJson | null>(null);
   const [mapZoom, setMapZoom] = useState(1);
   const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
+  const mapAnimationRef = useRef<number | null>(null);
+  const animateMapTo = (zoom: number, pan: { x: number; y: number }) => {
+    if (mapAnimationRef.current !== null) window.cancelAnimationFrame(mapAnimationRef.current);
+    const fromZoom = mapZoom;
+    const fromPan = mapPan;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / 460);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setMapZoom(fromZoom + (zoom - fromZoom) * eased);
+      setMapPan({ x: fromPan.x + (pan.x - fromPan.x) * eased, y: fromPan.y + (pan.y - fromPan.y) * eased });
+      if (progress < 1) mapAnimationRef.current = window.requestAnimationFrame(tick);
+      else mapAnimationRef.current = null;
+    };
+    mapAnimationRef.current = window.requestAnimationFrame(tick);
+  };
+  useEffect(() => () => {
+    if (mapAnimationRef.current !== null) window.cancelAnimationFrame(mapAnimationRef.current);
+  }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -289,8 +309,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     const spanY = Math.max(maxY - minY, height * 0.035);
     const nextZoom = Math.max(1.35, Math.min(8, (width * 0.72) / spanX, (height * 0.72) / spanY));
     const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
-    setMapPan({ x: width / 2 - (width / 2 + (midX - width / 2) * nextZoom), y: height / 2 - (height / 2 + (midY - height / 2) * nextZoom) });
-    setMapZoom(nextZoom);
+    animateMapTo(nextZoom, { x: width / 2 - (width / 2 + (midX - width / 2) * nextZoom), y: height / 2 - (height / 2 + (midY - height / 2) * nextZoom) });
   };
   const reset = () => { setCountry("all"); setPhase("all"); setStatus("all"); setSelected(null); setCountrySearch(""); setMapZoom(1); setMapPan({ x: 0, y: 0 }); };
 
