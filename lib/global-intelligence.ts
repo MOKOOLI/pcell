@@ -433,6 +433,18 @@ const cachedOpportunitySignalRecords = unstable_cache(
  { revalidate: 900 },
 );
 
+export type OpportunitySignalFeed = { records: IntelResult[]; available: boolean };
+
+/** Preserve unknown database state instead of converting quota/connectivity failures into zero signals. */
+export async function getOpportunitySignalRecordsWithStatus(eventKey: string): Promise<OpportunitySignalFeed> {
+ try {
+  return { records: await cachedOpportunitySignalRecords(eventKey), available: true };
+ } catch {
+  return { records: [], available: false };
+ }
+}
+
 export async function getOpportunitySignalRecords(eventKey: string): Promise<IntelResult[]> {
- try { return await cachedOpportunitySignalRecords(eventKey); } catch { return []; }
+ const result = await getOpportunitySignalRecordsWithStatus(eventKey);
+ return result.records;
 }

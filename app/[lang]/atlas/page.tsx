@@ -13,9 +13,25 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) return {};
   const fa = lang === "fa";
+  const title = fa ? "اطلس جهانی سلول‌درمانی و ژن‌درمانی | PCELL" : "Global Cell & Gene Therapy Atlas | PCELL";
+  const description = fa
+    ? "نقشه و تحلیل جغرافیایی کارآزمایی‌های سلول‌درمانی و ژن‌درمانی بر اساس رکوردهای عمومی ClinicalTrials.gov؛ با توضیح محدودیت پوشش و تاریخ بازیابی."
+    : "Explore a geographic atlas and trend analysis of cell and gene therapy trials from public ClinicalTrials.gov records, with explicit coverage and retrieval caveats.";
+  const canonical = `/${lang}/atlas`;
   return {
-    title: fa ? "اطلس جهانی سلول‌درمانی و ژن‌درمانی | PCELL" : "Global Cell & Gene Therapy Atlas | PCELL",
-    description: fa ? "نقشه تعاملی مراکز و کارآزمایی‌های بالینی سلول‌درمانی و ژن‌درمانی بر اساس رکوردهای عمومی ClinicalTrials.gov." : "Interactive cell- and gene-therapy clinical trial atlas powered by public ClinicalTrials.gov records.",
+    title,
+    description,
+    alternates: { canonical, languages: { fa: "/fa/atlas", en: "/en/atlas" } },
+    openGraph: {
+      type: "website",
+      siteName: "PCELL",
+      title,
+      description,
+      url: `https://gcelltherapy.ir${canonical}`,
+      locale: fa ? "fa_IR" : "en_US",
+      alternateLocale: fa ? ["en_US"] : ["fa_IR"],
+    },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
