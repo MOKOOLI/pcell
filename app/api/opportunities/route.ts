@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { neon } from "@neondatabase/serverless";
 import { isCgtRelevantText } from "@/lib/cgt-relevance.mjs";
@@ -61,12 +62,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!req.headers.get("origin") || req.headers.get("origin") !== req.nextUrl.origin)
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
-  if (Number(req.headers.get("content-length") || "0") > 14000)
-    return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
   if (!process.env.DATABASE_URL)
     return NextResponse.json({ error: "Opportunity submissions are not available until the database is configured." }, { status: 503 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 14000);
     if (!body || typeof body !== "object" || Array.isArray(body))
       return NextResponse.json({ error: "Invalid opportunity submission." }, { status: 400 });
     const v = body as Record<string, unknown>;
@@ -126,7 +125,9 @@ export async function POST(req: NextRequest) {
       ${submitterName},${submitterEmail},now(),'pending_review'
     )`;
     return NextResponse.json({ accepted: true, status: "pending_review" }, { status: 202 });
-  } catch {
+  } catch (error) {
+    if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
+    if (error?.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
     return NextResponse.json({ error: "Could not save this opportunity. Please retry later." }, { status: 503 });
   }
 }
