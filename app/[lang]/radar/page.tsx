@@ -17,8 +17,8 @@ type Signal = {
 };
 type Run = { module: string; status: string; finished_at: string };
 
-async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null }> {
-  if (!process.env.DATABASE_URL) return { items: [], lastRun: null };
+async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null; available: boolean }> {
+  if (!process.env.DATABASE_URL) return { items: [], lastRun: null, available: false };
   try {
     const sql = neon(process.env.DATABASE_URL);
     const itemsQuery = sql`
@@ -34,9 +34,9 @@ async function getSignals(): Promise<{ items: Signal[]; lastRun: Run | null }> {
     const [itemsResult, runsResult] = await Promise.all([itemsQuery, runsQuery]);
     const items = (itemsResult as unknown as Signal[]).filter(isCgtRelevantEvent).slice(0, 160);
     const runs = runsResult as unknown as Run[];
-    return { items, lastRun: runs[0] ?? null };
+    return { items, lastRun: runs[0] ?? null, available: true };
   } catch {
-    return { items: [], lastRun: null };
+    return { items: [], lastRun: null, available: false };
   }
 }
 
@@ -101,14 +101,14 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
   const { lang } = await params;
   if (!langs.includes(lang as Lang)) notFound();
   const fa = lang === "fa";
-  const { items, lastRun } = await getSignals();
+  const { items, lastRun, available: signalsAvailable } = await getSignals();
   const funding = await getFundingIntelligence("");
   const news = items.filter(isNews).slice(0, 8);
   const latest = items.filter(isLatest).slice(0, 8);
   const deals = items.filter(isDeal).slice(0, 8);
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
   const date = (value: string | null) => value ? fmt.format(new Date(value)) : (fa ? "تاریخ نامشخص" : "Date not supplied");
-  const runDate = lastRun?.finished_at ? date(lastRun.finished_at) : (fa ? "ثبت نشده" : "Not recorded");
+  const runDate = lastRun?.finished_at ? date(lastRun.finished_at) : (signalsAvailable ? (fa ? "ثبت نشده" : "Not recorded") : (fa ? "نامشخص؛ اتصال پایگاه داده قطع است" : "Unknown while database unavailable"));
   const freshness = lastRun?.finished_at ? new Date(lastRun.finished_at).getTime() : 0;
   const isFresh = freshness > 0 && Date.now() - freshness < 36 * 60 * 60 * 1000;
   const sections = [
@@ -128,14 +128,14 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
     </header>
 
     <section className="intel-stats">
-      <div><span>{fa ? "خبر و رویداد ایندکس‌شده" : "Indexed news & events"}</span><strong>{news.length}</strong></div>
-      <div><span>{fa ? "تازه‌های علمی/بالینی" : "Latest science / clinical"}</span><strong>{latest.length}</strong></div>
-      <div><span>{fa ? "سرنخ سرمایه و معامله" : "Capital & deal leads"}</span><strong>{deals.length}</strong></div>
-      <div><span>{fa ? "فرصت‌های باز گرنت" : "Open grant opportunities"}</span><strong>{funding.openOpportunities.length}</strong></div>
+      <div><span>{fa ? "خبر و رویداد ایندکس‌شده" : "Indexed news & events"}</span><strong>{signalsAvailable ? news.length : "—"}</strong></div>
+      <div><span>{fa ? "تازه‌های علمی/بالینی" : "Latest science / clinical"}</span><strong>{signalsAvailable ? latest.length : "—"}</strong></div>
+      <div><span>{fa ? "سرنخ سرمایه و معامله" : "Capital & deal leads"}</span><strong>{signalsAvailable ? deals.length : "—"}</strong></div>
+      <div><span>{fa ? "فرصت‌های باز گرنت" : "Open grant opportunities"}</span><strong>{funding.providers.grantsGov.status === "available" ? funding.openOpportunities.length : "—"}</strong></div>
     </section>
 
     <section className="intel-record" style={{ marginTop: 18 }}>
-      <div className="intel-record-meta"><b>{fa ? "سلامت و تازگی داده" : "Data freshness & health"}</b><span>{isFresh ? (fa ? "به‌روزرسانی اخیر" : "Recently updated") : (fa ? "نیازمند بررسی تازگی" : "Freshness needs review")}</span></div>
+      <div className="intel-record-meta"><b>{fa ? "سلامت و تازگی داده" : "Data freshness & health"}</b><span>{!signalsAvailable ? (fa ? "نامشخص؛ پایگاه داده در دسترس نیست" : "Unknown; database unavailable") : isFresh ? (fa ? "به‌روزرسانی اخیر" : "Recently updated") : (fa ? "نیازمند بررسی تازگی" : "Freshness needs review")}</span></div>
       <div className="pipeline-meta">
         <span><b>{fa ? "آخرین اجرای ثبت‌شده:" : "Last recorded collector run:"}</b> {runDate}</span>
         <span><b>{fa ? "وضعیت آخرین اجرا:" : "Last run status:"}</b> {lastRun?.status ?? (fa ? "نامشخص" : "Unknown")}</span>
@@ -149,7 +149,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
       <Link href={`/${lang}/funding`}>{fa ? "مشاهده همه ←" : "Explore all →"}</Link>
     </div>
     <div className="intel-stats">
-      <div><span>{fa ? "فراخوان‌های باز" : "Open calls"}</span><strong>{funding.openOpportunities.length}</strong></div>
+      <div><span>{fa ? "فراخوان‌های باز" : "Open calls"}</span><strong>{funding.providers.grantsGov.status === "available" ? funding.openOpportunities.length : "—"}</strong></div>
       <div><span>{fa ? "سوابق گرنت اعطاشده" : "Awarded grant records"}</span><strong>{funding.awardedGrants.length}</strong></div>
       <div><span>{fa ? "منابع در دسترس" : "Available sources"}</span><strong>{Object.values(funding.providers).filter((p) => p.status === "available").length}/3</strong></div>
     </div>
@@ -158,14 +158,14 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
       <h3><a href={grant.sourceUrl} target="_blank" rel="noopener noreferrer">{grant.title}</a></h3>
       {grant.summary && <p>{grant.summary.slice(0, 400)}</p>}
     </article>)}
-    {funding.openOpportunities.length === 0 && <div className="intel-empty">{fa ? "در این جست‌وجو فراخوان باز تأییدشده‌ای از منابع متصل دریافت نشد؛ برای جست‌وجوی گسترده‌تر صفحه گرنت‌ها را ببینید." : "No confirmed open calls were returned by connected sources for this query. Use the grants workspace for broader searches."}</div>}
+    {funding.openOpportunities.length === 0 && <div className="intel-empty">{funding.providers.grantsGov.status !== "available" ? (fa ? "وضعیت فراخوان‌های باز قابل تأیید نیست؛ منبع Grants.gov در دسترس نبود." : "Open-call status cannot be verified because Grants.gov was unavailable.") : (fa ? "در این جست‌وجو فراخوان باز تأییدشده‌ای از منابع متصل دریافت نشد؛ برای جست‌وجوی گسترده‌تر صفحه گرنت‌ها را ببینید." : "No confirmed open calls were returned by connected sources for this query. Use the grants workspace for broader searches.")}</div>}
 
     {sections.map((section) => <section key={section.key}>
       <div className="intel-section-head" style={{ marginTop: 34 }}>
         <div><p className="eyebrow">PCELL / {section.key.toUpperCase()}</p><h2>{section.title}</h2></div>
         <Link href={`/${lang}${section.href}`}>{fa ? "مشاهده همه ←" : "View all →"}</Link>
       </div>
-      {section.rows.length === 0 ? <div className="intel-empty">{section.empty}</div> : section.rows.map((row) => <article className="intel-record" key={row.id}>
+      {!signalsAvailable ? <div className="intel-empty" role="status">{fa ? "فید داخلی PCELL موقتاً در دسترس نیست؛ تعداد خبرها، شواهد و معاملات نامشخص است." : "The internal PCELL feed is temporarily unavailable; news, evidence and deal counts are unknown."}</div> : section.rows.length === 0 ? <div className="intel-empty">{section.empty}</div> : section.rows.map((row) => <article className="intel-record" key={row.id}>
         <div className="intel-record-meta"><span>{row.source_name || row.source_type}</span><time>{date(row.published_at)}</time></div>
         <h3><a href={row.original_url} target="_blank" rel="noopener noreferrer">{row.title_en}</a></h3>
         {row.company && <p><b>{fa ? "شرکت:" : "Company:"}</b> {row.company}</p>}

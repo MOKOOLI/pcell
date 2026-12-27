@@ -58,9 +58,9 @@ export default async function Grants({ params, searchParams }: {
     </header>
 
     <section className="intel-stats">
-      <div><span>{fa ? "فرصت‌های نمایش‌داده‌شده" : "Opportunities shown"}</span><strong>{grants.length}</strong></div>
-      <div><span>{fa ? "فراخوان‌های منتشرشده" : "Posted notices"}</span><strong>{posted}</strong></div>
-      <div><span>{fa ? "فرصت‌های پیش‌بینی‌شده" : "Forecasted opportunities"}</span><strong>{forecasted}</strong></div>
+      <div><span>{fa ? "فرصت‌های نمایش‌داده‌شده" : "Opportunities shown"}</span><strong>{result.available ? grants.length : "—"}</strong></div>
+      <div><span>{fa ? "فراخوان‌های منتشرشده" : "Posted notices"}</span><strong>{result.available ? posted : "—"}</strong></div>
+      <div><span>{fa ? "فرصت‌های پیش‌بینی‌شده" : "Forecasted opportunities"}</span><strong>{result.available ? forecasted : "—"}</strong></div>
     </section>
 
     <form className="intel-search" action={`/${lang}/grants`} method="get">

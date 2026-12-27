@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs,Lang } from "@/lib/i18n";
-import { getItems } from "@/lib/db";
+import { getItemsWithStatus } from "@/lib/db";
 import type { Item } from "@/lib/db";
 
 export const revalidate=300;
@@ -26,7 +26,7 @@ function RecordList({items,fa,empty}:{items:Item[];fa:boolean;empty:string}) {
 }
 export default async function Breakthroughs({params}:{params:Promise<{lang:string}>}) {
  const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";
- const all=await getItems(undefined,180);
+ const {items:all,available}=await getItemsWithStatus(undefined,180);
  const products=all.filter(x=>(x.tags||[]).some(t=>["fda","ema","licensed-product","article-57","regulatory-decision"].includes(t)));
  const patents=all.filter(x=>x.source_type==="patent");
  const trials=all.filter(x=>x.source_type==="clinical_trial");
@@ -35,10 +35,10 @@ export default async function Breakthroughs({params}:{params:Promise<{lang:strin
  const used=new Set([...products,...patents,...trials,...research,...industry].map(x=>x.id));
  const other=all.filter(x=>!used.has(x.id));
  const total=all.length;
- const empty=fa?"هنوز رکوردی در این گروه موجود نیست. وضعیت منابع و آخرین اجرای گردآورنده‌ها را بررسی کنید.":"No records are currently available in this group. Check source health and the latest collector runs.";
+ const empty=!available?(fa?"اتصال پایگاه داده در دسترس نیست؛ وضعیت رکوردهای این گروه نامشخص است و فهرست خالی به معنی نبود فعالیت نیست.":"The database is unavailable; records in this group are unknown. An empty view does not mean that no activity exists."):(fa?"هنوز رکوردی در این گروه موجود نیست. وضعیت منابع و آخرین اجرای گردآورنده‌ها را بررسی کنید.":"No records are currently available in this group. Check source health and the latest collector runs.");
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / CGT BREAKTHROUGHS</p><h1>{fa?"آخرین دستاوردها و تحولات CGT":"Latest CGT Breakthroughs & Developments"}</h1><p className="intel-sub">{fa?"نمای یکپارچه از مقالات، پیشرفت‌های کارآزمایی، محصولات نظارتی، اختراعات و تحولات صنعتی؛ هر رکورد به منبع اصلی پیوند دارد.":"A unified view of scientific research, clinical progress, regulated products, inventions and industry developments. Every record links to its primary source."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/breakthroughs`}>{fa?"English":"فارسی"}</Link></header>
-  <section className="intel-stats"><div><span>{fa?"رکوردهای مرتبط":"CGT records"}</span><strong>{total}</strong></div><div><span>{fa?"محصولات / اطلاعیه‌های نظارتی":"Regulatory products / notices"}</span><strong>{products.length}</strong></div><div><span>{fa?"مطالعات و مقالات":"Trials & research"}</span><strong>{trials.length+research.length}</strong></div></section>
+  <section className="intel-stats"><div><span>{fa?"رکوردهای مرتبط":"CGT records"}</span><strong>{available?total:"—"}</strong></div><div><span>{fa?"محصولات / اطلاعیه‌های نظارتی":"Regulatory products / notices"}</span><strong>{available?products.length:"—"}</strong></div><div><span>{fa?"مطالعات و مقالات":"Trials & research"}</span><strong>{available?trials.length+research.length:"—"}</strong></div></section>
   <section style={{marginTop:26}}><div className="intel-section-head"><div><p className="eyebrow">REGULATORY & APPROVED PRODUCTS</p><h2>{fa?"داروها و محصولات سلولی و ژنی":"Cell & Gene Therapy Products"}</h2><p>{fa?"رکوردهای دارای برچسب منبع نظارتی؛ درج در فهرست به معنی توصیه درمانی نیست.":"Records carrying regulatory-source tags; inclusion is not a treatment recommendation."}</p></div><Link className="intel-lang" href={`/${lang}/products`}>{fa?"فهرست محصولات":"Product registry"} ↗</Link></div><RecordList items={products} fa={fa} empty={empty}/></section>
   <section style={{marginTop:30}}><div className="intel-section-head"><div><p className="eyebrow">CLINICAL DEVELOPMENT</p><h2>{fa?"پیشرفت‌های بالینی و کارآزمایی‌ها":"Clinical progress & trials"}</h2></div><Link className="intel-lang" href={`/${lang}/pipeline`}>{fa?"خط توسعه بالینی":"Clinical pipeline"} ↗</Link></div><RecordList items={trials} fa={fa} empty={empty}/></section>
   <section style={{marginTop:30}}><div className="intel-section-head"><div><p className="eyebrow">SCIENTIFIC EVIDENCE</p><h2>{fa?"مقالات و دستاوردهای پژوهشی":"Research papers & scientific advances"}</h2></div><Link className="intel-lang" href={`/${lang}/literature`}>{fa?"جست‌وجوی مقالات":"Literature search"} ↗</Link></div><RecordList items={research} fa={fa} empty={empty}/></section>
