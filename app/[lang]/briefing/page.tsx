@@ -10,9 +10,9 @@ type BriefItem={id:number;title:string;summary:string;url:string;source:string;c
 type Filters={tech?:string;category?:string;importance?:string};
 const technologies=["car-t","tcr-t","til","nk","nkt","msc","ipsc","hsc","hspc","treg","gamma-delta-t","cell-manufacturing","gene-therapy","aav-vector","lentiviral-vector","retroviral-vector","adenoviral-vector","non-viral-delivery","genome-editing","crispr","base-editing","prime-editing","gene-replacement","gene-silencing","gene-modified-cell"];
 const categories=["clinical_trial","journal","company","news","patent"];
-async function getBriefing():Promise<{generated_at:string;item_count:number;items:BriefItem[]}|null>{
- if(!process.env.DATABASE_URL)return null;
- try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT generated_at,item_count,items FROM daily_briefings ORDER BY briefing_date DESC LIMIT 1`;return (rows[0] as any)||null}catch{return null}
+async function getBriefing():Promise<{data:{generated_at:string;item_count:number;items:BriefItem[]}|null;available:boolean}>{
+ if(!process.env.DATABASE_URL)return {data:null,available:false};
+ try{const sql=neon(process.env.DATABASE_URL);const rows=await sql`SELECT generated_at,item_count,items FROM daily_briefings ORDER BY briefing_date DESC LIMIT 1`;return {data:(rows[0] as any)||null,available:true}}catch{return {data:null,available:false}}
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 export default async function Briefing({params,searchParams}:{params:Promise<{lang:string}>;searchParams:Promise<Filters>}){
- const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const data=await getBriefing();const query=await searchParams;
+ const {lang}=await params;if(!langs.includes(lang as Lang))notFound();const fa=lang==="fa";const briefing=await getBriefing();const data=briefing.data;const query=await searchParams;
  const tech=technologies.includes((query.tech||"").toLowerCase())?(query.tech||"").toLowerCase():"";
  const category=categories.includes(query.category||"")?query.category||"":"";
  const importance=["high","medium","standard"].includes(query.importance||"")?query.importance||"":"";
@@ -32,7 +32,7 @@ export default async function Briefing({params,searchParams}:{params:Promise<{la
  const categoryLabel=(v:string)=>({clinical_trial:fa?"کارآزمایی بالینی":"Clinical trials",journal:fa?"مقاله علمی":"Research papers",company:fa?"شرکت و محصول":"Companies & products",news:fa?"خبر":"News",patent:fa?"پتنت":"Patents"} as Record<string,string>)[v]||v;
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
  <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / DAILY INTELLIGENCE</p><h1>{fa?"گزارش روزانه هوشمندی جهانی سلول‌درمانی و ژن‌درمانی":"Daily Global Cell & Gene Therapy Briefing"}</h1><p className="intel-sub">{fa?"گزارش را بر اساس فناوری، نوع منبع و سطح اهمیت شخصی‌سازی کن.":"Tailor the briefing by technology, source category and importance."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/briefing`}>{fa?"English":"فارسی"}</Link></header>
- {!data?<div className="intel-empty">{fa?"هنوز گزارشی تولید نشده است. پس از اجرای جمع‌آوری‌کننده‌ها، گزارش روزانه ساخته می‌شود.":"No briefing has been generated yet. The daily snapshot is created after the collector workflow runs."}</div>:<>
+ {!briefing.available?<div className="intel-empty" role="status">{fa?"پایگاه داده در دسترس نیست؛ وضعیت تولید گزارش روزانه قابل تأیید نیست.":"The database is unavailable; daily briefing status cannot be verified."}</div>:!data?<div className="intel-empty">{fa?"هنوز گزارشی تولید نشده است. پس از اجرای جمع‌آوری‌کننده‌ها، گزارش روزانه ساخته می‌شود.":"No briefing has been generated yet. The daily snapshot is created after the collector workflow runs."}</div>:<>
  <section className="intel-stats"><div><span>{fa?"موارد منتخب":"Matching items"}</span><strong>{items.length}</strong></div><div><span>{fa?"کل موارد گزارش":"Total briefing items"}</span><strong>{allItems.length}</strong></div><div><span>{fa?"زمان تولید":"Generated"}</span><strong>{fmt.format(new Date(data.generated_at))}</strong></div></section>
  <form method="get" className="briefing-filters">
   <label>{fa?"فناوری":"Technology"}<select name="tech" defaultValue={tech}><option value="">{fa?"همه فناوری‌ها":"All technologies"}</option>{technologies.map(t=><option key={t} value={t}>{t.toUpperCase()}</option>)}</select></label>
