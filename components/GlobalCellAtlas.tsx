@@ -104,6 +104,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const mapCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapHostRef = useRef<HTMLDivElement | null>(null);
   const clustersRef = useRef<AtlasCluster[]>([]);
+  const countryPathsRef = useRef<Path2D[]>([]);
   const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number; moved: boolean } | null>(null);
   const suppressMapClickRef = useRef(false);
   const [worldGeoJson, setWorldGeoJson] = useState<WorldGeoJson | null>(null);
@@ -132,6 +133,28 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     (phase === "all" || site.trial.phase.includes(phase)) &&
     (status === "all" || site.status === status)
   ), [allSites, country, phase, status]);
+
+  useEffect(() => {
+    if (!worldGeoJson) { countryPathsRef.current = []; return; }
+    countryPathsRef.current = worldGeoJson.features.map((feature) => {
+      const path = new Path2D();
+      const polygons = feature.geometry.type === "Polygon"
+        ? [feature.geometry.coordinates]
+        : feature.geometry.coordinates;
+      for (const polygon of polygons) {
+        for (const ring of polygon) {
+          ring.forEach(([longitude, latitude], index) => {
+            const x = ((longitude + 180) / 360) * 1000;
+            const y = ((90 - latitude) / 180) * 500;
+            if (index === 0) path.moveTo(x, y);
+            else path.lineTo(x, y);
+          });
+          path.closePath();
+        }
+      }
+      return path;
+    });
+  }, [worldGeoJson]);
 
   useEffect(() => {
     const canvas = mapCanvasRef.current;
@@ -174,28 +197,11 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
       context.lineWidth = 0.6 / mapZoom;
       context.stroke();
 
-      if (worldGeoJson) {
-        for (const feature of worldGeoJson.features) {
-          const polygons = feature.geometry.type === "Polygon"
-            ? [feature.geometry.coordinates]
-            : feature.geometry.coordinates;
-          context.beginPath();
-          for (const polygon of polygons) {
-            for (const ring of polygon) {
-              ring.forEach(([longitude, latitude], index) => {
-                const x = ((longitude + 180) / 360) * width;
-                const y = ((90 - latitude) / 180) * height;
-                if (index === 0) context.moveTo(x, y);
-                else context.lineTo(x, y);
-              });
-              context.closePath();
-            }
-          }
-          context.fillStyle = "rgba(38,83,99,.88)";
-          context.strokeStyle = "rgba(105,157,169,.58)";
-          context.fill("evenodd");
-          context.stroke();
-        }
+      for (const countryPath of countryPathsRef.current) {
+        context.fillStyle = "rgba(38,83,99,.88)";
+        context.strokeStyle = "rgba(105,157,169,.58)";
+        context.fill(countryPath, "evenodd");
+        context.stroke(countryPath);
       }
       context.restore();
 
