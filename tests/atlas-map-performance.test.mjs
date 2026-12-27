@@ -12,34 +12,36 @@ test("atlas uses detailed Natural Earth country boundaries split into static ass
   );
   assert.equal(parts.reduce((sum, part) => sum + part.features.length, 0), 242);
   assert.ok(parts.every((part) => part.type === "FeatureCollection"));
-  assert.match(atlas, /world-countries-50m-/);
-  assert.match(atlas, /index \+ 1/);
-  assert.match(atlas, /Natural Earth 1:50m/);
+  assert.ok(atlas.includes("world-countries-50m-"));
+  assert.ok(atlas.includes("index + 1"));
+  assert.ok(atlas.includes("Natural Earth 1:50m"));
 });
 
 test("atlas renders sites on canvas and clusters markers instead of mounting thousands of DOM buttons", () => {
-  assert.match(atlas, /mapCanvasRef/);
-  assert.match(atlas, /clustersRef/);
-  assert.match(atlas, /const buckets = new Map<string, AtlasCluster>/);
-  assert.match(atlas, /context\\.fillText/);
-  assert.doesNotMatch(atlas, /visibleSites\\.map\\(\\(site, index\\) =>/);
-  assert.doesNotMatch(atlas, /className="atlas-marker"/);
+  assert.ok(atlas.includes("mapCanvasRef"));
+  assert.ok(atlas.includes("clustersRef"));
+  assert.ok(atlas.includes("const buckets = new Map<string, AtlasCluster>"));
+  assert.ok(atlas.includes("context.fillText"));
+  assert.ok(atlas.includes("countryPathsRef"));
+  assert.ok(atlas.includes("new Path2D()"));
+  assert.ok(!atlas.includes('className="atlas-marker"'));
+  assert.ok(!atlas.includes("visibleSites.map((site, index)"));
 });
 
 test("atlas zoom and pan are pointer-safe, bounded, and resettable", () => {
-  assert.match(atlas, /onWheel=\\{/);
-  assert.match(atlas, /preventDefault\\(\\)/);
-  assert.match(atlas, /onPointerMove=\\{/);
-  assert.match(atlas, /setPointerCapture/);
-  assert.match(atlas, /Math.min\\(12,/);
-  assert.match(atlas, /setMapPan\\(\\{ x: 0, y: 0 \\}\\)/);
-  assert.match(atlas, /new ResizeObserver\\(draw\\)/);
-  assert.match(styles, /\\.atlas-map-canvas/);
-  assert.match(styles, /\\.atlas-map-controls/);
-  assert.match(styles, /touch-action:none/);
+  assert.ok(atlas.includes("onWheel={"));
+  assert.ok(atlas.includes("preventDefault()"));
+  assert.ok(atlas.includes("onPointerMove={"));
+  assert.ok(atlas.includes("setPointerCapture"));
+  assert.ok(atlas.includes("Math.min(12,"));
+  assert.ok(atlas.includes("setMapPan({ x: 0, y: 0 })"));
+  assert.ok(atlas.includes("new ResizeObserver(draw)"));
+  assert.ok(styles.includes(".atlas-map-canvas"));
+  assert.ok(styles.includes(".atlas-map-controls"));
+  assert.ok(styles.includes("touch-action:none"));
 });
 
 test("recruitment KPI is explicitly labelled as sites in Persian and English", () => {
-  assert.match(atlas, /مراکز در حال جذب/);
-  assert.match(atlas, /Recruiting sites/);
+  assert.ok(atlas.includes("مراکز در حال جذب"));
+  assert.ok(atlas.includes("Recruiting sites"));
 });
