@@ -197,6 +197,13 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
       context.lineWidth = 0.6 / mapZoom;
       context.stroke();
 
+      context.restore();
+
+      context.save();
+      context.translate(cx + mapPan.x, cy + mapPan.y);
+      context.scale(mapZoom, mapZoom);
+      context.translate(-cx, -cy);
+      context.scale(width / 1000, height / 500);
       for (const countryPath of countryPathsRef.current) {
         context.fillStyle = "rgba(38,83,99,.88)";
         context.strokeStyle = "rgba(105,157,169,.58)";
