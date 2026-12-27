@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   let body: { email?: unknown; interests?: unknown; consent?: unknown; lang?: unknown };
   try { body = await readLimitedJsonBody(req, 8192); } catch (error) {
-    if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({ message: "Request too large." }, { status: 413 });
+    if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ message: "Request too large." }, { status: 413 });
     return NextResponse.json({ message: "Invalid request." }, { status: 400 });
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ message: "Invalid request." }, { status: 400 });
