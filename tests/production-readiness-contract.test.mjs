@@ -41,3 +41,26 @@ test("trial outcome intelligence has dedicated bilingual metadata", () => {
   assert.match(trials, /descriptionFa:/);
   assert.match(trials, /descriptionEn:/);
 });
+
+const globalIntelligence = read("../lib/global-intelligence.ts");
+const delivery = read("../app/[lang]/delivery/page.tsx");
+const manufacturing = read("../app/[lang]/manufacturing/page.tsx");
+const safety = read("../app/[lang]/safety/page.tsx");
+
+test("manufacturing and regulatory signal feeds preserve database availability", () => {
+  assert.match(globalIntelligence, /getOpportunitySignalRecordsWithStatus\(eventKey: string\): Promise<OpportunitySignalFeed>/);
+  assert.match(globalIntelligence, /available: true/);
+  assert.match(globalIntelligence, /available: false/);
+  for (const page of [manufacturing, safety]) {
+    assert.match(page, /getOpportunitySignalRecordsWithStatus/);
+    assert.match(page, /available \? records\.length : "—"/);
+    assert.match(page, /!available \?/);
+  }
+});
+
+test("gene-delivery intelligence uses the public ClinicalTrials.gov fallback", () => {
+  assert.match(delivery, /getPipelineStudiesWithStatus/);
+  assert.match(delivery, /registryFallback/);
+  assert.match(delivery, /!available \?/);
+  assert.match(delivery, /available \? nf\.format\(studies\.length\) : "—"/);
+});
