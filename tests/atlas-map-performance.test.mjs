@@ -12,7 +12,8 @@ test("atlas uses detailed Natural Earth country boundaries split into static ass
   );
   assert.equal(parts.reduce((sum, part) => sum + part.features.length, 0), 242);
   assert.ok(parts.every((part) => part.type === "FeatureCollection"));
-  assert.match(atlas, /world-countries-50m-/);\n  assert.match(atlas, /index \\+ 1/);
+  assert.match(atlas, /world-countries-50m-/);
+  assert.match(atlas, /index \+ 1/);
   assert.match(atlas, /Natural Earth 1:50m/);
 });
 
