@@ -96,8 +96,8 @@ export async function POST(req: NextRequest) {
     `;
     return NextResponse.json({ accepted: true, id: rows[0].id, message: "Submitted for editorial review." }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
-    if (error?.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+    if (error instanceof Error && "code" in error && error.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
     console.error("[PCELL] Event submission failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Event submission failed. Please try again later." }, { status: 503 });
   }
