@@ -6,24 +6,31 @@ function request(headers = {}) {
   return { headers: new Headers(headers) };
 }
 
-test("public submission requester hashes are stable for the same requester and secret", () => {
-  const first = hashPublicSubmissionRequester(request({ "x-forwarded-for": "203.0.113.8, 10.0.0.1" }), "a-secret");
-  const second = hashPublicSubmissionRequester(request({ "x-forwarded-for": "203.0.113.8" }), "a-secret");
+test("requester hashes are stable for the same trusted IP and secret", () => {
+  const first = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.8", "x-forwarded-for": "198.51.100.9, 10.0.0.1" }), "a-secret-that-is-at-least-32-characters");
+  const second = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.8" }), "a-secret-that-is-at-least-32-characters");
   assert.equal(first, second);
   assert.match(first, /^[a-f0-9]{64}$/);
 });
 
-test("public submission requester hashes differ across IPs and secrets", () => {
-  const a = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.8" }), "secret-a");
-  const b = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.9" }), "secret-a");
-  const c = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.8" }), "secret-b");
+test("requester hashes differ across trusted IPs and secrets", () => {
+  const secretA = "secret-a-that-is-at-least-32-characters";
+  const a = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.8" }), secretA);
+  const b = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.9" }), secretA);
+  const c = hashPublicSubmissionRequester(request({ "x-real-ip": "203.0.113.8" }), "secret-b-that-is-at-least-32-characters");
   assert.notEqual(a, b);
   assert.notEqual(a, c);
 });
 
-test("missing IP headers use a stable non-identifying fallback", () => {
-  const a = hashPublicSubmissionRequester(request(), "secret");
-  const b = hashPublicSubmissionRequester(request(), "secret");
+test("missing trusted IP uses a stable shared fallback", () => {
+  const secret = "secret-that-is-at-least-32-characters";
+  const a = hashPublicSubmissionRequester(request(), secret);
+  const b = hashPublicSubmissionRequester(request(), secret);
   assert.equal(a, b);
   assert.match(a, /^[a-f0-9]{64}$/);
+});
+
+test("missing or weak secret fails closed", () => {
+  assert.throws(() => hashPublicSubmissionRequester(request(), undefined), /RATE_LIMIT_SECRET_MISSING/);
+  assert.throws(() => hashPublicSubmissionRequester(request(), "short"), /RATE_LIMIT_SECRET_MISSING/);
 });
