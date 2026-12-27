@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,6 @@ function validOrigin(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (Number(req.headers.get("content-length") || "0") > 8192) return NextResponse.json({ message: "Request too large." }, { status: 413 });
   if (!validOrigin(req)) return NextResponse.json({ message: "If the address can be subscribed, confirmation instructions will be sent." }, { status: 202 });
   const secret = process.env.NEWSLETTER_TOKEN_SECRET;
   const apiKey = process.env.RESEND_API_KEY;
@@ -28,7 +28,10 @@ export async function POST(req: NextRequest) {
   }
 
   let body: { email?: unknown; interests?: unknown; consent?: unknown; lang?: unknown };
-  try { body = await req.json(); } catch { return NextResponse.json({ message: "Invalid request." }, { status: 400 }); }
+  try { body = await readLimitedJsonBody(req, 8192); } catch (error) {
+    if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({ message: "Request too large." }, { status: 413 });
+    return NextResponse.json({ message: "Invalid request." }, { status: 400 });
+  }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ message: "Invalid request." }, { status: 400 });
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const lang = body.lang === "fa" ? "fa" : "en";
