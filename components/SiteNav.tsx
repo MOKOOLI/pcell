@@ -20,6 +20,7 @@ export default function SiteNav({ lang }: { lang: Lang }) {
       icon: "✳",
       items: [
         ["cgt", fa ? "مرکز هوشمندی سلول و ژن‌درمانی" : "Cell & Gene Therapy Hub"],
+        ["platform", fa ? "پلتفرم یکپارچه هوشمندی PCELL" : "PCELL Intelligence Platform"],
         ["radar", fa ? "رادار زنده جهانی CGT" : "Global CGT Live Radar"],
         ["breakthroughs", fa ? "آخرین دستاوردها و تحولات CGT" : "Latest CGT breakthroughs"],
         ["intelligence", fa ? "هوش جهانی و جست‌وجو" : "Global intelligence"],
