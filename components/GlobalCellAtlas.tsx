@@ -127,6 +127,16 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     return () => { active = false; };
   }, []);
 
+
+
+  const allSites = useMemo(() => trials.flatMap((trial) => trial.locations.map((location) => ({ ...location, trial }))), [trials]);
+  const countries = useMemo(() => [...new Set(allSites.map((site) => site.country).filter(Boolean))].sort((a,b) => a.localeCompare(b)), [allSites]);
+  const visibleSites = useMemo(() => allSites.filter((site) =>
+    (country === "all" || site.country === country) &&
+    (phase === "all" || site.trial.phase.includes(phase)) &&
+    (status === "all" || site.status === status)
+  ), [allSites, country, phase, status]);
+
   useEffect(() => {
     const canvas = mapCanvasRef.current;
     const host = mapHostRef.current;
@@ -231,14 +241,6 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     observer.observe(host);
     return () => observer.disconnect();
   }, [visibleSites, worldGeoJson, mapZoom, mapPan]);
-
-  const allSites = useMemo(() => trials.flatMap((trial) => trial.locations.map((location) => ({ ...location, trial }))), [trials]);
-  const countries = useMemo(() => [...new Set(allSites.map((site) => site.country).filter(Boolean))].sort((a,b) => a.localeCompare(b)), [allSites]);
-  const visibleSites = useMemo(() => allSites.filter((site) =>
-    (country === "all" || site.country === country) &&
-    (phase === "all" || site.trial.phase.includes(phase)) &&
-    (status === "all" || site.status === status)
-  ), [allSites, country, phase, status]);
   const visibleTrials = useMemo(() => new Set(visibleSites.map((site) => site.trial.id)).size, [visibleSites]);
   const countryStats = useMemo(() => {
     const counts = new Map<string, number>();
