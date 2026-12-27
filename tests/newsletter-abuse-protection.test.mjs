@@ -20,4 +20,4 @@ test("baseline security headers include HSTS and disable unused device permissio
   assert.match(source, /X-Content-Type-Options/);
   assert.match(source, /X-Frame-Options/);
 });
-\n
+
