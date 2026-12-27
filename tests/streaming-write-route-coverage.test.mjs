@@ -6,6 +6,7 @@ const boundedWriteRoutes = [
   "app/api/editorial/events/route.ts",
   "app/api/editorial/collaborations/route.ts",
   "app/api/editorial/route.ts",
+  "app/api/editorial/scientists/route.ts",
   "app/api/editorial/event-sessions/route.ts",
   "app/api/newsletter/campaigns/route.ts",
   "app/api/notifications/route.ts",
