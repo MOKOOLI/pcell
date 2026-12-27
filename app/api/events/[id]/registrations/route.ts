@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
@@ -25,9 +25,7 @@ export async function POST(req: NextRequest, { params }: Context) {
       return NextResponse.json({ error: "Name, valid email and consent are required." }, { status: 400 });
     if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Registration is temporarily unavailable." }, { status: 503 });
     const sql = neon(process.env.DATABASE_URL);
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
-    const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
+    const ipHash = hashPublicSubmissionRequester(req, process.env.PCELL_RATE_LIMIT_SECRET);
     const eventRows = await sql`SELECT title,description,modalities FROM pcell_events WHERE id=${Number(id)} AND status='published' LIMIT 1`;
     if (!eventRows.length || !isCgtRelevantEvent(eventRows[0])) return NextResponse.json({ error: "Event not found." }, { status: 404 });
     const rows = await sql`SELECT pcell_register_event(${Number(id)},${fullName},${email},${institution || null},${country || null},TRUE,${ipHash}) AS result`;
