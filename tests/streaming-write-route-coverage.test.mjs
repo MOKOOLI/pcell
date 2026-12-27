@@ -19,5 +19,7 @@ test("write routes use the shared streaming JSON reader instead of unbounded req
     const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
     assert.match(source, /readLimitedJsonBody/, `${path} must enforce a streaming byte limit`);
     assert.doesNotMatch(source, /req\.json\s*\(/, `${path} must not parse an unbounded request body`);
+    const limits = [...source.matchAll(/readLimitedJsonBody\(req,\s*(\d+)\)/g)].map((match) => Number(match[1]));
+    assert.ok(limits.length > 0 && limits.every((limit) => Number.isSafeInteger(limit) && limit > 0 && limit <= 24000), `${path} must use explicit safe byte ceilings`);
   }
 });
