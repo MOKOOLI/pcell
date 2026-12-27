@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {NextRequest,NextResponse} from "next/server";
 import {neon} from "@neondatabase/serverless";
 import {getMemberSession} from "@/lib/auth/server";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 export const dynamic="force-dynamic";
 type Member={id:string;email:string;emailVerified:true};
 async function currentMember():Promise<Member|null>{const s=await getMemberSession();const u=s?.user as ({id?:string;email?:string;emailVerified?:boolean}|undefined);return u?.id&&u.email&&u.emailVerified===true?{id:u.id,email:u.email,emailVerified:true}:null;}
@@ -49,10 +50,14 @@ export async function GET(req:NextRequest){
 export async function POST(req:NextRequest){
  const user=await currentMember();if(!user)return NextResponse.json({error:"Verified member sign-in required."},{status:401});
  if(!sameOrigin(req))return NextResponse.json({error:"Invalid request origin."},{status:403});
- if(Number(req.headers.get("content-length")||"0")>12000)return NextResponse.json({error:"Request too large."},{status:413});
  if(!process.env.DATABASE_URL)return NextResponse.json({error:"Collaboration board is not configured."},{status:503});
+ let body: unknown;
+ try { body = await readLimitedJsonBody(req, 12000); } catch (error) {
+  if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
+  return NextResponse.json({error:"Invalid submission."},{status:400});
+ }
  try{
-  const body:unknown=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid submission."},{status:400});
+  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid submission."},{status:400});
   const v=body as Record<string,unknown>,action=v.action;
   const sql=neon(process.env.DATABASE_URL);
   if(!await consumeLimit(user.id))return NextResponse.json({error:"Hourly submission limit reached."},{status:429});
@@ -93,8 +98,13 @@ export async function POST(req:NextRequest){
 export async function PATCH(req:NextRequest){
  const user=await currentMember();if(!user)return NextResponse.json({error:"Verified member sign-in required."},{status:401});
  if(!sameOrigin(req))return NextResponse.json({error:"Invalid request origin."},{status:403});
+ let body: unknown;
+ try { body = await readLimitedJsonBody(req, 5000); } catch (error) {
+  if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
+  return NextResponse.json({error:"Invalid decision."},{status:400});
+ }
  try{
-  const body:unknown=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid decision."},{status:400});
+  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid decision."},{status:400});
   const v=body as Record<string,unknown>,id=safeId(v.application_id),status=String(v.status||"");
   if(!id||!["accepted","declined"].includes(status))return NextResponse.json({error:"Invalid application decision."},{status:400});
   const response=typeof v.owner_response==="string"?v.owner_response.trim():"";
