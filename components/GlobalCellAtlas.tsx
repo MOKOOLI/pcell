@@ -255,9 +255,9 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const visibleTrials = useMemo(() => new Set(visibleSites.map((site) => site.trial.id)).size, [visibleSites]);
   const countryStats = useMemo(() => {
     const counts = new Map<string, number>();
-    visibleSites.forEach((site) => counts.set(site.country, (counts.get(site.country) ?? 0) + 1));
+    allSites.filter((site) => (phase === "all" || site.trial.phase.includes(phase)) && (status === "all" || site.status === status)).forEach((site) => counts.set(site.country, (counts.get(site.country) ?? 0) + 1));
     return [...counts.entries()].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  }, [visibleSites]);
+  }, [allSites, phase, status]);
   const searchedCountries = useMemo(() => countryStats.filter(([name]) => name.toLocaleLowerCase().includes(countrySearch.trim().toLocaleLowerCase())), [countryStats, countrySearch]);
   const selectedCountrySites = useMemo(() => country === "all" ? [] : allSites.filter((site) => site.country === country), [allSites, country]);
   const selectedCountryStats = useMemo(() => ({
