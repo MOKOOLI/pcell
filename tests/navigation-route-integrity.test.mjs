@@ -52,6 +52,12 @@ test("all specialized detail and utility routes expose a Persian-English switch"
   }
 });
 
+test("dynamic gene, pathway, protein, structure and target detail routes remain implemented", () => {
+  for (const path of ["genes/[geneSymbol]/page.tsx", "pathways/[geneSymbol]/page.tsx", "proteins/[geneSymbol]/page.tsx", "structures/[geneSymbol]/page.tsx", "targets/[ensemblId]/page.tsx"]) {
+    assert.ok(existsSync(join(appRoot, path)), "Missing dynamic detail route: " + path);
+  }
+});
+
 test("every localized sitemap route resolves to an app route", () => {
   const { routes } = sitemapRoutes();
   const missing = routes.filter((route) => !routeExists(route));
@@ -62,8 +68,7 @@ test("all high-value public hubs are discoverable in both localized sitemaps", (
   const { block } = sitemapRoutes();
   for (const route of [
     "/platform", "/academy", "/api", "/organizations", "/investments", "/investors",
-    "/collaborations", "/research-development", "/genes", "/pathways", "/proteins",
-    "/structures", "/targets",
+    "/collaborations", "/research-development",
   ]) {
     assert.ok(block.includes('"' + route + '"'), "Missing public route from sitemap: " + route);
   }
