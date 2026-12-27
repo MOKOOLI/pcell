@@ -279,7 +279,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     return [...counts.entries()].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [allSites, phase, status]);
   const searchedCountries = useMemo(() => countryStats.filter(([name]) => name.toLocaleLowerCase().includes(countrySearch.trim().toLocaleLowerCase())), [countryStats, countrySearch]);
-  const selectedCountrySites = useMemo(() => country === "all" ? [] : allSites.filter((site) => site.country === country), [allSites, country]);
+  const selectedCountrySites = useMemo(() => country === "all" ? [] : allSites.filter((site) => site.country === country && (phase === "all" || site.trial.phase.includes(phase)) && (status === "all" || site.status === status)), [allSites, country, phase, status]);
   const selectedCountryStats = useMemo(() => ({
     studies: new Set(selectedCountrySites.map((site) => site.trial.id)).size,
     cities: new Set(selectedCountrySites.map((site) => site.city).filter(Boolean)).size,
@@ -293,7 +293,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const refreshDate = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(refreshedAt));
 
   const focusCountry = (name: string) => {
-    const sites = allSites.filter((site) => site.country === name);
+    const sites = allSites.filter((site) => site.country === name && (phase === "all" || site.trial.phase.includes(phase)) && (status === "all" || site.status === status));
     setCountry(name);
     setSelected(null);
     if (!sites.length) return;
