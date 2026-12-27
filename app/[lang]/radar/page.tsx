@@ -108,7 +108,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
   const deals = items.filter(isDeal).slice(0, 8);
   const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
   const date = (value: string | null) => value ? fmt.format(new Date(value)) : (fa ? "تاریخ نامشخص" : "Date not supplied");
-  const runDate = lastRun?.finished_at ? date(lastRun.finished_at) : (fa ? "ثبت نشده" : "Not recorded");
+  const runDate = lastRun?.finished_at ? date(lastRun.finished_at) : (signalsAvailable ? (fa ? "ثبت نشده" : "Not recorded") : (fa ? "نامشخص؛ اتصال پایگاه داده قطع است" : "Unknown while database unavailable"));
   const freshness = lastRun?.finished_at ? new Date(lastRun.finished_at).getTime() : 0;
   const isFresh = freshness > 0 && Date.now() - freshness < 36 * 60 * 60 * 1000;
   const sections = [
@@ -135,7 +135,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
     </section>
 
     <section className="intel-record" style={{ marginTop: 18 }}>
-      <div className="intel-record-meta"><b>{fa ? "سلامت و تازگی داده" : "Data freshness & health"}</b><span>{isFresh ? (fa ? "به‌روزرسانی اخیر" : "Recently updated") : (fa ? "نیازمند بررسی تازگی" : "Freshness needs review")}</span></div>
+      <div className="intel-record-meta"><b>{fa ? "سلامت و تازگی داده" : "Data freshness & health"}</b><span>{!signalsAvailable ? (fa ? "نامشخص؛ پایگاه داده در دسترس نیست" : "Unknown; database unavailable") : isFresh ? (fa ? "به‌روزرسانی اخیر" : "Recently updated") : (fa ? "نیازمند بررسی تازگی" : "Freshness needs review")}</span></div>
       <div className="pipeline-meta">
         <span><b>{fa ? "آخرین اجرای ثبت‌شده:" : "Last recorded collector run:"}</b> {runDate}</span>
         <span><b>{fa ? "وضعیت آخرین اجرا:" : "Last run status:"}</b> {lastRun?.status ?? (fa ? "نامشخص" : "Unknown")}</span>
@@ -149,7 +149,7 @@ export default async function LiveRadar({ params }: { params: Promise<{ lang: st
       <Link href={`/${lang}/funding`}>{fa ? "مشاهده همه ←" : "Explore all →"}</Link>
     </div>
     <div className="intel-stats">
-      <div><span>{fa ? "فراخوان‌های باز" : "Open calls"}</span><strong>{funding.openOpportunities.length}</strong></div>
+      <div><span>{fa ? "فراخوان‌های باز" : "Open calls"}</span><strong>{funding.providers.grantsGov.status === "available" ? funding.openOpportunities.length : "—"}</strong></div>
       <div><span>{fa ? "سوابق گرنت اعطاشده" : "Awarded grant records"}</span><strong>{funding.awardedGrants.length}</strong></div>
       <div><span>{fa ? "منابع در دسترس" : "Available sources"}</span><strong>{Object.values(funding.providers).filter((p) => p.status === "available").length}/3</strong></div>
     </div>
