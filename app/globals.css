@@ -1730,3 +1730,18 @@ html[dir="rtl"] :where(input[type="email"], input[type="url"], input[type="tel"]
 .intel-record-meta > span:last-child {
   color: #075e59 !important;
 }
+
+
+/* High-detail, canvas-rendered atlas with clustered markers and stable pointer zoom. */
+.atlas-map{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.atlas-map:active{cursor:grabbing}
+.atlas-map-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.atlas-map-controls{position:absolute;z-index:6;top:10px;right:10px;display:grid;gap:5px;padding:5px;border:1px solid rgba(153,183,197,.2);border-radius:10px;background:rgba(4,19,29,.88);backdrop-filter:blur(8px)}
+[dir=rtl] .atlas-map-controls{right:auto;left:10px}
+.atlas-map-controls button{display:grid;place-items:center;width:32px;height:32px;border:1px solid rgba(85,217,189,.25);border-radius:7px;background:rgba(85,217,189,.08);color:#75e5cd;font:600 1.15rem/1 system-ui,sans-serif;cursor:pointer}
+.atlas-map-controls button:hover{background:rgba(85,217,189,.2);border-color:rgba(85,217,189,.55)}
+.atlas-map-controls small{color:#a7c0c7;text-align:center;font-size:.55rem;font-variant-numeric:tabular-nums}
+.atlas-map-loading{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:#9bb5bf;background:rgba(3,17,27,.35);font-size:.72rem;pointer-events:none}
+.atlas-map-attribution{position:absolute;right:10px;bottom:10px;z-index:3;padding:4px 7px;border:1px solid rgba(153,183,197,.13);border-radius:6px;background:rgba(5,20,29,.82);color:#829ba6;font-size:.52rem;pointer-events:none}
+[dir=rtl] .atlas-map-attribution{right:auto;left:10px}
+@media(max-width:650px){.atlas-map-controls{top:7px;right:7px;gap:4px}.atlas-map-controls button{width:29px;height:29px}.atlas-map-attribution{right:7px;bottom:7px}}
