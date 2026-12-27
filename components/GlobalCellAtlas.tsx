@@ -116,9 +116,13 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
 
   useEffect(() => {
     let active = true;
-    fetch("/data/world-countries-110m.geojson")
-      .then((response) => response.ok ? response.json() as Promise<WorldGeoJson> : Promise.reject(new Error("world boundaries unavailable")))
-      .then((data) => { if (active && Array.isArray(data.features)) setWorldGeoJson(data); })
+    Promise.all(Array.from({ length: 7 }, (_, index) =>
+      fetch(`/data/world-countries-50m-${index + 1}.geojson`)
+        .then((response) => response.ok ? response.json() as Promise<WorldGeoJson> : Promise.reject(new Error("world boundaries unavailable")))
+    ))
+      .then((parts) => {
+        if (active) setWorldGeoJson({ features: parts.flatMap((part) => part.features) });
+      })
       .catch(() => { if (active) setWorldGeoJson(null); });
     return () => { active = false; };
   }, []);
@@ -300,7 +304,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
         <div><span>{fa ? "مطالعات منحصربه‌فرد" : "Unique studies"}</span><b>{number.format(visibleTrials)}</b></div>
         <div><span>{fa ? "مراکز دارای مختصات" : "Geocoded study sites"}</span><b>{number.format(visibleSites.length)}</b></div>
         <div><span>{fa ? "کشورهای پوشش‌داده‌شده" : "Countries represented"}</span><b>{number.format(new Set(visibleSites.map((site) => site.country)).size)}</b></div>
-        <div><span>{fa ? "مطالعات در حال جذب" : "Recruiting sites"}</span><b>{number.format(visibleSites.filter((site) => ["RECRUITING", "ENROLLING_BY_INVITATION"].includes(site.status)).length)}</b></div>
+        <div><span>{fa ? "مراکز در حال جذب" : "Recruiting sites"}</span><b>{number.format(visibleSites.filter((site) => ["RECRUITING", "ENROLLING_BY_INVITATION"].includes(site.status)).length)}</b></div>
       </div>
 
       <div className="atlas-content">
@@ -382,7 +386,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
               <small>{Math.round(mapZoom * 100)}%</small>
             </div>
             <div className="atlas-map-legend"><i/> {fa ? "مرکز مطالعه ثبت‌شده · عدد نشان‌دهنده تعداد مراکز خوشه" : "Registered study sites · cluster numbers show site counts"}</div>
-            <div className="atlas-map-attribution">Natural Earth · ClinicalTrials.gov</div>
+            <div className="atlas-map-attribution">Natural Earth 1:50m · ClinicalTrials.gov</div>
           </div>
           {selected && <div className="atlas-selected">
             <button type="button" className="atlas-close" onClick={() => setSelected(null)} aria-label={fa ? "بستن" : "Close"}>×</button>
