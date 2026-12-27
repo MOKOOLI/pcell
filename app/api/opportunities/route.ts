@@ -126,8 +126,8 @@ export async function POST(req: NextRequest) {
     )`;
     return NextResponse.json({ accepted: true, status: "pending_review" }, { status: 202 });
   } catch (error) {
-    if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
-    if (error?.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Submission is too large." }, { status: 413 });
+    if (error instanceof Error && "code" in error && error.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
     return NextResponse.json({ error: "Could not save this opportunity. Please retry later." }, { status: 503 });
   }
 }
