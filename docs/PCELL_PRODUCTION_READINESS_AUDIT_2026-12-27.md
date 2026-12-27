@@ -29,7 +29,7 @@ Consequences observed on the live site:
 
 No paid Neon upgrade, quota purchase, production migration, production collector activation, or database write was performed. Neon project metadata indicates the quota reset date is 2027-01-01. Re-run Preview collection only after the provider quota is available again.
 
-## Changes applied on this audit branch
+## Changes merged into main (PR #424)
 
 1. Added `getRegulatoryProductsWithStatus()` so a successfully queried empty product registry is distinct from a database outage; retained the existing list-returning helper for compatibility.
 2. Updated the product registry UI to show an honest database-unavailable state, avoid false zero/empty claims, and link directly to official FDA CBER and EMA references.
@@ -37,7 +37,7 @@ No paid Neon upgrade, quota purchase, production migration, production collector
 4. Added dedicated bilingual metadata to trial-outcome intelligence.
 5. Added a public ClinicalTrials.gov fallback to gene-delivery intelligence when the PCELL database is unavailable, with an explicit notice that the registry sample is not the internal archive.\n6. Preserved unknown status (rather than false zero counts) for manufacturing and regulatory/safety signal dashboards during database outages.\n7. Added regression tests for outage-state and metadata contracts across the affected modules.
 
-## Open pull-request review
+## Validation and deployment status\n\n- PR #424 was merged into `main` as commit `5e3d8f846fafb431b371b412c4f88d06c9d2118b`.\n- GitHub Actions passed: 258 Node security/regression tests, TypeScript type-check, production build, Python unit tests, and collector compilation/tests.\n- Vercel did not publish the merged commit. Its GitHub deployment check reported `api-deployments-free-per-day` (more than 100 deployments in the free daily window; retry in 24 hours). The current Production alias therefore remains on `b10014b27880081706b7b50da8f2c9aabfa77841` until a new Production deployment succeeds.\n- A Vercel Preview deployment exists for an earlier audit-branch commit, but it is protected by SSO and is not a substitute for validating the final merged build in Production.\n\n## Open pull-request review
 
 The repository has 22 open pull requests at the time of this audit. Several are drafts or depend on stacked feature branches. They were not merged blindly:
 - PR #122 is explicitly marked as superseded on current `main`; its remaining detail-page SEO ideas require selective porting, not direct merge.
@@ -50,10 +50,10 @@ The repository has 22 open pull requests at the time of this audit. Several are 
 - Neon quota recovery and successful Preview collector execution.
 - Re-check source-health telemetry and data freshness after the quota resets.
 - Verify and, where needed, backfill FDA/EMA product records, company entities, patent records, and scientist profiles from approved public sources.
-- Re-run the production build and live page checks after the audit branch passes CI and is merged/deployed.
+- Re-run the Vercel Production deployment and live page checks after the free daily deployment cap resets; verify the new Production commit and all updated UI states.
 - Confirm domain-level indexing in Google Search Console and Bing Webmaster Tools; the existence of a sitemap alone does not prove indexing.
 - Complete a full source-by-source provenance review for the 27 biobank records before presenting the directory as comprehensive.
 
 ## Safety boundary
 
-No Production database writes or migrations were run. No secrets were read into the report. No paid integrations were enabled. No claim is made that the database, collector schedule, global registry coverage, or all pending pull requests are complete.
+No Production database writes or migrations were run. No secrets were read into the report. No paid integrations were enabled. The code changes are merged, but they are not yet live on the custom domain because Vercel's free daily deployment limit blocked the Production release. No claim is made that the database, collector schedule, global registry coverage, or all pending pull requests are complete.
