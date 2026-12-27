@@ -79,9 +79,7 @@ export async function POST(req: NextRequest) {
 
     if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Event submissions are temporarily unavailable." }, { status: 503 });
     const sql = neon(process.env.DATABASE_URL);
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const pepper = process.env.PCELL_RATE_LIMIT_SECRET || process.env.CRON_SECRET || process.env.DATABASE_URL;
-    const ipHash = createHash("sha256").update(pepper + ":" + forwarded).digest("hex");
+    const ipHash = hashPublicSubmissionRequester(req, process.env.PCELL_RATE_LIMIT_SECRET);
     const duplicate = await sql`SELECT id FROM pcell_events WHERE lower(event_url)=lower(${eventUrl}) AND status IN ('pending_review','published') LIMIT 1`;
     if (duplicate.length) return NextResponse.json({ error: "This event has already been submitted." }, { status: 409 });
     const recent = await sql`SELECT count(*)::int AS count FROM pcell_events WHERE submitter_ip_hash=${ipHash} AND created_at > now() - interval '24 hours'`;
