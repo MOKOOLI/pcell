@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
-import { getOpportunitySignalRecords } from "@/lib/global-intelligence";
+import { getOpportunitySignalRecordsWithStatus } from "@/lib/global-intelligence";
 
 export const dynamic = "force-dynamic";
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
@@ -18,7 +18,7 @@ export default async function SafetyIntelligence({ params }: { params: Promise<{
  const { lang } = await params;
  if (!langs.includes(lang as Lang)) notFound();
  const fa = lang === "fa";
- const records = await getOpportunitySignalRecords("regulatory");
+ const { records, available } = await getOpportunitySignalRecordsWithStatus("regulatory");
  const fmt = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium" });
  return <main className="intel-wrap" dir={fa ? "rtl" : "ltr"} lang={lang}>
   <header className="intel-header">
@@ -29,9 +29,9 @@ export default async function SafetyIntelligence({ params }: { params: Promise<{
    </div><Link className="intel-lang" href={`/${fa ? "en" : "fa"}/safety`}>{fa ? "English" : "فارسی"}</Link>
   </header>
   <section className="intel-stats">
-   <div><span>{fa ? "سیگنال‌های ایندکس‌شده" : "Indexed signals"}</span><strong>{records.length}</strong></div>
-   <div><span>{fa ? "شرکت‌ها/سازمان‌های نام‌برده" : "Named organizations"}</span><strong>{new Set(records.map(r => r.company).filter(Boolean)).size}</strong></div>
-   <div><span>{fa ? "منابع متمایز" : "Distinct sources"}</span><strong>{new Set(records.map(r => r.source_name).filter(Boolean)).size}</strong></div>
+   <div><span>{fa ? "سیگنال‌های ایندکس‌شده" : "Indexed signals"}</span><strong>{available ? records.length : "—"}</strong></div>
+   <div><span>{fa ? "شرکت‌ها/سازمان‌های نام‌برده" : "Named organizations"}</span><strong>{available ? new Set(records.map(r => r.company).filter(Boolean)).size : "—"}</strong></div>
+   <div><span>{fa ? "منابع متمایز" : "Distinct sources"}</span><strong>{available ? new Set(records.map(r => r.source_name).filter(Boolean)).size : "—"}</strong></div>
   </section>
   <div className="intel-record" style={{marginTop:18}}>
    <p className="intel-disclaimer">{fa
@@ -39,7 +39,7 @@ export default async function SafetyIntelligence({ params }: { params: Promise<{
     : "Only records explicitly tagged as regulatory decisions are shown. This is not a substitute for adverse-event databases, product safety notices or medical advice."}</p>
   </div>
   <div className="intel-section-head" style={{marginTop:30}}><div><p className="eyebrow">SOURCE-LINKED SIGNALS</p><h2>{fa ? "رکوردهای دارای منبع" : "Source-linked records"}</h2></div><span>{records.length}</span></div>
-  {records.length===0 ? <div className="intel-empty">{fa ? "در حال حاضر رکوردی با برچسب صریح این حوزه در پایگاه پیدا نشد؛ این وضعیت به معنی نبود فعالیت یا رخداد نیست." : "No records with an explicit tag for this area are currently indexed. This does not establish that no activity or event exists."}</div>
+  {!available ? <div className="intel-empty" role="status">{fa ? "پایگاه داده در دسترس نیست؛ تعداد سیگنال‌ها نامشخص است. این وضعیت به معنی نبود فعالیت نیست." : "The database is unavailable; signal counts are unknown. This does not indicate an absence of activity."}</div> : records.length===0 ? <div className="intel-empty">{fa ? "در حال حاضر رکوردی با برچسب صریح این حوزه در پایگاه پیدا نشد؛ این وضعیت به معنی نبود فعالیت یا رخداد نیست." : "No records with an explicit tag for this area are currently indexed. This does not establish that no activity or event exists."}</div>
    : records.map(record => <article className="intel-record" key={record.id}>
     <div className="intel-record-meta"><span>{record.source_name || record.source_type}</span><time>{record.published_at ? fmt.format(new Date(record.published_at)) : (fa ? "تاریخ نامشخص" : "Date not reported")}</time></div>
     <h3><a href={record.original_url} target="_blank" rel="noopener noreferrer">{record.title_en}</a></h3>
