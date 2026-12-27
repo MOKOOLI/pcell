@@ -15,6 +15,9 @@ test("product registry distinguishes database outage from a verified empty resul
   assert.match(intelligence, /available: false/);
   assert.match(products, /const \{products,available\}=await getRegulatoryProductsWithStatus\(\)/);
   assert.match(products, /!available\?/);
+  assert.match(products, /available\?products\.length:"—"/);
+  assert.match(products, /available\?manufacturers\.size:"—"/);
+  assert.match(products, /available\?sources\.size:"—"/);
   assert.match(products, /products\.length===0\?/);
 });
 
