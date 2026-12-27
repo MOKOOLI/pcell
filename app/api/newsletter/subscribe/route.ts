@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
+import { hashPublicSubmissionRequester } from "@/lib/public-submission-rate-limit.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,12 +45,13 @@ export async function POST(req: NextRequest) {
 
   const sql = neon(process.env.DATABASE_URL);
   const emailKey = keyed("email:" + email, secret);
-  const globalKey = keyed("global", secret);
+  const requesterHash = hashPublicSubmissionRequester(req, secret);
+  const ipKey = keyed("ip:" + requesterHash, secret);
   try {
     await sql`DELETE FROM newsletter_rate_limits WHERE window_start < now() - interval '48 hours'`;
-    const globalLimits = await sql`
+    const ipLimits = await sql`
       INSERT INTO newsletter_rate_limits (bucket_key, window_start, hits)
-      VALUES (${globalKey}, date_trunc('hour', now()), 1)
+      VALUES (${ipKey}, date_trunc('hour', now()), 1)
       ON CONFLICT (bucket_key) DO UPDATE SET
         hits = CASE WHEN newsletter_rate_limits.window_start < date_trunc('hour', now()) THEN 1 ELSE newsletter_rate_limits.hits + 1 END,
         window_start = CASE WHEN newsletter_rate_limits.window_start < date_trunc('hour', now()) THEN date_trunc('hour', now()) ELSE newsletter_rate_limits.window_start END
@@ -63,7 +65,7 @@ export async function POST(req: NextRequest) {
         window_start = CASE WHEN newsletter_rate_limits.window_start < date_trunc('hour', now()) THEN date_trunc('hour', now()) ELSE newsletter_rate_limits.window_start END
       RETURNING hits
     `;
-    if (Number(globalLimits[0]?.hits) > 30 || Number(emailLimits[0]?.hits) > 4) {
+    if (Number(ipLimits[0]?.hits) > 10 || Number(emailLimits[0]?.hits) > 4) {
       return NextResponse.json({ message: "If the address can be subscribed, confirmation instructions will be sent." }, { status: 202 });
     }
 
