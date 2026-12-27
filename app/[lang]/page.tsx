@@ -30,6 +30,7 @@ const modules = [
  {href:"evidence",en:"Evidence map",fa:"نقشه شواهد",descEn:"Navigate the indexed evidence base",descFa:"کاوش در مجموعه شواهد گردآوری‌شده",icon:"⌘"},
  {href:"patents",en:"Patent & technology intelligence",fa:"هوشمندی پتنت و فناوری",descEn:"Explore indexed patent records and explicit trial references",descFa:"کاوش رکوردهای پتنت و ارجاع‌های صریح به کارآزمایی‌ها",icon:"⌑"},
  {href:"molecular",en:"Molecular & target intelligence",fa:"هوشمندی مولکولی و اهداف درمانی",descEn:"Explore genes, proteins, pathways and molecular structures",descFa:"کاوش ژن‌ها، پروتئین‌ها، مسیرهای زیستی و ساختارهای مولکولی",icon:"⌬"},
+ {href:"industry",en:"Industry & business ecosystem",fa:"اکوسیستم صنعت و کسب‌وکار",descEn:"Connect GMP/CDMO facilities, suppliers, industrial readiness, investment, cold chain and training",descFa:"اتصال مراکز GMP و CDMO، تأمین‌کنندگان، آمادگی صنعتی، سرمایه‌گذاری، زنجیره سرد و آموزش",icon:"◈"},
  {href:"manufacturing",en:"Manufacturing, GMP & CMC",fa:"هوشمندی تولید، GMP و CMC",descEn:"Monitor explicitly tagged manufacturing and process-development signals",descFa:"پایش سیگنال‌های صریح تولید و توسعه فرایند",icon:"⚙"},
  {href:"safety",en:"Regulatory & safety intelligence",fa:"هوشمندی رگولاتوری و ایمنی",descEn:"Review indexed regulatory-decision signals with source provenance",descFa:"مرور سیگنال‌های رگولاتوری ایندکس‌شده با منشأ داده",icon:"⛨"},
  {href:"alerts",en:"Trial change monitor",fa:"پایش تغییرات",descEn:"Follow changes in registered studies",descFa:"پیگیری تغییرات مطالعات ثبت‌شده",icon:"◉"},
@@ -44,7 +45,7 @@ const modules = [
  {href:"iran",en:"Iran industry intelligence",fa:"هوشمندی صنعت ایران",descEn:"Explore local organizations and Iran-linked trial signals",descFa:"بررسی سازمان‌های داخلی و سیگنال‌های مطالعات مرتبط با ایران",icon:"◎"},
  {href:"competitive-intelligence",en:"Competitive pipeline intelligence",fa:"هوشمندی رقابتی خط توسعه",descEn:"Compare modalities, companies and clinical milestones",descFa:"مقایسه فناوری‌ها، شرکت‌ها و نقاط عطف بالینی",icon:"◇"},
 ];
-const featured=["insights","partners","regulatory","intelligence","pipeline","breakthroughs","opportunities","research-development","investments","companies","grants","funding","scientists","events","safety","briefing"];
+const featured=["industry","insights","partners","regulatory","intelligence","pipeline","breakthroughs","opportunities","research-development","investments","companies","grants","funding","scientists","events","safety","briefing"];
 const cleanSummary=(x:string)=>x.replace(/\s*·?\s*Total project cost:\s*0\b/gi,"").replace(/CORDIS project ID:\s*\d+\s*·?\s*/i,"").trim();
 const sourceTypeLabel=(value:string,fa:boolean,labels:Record<string,string>)=>{
  const normalized=value.replace(/\\_/g,"_");
@@ -85,7 +86,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
     <p>{fa?"از شواهد علمی و کارآزمایی‌های بالینی تا خط توسعه شرکت‌ها و محصولات؛ تصویری یکپارچه از اکوسیستم جهانی سلول‌درمانی برای پژوهشگران، مدیران و تصمیم‌گیران.":"Connect scientific evidence, clinical trials, company pipelines and emerging products in one intelligence workspace built for researchers, executives and strategic decision-makers."}</p>
     <form className="hero-search" action={`/${l}/intelligence`} role="search"><select name="type" aria-label={fa?"نوع رکورد":"Record type"}><option value="">{fa?"همه":"All"}</option>{types.map(k=><option key={k} value={k}>{labels[k]}</option>)}</select><input name="q" type="search" aria-label={fa?"عبارت جست‌وجو":"Search"} placeholder={fa?"مثلاً CAR-T، ژن‌درمانی، سلول بنیادی مزانشیمی":"e.g. CAR-T, gene therapy, mesenchymal stem cells"} /><button type="submit">{fa?"جست‌وجو":"Search"}</button></form>
     <p className="hero-eg">{fa?"نمونه جست‌وجو:":"Try:"}{["CAR-T","AAV","iPSC","GMP"].map(q=><Link key={q} href={`/${l}/intelligence?q=${q}`}>{q}</Link>)}</p>
-    <div className="hero-actions"><Link className="primary-cta" href={`/${l}/intelligence`}>{fa?"کاوش در داده‌ها":"Explore intelligence"} <span>↗</span></Link><Link className="secondary-cta" href={`/${l}/pipeline`}>{fa?"مشاهده خط توسعه":"View clinical pipeline"}</Link></div>
+    <div className="hero-actions"><Link className="primary-cta" href={`/${l}/intelligence`}>{fa?"کاوش در داده‌ها":"Explore intelligence"} <span>↗</span></Link><Link className="secondary-cta" href={`/${l}/pipeline`}>{fa?"مشاهده خط توسعه":"View clinical pipeline"}</Link><Link className="secondary-cta" href={`/${l}/industry`}>{fa?"صنعت و کسب‌وکار":"Industry & business"}</Link></div>
    </div>
    <CellTherapyHero fa={fa} />
   </section>
