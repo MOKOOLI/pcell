@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readLimitedRequestBody } from "../lib/read-limited-request-body.mjs";
+import { readLimitedRequestBody, readLimitedJsonBody } from "../lib/read-limited-request-body.mjs";
 
 test("accepts a body exactly at the byte limit", async () => {
   const body = "a".repeat(6000);
@@ -38,4 +38,19 @@ test("rejects oversized streamed bodies even without Content-Length", async () =
 test("rejects invalid limits", async () => {
   const request = new Request("https://example.test/review");
   await assert.rejects(readLimitedRequestBody(request, -1), TypeError);
+});
+
+test("parses JSON after enforcing streamed byte limits", async () => {
+  const request = new Request("https://example.test/submit", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: "PCELL", ok: true }),
+  });
+  assert.deepEqual(await readLimitedJsonBody(request, 100), { title: "PCELL", ok: true });
+});
+test("distinguishes malformed JSON and oversized JSON", async () => {
+  const malformed = new Request("https://example.test/submit", { method: "POST", body: "{" });
+  await assert.rejects(readLimitedJsonBody(malformed, 20), error => error.code === "INVALID_JSON");
+  const oversized = new Request("https://example.test/submit", { method: "POST", body: JSON.stringify({ text: "x".repeat(100) }) });
+  await assert.rejects(readLimitedJsonBody(oversized, 20), error => error.code === "REQUEST_TOO_LARGE");
 });

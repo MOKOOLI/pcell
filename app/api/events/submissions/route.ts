@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { isCgtRelevantEvent } from "@/lib/cgt-relevance.mjs";
 
 export const dynamic = "force-dynamic";
@@ -37,10 +38,9 @@ function parseLocalDateTime(value: unknown, timezone: string): Date | null {
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   if (!origin || origin !== req.nextUrl.origin) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
-  if (Number(req.headers.get("content-length") || "0") > 12000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
 
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 12000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
     const v = body as Record<string, unknown>;
     // Honeypot: silently accept automated submissions without storing them.
@@ -96,6 +96,8 @@ export async function POST(req: NextRequest) {
     `;
     return NextResponse.json({ accepted: true, id: rows[0].id, message: "Submitted for editorial review." }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+    if (error instanceof Error && "code" in error && error.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
     console.error("[PCELL] Event submission failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Event submission failed. Please try again later." }, { status: 503 });
   }

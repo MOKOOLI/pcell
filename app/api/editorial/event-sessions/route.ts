@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLimitedJsonBody } from "@/lib/read-limited-request-body.mjs";
 import { neon } from "@neondatabase/serverless";
 
 export const dynamic = "force-dynamic";
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
   const eventId = parseId(req.nextUrl.searchParams.get("event_id"));
   if (!eventId) return NextResponse.json({ error: "A valid event_id is required." }, { status: 400 });
   try {
-    const value = parseSession(await req.json());
+    const value = parseSession(await readLimitedJsonBody(req, 18000));
     if (!value) return NextResponse.json({ error: "Invalid session details. Use valid dates and HTTPS links." }, { status: 400 });
     const rows = await database()`
       INSERT INTO pcell_event_sessions
@@ -92,6 +93,11 @@ export async function POST(req: NextRequest) {
     `;
     return NextResponse.json({ session: rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     console.error("[PCELL] Agenda session create failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Could not create session." }, { status: 503 });
   }
@@ -102,7 +108,7 @@ export async function PATCH(req: NextRequest) {
   if (!validOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 2000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 2000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid action." }, { status: 400 });
     const v = body as Record<string, unknown>;
     const id = parseId(String(v.id ?? ""));
@@ -114,6 +120,11 @@ export async function PATCH(req: NextRequest) {
     if (!rows.length) return NextResponse.json({ error: "Session not found." }, { status: 404 });
     return NextResponse.json({ session: rows[0] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     console.error("[PCELL] Agenda session status update failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Could not update session." }, { status: 503 });
   }
@@ -124,7 +135,7 @@ export async function DELETE(req: NextRequest) {
   if (!validOrigin(req)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (Number(req.headers.get("content-length") || "0") > 1000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   try {
-    const body: unknown = await req.json();
+    const body: unknown = await readLimitedJsonBody(req, 1000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid action." }, { status: 400 });
     const id = parseId(String((body as Record<string, unknown>).id ?? ""));
     if (!id) return NextResponse.json({ error: "Invalid session id." }, { status: 400 });
@@ -132,6 +143,11 @@ export async function DELETE(req: NextRequest) {
     if (!rows.length) return NextResponse.json({ error: "Session not found." }, { status: 404 });
     return NextResponse.json({ deleted: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      if (code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
     console.error("[PCELL] Agenda session delete failed", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json({ error: "Could not delete session." }, { status: 503 });
   }
