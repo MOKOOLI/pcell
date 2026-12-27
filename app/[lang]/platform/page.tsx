@@ -129,6 +129,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ lang:
       <div className={styles.actions}>
         <Link className={styles.primary} href={`/${lang}/atlas`}>{copy.primary}</Link>
         <Link className={styles.secondary} href={`/${lang}/partners`}>{copy.secondary}</Link>
+        <Link className={styles.secondary} href={`/${lang}/industry`}>{fa ? "اکوسیستم صنعت و کسب‌وکار" : "Industry & business ecosystem"}</Link>
       </div>
     </header>
     <section className={styles.trust}>
