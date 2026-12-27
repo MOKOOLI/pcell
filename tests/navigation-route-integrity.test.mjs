@@ -10,7 +10,7 @@ const home = readFileSync(join(appRoot, "page.tsx"), "utf8");
 const sitemap = readFileSync(join(root, "app", "sitemap.ts"), "utf8");
 
 function routeExists(route) {
-  const clean = route.replace(/^\/+|\/+$/g, "");
+  const clean = route.replace(/^\\/+|\\/+$/g, "");
   if (!clean) return existsSync(join(appRoot, "page.tsx"));
   const parts = clean.split("/");
   let current = appRoot;
@@ -24,13 +24,13 @@ function routeExists(route) {
 function unique(values) { return [...new Set(values)]; }
 
 test("every primary navigation destination resolves to an app route", () => {
-  const routes = unique([...nav.matchAll(/\["([a-z0-9-]+)",\s*fa\s*\?/g)].map((match) => match[1]));
+  const routes = unique([...nav.matchAll(/\\["([a-z0-9-]+)\\",\\s*fa\\s*\\?/g)].map((match) => match[1]));
   const missing = routes.filter((route) => !routeExists(route));
   assert.deepEqual(missing, [], `Broken primary navigation destinations: ${missing.join(", ")}`);
 });
 
 test("every homepage discovery module resolves to an app route", () => {
-  const routes = unique([...home.matchAll(/\{href:"([a-z0-9-]+)"/g)].map((match) => match[1]));
+  const routes = unique([...home.matchAll(/\\{href:"([a-z0-9-]+)"/g)].map((match) => match[1]));
   const missing = routes.filter((route) => !routeExists(route));
   assert.deepEqual(missing, [], `Broken homepage module destinations: ${missing.join(", ")}`);
 });
@@ -49,21 +49,26 @@ test("all specialized detail and utility routes expose a Persian-English switch"
 });
 
 test("every localized sitemap route resolves to an app route", () => {
-  const block = sitemap.match(/const routes = \[([\s\S]*?)\];/);
+  const block = sitemap.match(/const routes = \\[([\\s\\S]*?)\\];/);
   assert.ok(block, "Sitemap route list must be discoverable");
   const routes = unique([...block[1].matchAll(/"([^"]*)"/g)].map((match) => match[1]).filter((route) => route.startsWith("/")));
   const missing = routes.filter((route) => !routeExists(route));
   assert.deepEqual(missing, [], `Sitemap entries without pages: ${missing.join(", ")}`);
 });
 
-test("public research, developer and organization hubs are included in the bilingual sitemap", () => {
-  const block = sitemap.match(/const routes = \[([\s\S]*?)\];/);
+test("all high-value public hubs are discoverable in both localized sitemaps", () => {
+  const block = sitemap.match(/const routes = \\[([\\s\\S]*?)\\];/);
   assert.ok(block);
-  for (const route of ["/academy", "/api", "/organizations", "/investments", "/collaborations", "/research-development"]) {
+  for (const route of [
+    "/platform", "/academy", "/api", "/organizations", "/investments", "/investors",
+    "/collaborations", "/research-development", "/genes", "/pathways", "/proteins",
+    "/structures", "/targets",
+  ]) {
     assert.ok(block[1].includes(`"${route}"`), `Missing public route from sitemap: ${route}`);
   }
+  assert.doesNotMatch(block[1], /"\\/(auth|connect)(?:\\/|")/, "Private member routes must not be added to the public sitemap");
 });
 
 test("homepage social metadata follows the selected language", () => {
-  assert.match(home, /twitter:\s*\{\s*card:\s*"summary_large_image",\s*title:\s*L\.site,\s*description:\s*L\.tagline\s*\}/);
+  assert.match(home, /twitter:\\s*\\{\\s*card:\\s*"summary_large_image",\\s*title:\\s*L\\.site,\\s*description:\\s*L\\.tagline\\s*\\}/);
 });
