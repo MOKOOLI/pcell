@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AtlasTrial } from "@/lib/atlas";
 
@@ -10,10 +10,11 @@ type AtlasChange = { id: string; title: string; url: string; kind: "new" | "stat
 type AtlasBaseline = { id: string; title: string; url: string; status: string; phase: string[] };
 type PersistentAtlasEvent = { id: number; nct_id: string; title: string; source_url: string; change_type: string; previous_data: Record<string, unknown> | null; current_data: Record<string, unknown>; detected_at: string };
 type PersistentAtlasFeed = { total: number; latestMonitorRun: string | null; events: PersistentAtlasEvent[] };
-const project = (lat: number, lon: number) => ({
-  x: ((lon + 180) / 360) * 1000,
-  y: ((90 - lat) / 180) * 500,
-});
+type WorldGeometry =
+  | { type: "Polygon"; coordinates: number[][][] }
+  | { type: "MultiPolygon"; coordinates: number[][][][] };
+type WorldGeoJson = { features: Array<{ geometry: WorldGeometry }> };
+type AtlasCluster = { x: number; y: number; sites: Site[] };
 const phaseLabel = (phase: string, fa: boolean) => {
   const map: Record<string, string> = {
     EARLY_PHASE1: fa ? "فاز اولیه ۱" : "Early Phase 1",
@@ -100,6 +101,30 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const [status, setStatus] = useState("all");
   const [selected, setSelected] = useState<Site | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const mapCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const mapHostRef = useRef<HTMLDivElement | null>(null);
+  const clustersRef = useRef<AtlasCluster[]>([]);
+  const countryPathsRef = useRef<Path2D[]>([]);
+  const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number; moved: boolean } | null>(null);
+  const suppressMapClickRef = useRef(false);
+  const [worldGeoJson, setWorldGeoJson] = useState<WorldGeoJson | null>(null);
+  const [mapZoom, setMapZoom] = useState(1);
+  const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all(Array.from({ length: 7 }, (_, index) =>
+      fetch(`/data/world-countries-50m-${index + 1}.geojson`)
+        .then((response) => response.ok ? response.json() as Promise<WorldGeoJson> : Promise.reject(new Error("world boundaries unavailable")))
+    ))
+      .then((parts) => {
+        if (active) setWorldGeoJson({ features: parts.flatMap((part) => part.features) });
+      })
+      .catch(() => { if (active) setWorldGeoJson(null); });
+    return () => { active = false; };
+  }, []);
+
+
 
   const allSites = useMemo(() => trials.flatMap((trial) => trial.locations.map((location) => ({ ...location, trial }))), [trials]);
   const countries = useMemo(() => [...new Set(allSites.map((site) => site.country).filter(Boolean))].sort((a,b) => a.localeCompare(b)), [allSites]);
@@ -108,6 +133,124 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
     (phase === "all" || site.trial.phase.includes(phase)) &&
     (status === "all" || site.status === status)
   ), [allSites, country, phase, status]);
+
+  useEffect(() => {
+    if (!worldGeoJson) { countryPathsRef.current = []; return; }
+    countryPathsRef.current = worldGeoJson.features.map((feature) => {
+      const path = new Path2D();
+      const polygons = feature.geometry.type === "Polygon"
+        ? [feature.geometry.coordinates]
+        : feature.geometry.coordinates;
+      for (const polygon of polygons) {
+        for (const ring of polygon) {
+          ring.forEach(([longitude, latitude], index) => {
+            const x = ((longitude + 180) / 360) * 1000;
+            const y = ((90 - latitude) / 180) * 500;
+            if (index === 0) path.moveTo(x, y);
+            else path.lineTo(x, y);
+          });
+          path.closePath();
+        }
+      }
+      return path;
+    });
+  }, [worldGeoJson]);
+
+  useEffect(() => {
+    const canvas = mapCanvasRef.current;
+    const host = mapHostRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !host || !context) return;
+    const draw = () => {
+      const rect = host.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const width = rect.width;
+      const height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
+      const cx = width / 2;
+      const cy = height / 2;
+
+      context.save();
+      context.translate(cx + mapPan.x, cy + mapPan.y);
+      context.scale(mapZoom, mapZoom);
+      context.translate(-cx, -cy);
+      context.lineWidth = 0.7 / mapZoom;
+      context.strokeStyle = "rgba(105,157,169,.58)";
+      context.fillStyle = "rgba(38,83,99,.88)";
+
+      context.beginPath();
+      for (const latitude of [-60, -30, 0, 30, 60]) {
+        const y = ((90 - latitude) / 180) * height;
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+      }
+      for (const longitude of [-120, -60, 0, 60, 120]) {
+        const x = ((longitude + 180) / 360) * width;
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
+      }
+      context.strokeStyle = "rgba(105,157,169,.18)";
+      context.lineWidth = 0.6 / mapZoom;
+      context.stroke();
+
+      context.restore();
+
+      context.save();
+      context.translate(cx + mapPan.x, cy + mapPan.y);
+      context.scale(mapZoom, mapZoom);
+      context.translate(-cx, -cy);
+      context.scale(width / 1000, height / 500);
+      context.lineWidth = (0.7 * 1000) / (width * mapZoom);
+      for (const countryPath of countryPathsRef.current) {
+        context.fillStyle = "rgba(38,83,99,.88)";
+        context.strokeStyle = "rgba(105,157,169,.58)";
+        context.fill(countryPath, "evenodd");
+        context.stroke(countryPath);
+      }
+      context.restore();
+
+      const buckets = new Map<string, AtlasCluster>();
+      for (const site of visibleSites) {
+        const baseX = ((site.lon + 180) / 360) * width;
+        const baseY = ((90 - site.lat) / 180) * height;
+        const x = cx + (baseX - cx) * mapZoom + mapPan.x;
+        const y = cy + (baseY - cy) * mapZoom + mapPan.y;
+        if (x < -16 || x > width + 16 || y < -16 || y > height + 16) continue;
+        const key = `${Math.floor(x / 28)}:${Math.floor(y / 28)}`;
+        const existing = buckets.get(key);
+        if (existing) existing.sites.push(site);
+        else buckets.set(key, { x, y, sites: [site] });
+      }
+      const clusters = [...buckets.values()];
+      clustersRef.current = clusters;
+      for (const cluster of clusters) {
+        const count = cluster.sites.length;
+        const radius = count > 1 ? Math.min(13, 5 + Math.log2(count) * 1.25) : 4;
+        context.beginPath();
+        context.arc(cluster.x, cluster.y, radius, 0, Math.PI * 2);
+        context.fillStyle = count > 1 ? "rgba(42,190,169,.82)" : "rgba(99,231,200,.92)";
+        context.fill();
+        context.lineWidth = 1;
+        context.strokeStyle = "rgba(221,255,247,.85)";
+        context.stroke();
+        if (count > 1) {
+          context.fillStyle = "#06242b";
+          context.font = "600 9px system-ui, sans-serif";
+          context.textAlign = "center";
+          context.textBaseline = "middle";
+          context.fillText(count > 999 ? "999+" : String(count), cluster.x, cluster.y);
+        }
+      }
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [visibleSites, worldGeoJson, mapZoom, mapPan]);
   const visibleTrials = useMemo(() => new Set(visibleSites.map((site) => site.trial.id)).size, [visibleSites]);
   const countryStats = useMemo(() => {
     const counts = new Map<string, number>();
@@ -173,42 +316,89 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
         <div><span>{fa ? "مطالعات منحصربه‌فرد" : "Unique studies"}</span><b>{number.format(visibleTrials)}</b></div>
         <div><span>{fa ? "مراکز دارای مختصات" : "Geocoded study sites"}</span><b>{number.format(visibleSites.length)}</b></div>
         <div><span>{fa ? "کشورهای پوشش‌داده‌شده" : "Countries represented"}</span><b>{number.format(new Set(visibleSites.map((site) => site.country)).size)}</b></div>
-        <div><span>{fa ? "مطالعات در حال جذب" : "Recruiting sites"}</span><b>{number.format(visibleSites.filter((site) => ["RECRUITING", "ENROLLING_BY_INVITATION"].includes(site.status)).length)}</b></div>
+        <div><span>{fa ? "مراکز در حال جذب" : "Recruiting sites"}</span><b>{number.format(visibleSites.filter((site) => ["RECRUITING", "ENROLLING_BY_INVITATION"].includes(site.status)).length)}</b></div>
       </div>
 
       <div className="atlas-content">
         <div className="atlas-map-panel">
           <div className="atlas-map-top"><b>{fa ? "پراکندگی جغرافیایی مراکز مطالعات" : "Geographic distribution of study sites"}</b><span>{fa ? "برای مشاهده جزئیات روی نقطه بزنید" : "Select a marker to inspect a study site"}</span></div>
-          <div className="atlas-map" role="group" aria-label={fa ? "نقشه جهانی مراکز مطالعات بالینی" : "World map of clinical study locations"}>
-            <svg viewBox="0 0 1000 500" role="img" aria-label="World map">
-              <defs>
-                <pattern id="atlas-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(129,169,180,.12)" strokeWidth="1"/></pattern>
-                <linearGradient id="atlas-land" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#285766" stopOpacity=".78"/><stop offset="1" stopColor="#183a4a" stopOpacity=".88"/></linearGradient>
-              </defs>
-              <rect width="1000" height="500" fill="url(#atlas-grid)"/>
-              <g fill="url(#atlas-land)" stroke="#4e7d89" strokeOpacity=".38" strokeWidth="1.5">
-                <path d="M66 93 L105 66 164 57 195 76 231 75 252 99 245 126 222 139 211 166 188 176 174 205 151 220 132 207 113 181 91 174 78 146 55 130Z"/>
-                <path d="M224 220 L250 228 269 255 265 291 249 324 243 360 224 394 209 374 204 339 187 306 191 270Z"/>
-                <path d="M424 102 L447 83 481 88 495 106 482 121 454 125 437 117Z"/>
-                <path d="M445 139 L475 128 506 145 520 176 510 214 494 252 478 288 458 275 448 239 430 206 427 170Z"/>
-                <path d="M494 91 L534 70 588 67 630 77 674 70 720 87 767 83 814 104 856 119 882 151 864 171 827 163 804 181 773 176 751 197 718 189 693 209 661 201 635 180 605 187 581 167 551 175 529 148 503 137Z"/>
-                <path d="M568 197 L604 184 640 197 663 224 651 255 625 281 594 274 575 247 558 218Z"/>
-                <path d="M776 293 L807 278 845 288 866 311 851 335 817 342 786 326Z"/>
-                <path d="M893 207 L912 197 927 211 919 231 899 233Z"/>
-                <path d="M354 67 L374 55 393 63 388 80 367 83Z"/>
-                <path d="M948 258 L960 250 970 261 964 278 950 277Z"/>
-              </g>
-              <g stroke="rgba(126,171,184,.22)" strokeDasharray="3 7" fill="none">
-                <path d="M0 125H1000M0 250H1000M0 375H1000"/>
-                <path d="M250 0V500M500 0V500M750 0V500"/>
-              </g>
-            </svg>
-            {visibleSites.map((site, index) => {
-              const point = project(site.lat, site.lon);
-              return <button key={`${site.trial.id}-${site.city}-${site.country}-${index}`} type="button" className={selected?.trial.id === site.trial.id && selected.city === site.city ? "atlas-marker selected" : "atlas-marker"} style={{ left: `${point.x / 10}%`, top: `${point.y / 5}%` }} onClick={() => setSelected(site)} aria-label={`${site.city}, ${site.country}: ${site.trial.title}`} title={`${site.city}, ${site.country}`}><i /></button>;
-            })}
+          <div
+            ref={mapHostRef}
+            className="atlas-map"
+            role="group"
+            aria-label={fa ? "نقشه تعاملی مراکز کارآزمایی‌های بالینی" : "Interactive clinical-trial site map"}
+            onWheel={(event) => {
+              event.preventDefault();
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = event.clientX - rect.left;
+              const y = event.clientY - rect.top;
+              const nextZoom = Math.max(1, Math.min(12, mapZoom * (event.deltaY < 0 ? 1.18 : 1 / 1.18)));
+              const ratio = nextZoom / mapZoom;
+              setMapPan({ x: x - rect.width / 2 - (x - rect.width / 2 - mapPan.x) * ratio, y: y - rect.height / 2 - (y - rect.height / 2 - mapPan.y) * ratio });
+              setMapZoom(nextZoom);
+            }}
+            onPointerDown={(event) => {
+              if (event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              dragRef.current = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY, moved: false };
+            }}
+            onPointerMove={(event) => {
+              const drag = dragRef.current;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              const dx = event.clientX - drag.lastX;
+              const dy = event.clientY - drag.lastY;
+              if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+              if (drag.moved) setMapPan((current) => ({ x: current.x + dx, y: current.y + dy }));
+              drag.lastX = event.clientX;
+              drag.lastY = event.clientY;
+            }}
+            onPointerUp={(event) => {
+              if (dragRef.current?.pointerId === event.pointerId) {
+                suppressMapClickRef.current = dragRef.current.moved;
+                dragRef.current = null;
+              }
+            }}
+            onPointerCancel={() => { dragRef.current = null; }}
+            onClick={(event) => {
+              if (suppressMapClickRef.current) { suppressMapClickRef.current = false; return; }
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = event.clientX - rect.left;
+              const y = event.clientY - rect.top;
+              let nearest: AtlasCluster | null = null;
+              let nearestDistance = 30 * 30;
+              for (const cluster of clustersRef.current) {
+                const distance = (cluster.x - x) ** 2 + (cluster.y - y) ** 2;
+                if (distance < nearestDistance) { nearest = cluster; nearestDistance = distance; }
+              }
+              if (!nearest) return;
+              if (nearest.sites.length > 1 && mapZoom < 10) {
+                const nextZoom = Math.min(10, mapZoom * 2);
+                const ratio = nextZoom / mapZoom;
+                setMapPan({ x: -(nearest.x - rect.width / 2 - mapPan.x) * ratio, y: -(nearest.y - rect.height / 2 - mapPan.y) * ratio });
+                setMapZoom(nextZoom);
+                return;
+              }
+              const chosen = nearest.sites.reduce((best, site) => {
+                const sx = rect.width / 2 + (((site.lon + 180) / 360) * rect.width - rect.width / 2) * mapZoom + mapPan.x;
+                const sy = rect.height / 2 + (((90 - site.lat) / 180) * rect.height - rect.height / 2) * mapZoom + mapPan.y;
+                const bx = rect.width / 2 + (((best.lon + 180) / 360) * rect.width - rect.width / 2) * mapZoom + mapPan.x;
+                const by = rect.height / 2 + (((90 - best.lat) / 180) * rect.height - rect.height / 2) * mapZoom + mapPan.y;
+                return (sx - x) ** 2 + (sy - y) ** 2 < (bx - x) ** 2 + (by - y) ** 2 ? site : best;
+              }, nearest.sites[0]);
+              setSelected(chosen);
+            }}
+          >
+            <canvas ref={mapCanvasRef} className="atlas-map-canvas" role="img" aria-label={fa ? "مرزهای کشورها و خوشه‌های مراکز مطالعات" : "Country boundaries and clustered study-site markers"} />
+            {!worldGeoJson && <div className="atlas-map-loading">{fa ? "در حال بارگذاری مرزهای جغرافیایی..." : "Loading geographic boundaries..."}</div>}
             {visibleSites.length === 0 && <div className="atlas-no-points">{fa ? "برای فیلتر انتخاب‌شده، مرکز دارای مختصات موجود نیست." : "No geocoded study sites match these filters."}</div>}
-            <div className="atlas-map-legend"><i/> {fa ? "محل ثبت‌شده مطالعه" : "Registered study location"}</div>
+            <div className="atlas-map-controls" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+              <button type="button" aria-label={fa ? "بزرگ‌نمایی" : "Zoom in"} onClick={() => { const next = Math.min(12, mapZoom * 1.5); const ratio = next / mapZoom; setMapPan((current) => ({ x: current.x * ratio, y: current.y * ratio })); setMapZoom(next); }}>+</button>
+              <button type="button" aria-label={fa ? "کوچک‌نمایی" : "Zoom out"} onClick={() => { const next = Math.max(1, mapZoom / 1.5); const ratio = next / mapZoom; setMapPan((current) => ({ x: current.x * ratio, y: current.y * ratio })); setMapZoom(next); }}>−</button>
+              <button type="button" aria-label={fa ? "بازنشانی نقشه" : "Reset map"} onClick={() => { setMapZoom(1); setMapPan({ x: 0, y: 0 }); }}>⌖</button>
+              <small>{Math.round(mapZoom * 100)}%</small>
+            </div>
+            <div className="atlas-map-legend"><i/> {fa ? "مرکز مطالعه ثبت‌شده · عدد نشان‌دهنده تعداد مراکز خوشه" : "Registered study sites · cluster numbers show site counts"}</div>
+            <div className="atlas-map-attribution">Natural Earth 1:50m · ClinicalTrials.gov</div>
           </div>
           {selected && <div className="atlas-selected">
             <button type="button" className="atlas-close" onClick={() => setSelected(null)} aria-label={fa ? "بستن" : "Close"}>×</button>
