@@ -51,7 +51,7 @@ export async function POST(req:NextRequest){
  if(!process.env.DATABASE_URL)return NextResponse.json({error:"Messaging is not configured."},{status:503});
  let body: unknown;
  try { body = await readLimitedJsonBody(req, 8000); } catch (error) {
-  if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
+  if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
   return NextResponse.json({error:"Invalid message."},{status:400});
  }
  try{
@@ -101,7 +101,7 @@ export async function PATCH(req:NextRequest){
  if(!validOrigin(req))return NextResponse.json({error:"Invalid request origin."},{status:403});
  let body: unknown;
  try { body = await readLimitedJsonBody(req, 4000); } catch (error) {
-  if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
+  if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
   return NextResponse.json({error:"Invalid action."},{status:400});
  }
  try{
