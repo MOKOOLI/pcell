@@ -29,7 +29,7 @@ Consequences observed on the live site:
 
 No paid Neon upgrade, quota purchase, production migration, production collector activation, or database write was performed. Neon project metadata indicates the quota reset date is 2027-01-01. Re-run Preview collection only after the provider quota is available again.
 
-## Changes merged into main (PR #424)
+## Changes merged into main (PR #424 and #425)
 
 1. Added `getRegulatoryProductsWithStatus()` so a successfully queried empty product registry is distinct from a database outage; retained the existing list-returning helper for compatibility.
 2. Updated the product registry UI to show an honest database-unavailable state, avoid false zero/empty claims, and link directly to official FDA CBER and EMA references.
