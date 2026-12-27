@@ -100,6 +100,7 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const [phase, setPhase] = useState("all");
   const [status, setStatus] = useState("all");
   const [selected, setSelected] = useState<Site | null>(null);
+  const [countrySearch, setCountrySearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const mapCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapHostRef = useRef<HTMLDivElement | null>(null);
@@ -110,6 +111,26 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const [worldGeoJson, setWorldGeoJson] = useState<WorldGeoJson | null>(null);
   const [mapZoom, setMapZoom] = useState(1);
   const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
+  const mapAnimationRef = useRef<number | null>(null);
+  const animateMapTo = (zoom: number, pan: { x: number; y: number }) => {
+    if (mapAnimationRef.current !== null) window.cancelAnimationFrame(mapAnimationRef.current);
+    const fromZoom = mapZoom;
+    const fromPan = mapPan;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / 460);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setMapZoom(fromZoom + (zoom - fromZoom) * eased);
+      setMapPan({ x: fromPan.x + (pan.x - fromPan.x) * eased, y: fromPan.y + (pan.y - fromPan.y) * eased });
+      if (progress < 1) mapAnimationRef.current = window.requestAnimationFrame(tick);
+      else mapAnimationRef.current = null;
+    };
+    mapAnimationRef.current = window.requestAnimationFrame(tick);
+  };
+  useEffect(() => () => {
+    if (mapAnimationRef.current !== null) window.cancelAnimationFrame(mapAnimationRef.current);
+  }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -254,16 +275,43 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
   const visibleTrials = useMemo(() => new Set(visibleSites.map((site) => site.trial.id)).size, [visibleSites]);
   const countryStats = useMemo(() => {
     const counts = new Map<string, number>();
-    visibleSites.forEach((site) => counts.set(site.country, (counts.get(site.country) ?? 0) + 1));
-    return [...counts.entries()].sort((a,b) => b[1] - a[1]).slice(0, 7);
-  }, [visibleSites]);
+    allSites.filter((site) => (phase === "all" || site.trial.phase.includes(phase)) && (status === "all" || site.status === status)).forEach((site) => counts.set(site.country, (counts.get(site.country) ?? 0) + 1));
+    return [...counts.entries()].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [allSites, phase, status]);
+  const searchedCountries = useMemo(() => countryStats.filter(([name]) => name.toLocaleLowerCase().includes(countrySearch.trim().toLocaleLowerCase())), [countryStats, countrySearch]);
+  const selectedCountrySites = useMemo(() => country === "all" ? [] : allSites.filter((site) => site.country === country && (phase === "all" || site.trial.phase.includes(phase)) && (status === "all" || site.status === status)), [allSites, country, phase, status]);
+  const selectedCountryStats = useMemo(() => ({
+    studies: new Set(selectedCountrySites.map((site) => site.trial.id)).size,
+    cities: new Set(selectedCountrySites.map((site) => site.city).filter(Boolean)).size,
+    facilities: new Set(selectedCountrySites.map((site) => site.facility).filter(Boolean)).size,
+    recruiting: selectedCountrySites.filter((site) => ["RECRUITING", "ENROLLING_BY_INVITATION"].includes(site.status)).length,
+  }), [selectedCountrySites]);
   const shownSites = showAll ? visibleSites : visibleSites.slice(0, 8);
   const phases = ["EARLY_PHASE1", "PHASE1", "PHASE2", "PHASE3", "PHASE4", "NA"];
   const statuses = [...new Set(allSites.map((site) => site.status))].sort();
   const number = new Intl.NumberFormat(fa ? "fa-IR" : "en-US");
   const refreshDate = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(refreshedAt));
 
-  const reset = () => { setCountry("all"); setPhase("all"); setStatus("all"); setSelected(null); };
+  const focusCountry = (name: string) => {
+    const sites = allSites.filter((site) => site.country === name && (phase === "all" || site.trial.phase.includes(phase)) && (status === "all" || site.status === status));
+    setCountry(name);
+    setSelected(null);
+    if (!sites.length) return;
+    const host = mapHostRef.current;
+    if (!host) return;
+    const { width, height } = host.getBoundingClientRect();
+    if (!width || !height) return;
+    const xs = sites.map((site) => ((site.lon + 180) / 360) * width);
+    const ys = sites.map((site) => ((90 - site.lat) / 180) * height);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanX = Math.max(maxX - minX, width * 0.035);
+    const spanY = Math.max(maxY - minY, height * 0.035);
+    const nextZoom = Math.max(1.35, Math.min(8, (width * 0.72) / spanX, (height * 0.72) / spanY));
+    const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+    animateMapTo(nextZoom, { x: width / 2 - (width / 2 + (midX - width / 2) * nextZoom), y: height / 2 - (height / 2 + (midY - height / 2) * nextZoom) });
+  };
+  const reset = () => { setCountry("all"); setPhase("all"); setStatus("all"); setSelected(null); setCountrySearch(""); setMapZoom(1); setMapPan({ x: 0, y: 0 }); };
 
   return (
     <section className="atlas-shell" dir={fa ? "rtl" : "ltr"}>
@@ -402,17 +450,38 @@ export default function GlobalCellAtlas({ trials, lang, refreshedAt, sourceAvail
           </div>
           {selected && <div className="atlas-selected">
             <button type="button" className="atlas-close" onClick={() => setSelected(null)} aria-label={fa ? "بستن" : "Close"}>×</button>
-            <span className="atlas-selected-kicker">{fa ? "جزئیات مرکز انتخاب‌شده" : "SELECTED STUDY SITE"}</span>
-            <b>{selected.trial.title}</b>
-            <span>{[selected.facility, selected.city, selected.state, selected.country].filter(Boolean).join(" · ")}</span>
-            <span>{selected.trial.sponsor} · {selected.trial.id}</span>
-            <div><small>{phaseLabel(selected.trial.phase[0] ?? "NA", fa)}</small><small>{statusLabel(selected.status, fa)}</small><a href={selected.trial.url} target="_blank" rel="noopener noreferrer">ClinicalTrials.gov ↗</a></div>
+            <span className="atlas-selected-kicker">{fa ? "پرونده مرکز / محل اجرای مطالعه" : "STUDY SITE PROFILE"}</span>
+            <b>{selected.facility || (fa ? "نام مرکز در منبع ثبت نشده" : "Facility not reported")}</b>
+            <span>{[selected.city, selected.state, selected.country].filter(Boolean).join(" · ") || (fa ? "موقعیت جغرافیایی ثبت‌شده" : "Registered geographic location")}</span>
+            <div className="atlas-detail-grid">
+              <span><small>{fa ? "مطالعه" : "Study"}</small><b>{selected.trial.title}</b></span>
+              <span><small>{fa ? "حامی اصلی" : "Lead sponsor"}</small><b>{selected.trial.sponsor}</b></span>
+              <span><small>{fa ? "شناسه ثبت" : "Registry ID"}</small><b>{selected.trial.id}</b></span>
+              <span><small>{fa ? "شرایط / حوزه‌ها" : "Conditions"}</small><b>{selected.trial.conditions.length ? selected.trial.conditions.join("، ") : "—"}</b></span>
+              <span><small>{fa ? "آخرین به‌روزرسانی رکورد" : "Record last updated"}</small><b>{selected.trial.updated || "—"}</b></span>
+              <span><small>{fa ? "نشانی خیابانی" : "Street address"}</small><b>{fa ? "در رکورد عمومی منبع ارائه نشده" : "Not provided in the public registry"}</b></span>
+            </div>
+            <div><small>{phaseLabel(selected.trial.phase[0] ?? "NA", fa)}</small><small>{statusLabel(selected.status, fa)}</small><a href={selected.trial.url} target="_blank" rel="noopener noreferrer">{fa ? "مشاهده رکورد رسمی ↗" : "Open official registry ↗"}</a></div>
           </div>}
         </div>
 
         <aside className="atlas-side-panel">
-          <div className="atlas-side-heading"><b>{fa ? "کشورهای پرتراکم" : "Leading countries"}</b><span>{fa ? "بر اساس تعداد مراکز" : "By geocoded sites"}</span></div>
-          {countryStats.length ? countryStats.map(([name, count], index) => <button type="button" className={country === name ? "atlas-country active" : "atlas-country"} key={name} onClick={() => { setCountry(country === name ? "all" : name); setSelected(null); }}><span className="atlas-country-rank">0{index+1}</span><span className="atlas-country-name">{name}</span><b>{number.format(count)}</b></button>) : <p className="atlas-no-data">{fa ? "داده مکانی در دسترس نیست." : "No location data available."}</p>}
+          <div className="atlas-side-heading"><b>{fa ? "کاوش کشورها" : "Explore countries"}</b><span>{fa ? number.format(countryStats.length) + " کشور" : number.format(countryStats.length) + " countries"}</span></div>
+          <input className="atlas-country-search" type="search" value={countrySearch} onChange={(event) => setCountrySearch(event.target.value)} placeholder={fa ? "جست‌وجوی کشور..." : "Search countries..."} aria-label={fa ? "جست‌وجوی کشور" : "Search countries"} />
+          <div className="atlas-country-list">
+            {searchedCountries.length ? searchedCountries.map(([name, count], index) => <button type="button" className={country === name ? "atlas-country active" : "atlas-country"} key={name} aria-pressed={country === name} onClick={() => focusCountry(name)}><span className="atlas-country-rank">{String(index+1).padStart(2,"0")}</span><span className="atlas-country-name">{name}</span><b>{number.format(count)}</b></button>) : <p className="atlas-no-data">{fa ? "کشوری با این نام در داده‌های فعلی پیدا نشد." : "No country matches the current search."}</p>}
+          </div>
+          {country !== "all" && <section className="atlas-country-profile" aria-live="polite">
+            <div className="atlas-country-profile-head"><span>{fa ? "نمای کشور انتخاب‌شده" : "SELECTED COUNTRY"}</span><button type="button" onClick={() => { setCountry("all"); setMapZoom(1); setMapPan({x:0,y:0}); setSelected(null); }}>{fa ? "پاک‌کردن ×" : "Clear ×"}</button></div>
+            <h3>{country}</h3>
+            <div className="atlas-country-metrics">
+              <div><b>{number.format(selectedCountryStats.facilities)}</b><small>{fa ? "نام مرکز یکتا" : "Named facilities"}</small></div>
+              <div><b>{number.format(selectedCountryStats.studies)}</b><small>{fa ? "مطالعه" : "Studies"}</small></div>
+              <div><b>{number.format(selectedCountryStats.cities)}</b><small>{fa ? "شهر" : "Cities"}</small></div>
+              <div><b>{number.format(selectedCountryStats.recruiting)}</b><small>{fa ? "در حال جذب" : "Recruiting"}</small></div>
+            </div>
+            <p>{fa ? "این آمار از محل‌های دارای مختصات در رکوردهای بازیابی‌شده استخراج شده است؛ تعداد مراکز، معادل تعداد مؤسسات تأییدشده نیست." : "Counts reflect geocoded locations in retrieved records; they do not represent independently verified institutions."}</p>
+          </section>}
           <div className="atlas-source-card"><span>{fa ? "منبع داده" : "DATA PROVIDER"}</span><b>U.S. National Library of Medicine</b><a href="https://clinicaltrials.gov/" target="_blank" rel="noopener noreferrer">ClinicalTrials.gov ↗</a><small>{fa ? `زمان ایجاد نمای اطلس: ${refreshDate}` : `Atlas snapshot rendered: ${refreshDate}`}</small></div>
         </aside>
       </div>

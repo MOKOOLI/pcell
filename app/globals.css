@@ -1745,3 +1745,29 @@ html[dir="rtl"] :where(input[type="email"], input[type="url"], input[type="tel"]
 .atlas-map-attribution{position:absolute;right:10px;bottom:10px;z-index:3;padding:4px 7px;border:1px solid rgba(153,183,197,.13);border-radius:6px;background:rgba(5,20,29,.82);color:#829ba6;font-size:.52rem;pointer-events:none}
 [dir=rtl] .atlas-map-attribution{right:auto;left:10px}
 @media(max-width:650px){.atlas-map-controls{top:7px;right:7px;gap:4px}.atlas-map-controls button{width:29px;height:29px}.atlas-map-attribution{right:7px;bottom:7px}}
+
+
+/* Atlas country explorer and detailed study-site profiles */
+.atlas-country-search{width:100%;min-height:40px;margin:0 0 9px;padding:9px 11px;border:1px solid rgba(153,183,197,.2);border-radius:8px;background:#102936;color:#e1edef;font:inherit;font-size:.7rem;outline:none}
+.atlas-country-search:focus{border-color:#55d9bd;box-shadow:0 0 0 2px rgba(85,217,189,.12)}
+.atlas-country-search::placeholder{color:#718b96}
+.atlas-country-list{max-height:360px;overflow:auto;overscroll-behavior:contain;padding-inline-end:3px;scrollbar-width:thin;scrollbar-color:rgba(85,217,189,.35) transparent}
+.atlas-country-list .atlas-country{width:100%;text-align:start}
+.atlas-country-profile{margin-top:14px;padding:13px;border:1px solid rgba(85,217,189,.24);border-radius:10px;background:linear-gradient(145deg,rgba(36,111,105,.12),rgba(9,31,42,.32))}
+.atlas-country-profile-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.atlas-country-profile-head>span{font-size:.56rem;letter-spacing:.09em;color:#65d9c0;font-weight:800}
+.atlas-country-profile-head button{border:0;background:transparent;color:#8db6b5;font:inherit;font-size:.59rem;cursor:pointer}
+.atlas-country-profile h3{margin:7px 0 10px;color:#e9f4f2;font-size:1.05rem}
+.atlas-country-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.atlas-country-metrics>div{display:grid;gap:2px;padding:8px;border:1px solid rgba(153,183,197,.12);border-radius:7px;background:rgba(2,16,25,.3)}
+.atlas-country-metrics b{font-size:1rem;color:#65dec2;font-variant-numeric:tabular-nums}
+.atlas-country-metrics small{font-size:.56rem;color:#91a8b1}
+.atlas-country-profile>p{font-size:.59rem;line-height:1.7;color:#8199a3;margin-top:9px}
+.atlas-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0}
+.atlas-detail-grid>span{display:grid;gap:3px;min-width:0;padding:9px;border:1px solid rgba(153,183,197,.12);border-radius:7px;background:rgba(2,16,25,.25)}
+.atlas-detail-grid small{font-size:.57rem;color:#70cdbb}
+.atlas-detail-grid b{font-size:.63rem;line-height:1.65;color:#d4e2e5;overflow-wrap:anywhere}
+.atlas-selected{padding-top:15px;padding-bottom:15px}
+@media(max-width:900px){.atlas-content{grid-template-columns:minmax(0,1.45fr) minmax(210px,.8fr)}}
+@media(max-width:700px){.atlas-content{grid-template-columns:1fr}.atlas-side-panel{order:2}.atlas-country-list{max-height:260px}.atlas-detail-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.atlas-detail-grid{grid-template-columns:1fr}.atlas-country-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

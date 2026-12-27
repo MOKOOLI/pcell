@@ -45,3 +45,23 @@ test("recruitment KPI is explicitly labelled as sites in Persian and English", (
   assert.ok(atlas.includes("مراکز در حال جذب"));
   assert.ok(atlas.includes("Recruiting sites"));
 });
+
+
+test("country explorer searches the complete country list and focuses the map on selected sites", () => {
+  assert.ok(atlas.includes('className="atlas-country-search"'));
+  assert.ok(atlas.includes("searchedCountries.map"));
+  assert.ok(atlas.includes("const focusCountry = (name: string)"));
+  assert.ok(atlas.includes("setMapZoom(nextZoom)"));
+  assert.ok(atlas.includes("const selectedCountryStats"));
+  assert.ok(atlas.includes("aria-pressed={country === name}"));
+  assert.ok(styles.includes(".atlas-country-list"));
+  assert.ok(styles.includes(".atlas-country-profile"));
+});
+
+test("study-site profile distinguishes registry facts from unavailable street addresses", () => {
+  assert.ok(atlas.includes("STUDY SITE PROFILE"));
+  assert.ok(atlas.includes("حامی اصلی"));
+  assert.ok(atlas.includes("نشانی خیابانی"));
+  assert.ok(atlas.includes("در رکورد عمومی منبع ارائه نشده"));
+  assert.ok(atlas.includes("Not provided in the public registry"));
+});
