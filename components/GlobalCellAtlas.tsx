@@ -15,10 +15,6 @@ type WorldGeometry =
   | { type: "MultiPolygon"; coordinates: number[][][][] };
 type WorldGeoJson = { features: Array<{ geometry: WorldGeometry }> };
 type AtlasCluster = { x: number; y: number; sites: Site[] };
-const project = (lat: number, lon: number) => ({
-  x: ((lon + 180) / 360) * 1000,
-  y: ((90 - lat) / 180) * 500,
-});
 const phaseLabel = (phase: string, fa: boolean) => {
   const map: Record<string, string> = {
     EARLY_PHASE1: fa ? "فاز اولیه ۱" : "Early Phase 1",
