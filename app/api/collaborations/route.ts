@@ -53,7 +53,7 @@ export async function POST(req:NextRequest){
  if(!process.env.DATABASE_URL)return NextResponse.json({error:"Collaboration board is not configured."},{status:503});
  let body: unknown;
  try { body = await readLimitedJsonBody(req, 12000); } catch (error) {
-  if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
+  if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
   return NextResponse.json({error:"Invalid submission."},{status:400});
  }
  try{
@@ -100,7 +100,7 @@ export async function PATCH(req:NextRequest){
  if(!sameOrigin(req))return NextResponse.json({error:"Invalid request origin."},{status:403});
  let body: unknown;
  try { body = await readLimitedJsonBody(req, 5000); } catch (error) {
-  if (error?.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
+  if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({error:"Request too large."},{status:413});
   return NextResponse.json({error:"Invalid decision."},{status:400});
  }
  try{
