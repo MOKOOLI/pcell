@@ -4,36 +4,47 @@ import { useEffect, useState } from "react";
 
 type Lang = "fa" | "en";
 
-const CAMPAIGN_DURATION_MS = 48 * 60 * 60 * 1000;
+type CampaignStatus = {
+  active?: boolean;
+  startsInMs?: number | null;
+  remainingMs?: number | null;
+};
 
 export default function ReciprocalPromotion({ lang }: { lang: Lang }) {
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const configuredStart = process.env.NEXT_PUBLIC_CROSS_PROMO_START_AT;
-    const startAt = configuredStart ? Date.parse(configuredStart) : Number.NaN;
-    if (!Number.isFinite(startAt)) return;
-
-    const endAt = startAt + CAMPAIGN_DURATION_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
 
-    const syncVisibility = () => {
+    const refresh = async () => {
       if (timer) clearTimeout(timer);
-      const now = Date.now();
-      setVisible(now >= startAt && now < endAt);
+      try {
+        const response = await fetch("/api/cross-promotion", { cache: "no-store" });
+        if (!response.ok) throw new Error("Campaign status unavailable");
+        const status = (await response.json()) as CampaignStatus;
+        if (disposed) return;
 
-      const nextBoundary = now < startAt ? startAt : endAt;
-      if (nextBoundary > now) {
-        timer = setTimeout(syncVisibility, nextBoundary - now + 50);
+        setVisible(status.active === true);
+        const nextBoundary = status.active ? status.remainingMs : status.startsInMs;
+        if (typeof nextBoundary === "number" && nextBoundary > 0) {
+          timer = setTimeout(refresh, nextBoundary + 250);
+        }
+      } catch {
+        if (!disposed) {
+          setVisible(false);
+          timer = setTimeout(refresh, 60_000);
+        }
       }
     };
 
-    syncVisibility();
-    document.addEventListener("visibilitychange", syncVisibility);
+    void refresh();
+    document.addEventListener("visibilitychange", refresh);
     return () => {
+      disposed = true;
       if (timer) clearTimeout(timer);
-      document.removeEventListener("visibilitychange", syncVisibility);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
@@ -51,19 +62,19 @@ export default function ReciprocalPromotion({ lang }: { lang: Lang }) {
       justifyContent: "space-between",
       gap: "16px",
       flexWrap: "wrap" as const,
-      border: "1px solid rgba(94, 234, 212, .25)",
+      border: "1px solid rgba(45, 212, 191, .24)",
       borderRadius: "18px",
       background: "linear-gradient(115deg, #0b1d2a 0%, #123d49 58%, #174d50 100%)",
       color: "#ecfeff",
-      boxShadow: "0 12px 34px rgba(3, 22, 35, .14)",
+      boxShadow: "0 12px 34px rgba(3, 22, 35, .12)",
     },
     copy: { flex: "1 1 280px", minWidth: 0 },
-    eyebrow: { display: "block", color: "#8ee9d8", fontSize: "11px", fontWeight: 800, letterSpacing: ".08em", marginBottom: "4px" },
+    eyebrow: { display: "block", color: "#8ceee1", fontSize: "11px", fontWeight: 800, letterSpacing: ".08em", marginBottom: "4px" },
     heading: { display: "block", color: "#fff", fontSize: "clamp(15px, 2vw, 19px)", fontWeight: 850, lineHeight: 1.5 },
-    description: { display: "block", color: "#c2d8dc", fontSize: "13px", lineHeight: 1.8, marginTop: "3px" },
+    description: { display: "block", color: "#c5dce5", fontSize: "13px", lineHeight: 1.8, marginTop: "3px" },
     actions: { display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" as const },
-    link: { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "42px", padding: "0 17px", borderRadius: "999px", background: "#8ee9d8", color: "#082a30", fontSize: "13px", fontWeight: 850, textDecoration: "none", whiteSpace: "nowrap" as const },
-    close: { border: 0, background: "transparent", color: "#c2d8dc", fontSize: "22px", cursor: "pointer", padding: "4px 8px" },
+    link: { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "42px", padding: "0 17px", borderRadius: "999px", background: "#8ceee1", color: "#082a30", fontSize: "13px", fontWeight: 850, textDecoration: "none", whiteSpace: "nowrap" as const },
+    close: { border: 0, background: "transparent", color: "#c5dce5", fontSize: "22px", cursor: "pointer", padding: "4px 8px" },
   };
 
   return (
