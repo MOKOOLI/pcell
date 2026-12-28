@@ -9,7 +9,7 @@ export function generateStaticParams(){return langs.map(lang=>({lang}));}
 export async function generateMetadata({params}:{params:Promise<{lang:string}>}) {
  const {lang}=await params;if(!langs.includes(lang as Lang))return{};
  const fa=lang==="fa";
- const title=fa?"آخرین دستاوردها و شواهد سلول‌درمانی و ژن‌درمانی | PCELL":"Latest Cell & Gene Therapy Breakthroughs and Evidence | PCELL";
+ const title=fa?"دستاوردهای سلول‌درمانی و ژن‌درمانی | PCELL":"Cell & Gene Therapy Breakthroughs | PCELL";
  const description=fa?"مرور تازه‌ترین شواهد پژوهشی، پیشرفت‌های بالینی، محصولات نظارتی، پتنت‌ها و اخبار صنعتی مرتبط با سلول‌درمانی و ژن‌درمانی، همراه با منبع اصلی.":"A source-linked view of recent cell and gene therapy research, clinical progress, regulatory product records, patents and industry developments.";
  return {title,description,alternates:{canonical:`/${lang}/breakthroughs`,languages:{fa:"/fa/breakthroughs",en:"/en/breakthroughs"}}};
 }
