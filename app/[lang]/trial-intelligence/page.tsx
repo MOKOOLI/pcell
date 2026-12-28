@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/trial-intelligence",
-    titleFa: "هوشمندی پیامدهای کارآزمایی‌های سلولی و ژنی | PCELL",
-    titleEn: "Cell & Gene Therapy Clinical Trial Outcome Intelligence | PCELL",
+    titleFa: "پیامدهای کارآزمایی‌های سلولی و ژنی | PCELL",
+    titleEn: "Cell & Gene Therapy Trial Outcomes | PCELL",
     descriptionFa: "پیامدهای اولیه و ثانویه، همکاران پژوهش و تغییرات مشاهده‌شده در رکوردهای کارآزمایی سلول‌درمانی و ژن‌درمانی را با پیوند به ClinicalTrials.gov بررسی کنید.",
     descriptionEn: "Explore primary and secondary outcomes, research collaborators and observed registry changes for cell and gene therapy trials, with direct ClinicalTrials.gov references.",
   });
