@@ -81,19 +81,18 @@ export async function POST(req: NextRequest) {
     if (!process.env.DATABASE_URL) return NextResponse.json({ error: "Event submissions are temporarily unavailable." }, { status: 503 });
     const sql = neon(process.env.DATABASE_URL);
     const ipHash = hashPublicSubmissionRequester(req, process.env.PCELL_RATE_LIMIT_SECRET);
-    const duplicate = await sql`SELECT id FROM pcell_events WHERE lower(event_url)=lower(${eventUrl}) AND status IN ('pending_review','published') LIMIT 1`;
-    if (duplicate.length) return NextResponse.json({ error: "This event has already been submitted." }, { status: 409 });
-    const recent = await sql`SELECT count(*)::int AS count FROM pcell_events WHERE submitter_ip_hash=${ipHash} AND created_at > now() - interval '24 hours'`;
-    if (Number(recent[0]?.count || 0) >= 5) return NextResponse.json({ error: "Submission limit reached. Please try again tomorrow." }, { status: 429 });
-
-    const rows = await sql`
-      INSERT INTO pcell_events
-        (title,description,organizer,organizer_email,start_at,end_at,timezone,event_format,venue,country,modalities,event_url,registration_url,meeting_url,submitted_by_email,submitter_ip_hash)
-      VALUES
-        (${title},${description},${organizer},${email || null},${startAt.toISOString()},${endAt ? endAt.toISOString() : null},${timezone},${format},${venue || null},${country || null},${modalities},${eventUrl},${registrationUrl},${meetingUrl},${email || null},${ipHash})
-      RETURNING id
-    `;
-    return NextResponse.json({ accepted: true, id: rows[0].id, message: "Submitted for editorial review." }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    const rows = await sql`SELECT * FROM pcell_submit_event(
+      ${title}, ${description}, ${organizer}, ${email || null},
+      ${startAt.toISOString()}, ${endAt ? endAt.toISOString() : null},
+      ${timezone}, ${format}, ${venue || null}, ${country || null},
+      ${modalities}, ${eventUrl}, ${registrationUrl}, ${meetingUrl},
+      ${email || null}, ${ipHash}
+    )`;
+    const result = String(rows[0]?.result || "");
+    if (result === "rate_limited") return NextResponse.json({ error: "Submission limit reached. Please try again tomorrow." }, { status: 429 });
+    if (result === "duplicate") return NextResponse.json({ error: "This event has already been submitted." }, { status: 409 });
+    if (result !== "accepted") return NextResponse.json({ error: "Event submission failed. Please try again later." }, { status: 503 });
+    return NextResponse.json({ accepted: true, id: rows[0].event_id, message: "Submitted for editorial review." }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "REQUEST_TOO_LARGE") return NextResponse.json({ error: "Request too large." }, { status: 413 });
     if (error instanceof Error && "code" in error && error.code === "INVALID_JSON") return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
