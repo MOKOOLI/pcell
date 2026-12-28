@@ -7,7 +7,7 @@ import "@/app/events.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
- return localizedPageMetadata({ lang, path: "/collaborations", titleFa: "فرصت‌های همکاری پژوهشی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Research Collaborations | PCELL", descriptionFa: "فرصت‌های همکاری علمی، پژوهشی و بین‌رشته‌ای در حوزه سلول‌درمانی و ژن‌درمانی را بررسی کنید.", descriptionEn: "Explore scientific, research and interdisciplinary collaboration opportunities in cell and gene therapy." });
+ return localizedPageMetadata({ lang, path: "/collaborations", titleFa: "همکاری‌های پژوهشی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Collaborations | PCELL", descriptionFa: "فرصت‌های همکاری علمی، پژوهشی و بین‌رشته‌ای در حوزه سلول‌درمانی و ژن‌درمانی را بررسی کنید.", descriptionEn: "Explore scientific, research and interdisciplinary collaboration opportunities in cell and gene therapy." });
 }
 
 export default async function CollaborationsPage({params}:{params:Promise<{lang:string}>}){
