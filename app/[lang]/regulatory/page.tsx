@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/regulatory",
-    titleFa: "دانشنامه جهانی GMP و مقررات سلول‌درمانی و ژن‌درمانی | PCELL",
-    titleEn: "Global GMP & Regulatory Intelligence for Cell and Gene Therapy | PCELL",
+    titleFa: "مقررات و GMP سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Regulation & GMP | PCELL",
     descriptionFa: "راهنمای منبع‌محور GMP، مجوزها، کنترل کیفیت، CMC و مسیرهای نظارتی محصولات سلولی و ژنی با ارجاع به منابع رسمی.",
     descriptionEn: "A source-linked guide to GMP, authorisations, quality, CMC and regulatory pathways for cell and gene therapies, grounded in official sources.",
   });
