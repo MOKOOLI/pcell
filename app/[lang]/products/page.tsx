@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/products",
-    titleFa: "فهرست محصولات نظارتی FDA و EMA برای درمان سلولی و ژنی | PCELL",
-    titleEn: "FDA & EMA Cell and Gene Therapy Product Registry | PCELL",
+    titleFa: "محصولات سلولی و ژنی FDA و EMA | PCELL",
+    titleEn: "FDA & EMA Cell and Gene Therapy Products | PCELL",
     descriptionFa: "محصولات سلولی و ژن‌درمانی شناسایی‌شده در منابع رسمی FDA و EMA، همراه با سازنده، وضعیت نظارتی و پیوند به منبع اصلی.",
     descriptionEn: "Browse cell and gene therapy products identified in official FDA and EMA datasets, with manufacturers, regulatory context and source links.",
   });
