@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import ReciprocalPromotion from "@/components/ReciprocalPromotion";
 import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 import "./cell-hero.css";
@@ -42,6 +43,7 @@ export default async function Root({ children }: { children: ReactNode }) {
   return (
     <html lang={locale} dir={locale === "fa" ? "rtl" : "ltr"}>
       <body>
+        <ReciprocalPromotion lang={locale} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
           "@context": "https://schema.org",
           "@graph": [
