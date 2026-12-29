@@ -7,6 +7,7 @@ import { langs, t, Lang } from "@/lib/i18n";
 import SiteNav from "@/components/SiteNav";
 import IntelligencePulse from "@/components/IntelligencePulse";
 import CellTherapyHero from "@/components/CellTherapyHero";
+import ReciprocalPromotion from "@/components/ReciprocalPromotion";
 
 export const revalidate = 300;
 const types = ["clinical_trial", "patent", "journal", "company", "news"] as const;
@@ -80,6 +81,7 @@ export default async function Home({ params, searchParams }: {params: Promise<{ 
    <SiteNav lang={l} />
    <Link className="language-pill" href={`/${fa?"en":"fa"}`}>{fa?"EN":"فارسی"}</Link>
   </header>
+  <ReciprocalPromotion lang={l} />
   <section className="home-hero">
    <div className="hero-copy"><span className="hero-kicker"><i/> {fa?"هوشمندی جهانی برای تصمیم‌های دقیق‌تر در سلول‌درمانی":"GLOBAL CELL & GENE THERAPY INTELLIGENCE"}</span>
     <h1>{fa?<>آینده <em>سلول‌درمانی</em><br/>را هوشمندانه رصد کنید</>:<>See the future of<br/><em>cell therapy</em>, clearly.</>}</h1>
