@@ -1,6 +1,6 @@
-# PCELL — Global Cell Therapy Intelligence
+# PCELL — Global Cell & Gene Therapy Intelligence
 
-Bilingual intelligence platform for cell-therapy research, clinical trials, regulatory milestones, patents, company developments and investment discovery leads.
+Bilingual intelligence platform for cell and gene therapy research, clinical trials, regulatory milestones, patents, company developments and investment discovery leads.
 
 ## API coverage
 
