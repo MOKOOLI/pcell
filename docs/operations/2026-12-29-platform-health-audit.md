@@ -74,6 +74,32 @@ Production deployment, Production schema changes, Production collectors, and Pro
 - [ ] Review and merge PRs #441 and #442 only through the normal release gate.
 - [ ] Obtain explicit Production approval before any Production migration, collector run, or release action.
 
+## Expanded public-route QA — 2026-12-29
+
+A second read-only content pass inspected the Persian and English homepages, the bilingual platform landing page, the sitemap and robots rules, and representative routes for clinical development, literature, products, funding, grants, investment, manufacturing, regulatory intelligence, opportunities, researchers, source health, evidence, competitive intelligence, and the developer hub.
+
+### Confirmed public behavior
+
+- Persian and English homepages render, and the bilingual platform landing pages expose CGT-specific titles, descriptions, and substantive module explanations.
+- The live Production sitemap currently contains 92 URLs (46 per language). The /fa/platform and /en/platform landing pages were not present in that sitemap snapshot; PR #441 adds those two entries and remains unmerged.
+- The homepage reports the archived index as temporarily unavailable and shows a separate public-source fallback of 8 live trials and 9 research records. These counts are fallback records, not total archive counts.
+- The source-health page explicitly reports database_quota_exceeded and says source telemetry and indexed-data status are unknown. This corroborates the provider quota blocker without inferring table or row state.
+- The researcher directory, product registry, grants data, investment metrics, manufacturing signal counts, and evidence graph report unavailable/unknown states rather than claiming that the underlying entities do not exist. The opportunity board currently reports zero published opportunities and states that its Production database foundation is not ready.
+- The competitive-intelligence route falls back to a bounded sample of ClinicalTrials.gov records and explains that the sample is not the full global market. It distinguishes explicit technology tags from text mentions.
+- The industry page describes a roadmap/request gateway, not an active transactional marketplace. It explicitly disclaims GMP certification, online transactions, and automatic purchasing.
+
+### Brand and deployment follow-up
+
+- The live homepage's visible hero and several module/footer strings used cell-therapy-only wording while its metadata and platform pages already described cell and gene therapy. PR #444 updates the Persian/English hero, relevant module labels, partner copy, footer and root default metadata. It is a source-only change and is still awaiting CI/Preview completion.
+- PR #444 is separate from PR #443 and must be reviewed independently; neither PR authorizes Production deployment.
+- The Vercel Preview URLs for the audit and brand-fix branches require Vercel authentication. Public content extraction therefore cannot verify the protected Preview render. Production public pages were inspected, but no visual browser, authenticated Preview, or interactive form test was performed.
+
+### Refreshed pull-request and CI snapshot
+
+- PR #441 and #442 remain open; their Validate, Python, Web Validation and (for #442) Collector test workflows passed. PR #443 is open and its Validate, Python and Web Validation workflows passed.
+- PR #438 and #439 now report mergeable and their Python, Collector, Validate and Web Validation workflows passed; they still require normal review and release handling.
+- PR #430 and #432 have passing GitHub Actions workflows, but their Vercel checks report a build-rate-limit/plan restriction. This is a Preview infrastructure blocker, not a failed application test.
+- PR #444 has passed Python unit tests; Validate and Web Validation were still running at the time of this refresh, and its Vercel Preview was still building. Recheck before treating it as validated.
 ## Audit limitations
 
 - Browser-based visual and interactive QA was not completed; the remote browser run was blocked by an insufficient automation-wallet balance. Static page content and metadata were inspected instead.
