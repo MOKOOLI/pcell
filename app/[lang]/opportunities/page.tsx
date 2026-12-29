@@ -94,8 +94,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/opportunities",
-    titleFa: "فرصت‌های شغلی، تحصیلی و سرمایه‌گذاری سلول‌درمانی و ژن‌درمانی | PCELL",
-    titleEn: "Cell & Gene Therapy Careers, Academic & Investment Opportunities | PCELL",
+    titleFa: "فرصت‌های شغلی و تحصیلی در CGT | PCELL",
+    titleEn: "Cell & Gene Therapy Career & Study Opportunities | PCELL",
     descriptionFa: "فرصت‌های شغلی، دکتری، پسادکتری، بورسیه، گرنت، همکاری صنعتی و طرح‌های آماده جذب سرمایه در حوزه سلول‌درمانی و ژن‌درمانی.",
     descriptionEn: "Discover cell and gene therapy jobs, PhD and postdoc roles, scholarships, grants, partnerships and investment-ready projects.",
   });

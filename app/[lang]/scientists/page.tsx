@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/scientists",
-    titleFa: "شبکه پژوهشگران و متخصصان سلول‌درمانی و ژن‌درمانی | PCELL",
-    titleEn: "Cell & Gene Therapy Scientist Directory | PCELL",
+    titleFa: "شبکه پژوهشگران سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Scientists | PCELL",
     descriptionFa: "دایرکتوری پژوهشگران و متخصصان تأییدشده، حوزه‌های تخصصی، شناسه ORCID و علایق همکاری علمی در درمان‌های سلولی و ژنی.",
     descriptionEn: "Explore verified cell and gene therapy researchers, expertise, ORCID identifiers and scientific collaboration interests.",
   });

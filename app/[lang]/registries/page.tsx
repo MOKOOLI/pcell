@@ -60,7 +60,7 @@ function statusLabel(status: string, fa: boolean) {
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
- return localizedPageMetadata({ lang, path: "/registries", titleFa: "رجیستری‌های کارآزمایی بالینی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Clinical Trial Registries | PCELL", descriptionFa: "منابع رسمی ثبت کارآزمایی‌های بالینی و پوشش رجیستری‌های بین‌المللی مرتبط با درمان‌های سلولی و ژنی.", descriptionEn: "Explore official clinical-trial registries and international registry coverage relevant to cell and gene therapy." });
+ return localizedPageMetadata({ lang, path: "/registries", titleFa: "رجیستری کارآزمایی‌های سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Trial Registries | PCELL", descriptionFa: "منابع رسمی ثبت کارآزمایی‌های بالینی و پوشش رجیستری‌های بین‌المللی مرتبط با درمان‌های سلولی و ژنی.", descriptionEn: "Explore official clinical-trial registries and international registry coverage relevant to cell and gene therapy." });
 }
 
 export default async function RegistryCoverage({ params }: { params: Promise<{ lang: string }> }) {

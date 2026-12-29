@@ -13,7 +13,9 @@ export const metadata: Metadata = {
   category: "science",
   title: {
     default: "PCELL — Global Cell Therapy Intelligence",
-    template: "%s | PCELL",
+    // Page metadata already carries the PCELL brand where appropriate.
+    // Appending it globally created duplicate suffixes such as "| PCELL | PCELL".
+    template: "%s",
   },
   description:
     "A bilingual intelligence workspace for cell and gene therapy research, clinical trials, companies, products, regulatory developments and market signals.",

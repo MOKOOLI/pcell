@@ -36,8 +36,8 @@ test("atlas metadata exposes localized canonical and social preview URLs", () =>
 
 test("trial outcome intelligence has dedicated bilingual metadata", () => {
   assert.match(trials, /path: "\/trial-intelligence"/);
-  assert.match(trials, /titleFa: "هوشمندی پیامدهای کارآزمایی‌های سلولی و ژنی \| PCELL"/);
-  assert.match(trials, /titleEn: "Cell & Gene Therapy Clinical Trial Outcome Intelligence \| PCELL"/);
+  assert.match(trials, /titleFa: "پیامدهای کارآزمایی‌های سلولی و ژنی \| PCELL"/);
+  assert.match(trials, /titleEn: "Cell & Gene Therapy Trial Outcomes \| PCELL"/);
   assert.match(trials, /descriptionFa:/);
   assert.match(trials, /descriptionEn:/);
 });

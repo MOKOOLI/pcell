@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/events",
-    titleFa: "رویدادها و کنفرانس‌های علمی سلول‌درمانی و ژن‌درمانی | PCELL",
-    titleEn: "Cell & Gene Therapy Conferences & Scientific Events | PCELL",
+    titleFa: "رویدادهای علمی سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Events | PCELL",
     descriptionFa: "رصد کنفرانس‌ها، کنگره‌ها، کارگاه‌ها، وبینارها و نشست‌های علمی حضوری و آنلاین در حوزه سلول‌درمانی و ژن‌درمانی.",
     descriptionEn: "Track conferences, congresses, workshops, webinars and scientific meetings across cell and gene therapy.",
   });

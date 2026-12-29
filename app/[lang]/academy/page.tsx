@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return localizedPageMetadata({
     lang,
     path: "/academy",
-    titleFa: "آکادمی سل‌تراپی و ژن‌تراپی | آموزش مبتنی بر شواهد | PCELL",
-    titleEn: "PCELL Academy | Evidence-led Cell & Gene Therapy Education",
+    titleFa: "آکادمی سلول‌درمانی و ژن‌درمانی | PCELL",
+    titleEn: "Cell & Gene Therapy Academy | PCELL",
     descriptionFa: "مسیرهای آموزشی ساختاریافته سلول‌درمانی و ژن‌درمانی بر پایه مقالات داوری‌شده، مرورهای معتبر و شواهد بالینی.",
     descriptionEn: "Structured cell and gene therapy learning paths built around peer-reviewed literature, authoritative reviews and clinical evidence.",
   });
