@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   applicationName: "PCELL",
   category: "science",
   title: {
-    default: "PCELL — Global Cell Therapy Intelligence",
+    default: "PCELL — Global Cell & Gene Therapy Intelligence",
     template: "%s | PCELL",
   },
   description:
