@@ -8,7 +8,7 @@ The browser flow uses a two-minute authorization code, PKCE S256, state and nonc
 
 ```dotenv
 BIOAIFLOW_SSO_API_URL=https://primer-ai.onrender.com
-BIOAIFLOW_SSO_SITE_URL=https://bioaiflow.ir
+BIOAIFLOW_SSO_SITE_URL=https://www.bioaiflow.ir
 BIOAIFLOW_SSO_ISSUER=https://primer-ai.onrender.com
 BIOAIFLOW_SSO_CLIENT_ID=pcell-web
 BIOAIFLOW_SSO_CLIENT_SECRET=
