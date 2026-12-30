@@ -1,9 +1,17 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export default function OrcidLinkButton({ fa }: { fa: boolean }) {
-  const params = useSearchParams();
-  const status = params.get("orcid");
+  const [status, setStatus] = useState<string | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const value = url.searchParams.get("orcid");
+    if (value) {
+      setStatus(value);
+      url.searchParams.delete("orcid");
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
   const messages: Record<string,string> = fa ? {
     linked: "شناسه ORCID با موفقیت به حساب شما متصل شد.",
     already_linked: "این شناسه ORCID به حساب دیگری متصل است.",
