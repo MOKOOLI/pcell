@@ -14,9 +14,10 @@ function safeEqual(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function failure(status: string) {
-  const response = NextResponse.redirect(new URL(`/fa/auth?sso=${encodeURIComponent(status)}`, APP_URL));
-  for (const name of ["pcell_sso_state", "pcell_sso_verifier", "pcell_sso_nonce"]) {
+function failure(status: string, lang: string = "fa") {
+  const locale = lang === "en" ? "en" : "fa";
+  const response = NextResponse.redirect(new URL(`/${locale}/auth?sso=${encodeURIComponent(status)}`, APP_URL));
+  for (const name of ["pcell_sso_state", "pcell_sso_verifier", "pcell_sso_nonce", "pcell_sso_lang"]) {
     response.cookies.set(name, "", { path: "/api/auth/sso/callback", maxAge: 0 });
   }
   response.headers.set("Cache-Control", "no-store");
@@ -30,8 +31,9 @@ export async function GET(request: NextRequest) {
   const expectedState = request.cookies.get("pcell_sso_state")?.value || "";
   const verifier = request.cookies.get("pcell_sso_verifier")?.value || "";
   const nonce = request.cookies.get("pcell_sso_nonce")?.value || "";
+  const lang = request.cookies.get("pcell_sso_lang")?.value === "en" ? "en" : "fa";
   if (!code || !state || !expectedState || !safeEqual(state, expectedState) || !verifier || !nonce) {
-    return failure("state_error");
+    return failure("state_error", lang);
   }
 
   const clientId = process.env.BIOAIFLOW_SSO_CLIENT_ID || "";
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
   const cookieSecret = process.env.PCELL_SSO_COOKIE_SECRET || "";
   const redirectUri = `${APP_URL}/api/auth/sso/callback`;
   if (!clientId || !clientSecret || tokenSecret.length < 32 || cookieSecret.length < 32) {
-    return failure("not_configured");
+    return failure("not_configured", lang);
   }
 
   try {
@@ -55,7 +57,7 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(12000),
     });
     const tokenData = await tokenResponse.json().catch(() => ({}));
-    if (!tokenResponse.ok || typeof tokenData.id_token !== "string") return failure("token_exchange_failed");
+    if (!tokenResponse.ok || typeof tokenData.id_token !== "string") return failure("token_exchange_failed", lang);
 
     const claims = verifyHs256(tokenData.id_token, tokenSecret);
     const now = Math.floor(Date.now() / 1000);
@@ -63,7 +65,7 @@ export async function GET(request: NextRequest) {
         claims.nonce !== nonce || typeof claims.sub !== "string" || !claims.sub ||
         typeof claims.email !== "string" || claims.email_verified !== true ||
         typeof claims.exp !== "number" || claims.exp <= now) {
-      return failure("invalid_identity_token");
+      return failure("invalid_identity_token", lang);
     }
 
     const localSession = signHs256({
@@ -72,18 +74,18 @@ export async function GET(request: NextRequest) {
       name: typeof claims.name === "string" ? claims.name : claims.email,
       iat: now, exp: now + 8 * 60 * 60,
     }, cookieSecret);
-    const response = NextResponse.redirect(new URL("/fa/connect?sso=success", APP_URL));
+    const response = NextResponse.redirect(new URL(`/${lang}/connect?sso=success`, APP_URL));
     response.cookies.set("pcell_sso_session", localSession, {
       httpOnly: true, secure: process.env.NODE_ENV === "production",
       sameSite: "lax", path: "/", maxAge: 8 * 60 * 60,
     });
-    for (const name of ["pcell_sso_state", "pcell_sso_verifier", "pcell_sso_nonce"]) {
+    for (const name of ["pcell_sso_state", "pcell_sso_verifier", "pcell_sso_nonce", "pcell_sso_lang"]) {
       response.cookies.set(name, "", { path: "/api/auth/sso/callback", maxAge: 0 });
     }
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
   } catch {
-    return failure("identity_unavailable");
+    return failure("identity_unavailable", lang);
   }
 }
