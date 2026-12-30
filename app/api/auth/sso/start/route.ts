@@ -3,8 +3,9 @@ import { createHash, randomBytes } from "node:crypto";
 
 export const dynamic = "force-dynamic";
 
-const APP_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir").replace(/\\/$/, "");
-const BIOAIFLOW_SITE_URL = (process.env.BIOAIFLOW_SSO_SITE_URL || "https://bioaiflow.ir").replace(/\\/$/, "");
+const trimTrailingSlash = (value: string) => value.endsWith("/") ? value.slice(0, -1) : value;
+const APP_URL = trimTrailingSlash(process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir");
+const BIOAIFLOW_SITE_URL = trimTrailingSlash(process.env.BIOAIFLOW_SSO_SITE_URL || "https://www.bioaiflow.ir");
 
 export async function GET(request: Request) {
   const langValue = new URL(request.url).searchParams.get("lang");
