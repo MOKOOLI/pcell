@@ -43,14 +43,16 @@ async function getBioAIFlowSession() {
 }
 
 export async function getMemberSession() {
+  const sharedSession = await getBioAIFlowSession();
+  if (sharedSession) return sharedSession;
   const auth = getAuth();
   if (auth) {
     try {
       const result = await auth.getSession();
       if (result.data?.user) return result.data;
     } catch {
-      // A missing or unavailable local Neon Auth session must not block SSO.
+      // A missing or unavailable local Neon Auth session must not block sign-in.
     }
   }
-  return await getBioAIFlowSession();
+  return null;
 }
