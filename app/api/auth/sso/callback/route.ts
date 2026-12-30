@@ -4,9 +4,10 @@ import { signHs256, verifyHs256 } from "@/lib/auth/sso";
 
 export const dynamic = "force-dynamic";
 
-const APP_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir").replace(/\\/$/, "");
-const API_URL = (process.env.BIOAIFLOW_SSO_API_URL || "https://primer-ai.onrender.com").replace(/\\/$/, "");
-const ISSUER = (process.env.BIOAIFLOW_SSO_ISSUER || "https://primer-ai.onrender.com").replace(/\\/$/, "");
+const trimTrailingSlash = (value: string) => value.endsWith("/") ? value.slice(0, -1) : value;
+const APP_URL = trimTrailingSlash(process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir");
+const API_URL = trimTrailingSlash(process.env.BIOAIFLOW_SSO_API_URL || "https://primer-ai.onrender.com");
+const ISSUER = trimTrailingSlash(process.env.BIOAIFLOW_SSO_ISSUER || "https://primer-ai.onrender.com");
 
 function safeEqual(a: string, b: string) {
   const left = Buffer.from(a);
