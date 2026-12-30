@@ -27,7 +27,7 @@ test("callback validates state, issuer, audience, nonce, expiry, and verified em
 });
 
 test("server session falls back to central identity without requiring Neon Auth", () => {
-  assert.match(server, /return await getBioAIFlowSession\(\)/);
+  assert.match(server, /const sharedSession = await getBioAIFlowSession\(\)/);
   assert.match(server, /pcell_sso_session/);
   assert.match(server, /claims\.emailVerified !== true/);
 });
