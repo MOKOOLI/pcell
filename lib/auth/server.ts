@@ -19,7 +19,8 @@ export function getAuth() {
 
 async function getBioAIFlowSession() {
   const secret = process.env.PCELL_SSO_COOKIE_SECRET || "";
-  const issuer = (process.env.BIOAIFLOW_SSO_ISSUER || "https://primer-ai.onrender.com").replace(/\\/$/, "");
+  const issuerValue = process.env.BIOAIFLOW_SSO_ISSUER || "https://primer-ai.onrender.com";
+  const issuer = issuerValue.endsWith("/") ? issuerValue.slice(0, -1) : issuerValue;
   const audience = process.env.BIOAIFLOW_SSO_CLIENT_ID || "";
   if (secret.length < 32 || !audience) return null;
   const jar = await cookies();
