@@ -93,7 +93,22 @@ export default function MemberAuthPanel({ lang }: { lang: "fa" | "en" }) {
       <label>{fa ? "رمز عبور" : "Password"}<input required type="password" minLength={8} maxLength={128} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} /></label>
       <button className="member-auth-submit" type="submit" disabled={busy}>{busy ? (fa ? "لطفاً صبر کنید..." : "Please wait...") : mode === "signup" ? (fa ? "ایجاد حساب و ارسال کد تأیید" : "Create account & send verification") : (fa ? "ورود امن" : "Secure sign in")}</button>
     </form>}
-    {process.env.NEXT_PUBLIC_PCELL_GOOGLE_AUTH_ENABLED === "true" && <button className="member-auth-google" type="button" onClick={googleSignIn} disabled={busy}>{fa ? "ادامه با Google" : "Continue with Google"}</button>}
+    {!verificationPending && <div className="member-auth-providers" aria-label={fa ? "روش‌های ورود" : "Sign-in methods"}>
+      <button className="member-auth-provider member-auth-google-choice" type="button"
+        onClick={googleSignIn} disabled={busy || process.env.NEXT_PUBLIC_PCELL_GOOGLE_AUTH_ENABLED !== "true"}>
+        <span className="member-auth-provider-icon google-g" aria-hidden="true">G</span>
+        <span>{fa ? "ادامه با Google" : "Continue with Google"}</span>
+        {process.env.NEXT_PUBLIC_PCELL_GOOGLE_AUTH_ENABLED !== "true" && <small>{fa ? "به‌زودی" : "Not configured"}</small>}
+      </button>
+      <button className="member-auth-provider member-auth-orcid-choice" type="button" disabled={busy}
+        onClick={() => setMessage(fa
+          ? "برای امنیت حساب، ابتدا با ایمیل یا Google وارد شوید؛ سپس از فضای اعضا، ORCID را به حساب خود متصل کنید. ورود مستقل با ORCID هنوز فعال نشده است."
+          : "For account security, first sign in with email or Google, then link ORCID from your member workspace. Standalone ORCID sign-in is not enabled yet.")}>
+        <span className="member-auth-provider-icon orcid-g" aria-hidden="true">iD</span>
+        <span>{fa ? "شناسه پژوهشی ORCID" : "ORCID researcher iD"}</span>
+        <small>{fa ? "اتصال پس از ورود" : "Link after sign-in"}</small>
+      </button>
+    </div>}
     {message && <p className="member-auth-message" role="status">{message}</p>}
     {error && <p className="member-auth-error" role="alert">{error}</p>}
     <p className="member-auth-foot">{fa ? "تأیید ایمیل برای فعال‌شدن حساب الزامی است. هرگز اطلاعات ورود خود را با دیگران به اشتراک نگذارید." : "Email verification is required. Never share your sign-in credentials."}</p>
