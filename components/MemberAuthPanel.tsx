@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 
@@ -16,6 +16,30 @@ export default function MemberAuthPanel({ lang }: { lang: "fa" | "en" }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get("sso");
+    if (!status) return;
+    const messages: Record<string, string> = fa ? {
+      not_configured: "ورود یکپارچه هنوز در این محیط پیکربندی نشده است.",
+      state_error: "درخواست ورود یکپارچه نامعتبر یا منقضی شده است؛ دوباره تلاش کنید.",
+      token_exchange_failed: "تأیید هویت BioAIFlow ناموفق بود.",
+      invalid_identity_token: "پاسخ هویت مرکزی معتبر نبود.",
+      identity_unavailable: "سرویس ورود یکپارچه موقتاً در دسترس نیست.",
+      success: "ورود یکپارچه با موفقیت انجام شد."
+    } : {
+      not_configured: "Shared sign-in is not configured for this deployment yet.",
+      state_error: "The shared sign-in request expired or could not be verified. Try again.",
+      token_exchange_failed: "BioAIFlow identity verification failed.",
+      invalid_identity_token: "The central identity response was invalid.",
+      identity_unavailable: "Shared sign-in is temporarily unavailable.",
+      success: "Shared sign-in completed successfully."
+    };
+    if (messages[status]) setMessage(messages[status]);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("sso");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }, [fa]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,12 +125,10 @@ export default function MemberAuthPanel({ lang }: { lang: "fa" | "en" }) {
         {process.env.NEXT_PUBLIC_PCELL_GOOGLE_AUTH_ENABLED !== "true" && <small>{fa ? "به‌زودی" : "Not configured"}</small>}
       </button>
       <button className="member-auth-provider member-auth-orcid-choice" type="button" disabled={busy}
-        onClick={() => setMessage(fa
-          ? "برای امنیت حساب، ابتدا با ایمیل یا Google وارد شوید؛ سپس از فضای اعضا، ORCID را به حساب خود متصل کنید. ورود مستقل با ORCID هنوز فعال نشده است."
-          : "For account security, first sign in with email or Google, then link ORCID from your member workspace. Standalone ORCID sign-in is not enabled yet.")}>
+        onClick={() => window.location.assign(`/api/auth/sso/start?lang=${lang}`)}>
         <span className="member-auth-provider-icon orcid-g" aria-hidden="true">iD</span>
-        <span>{fa ? "شناسه پژوهشی ORCID" : "ORCID researcher iD"}</span>
-        <small>{fa ? "اتصال پس از ورود" : "Link after sign-in"}</small>
+        <span>{fa ? "ورود با هویت BioAIFlow" : "Continue with BioAIFlow"}</span>
+        <small>{fa ? "ایمیل، Google یا ORCID" : "Email, Google or ORCID"}</small>
       </button>
     </div>}
     {message && <p className="member-auth-message" role="status">{message}</p>}
