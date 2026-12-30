@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { langs, Lang } from "@/lib/i18n";
-import { getAuth } from "@/lib/auth/server";
+import { getMemberSession } from "@/lib/auth/server";
 import MemberSignOut from "@/components/MemberSignOut";
 import LinkScientistProfile from "@/components/LinkScientistProfile";
 import OrcidLinkButton from "@/components/OrcidLinkButton";
@@ -17,9 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function MemberConnectPage({ params }: { params: Promise<{ lang: string }> }) {
  const { lang } = await params;
  if (!langs.includes(lang as Lang)) notFound();
- const current = lang as "fa" | "en", auth = getAuth();
- if (!auth) return <main className="member-auth-page" dir={current==="fa"?"rtl":"ltr"} lang={current}><header className="member-auth-header"><Link href={`/${current}`}>← PCELL</Link><Link href={`/${current==="fa"?"en":"fa"}/connect`}>{current==="fa"?"English":"فارسی"}</Link></header><section className="member-auth-card"><h1>{current==="fa"?"ورود اعضا هنوز پیکربندی نشده":"Member sign-in is not configured"}</h1><p>{current==="fa"?"این محیط هنوز به سرویس احراز هویت متصل نشده است.":"This deployment is not connected to the authentication service yet."}</p><Link href={`/${current}/auth`}>{current==="fa"?"ورود / عضویت":"Sign in / Join"} →</Link></section></main>;
- const result = await auth.getSession(), user = result.data?.user;
+ const current = lang as "fa" | "en";
+ const session = await getMemberSession(), user = session?.user;
  if (!user) redirect(`/${current}/auth`);
  return <main className="member-auth-page" dir={current==="fa"?"rtl":"ltr"}>
   <header className="member-auth-header"><Link href={`/${current}`}>← PCELL</Link><Link href={`/${current==="fa"?"en":"fa"}/connect`}>{current==="fa"?"English":"فارسی"}</Link></header>
