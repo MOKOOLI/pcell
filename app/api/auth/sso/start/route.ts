@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const nonce = randomBytes(32).toString("base64url");
-  const request = {
+  const authorizationRequest = {
     client_id: clientId,
     redirect_uri: callback,
     state,
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     code_challenge: challenge,
     code_challenge_method: "S256",
   };
-  const encoded = Buffer.from(JSON.stringify(request)).toString("base64url");
+  const encoded = Buffer.from(JSON.stringify(authorizationRequest)).toString("base64url");
   const target = new URL("/fa/login", BIOAIFLOW_SITE_URL);
   target.searchParams.set("sso_request", encoded);
   const response = NextResponse.redirect(target, 302);
