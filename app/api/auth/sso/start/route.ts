@@ -6,12 +6,14 @@ export const dynamic = "force-dynamic";
 const APP_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gcelltherapy.ir").replace(/\\/$/, "");
 const BIOAIFLOW_SITE_URL = (process.env.BIOAIFLOW_SSO_SITE_URL || "https://bioaiflow.ir").replace(/\\/$/, "");
 
-export async function GET() {
+export async function GET(request: Request) {
+  const langValue = new URL(request.url).searchParams.get("lang");
+  const lang = langValue === "en" ? "en" : "fa";
   const clientId = process.env.BIOAIFLOW_SSO_CLIENT_ID || "";
   if (!clientId || !process.env.BIOAIFLOW_SSO_CLIENT_SECRET ||
       !(process.env.BIOAIFLOW_SSO_TOKEN_SECRET || "").trim() ||
       (process.env.PCELL_SSO_COOKIE_SECRET || "").length < 32) {
-    return NextResponse.json({ error: "Shared sign-in is not configured for this deployment." }, { status: 503 });
+    return NextResponse.redirect(new URL(`/${lang}/auth?sso=not_configured`, APP_URL));
   }
 
   const callback = `${APP_URL}/api/auth/sso/callback`;
@@ -38,6 +40,7 @@ export async function GET() {
   response.cookies.set("pcell_sso_state", state, cookieOptions);
   response.cookies.set("pcell_sso_verifier", verifier, cookieOptions);
   response.cookies.set("pcell_sso_nonce", nonce, cookieOptions);
+  response.cookies.set("pcell_sso_lang", lang, cookieOptions);
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;
