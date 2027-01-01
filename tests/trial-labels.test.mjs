@@ -6,6 +6,8 @@ test("localizes common trial phases in Persian and English", () => {
   assert.equal(formatTrialPhase("EARLY_PHASE1", true), "مرحله آغازین ۱");
   assert.equal(formatTrialPhase("PHASE2_PHASE3", false), "Phase 2/3");
   assert.equal(formatTrialPhase("PHASE3", true), "فاز ۳");
+  assert.equal(formatTrialPhase("PHASE1, PHASE2", true), "فاز ۱، فاز ۲");
+  assert.equal(formatTrialPhase("PHASE1/PHASE2", false), "Phase 1/2");
 });
 
 test("localizes common registry statuses", () => {
