@@ -105,16 +105,6 @@ const content = {
 } as const;
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params;
-  if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  return {
-    title: fa ? "پلتفرم هوشمندی PCELL | سلول‌درمانی و ژن‌درمانی" : "PCELL Intelligence Platform | Cell & Gene Therapy",
-    description: fa ? "اطلس، هوشمندی رقابتی، تولید GMP و CMC، سرمایه‌گذاری، گراف دانش و خدمات تخصصی سلول‌درمانی و ژن‌درمانی." : "A connected cell and gene therapy intelligence platform for evidence, trials, manufacturing, competitive analysis and enterprise research services.",
-    alternates: { canonical: `/${lang}/platform`, languages: { fa: "/fa/platform", en: "/en/platform" } }
-  };
-}
 
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
