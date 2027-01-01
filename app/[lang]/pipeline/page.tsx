@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getPipelineStudiesWithStatus } from "@/lib/intelligence";
 import { classifyPipelineRelevance } from "@/lib/pipeline-relevance.mjs";
+import { formatTrialPhase, formatTrialStatus } from "@/lib/trial-labels.mjs";
 
 export const revalidate = 600;
 export function generateStaticParams(){return langs.map(lang=>({lang}));}
@@ -61,12 +62,12 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
     <Link href={`/${lang}/pipeline`}>{fa?"پاک‌کردن فیلتر":"Clear filter"}</Link>
    </form>
   </div>
-  <div className="phase-strip">{phaseNames.map(([phase,count])=><div key={phase}><b>{count}</b><span>{phase.replace(/[_-]+/g," ")}</span></div>)}</div>
+  <div className="phase-strip">{phaseNames.map(([phase,count])=><div key={phase}><b>{count}</b><span>{formatTrialPhase(phase, fa)}</span></div>)}</div>
   <div className="intel-section-head"><div><p className="eyebrow">CLINICALTRIALS.GOV</p><h2>{fa?"مطالعات فهرست‌شده":"Indexed studies"}</h2></div><span>{fa?"حداکثر ۱۰۰ رکورد از فید گردآوری‌شده":"First 100 records shown; counts cover all indexed records"}</span></div>
   {studies.length===0?<div className="intel-empty">{fa?"مطالعه‌ای در این دسته یافت نشد.":"No studies found in this category."}</div>:studies.map(s=><article className="intel-record" key={s.external_id || s.id}>
    <div className="intel-record-meta"><span>{s.relevance==="direct"?labels.direct:s.relevance==="associated"?labels.associated:labels.peripheral}</span>{s.published_at&&<time>{fmt.format(new Date(s.published_at))}</time>}</div>
    <h3><a href={s.original_url} target="_blank" rel="noopener noreferrer">{s.title_en}</a></h3>
-   <p>{s.company||(fa?"حامی مالی در منبع مشخص نشده":"Sponsor not specified")} · {s.trial_phase||"Phase not specified"}</p>
+   <p>{s.company||(fa?"حامی مالی در منبع مشخص نشده":"Sponsor not specified")} · {formatTrialPhase(s.trial_phase, fa)}</p>
    <div className="pipeline-meta">{[["Status",extractMeta(s.summary_en,"Overall status")],["Study type",extractMeta(s.summary_en,"Study type")],["Enrollment",extractMeta(s.summary_en,"Enrollment")],["Last updated",extractMeta(s.summary_en,"Last updated")]].filter((x):x is [string,string]=>Boolean(x[1])).map(([key,value])=><span key={key}><b>{key}:</b> {value.replace(/[_-]+/g," ")}</span>)}</div>
    {s.summary_en&&<p>{s.summary_en.slice(0,320)}{s.summary_en.length>320?"…":""}</p>}
   </article>)}
