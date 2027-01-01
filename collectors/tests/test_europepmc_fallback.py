@@ -75,6 +75,63 @@ class EuropePMCFallbackTests(unittest.TestCase):
         self.assertEqual(result["resultList"]["result"], [])
         self.assertEqual(session.calls, 2)
 
+    def test_request_page_does_not_retry_permanent_http_4xx(self):
+        class FakeResponse:
+            status_code = 403
+            headers = {"Content-Type": "application/json"}
+
+            def raise_for_status(self):
+                raise requests.HTTPError("403 Forbidden", response=self)
+
+        class FakeSession:
+            def __init__(self):
+                self.calls = 0
+
+            def get(self, *args, **kwargs):
+                self.calls += 1
+                return FakeResponse()
+
+        import requests
+        session = FakeSession()
+        with self.assertRaises(requests.HTTPError):
+            europepmc._request_page("test query", "*", session=session, sleep=lambda _: None)
+        self.assertEqual(session.calls, 1)
+
+    def test_request_page_retries_rate_limit_http_429(self):
+        class FakeResponse:
+            status_code = 429
+            headers = {"Content-Type": "application/json"}
+
+            def raise_for_status(self):
+                raise requests.HTTPError("429 Too Many Requests", response=self)
+
+        class FakeSession:
+            def __init__(self):
+                self.calls = 0
+
+            def get(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return FakeResponse()
+
+                class GoodResponse:
+                    status_code = 200
+                    headers = {"Content-Type": "application/json"}
+
+                    def raise_for_status(self):
+                        return None
+
+                    def json(self):
+                        return {"resultList": {"result": []}, "nextCursorMark": "*"}
+
+                return GoodResponse()
+
+        import requests
+        session = FakeSession()
+        result = europepmc._request_page("test query", "*", session=session, sleep=lambda _: None)
+        self.assertEqual(result["resultList"]["result"], [])
+        self.assertEqual(session.calls, 2)
+
     def test_request_page_rejects_non_object_json_payload(self):
         class FakeResponse:
             status_code = 200
