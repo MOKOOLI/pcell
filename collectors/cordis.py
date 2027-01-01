@@ -414,9 +414,14 @@ def run(session=requests, sleep=time.sleep):
         )
         return inserted
     except Exception as exc:
+        # Keep the actionable provider diagnostic, but never persist API keys
+        # or short-lived signed extraction URLs in provider telemetry.
+        diagnostic = _redact_secret(exc, api_key)
+        if extraction_url:
+            diagnostic = diagnostic.replace(extraction_url, "[REDACTED_SIGNED_URL]")
         _record_health(
             "failed", time.monotonic() - started,
-            error=f"{type(exc).__name__}: CORDIS extraction/import failed",
+            error=f"{type(exc).__name__}: {diagnostic[:500]}",
         )
         raise
 
