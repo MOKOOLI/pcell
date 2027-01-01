@@ -59,8 +59,32 @@ class CordisCollectorTests(unittest.TestCase):
         args = telemetry.call_args.args
         self.assertEqual(args[0], "CORDIS")
         self.assertEqual(args[1], "failed")
-        self.assertIn("CORDIS extraction/import failed", args[5])
-        self.assertNotIn("invalid archive", args[5])
+        self.assertIn("ValueError", args[5])
+        self.assertIn("invalid archive", args[5])
+        self.assertNotIn("CORDIS extraction/import failed", args[5])
+
+    def test_failed_download_records_useful_error_without_leaking_signed_url_or_api_key(self):
+        signed_url = "https://s3.cordis.europa.eu/det-private/export.zip?X-Amz-Signature=private-signature"
+        api_key = "private-api-key"
+
+        class Session:
+            def get(self, url, **kwargs):
+                raise requests.ConnectionError("download failed for " + url + " using " + api_key)
+
+        with patch.dict(os.environ, {
+            "CORDIS_EXTRACTION_URL": signed_url,
+            "CORDIS_API_KEY": api_key,
+        }, clear=True), patch("cordis._validate_extraction_url", return_value=signed_url), \
+             patch("cordis._record_health") as health:
+            with self.assertRaises(requests.ConnectionError):
+                run(session=Session())
+
+        diagnostic = health.call_args.kwargs["error"]
+        self.assertIn("ConnectionError", diagnostic)
+        self.assertIn("download failed", diagnostic)
+        self.assertNotIn(api_key, diagnostic)
+        self.assertNotIn(signed_url, diagnostic)
+        self.assertIn("[REDACTED_SIGNED_URL]", diagnostic)
 
     def test_missing_credentials_skip_without_false_success(self):
         with patch.dict(os.environ, {}, clear=True), \
