@@ -112,7 +112,15 @@ def _get_json(session, url, params):
         raise RuntimeError(
             f"CORDIS returned a non-JSON response (HTTP {status_code}, content-type {content_type})"
         ) from None
-    if not isinstance(payload, dict) or payload.get("status") is not True:
+    status_value = payload.get("status") if isinstance(payload, dict) else None
+    # The live CORDIS extraction API currently serializes success as the string
+    # "true" (while older/test responses may use a JSON boolean). Accept only
+    # explicit true representations; never treat arbitrary non-empty strings
+    # such as "false" as success.
+    status_ok = status_value is True or (
+        isinstance(status_value, str) and status_value.strip().casefold() == "true"
+    )
+    if not status_ok:
         detail = _safe_error_detail(payload, params.get("key"))
         status_code = getattr(response, "status_code", "unknown")
         if not detail:

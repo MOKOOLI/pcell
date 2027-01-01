@@ -174,6 +174,46 @@ class CordisCollectorTests(unittest.TestCase):
             archive.writestr("information/readme.txt", "metadata")
         self.assertEqual(_json_records(outer.getvalue()), [self.project])
 
+    def test_http_200_string_true_status_is_accepted(self):
+        class Response:
+            status_code = 200
+            headers = {"Content-Type": "application/json"}
+            text = '{"status": "true", "payload": {"taskID": 191120555}}'
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"status": "true", "payload": {"taskID": 191120555}}
+
+        class Session:
+            def get(self, *args, **kwargs):
+                return Response()
+
+        self.assertEqual(
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "test-key"}),
+            {"taskID": 191120555},
+        )
+
+    def test_http_200_string_false_status_is_rejected(self):
+        class Response:
+            status_code = 200
+            headers = {"Content-Type": "application/json"}
+            text = '{"status": "false", "payload": {"message": "request rejected"}}'
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"status": "false", "payload": {"message": "request rejected"}}
+
+        class Session:
+            def get(self, *args, **kwargs):
+                return Response()
+
+        with self.assertRaisesRegex(RuntimeError, "status='false'"):
+            _get_json(Session(), "https://cordis.europa.eu/api/test", {"key": "test-key"})
+
     def test_api_error_is_actionable_and_redacts_api_key(self):
         class Response:
             status_code = 403
