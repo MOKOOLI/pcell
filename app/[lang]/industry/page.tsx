@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -107,6 +108,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     description: fa ? "شبکه مراکز GMP و CDMO، ارزیابی آمادگی صنعتی، بازار B2B، سرمایه‌گذاری، زنجیره سرد و آکادمی تخصصی CGT." : "GMP and CDMO discovery, industrial readiness, B2B suppliers, investment intelligence, cold-chain logistics and specialist CGT training.",
     alternates: { canonical: `/${lang}/industry`, languages: { fa: "/fa/industry", en: "/en/industry" } }
   };
+}
+
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  return localizedPageMetadata({ lang, path: "/industry", titleFa: "هوشمندی صنعت سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Cell & Gene Therapy Industry Intelligence | PCELL", descriptionFa: "اکوسیستم صنعتی CGT شامل مراکز GMP و CDMO، تأمین‌کنندگان، زنجیره سرد، سرمایه‌گذاری و مسیرهای همکاری سازمانی را کاوش کنید.", descriptionEn: "Explore the CGT industry ecosystem: GMP and CDMO facilities, suppliers, cold-chain logistics, investment signals and organizational collaboration pathways." });
 }
 
 export default async function IndustryPage({ params }: { params: Promise<{ lang: string }> }) {
