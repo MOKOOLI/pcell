@@ -1,5 +1,6 @@
 import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
+import ScienceSectionVisuals from "@/components/ScienceSectionVisuals";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getPipelineStudiesWithStatus } from "@/lib/intelligence";
@@ -50,6 +51,7 @@ export default async function DeliveryIntelligence({ params, searchParams }: {
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/delivery`}>{fa ? "English" : "فارسی"}</Link>
     </header>
+    <ScienceSectionVisuals lang={lang as "fa" | "en"} items={["vector"]} />
     {registryFallback ? <div className="intel-record" role="status"><p>{fa ? "به‌دلیل اختلال پایگاه داده PCELL، نمونه زیر مستقیماً از ClinicalTrials.gov دریافت شده است. این داده‌ها جایگزین آرشیو و برچسب‌های داخلی PCELL نیستند." : "PCELL database access is unavailable; the current sample is served directly from ClinicalTrials.gov and does not replace the PCELL archive or its internal tags."}</p></div> : !available ? <div className="intel-record" role="status"><p>{fa ? "پایگاه داده و منبع جایگزین کارآزمایی فعلاً در دسترس نیستند؛ شمارش‌ها قابل تأیید نیستند." : "The database and public trial fallback are currently unavailable; counts cannot be verified."}</p></div> : null}
     <section className="intel-stats">
       <div><span>{fa ? "کل رکوردهای بررسی‌شده" : "Indexed trial records reviewed"}</span><strong>{available ? nf.format(studies.length) : "—"}</strong></div>

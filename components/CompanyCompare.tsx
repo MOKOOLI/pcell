@@ -52,10 +52,10 @@ export default function CompanyCompare({ companies, lang }: Props) {
     { key: "news", label: fa ? "رکوردهای خبر/شرکت" : "News / company records" },
   ];
   return (
-    <section className="company-compare" aria-label={fa ? "مقایسه شرکت‌ها" : "Company comparison"}>
+    <section className="company-compare" aria-label={fa ? "مقایسه شواهد سازمان‌ها" : "Organization evidence comparison"}>
       <div className="company-compare-heading">
-        <div><p className="eyebrow">COMPETITIVE INTELLIGENCE</p><h2>{fa ? "مقایسه رقابتی سازمان‌ها" : "Competitive company comparison"}</h2>
-          <p>{fa ? "دو تا پنج سازمان را انتخاب کنید تا شاخص‌های پوشش داده‌های موجود را کنار هم ببینید." : "Select 2–5 organizations to compare the indexed evidence currently available."}</p></div>
+        <div><p className="eyebrow">COMPETITIVE INTELLIGENCE</p><h2>{fa ? "مقایسه پوشش شواهد سازمان‌ها" : "Organization evidence coverage comparison"}</h2>
+          <p>{fa ? "دو تا پنج سازمان را انتخاب کنید تا پوشش رکوردهای نمایه‌شده را کنار هم ببینید؛ این مقایسه رتبه‌بندی تجاری یا علمی نیست." : "Select 2–5 organizations to compare indexed-record coverage; this is not a commercial or scientific ranking."}</p></div>
         <span>{number.format(chosen.length)} / 5</span>
       </div>
       <div className="company-compare-picker" role="group" aria-label={fa ? "انتخاب سازمان‌ها" : "Choose organizations"}>
