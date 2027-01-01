@@ -31,7 +31,7 @@ export default async function DeliveryIntelligence({ params, searchParams }: {
   const sp = await searchParams;
   const { studies, available, registryFallback } = await getPipelineStudiesWithStatus();
   const classified = studies.map((study) => {
-    const text = [study.title_en, study.summary_en || "", ...(study.tags || [])].join(" ");
+    const text = [study.title_en, study.summary_en || "", ...(study.conditions || []), ...(study.interventions || []), ...(study.tags || [])].join(" ");
     const matches = categories.filter((item) => item.pattern.test(text));
     return { ...study, categories: matches.map((item) => item.key) };
   });

@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -7,13 +8,7 @@ export function generateStaticParams() { return langs.map(lang => ({ lang })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  const title = fa ? "اطلس سازمان‌ها و مراکز پژوهشی | PCELL" : "Global Research Organization Atlas | PCELL";
-  const description = fa
-    ? "کشف هویت ثبتی سازمان‌ها در ROR؛ این اطلس عمومی، فهرست تأییدشده سازمان‌های سلول‌درمانی یا ژن‌درمانی نیست."
-    : "Discover registry identities through ROR. This general atlas is not a verified directory of cell- or gene-therapy organizations.";
-  return { title, description, alternates: { canonical: `/${lang}/organizations`, languages: { fa: "/fa/organizations", en: "/en/organizations" } } };
+  return localizedPageMetadata({ lang, path: "/organizations", titleFa: "اطلس جهانی سازمان‌ها و مراکز پژوهشی | PCELL", titleEn: "Global Research Organization Atlas | PCELL", descriptionFa: "کشف هویت سازمان‌ها از رجیستری عمومی ROR؛ حضور در این اطلس به‌معنی تأیید ارتباط سازمان با سلول‌درمانی یا ژن‌درمانی نیست.", descriptionEn: "Discover organization identities through the public ROR registry. Inclusion does not establish cell- or gene-therapy relevance or qualification." });
 }
 
 export default async function Organizations({ params }: { params: Promise<{ lang: string }> }) {

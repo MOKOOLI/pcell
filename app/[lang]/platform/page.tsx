@@ -1,3 +1,4 @@
+import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
@@ -104,15 +105,11 @@ const content = {
 } as const;
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
+
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  return {
-    title: fa ? "پلتفرم هوشمندی PCELL | سلول‌درمانی و ژن‌درمانی" : "PCELL Intelligence Platform | Cell & Gene Therapy",
-    description: fa ? "اطلس، هوشمندی رقابتی، تولید GMP و CMC، سرمایه‌گذاری، گراف دانش و خدمات تخصصی سلول‌درمانی و ژن‌درمانی." : "A connected cell and gene therapy intelligence platform for evidence, trials, manufacturing, competitive analysis and enterprise research services.",
-    alternates: { canonical: `/${lang}/platform`, languages: { fa: "/fa/platform", en: "/en/platform" } }
-  };
+  return localizedPageMetadata({ lang, path: "/platform", titleFa: "پلتفرم هوشمندی جهانی سلول‌درمانی و ژن‌درمانی | PCELL", titleEn: "Global Cell & Gene Therapy Intelligence Platform | PCELL", descriptionFa: "معرفی پلتفرم PCELL برای پیوند شواهد علمی، کارآزمایی‌ها، شرکت‌ها، فناوری، تولید، سرمایه‌گذاری و فرصت‌های پژوهشی.", descriptionEn: "Discover PCELL's intelligence platform connecting scientific evidence, clinical trials, companies, technologies, manufacturing, investment and research opportunities." });
 }
 
 export default async function PlatformPage({ params }: { params: Promise<{ lang: string }> }) {
