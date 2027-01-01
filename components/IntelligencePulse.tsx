@@ -12,7 +12,7 @@ type PulseItem = {
   original_url: string;
 };
 
-type Props = { items: PulseItem[]; lang: "fa" | "en"; asOf: string };
+type Props = { items: PulseItem[]; lang: "fa" | "en"; asOf: string | null };
 
 const ranges = ["7d", "30d", "90d", "all"] as const;
 type Range = (typeof ranges)[number];
@@ -28,7 +28,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
     : { "7d": "7 days", "30d": "30 days", "90d": "90 days", all: "All dated records in sample" };
 
   const data = useMemo(() => {
-    const end = new Date(asOf);
+    const end = asOf ? new Date(asOf) : new Date(0);
     const dated = items
       .map((item) => ({ ...item, date: item.published_at ? new Date(item.published_at) : null }))
       .filter((item) => item.date && !Number.isNaN(item.date.getTime()))
@@ -76,7 +76,7 @@ export default function IntelligencePulse({ items, lang, asOf }: Props) {
           <h2 id="pulse-title">{fa ? "نبض تحولات علمی" : "Intelligence activity pulse"}</h2>
           <p>{fa ? "تحلیل تعاملی رکوردهای دریافت‌شده در نمونه فعلی پایگاه" : "Interactive analysis of records in the currently loaded index sample."}</p>
         </div>
-        <div className="pulse-asof"><i />{fa ? "آخرین به‌روزرسانی داده‌ها" : "Data snapshot"}<b>{dateFmt.format(new Date(asOf))}</b></div>
+        <div className="pulse-asof"><i />{fa ? "آخرین دریافت در نمونه" : "Latest fetch in sample"}<b>{asOf ? dateFmt.format(new Date(asOf)) : (fa ? "نامشخص" : "Unknown")}</b></div>
       </div>
 
       <div className="pulse-range" role="group" aria-label={fa ? "بازه زمانی" : "Time range"}>
