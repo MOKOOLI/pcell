@@ -1,5 +1,6 @@
 import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
+import ScienceSectionVisuals from "@/components/ScienceSectionVisuals";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 import { getPipelineStudiesWithStatus } from "@/lib/intelligence";
@@ -42,6 +43,7 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{la
  const phaseNames=Array.from(phases.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
  return <main className="intel-wrap" dir={fa?"rtl":"ltr"} lang={lang}>
   <header className="intel-header"><div><Link className="back-link" href={`/${lang}`}>← {fa?"داشبورد":"Dashboard"}</Link><p className="eyebrow">PCELL / PIPELINE INTELLIGENCE</p><h1>{fa?"رصد خط توسعه بالینی":"Clinical Development Pipeline"}</h1><p className="intel-sub">{fa?"مطالعات ClinicalTrials.gov بر اساس شواهد موجود در عنوان، خلاصه، مداخلات، شرایط و برچسب‌های فناوری دسته‌بندی می‌شوند؛ درمان‌های مستقیم سلولی/ژنی از مطالعات مرتبط با پیوند و موارد پیرامونی جدا هستند.":"ClinicalTrials.gov records are classified using title, summary, interventions, conditions and technology tags to distinguish direct cell/gene therapy from transplant-associated and peripheral studies."}</p></div><Link className="intel-lang" href={`/${fa?"en":"fa"}/pipeline`}>{fa?"English":"فارسی"}</Link></header>
+  <ScienceSectionVisuals lang={lang as "fa" | "en"} items={["pipeline"]} />
   {!pipelineResult.available&&<p className="intel-disclaimer" role="status">{fa?"داده خط توسعه بالینی فعلاً در دسترس نیست؛ این وضعیت به معنی صفر بودن مطالعات جهانی نیست.":"Pipeline data is temporarily unavailable; this does not mean there are no global studies."}</p>}
   {pipelineResult.registryFallback&&<p className="intel-disclaimer" role="status">{fa?"به‌دلیل اختلال پایگاه داده PCELL، رکوردهای زیر مستقیماً از ClinicalTrials.gov دریافت شده‌اند؛ برچسب‌گذاری و فیلترهای اختصاصی PCELL در این حالت محدود است.":"PCELL database access is unavailable. These records are served directly from ClinicalTrials.gov; PCELL-specific tagging and filters are limited in this mode."}</p>}
   <section className="intel-stats"><div><span>{fa?"کل مطالعات مرتبط ایندکس‌شده":"Relevant indexed records (complete query)"}</span><strong>{relevant.length}</strong></div><div><span>{fa?"سلول‌درمانی یا ژن‌درمانی مستقیم":"Direct cell or gene therapy"}</span><strong>{counts.direct}</strong></div><div><span>{fa?"مرتبط با پیوند":"Transplant-associated"}</span><strong>{counts.associated}</strong></div></section>
