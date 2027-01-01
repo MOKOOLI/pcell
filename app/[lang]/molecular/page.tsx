@@ -1,5 +1,6 @@
 import { localizedPageMetadata } from "@/lib/seo";
 import Link from "next/link";
+import ScienceSectionVisuals from "@/components/ScienceSectionVisuals";
 import { notFound } from "next/navigation";
 import { langs, Lang } from "@/lib/i18n";
 
@@ -40,6 +41,7 @@ export default async function MolecularHub({ params }: { params: Promise<{ lang:
       </div>
       <Link className="intel-lang" href={`/${fa ? "en" : "fa"}/molecular`}>{fa ? "English" : "فارسی"}</Link>
     </header>
+    <ScienceSectionVisuals lang={lang as "fa" | "en"} items={["cell", "vector"]} />
     <div className="intel-record" style={{ marginTop: 18 }}>
       <p className="intel-disclaimer">{fa
         ? "نمونه‌های زیر با CD19 باز می‌شوند تا مسیرهای موجود قابل مشاهده باشند. برای تحلیل واقعی، نماد ژن یا شناسه مرجع هدف موردنظر را در صفحه مربوط وارد کنید. ارتباط هدف با بیماری یا مسیر به‌تنهایی اثربخشی بالینی یا مناسب‌بودن هدف برای یک درمان را اثبات نمی‌کند."
