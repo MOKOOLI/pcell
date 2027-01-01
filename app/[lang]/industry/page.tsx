@@ -99,16 +99,6 @@ function Illustration({ id }: { id: string }) {
 }
 
 export function generateStaticParams() { return langs.map((lang) => ({ lang })); }
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params;
-  if (!langs.includes(lang as Lang)) return {};
-  const fa = lang === "fa";
-  return {
-    title: fa ? "صنعت و کسب‌وکار PCELL | سلول‌درمانی و ژن‌درمانی" : "PCELL Industry & Business | Cell & Gene Therapy",
-    description: fa ? "شبکه مراکز GMP و CDMO، ارزیابی آمادگی صنعتی، بازار B2B، سرمایه‌گذاری، زنجیره سرد و آکادمی تخصصی CGT." : "GMP and CDMO discovery, industrial readiness, B2B suppliers, investment intelligence, cold-chain logistics and specialist CGT training.",
-    alternates: { canonical: `/${lang}/industry`, languages: { fa: "/fa/industry", en: "/en/industry" } }
-  };
-}
 
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
