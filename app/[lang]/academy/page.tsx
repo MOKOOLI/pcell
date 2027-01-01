@@ -105,6 +105,12 @@ export default async function Academy({ params }: { params: Promise<{ lang: stri
       <h2>{fa ? "از مبانی سلولی تا انتقال فناوری به بالین" : "From cell biology to clinical translation"}</h2>
       <p>{fa ? "هر مسیر شامل اهداف یادگیری، سرفصل‌ها و مقاله پایه است. محتوای درس باید با زبان آموزشی مستقل نوشته شود، به مقاله اصلی ارجاع دهد و محدودیت‌ها و کیفیت شواهد را هم توضیح دهد." : "Each track pairs learning objectives and structured topics with a foundational paper. Lessons will be independently written, cite the original literature, and explain limitations and evidence quality."}</p>
     </section>
+    <article className="intel-record" role="note">
+      <strong>{fa ? "دامنه نسخه فعلی آکادمی" : "Current Academy scope"}</strong>
+      <p>{fa
+        ? "این نسخه شامل شش مسیر یادگیری، سرفصل‌ها و کتابخانه مقالات منتخب است. درس‌های کامل مرحله‌به‌مرحله، آزمون‌های تعاملی، گواهی پایان دوره و همگام‌سازی پیشرفت یادگیری هنوز فعال نیستند."
+        : "This release provides six learning pathways, topic outlines and a curated reading library. Full step-by-step lessons, interactive assessments, course certificates and synchronized learning progress are not yet active."}</p>
+    </article>
     <section>
       <div className="intel-section-head"><div><p className="eyebrow">CURRICULUM / SIX TRACKS</p><h2>{fa ? "مسیرهای یادگیری" : "Learning pathways"}</h2></div></div>
       <div className="company-grid">{tracks.map((track, i) => {
