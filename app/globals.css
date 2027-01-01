@@ -1800,3 +1800,7 @@ html[dir="rtl"] :where(input[type="email"], input[type="url"], input[type="tel"]
 @media(max-width:600px){.science-showcase{padding:18px;border-radius:22px;margin:34px 0 46px}.science-showcase-heading{align-items:flex-start;flex-direction:column;gap:10px}.science-showcase-index{display:none}.science-visual-grid{gap:10px}.science-visual-card{border-radius:15px}.science-visual-art{aspect-ratio:1.28}.science-visual-copy{padding:12px}.science-visual-copy h3{font-size:.9rem}.science-visual-copy p{font-size:.72rem}}
 @media(max-width:390px){.science-visual-grid{grid-template-columns:1fr}.science-visual-art{aspect-ratio:1.7}}
 @media(prefers-reduced-motion:reduce){.science-visual-card,.science-visual-art img{transition:none}.science-visual-card:hover,.science-visual-card:hover .science-visual-art img{transform:none}}
+
+.science-visual-card:focus-visible{outline:3px solid #8af4dc;outline-offset:4px;transform:translateY(-3px);border-color:#8af4dc;box-shadow:0 0 0 5px rgba(87,220,192,.15)}
+.science-visual-card:focus-visible .science-visual-art img{transform:scale(1.035)}
+@media(prefers-contrast:more){.science-visual-copy p,.science-showcase-heading p,.science-showcase-note{color:#d0e1e6!important}.science-visual-card{border-color:rgba(190,239,235,.55)}}
