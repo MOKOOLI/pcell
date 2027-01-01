@@ -54,7 +54,7 @@ class CordisCollectorTests(unittest.TestCase):
         with patch.dict(os.environ, {"CORDIS_EXTRACTION_FILE": "fixture.zip"}, clear=True), \
              patch("cordis._read_local_extraction", side_effect=ValueError("invalid archive")), \
              patch("cordis.record_provider_run") as telemetry:
-            with self.assertRaisesRegex(ValueError, "invalid archive"):
+            with self.assertRaisesRegex(RuntimeError, "ValueError: invalid archive"):
                 run()
         args = telemetry.call_args.args
         self.assertEqual(args[0], "CORDIS")
@@ -76,9 +76,13 @@ class CordisCollectorTests(unittest.TestCase):
             "CORDIS_API_KEY": api_key,
         }, clear=True), patch("cordis._validate_extraction_url", return_value=signed_url), \
              patch("cordis._record_health") as health:
-            with self.assertRaises(requests.ConnectionError):
+            with self.assertRaises(RuntimeError) as raised:
                 run(session=Session())
 
+        self.assertIn("ConnectionError", str(raised.exception))
+        self.assertIn("[REDACTED_SIGNED_URL]", str(raised.exception))
+        self.assertNotIn(api_key, str(raised.exception))
+        self.assertNotIn(signed_url, str(raised.exception))
         diagnostic = health.call_args.kwargs["error"]
         self.assertIn("ConnectionError", diagnostic)
         self.assertIn("download failed", diagnostic)
