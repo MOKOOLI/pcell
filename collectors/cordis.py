@@ -419,11 +419,14 @@ def run(session=requests, sleep=time.sleep):
         diagnostic = _redact_secret(exc, api_key)
         if extraction_url:
             diagnostic = diagnostic.replace(extraction_url, "[REDACTED_SIGNED_URL]")
+        safe_error = RuntimeError(f"{type(exc).__name__}: {diagnostic[:500]}")
         _record_health(
             "failed", time.monotonic() - started,
-            error=f"{type(exc).__name__}: {diagnostic[:500]}",
+            error=str(safe_error),
         )
-        raise
+        # run_all.py prints uncaught exception messages to the Actions log;
+        # re-raise only the sanitized diagnostic, never the original URL.
+        raise safe_error from None
 
 
 if __name__ == "__main__":
