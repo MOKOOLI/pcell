@@ -72,6 +72,13 @@ def _request_page(query, cursor, session=requests, sleep=time.sleep):
                 raise ValueError("Europe PMC returned a JSON payload that was not an object")
             return payload
         except (requests.RequestException, ValueError) as exc:
+            # Retry transient transport/upstream failures, but fail fast on
+            # permanent client errors (for example an invalid query or 403).
+            # 408 and 429 are explicitly retryable despite being 4xx.
+            if isinstance(exc, requests.HTTPError):
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if isinstance(status, int) and 400 <= status < 500 and status not in (408, 429):
+                    raise
             last = exc
             if attempt == 3:
                 break
